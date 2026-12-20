@@ -1,0 +1,120 @@
+# Build desktop: the macOS app and the Windows installer for one commit and
+# version, on GitHub's runners, as downloadable workflow artifacts. No
+# release, no tag, no signing, no upload anywhere else.
+#
+# Started by scripts/build-on-github.sh (which waits for it and downloads
+# the files into dist/desktop/v<version>/), or by hand from the Actions
+# tab. Each job runs scripts/build-desktop.sh on its own system: the steps
+# of release.yml's "desktop" job without its signing, updater artifacts and
+# release upload.
+
+name: Build desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version the app carries, e.g. 1.6.0
+        required: true
+      sha:
+        description: Commit to build (empty = the head of the branch chosen above)
+        required: false
+        default: ''
+      macos:
+        description: Build the macOS app (universal)
+        type: boolean
+        default: true
+      windows:
+        description: Build the Windows installer (x64)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-desktop-${{ inputs.version }}
+  cancel-in-progress: true
+
+env:
+  HEW_PREVIEW: '0'
+  HEW_RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  macos:
+    if: inputs.macos
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.ref }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            shells/tauri/src-tauri
+
+      - name: Install wasm-pack (pinned)
+        run: scripts/install-wasm-pack.sh
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Build
+        run: scripts/build-desktop.sh --mac --version "$HEW_RELEASE_VERSION"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hew-macos-${{ inputs.version }}
+          path: dist/desktop/v${{ inputs.version }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    if: inputs.windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.ref }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            shells/tauri/src-tauri
+
+      - name: Install wasm-pack (pinned)
+        shell: bash
+        run: scripts/install-wasm-pack.sh
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Build
+        shell: bash
+        run: scripts/build-desktop.sh --windows --version "$HEW_RELEASE_VERSION"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hew-windows-${{ inputs.version }}
+          path: dist/desktop/v${{ inputs.version }}/
+          if-no-files-found: error
+          retention-days: 14
