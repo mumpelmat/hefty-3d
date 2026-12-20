@@ -17295,6 +17295,87 @@ Kept for compatibility: slide a drawn shape (sub-face or chord island) in its pl
 - `locked_node` — Locked. Unlock it to change it.
 - `newer_node` — This needs the Hew release named in `detail.since` or later to change. Update Hew to edit it.
 
+### `hew.solid.move_vertices`
+
+- **Version:** 1
+- **Tier:** Standard
+- **Class:** model-mutating
+- **Served:** kernel
+- **Permission:** model.write
+
+Move a solid's corners or an edge; the faces around them fold where they leave their plane, as Move does on a solid's corner.
+
+**Params schema:**
+
+```json
+{
+  "properties": {
+    "delta": {
+      "allOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      ],
+      "description": "how far they move, world [dx, dy, dz] in metres; under 0.01 mm changes nothing"
+    },
+    "object": {
+      "description": "a world object id: a watertight solid",
+      "type": "string"
+    },
+    "points": {
+      "description": "the corners to move, world [x, y, z] in metres, each within 0.01 mm of a corner of the object; an edge is its two ends",
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "object",
+    "points",
+    "delta"
+  ],
+  "type": "object"
+}
+```
+
+**Result schema:**
+
+```json
+{
+  "properties": {
+    "object_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "object_id"
+  ],
+  "type": "object"
+}
+```
+
+**Refusals:**
+
+- `solid_move_self_intersects` — Moving this corner here would make the solid pass through itself. Move it less far.
+- `shape_needs_solid` — This needs a solid. This object has gaps.
+- `shape_degenerate` — That change didn't produce a valid solid. The model is unchanged.
+- `empty_selection` — The selection has nothing visible to transform — everything in it is hidden or empty. Unhide its contents, or select something visible.
+- `locked_node` — Locked. Unlock it to change it.
+- `unknown_object` — That object is no longer there — the model changed since it was picked. Click it again.
+- `newer_node` — This needs the Hew release named in `detail.since` or later to change. Update Hew to edit it.
+
 ### `hew.solid.project`
 
 - **Version:** 1

@@ -695,6 +695,47 @@ below.
   by its store (`Scene::sketch_owner_object`); the rubber band is orange only
   when the shape would join a face, and Offset's ghost takes its source's color
 
+- Move picks up a drawn point: with nothing selected, a click on a
+  corner of drawing (the endpoint inference) moves that corner and its
+  lines follow, with Move's axis locks, Shift and typed distance; the
+  corner stays on its plane (the vertex helpers Edit Vertex uses,
+  `app/src/tools/vertexDrag.ts`)
+- Object ▸ Reverse Faces (and the command palette) turns an open object's
+  surfaces over — every open island of each selected open object, each
+  face's front and back paint swapping so the paint stays on its side;
+  one undo step per object (`Document::reverse_faces`, wasm
+  `reverse_faces` / `can_reverse_faces`). A solid's faces always face
+  outward, so the command is offered only for objects with an open island
+- Edit Vertex drags a solid's own corner or edge (a box corner, a roof
+  ridge): the faces around it fold where they leave their plane, SketchUp
+  style (a run of moved corners folds along the chord between its unmoved
+  neighbours, two moved corners on one face split along the ridge between
+  them), coplanar pieces merge, fold seams are hard, and the result is
+  validated watertight in one undo step "Move". The ghost is the kernel's
+  dry run; a destination that would make the solid pass through itself
+  shows red before the click and the click is not taken (ledger
+  `solid_move_self_intersects`, prevented). Arrow keys lock an axis.
+  Curve claims stay on edges neither end of which moved; surface claims
+  on the touched faces drop (`Document::move_solid_vertices` and its
+  preview, `crates/kernel/src/solid_move.rs`; wasm `is_solid_corner`,
+  `move_solid_vertices(_preview)`; bus `hew.solid.move_vertices`).
+  Edit Vertex sits on the tool rail (Modify) and in the drawing's dock
+- Tool ghosts keep their contours: Push/Pull's prism draws its base
+  loop, top loop and a side edge at each real corner (a curve's facets get
+  none) over shaded faces, and the pushed object's own edges are redrawn
+  above the tint (`buildEdgeOverlay`, depth-tested, sharing the live
+  geometry). Move, Rotate and Scale fade a ghost's faces but keep its
+  edges at full strength, fat lines included; kernel previews (Revolve,
+  Deform, Loft, Shell, Project) draw their edges in the contour color.
+  One theme token, `--preview-edge`, sets it in light and dark
+- `Sketch::move_edges_stretching` and wasm `draft_stretch_edges`: moving
+  selected lines with the lines meeting them stretching to follow
+  (SketchUp's Move on lines), a solid's boundary corners pinned and a line
+  stretched to nothing welding away. Move uses it for an in-plane
+  translation of selected lines (SketchUp's way); Rotate, Scale, Flip,
+  every copy and a move off the plane still take the lines alone,
+  detached at their ends (unified-drafting §8)
+
 ### Curves and curved surfaces
 
 - Sphere, Torus and Cone join Cylinder as analytic claims on planar
@@ -1180,6 +1221,20 @@ below.
   a material used on faces or as an object's default unpaints them (with
   a confirmation naming how many), and Purge Unused clears out whatever
   nothing references
+- Edit a palette material in place (the ⚙ on its row, or the panel's
+  "Edit" section for the selected swatch): its color, or for a texture the
+  Colorize tint (white shows the image as it is), a new or replaced image,
+  removing the image, and the real-world tile size with its proportions
+  kept; each one undo step (`Document::set_material_color` /
+  `set_material_texture`, wasm `set_material_color`,
+  `set_material_texture`, `clear_material_texture`, recorded and
+  replayed). A tile side that is not a length above zero turns red before
+  Enter. The viewport decodes an edited texture again through the
+  material's look revision (`Document::material_look_rev`), undo and redo
+  included
+- "From Library…" in the Materials panel opens the Library on its
+  Materials row (the desktop Library window's `materials` side), where a
+  saved material is added to the palette
 
 ### Library
 
@@ -1578,6 +1633,14 @@ below.
   drawing (`crates/hlr`) at a chosen view and scale, hidden lines removed
   or dashed, for laser/CNC and other vector workflows; the same emitter
   that draws vector Line art pages when printing to scale
+- PNG and JPEG picture export from File ▸ Export: the current view at the
+  viewport's size, 2× or 4× it, or 1920 / 3840 pixels wide (scaled down to
+  the GPU's render-buffer limit), shaded or line art, a transparent
+  background for PNG and a quality for JPEG, and optionally one picture
+  per Scene (each with its camera, hidden items and section cut, as
+  printing renders them), written beside the chosen file on the desktop
+  or as one ZIP in the browser (`app/src/io/imageExport.ts`, rendered
+  by the print pass)
 
 | Format | Import | Export |
 |---|---|---|
@@ -1589,6 +1652,7 @@ below.
 | 3MF | — | yes |
 | USDZ | — | yes |
 | SVG line drawing | — | yes |
+| PNG / JPEG picture | — | yes |
 - Reference pictures: File ▸ Import Image… (or a PNG or JPEG dropped on the
   viewport) arms `PlaceImageTool`: a ghost follows the cursor on the face
   under it or the ground (arrow keys lock the plane), the first click sets a
@@ -1614,6 +1678,18 @@ below.
   Hew is already running opens it in the running instance instead of
   spawning a second app
 - Browser build with offline support and PWA install
+- Assistant tray section (View ▸ Assistant, the sparkle button in the
+  menu bar): a chat with Claude that reads the model through the in-process
+  API bus (scene, selection, units, a snapshot of the view) and answers
+  questions about it; it does not change the model yet. The person brings
+  their own Anthropic API key, held in memory only (the desktop shell's
+  Rust side, or the page)
+- Assistant ▸ Connect Claude Desktop (desktop only): writes the `hew`
+  MCP entry (`hew-cli mcp --live --launch`, the `hew-cli` beside the app)
+  into Claude Desktop's `claude_desktop_config.json`, keeping every other
+  key, never rewriting a file that is not valid JSON, backing the original
+  up once; Remove takes the entry out. The button shows only when it can
+  work, else the reason (`shells/tauri/src-tauri/src/claude_desktop.rs`)
 - The viewport renders on demand: no frame is requested while nothing
   changes or the window is hidden, and the periodic app timers (save-state
   label, autosave) arm only when they have work — an idle Hew costs the
@@ -1880,6 +1956,14 @@ below.
 ## Planned
 
 ### Near-term
+
+- **Move solid corners and edges with Move.** Edit Vertex drags a
+  solid's corners and edges (shipped, Modeling); Move keeps taking the
+  whole object from a corner, which is how a box is placed corner to
+  corner. Offering the reshape in Move too needs a way to tell the two
+  apart (a modifier, or the object already being open for editing)
+- **Back-side paint.** A Paint modifier that paints a face's back, so
+  Reverse Faces has visible paint to swap on Hew's own surfaces
 
 - **Third-party notices for the app.** The `<hew-viewer>` bundle ships a
   `THIRD-PARTY-NOTICES.txt` generated from its Rust crates and npm

@@ -3516,6 +3516,198 @@ fn set_object_material_rejects_unknown_material() {
     );
 }
 
+// --------------------------------------------------- material look (colour, texture)
+
+fn tex(size: [f64; 2]) -> Texture {
+    Texture {
+        image: vec![1u8, 2, 3, 4],
+        format: ImageFormat::Png,
+        world_size: size,
+    }
+}
+
+#[test]
+fn set_material_color_keeps_opacity_and_undoes() {
+    let mut doc = Document::new();
+    let red = doc.add_material(Material::solid("Red", Rgba8::rgba(220, 30, 30, 128)));
+    doc.set_material_color(red, [10, 200, 40]).expect("recolor");
+    assert_eq!(
+        doc.material(red).unwrap().color,
+        Rgba8::rgba(10, 200, 40, 128)
+    );
+    doc.undo().unwrap();
+    assert_eq!(
+        doc.material(red).unwrap().color,
+        Rgba8::rgba(220, 30, 30, 128)
+    );
+    doc.redo().unwrap();
+    assert_eq!(
+        doc.material(red).unwrap().color,
+        Rgba8::rgba(10, 200, 40, 128)
+    );
+}
+
+#[test]
+fn set_material_color_noop_and_unknown() {
+    let mut doc = Document::new();
+    let red = doc.add_material(Material::solid("Red", Rgba8::rgb(220, 30, 30)));
+    doc.set_material_color(red, [220, 30, 30])
+        .expect("same colour is a no-op");
+    assert_eq!(doc.undo(), Err(DocumentError::NothingToUndo));
+    // A handle `doc` never issued: the other palette's second slot (its
+    // first would share `red`'s slot key).
+    let mut other = Document::new();
+    other.add_material(Material::solid("W", Rgba8::rgb(0, 0, 0)));
+    let stray = other.add_material(Material::solid("X", Rgba8::rgb(0, 0, 0)));
+    assert_eq!(
+        doc.set_material_color(stray, [1, 2, 3]),
+        Err(DocumentError::UnknownMaterial)
+    );
+}
+
+#[test]
+fn set_material_color_names_every_object_that_wears_it() {
+    let mut doc = Document::new();
+    let a = extrude_box(&mut doc, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0);
+    let b = extrude_box(&mut doc, 3.0, 0.0, 4.0, 1.0, 0.0, 1.0);
+    let c = extrude_box(&mut doc, 6.0, 0.0, 7.0, 1.0, 0.0, 1.0);
+    let red = doc.add_material(Material::solid("Red", Rgba8::rgb(220, 30, 30)));
+    let top = top_face(doc.object(a).unwrap());
+    doc.paint_face(a, top, Some(red)).expect("paint a face");
+    doc.set_object_material(b, Some(red))
+        .expect("paint b's base");
+    let change = doc.set_material_color(red, [0, 0, 255]).expect("recolor");
+    assert!(change.objects_touched.contains(&a), "a face wears it");
+    assert!(change.objects_touched.contains(&b), "b's base wears it");
+    assert!(!change.objects_touched.contains(&c), "c does not wear it");
+    let undone = doc.undo().unwrap();
+    assert!(undone.objects_touched.contains(&a) && undone.objects_touched.contains(&b));
+}
+
+#[test]
+fn set_material_texture_sets_resizes_removes_and_undoes() {
+    let mut doc = Document::new();
+    let wood = doc.add_material(Material::solid("Wood", Rgba8::rgba(255, 255, 255, 200)));
+    doc.set_material_texture(wood, Some(tex([0.5, 0.25])))
+        .expect("give it a texture");
+    assert_eq!(doc.material(wood).unwrap().texture, Some(tex([0.5, 0.25])));
+    doc.set_material_texture(wood, Some(tex([1.0, 0.5])))
+        .expect("resize the tile");
+    assert_eq!(
+        doc.material(wood)
+            .unwrap()
+            .texture
+            .as_ref()
+            .unwrap()
+            .world_size,
+        [1.0, 0.5]
+    );
+    doc.set_material_texture(wood, None)
+        .expect("back to flat colour");
+    assert!(!doc.material(wood).unwrap().has_texture());
+    assert_eq!(doc.material(wood).unwrap().color.a, 200, "opacity kept");
+    doc.undo().unwrap();
+    assert_eq!(
+        doc.material(wood)
+            .unwrap()
+            .texture
+            .as_ref()
+            .unwrap()
+            .world_size,
+        [1.0, 0.5]
+    );
+    doc.undo().unwrap();
+    doc.undo().unwrap();
+    assert!(!doc.material(wood).unwrap().has_texture());
+    assert_eq!(doc.undo(), Err(DocumentError::NothingToUndo));
+}
+
+#[test]
+fn material_look_rev_changes_with_every_written_look_and_only_then() {
+    let mut doc = Document::new();
+    let wood = doc.add_material(Material::solid("Wood", Rgba8::rgb(255, 255, 255)));
+    let other = doc.add_material(Material::solid("Other", Rgba8::rgb(1, 2, 3)));
+    assert_eq!(doc.material_look_rev(wood), 0, "never written");
+    doc.set_material_texture(wood, Some(tex([1.0, 1.0])))
+        .unwrap();
+    let textured = doc.material_look_rev(wood);
+    assert_ne!(textured, 0);
+    doc.set_material_texture(wood, Some(tex([1.0, 1.0])))
+        .unwrap();
+    assert_eq!(
+        doc.material_look_rev(wood),
+        textured,
+        "a no-op writes nothing"
+    );
+    doc.set_material_alpha(wood, 100).unwrap();
+    assert_eq!(
+        doc.material_look_rev(wood),
+        textured,
+        "opacity is not the look"
+    );
+    doc.set_material_color(wood, [9, 9, 9]).unwrap();
+    let tinted = doc.material_look_rev(wood);
+    assert_ne!(tinted, textured);
+    doc.undo().unwrap(); // the colour edit
+    let undone = doc.material_look_rev(wood);
+    assert_ne!(undone, tinted, "undo restores a look, under a new revision");
+    assert_ne!(undone, textured);
+    doc.redo().unwrap();
+    assert_ne!(doc.material_look_rev(wood), undone);
+    assert_eq!(
+        doc.material_look_rev(other),
+        0,
+        "another material is untouched"
+    );
+}
+
+#[test]
+fn set_material_texture_refuses_a_tile_that_is_not_a_length() {
+    let mut doc = Document::new();
+    let wood = doc.add_material(Material::solid("Wood", Rgba8::rgb(255, 255, 255)));
+    for bad in [
+        [0.0, 1.0],
+        [1.0, -1.0],
+        [f64::NAN, 1.0],
+        [1.0, f64::INFINITY],
+    ] {
+        assert_eq!(
+            doc.set_material_texture(wood, Some(tex(bad))),
+            Err(DocumentError::InvalidTextureSize)
+        );
+    }
+    assert!(!doc.material(wood).unwrap().has_texture(), "untouched");
+    assert_eq!(doc.undo(), Err(DocumentError::NothingToUndo));
+}
+
+proptest! {
+    /// Any run of colour and tile edits undoes back to the start and redoes
+    /// to the end.
+    #[test]
+    fn material_look_edits_round_trip(edits in prop::collection::vec(
+        (any::<[u8; 3]>(), 0.01f64..10.0, 0.01f64..10.0, any::<bool>()), 1..8)
+    ) {
+        let mut doc = Document::new();
+        let m = doc.add_material(Material::solid("M", Rgba8::rgba(9, 9, 9, 77)));
+        let start = doc.material(m).unwrap().clone();
+        let mut steps = 0;
+        for (rgb, w, h, textured) in &edits {
+            let before = doc.material(m).unwrap().clone();
+            doc.set_material_color(m, *rgb).unwrap();
+            if doc.material(m).unwrap() != &before { steps += 1; }
+            let before = doc.material(m).unwrap().clone();
+            doc.set_material_texture(m, textured.then(|| tex([*w, *h]))).unwrap();
+            if doc.material(m).unwrap() != &before { steps += 1; }
+        }
+        let end = doc.material(m).unwrap().clone();
+        prop_assert_eq!(end.color.a, 77);
+        for _ in 0..steps { doc.undo().unwrap(); }
+        prop_assert_eq!(doc.material(m).unwrap(), &start);
+        for _ in 0..steps { doc.redo().unwrap(); }
+        prop_assert_eq!(doc.material(m).unwrap(), &end);
+    }
+}
+
 // --------------------------------------------------- material palette opacity
 
 #[test]

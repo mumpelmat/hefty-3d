@@ -15,6 +15,7 @@ pub(crate) fn handler(name: &str) -> Option<Handler> {
     Some(match name {
         "hew.solid.revolve" => revolve,
         "hew.solid.deform" => deform,
+        "hew.solid.move_vertices" => move_vertices,
         "hew.solid.loft" => loft,
         // ==== true-curves: offset ====
         "hew.solid.shell" => shell,
@@ -441,6 +442,49 @@ fn deform(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
         }
     };
     ctx.doc.deform(object, &spec)?;
+    Ok(json!({ "object_id": public_id_of(ctx, EntityRef::Object(object)) }))
+}
+
+// ------------------------------------------------------------- move vertices
+
+/// `hew.solid.move_vertices` (the solid-corner-move one-pager): moves a
+/// world solid's corners (an edge: its two ends) by `delta`, the faces
+/// around them folding where they leave their plane, as Move and Edit
+/// Vertex do on a solid.
+fn move_vertices(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct P {
+        object: String,
+        points: Vec<[f64; 3]>,
+        delta: [f64; 3],
+    }
+    let p: P = parse_params(params)?;
+    let finite = |v: &[f64; 3]| v.iter().all(|c| c.is_finite());
+    if !p.points.iter().all(finite) || !finite(&p.delta) {
+        return Err(CmdError::Params(
+            "points and delta must be finite numbers".into(),
+        ));
+    }
+    let object = match ctx.resolver().resolve(&p.object) {
+        Some(EntityRef::Object(id)) if ctx.doc.object_owner_component(id).is_none() => id,
+        _ => {
+            return Err(CmdError::Refusal(Refusal::api(
+                "unknown_object",
+                &format!(
+                    "'{}' does not name a world object in this document.",
+                    p.object
+                ),
+            )));
+        }
+    };
+    let points: Vec<Point3> = p
+        .points
+        .iter()
+        .map(|c| Point3::new(c[0], c[1], c[2]))
+        .collect();
+    let delta = Vec3::new(p.delta[0], p.delta[1], p.delta[2]);
+    ctx.doc.move_solid_vertices(object, &points, delta)?;
     Ok(json!({ "object_id": public_id_of(ctx, EntityRef::Object(object)) }))
 }
 

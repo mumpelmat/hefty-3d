@@ -65,6 +65,8 @@ export type PaletteGate =
   | 'canPromote'
   /** Something that can be mirrored is selected (Flip Along). */
   | 'canFlip'
+  /** An open object with faces to turn is selected (Reverse Faces). */
+  | 'canReverseFaces'
   /** Something unlocked is selected (Lock). */
   | 'canLock'
   /** Something locked is selected (Unlock ▸ Selected). */
@@ -227,7 +229,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'open', label: t`Open…`, description: t`Open a .hew file from disk.`, group: 'Actions' },
     { id: 'import', label: t`Import…`, description: t`Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model.`, group: 'Actions', gate: 'canImport' },
     { id: 'import-image', label: t`Import Image…`, description: t`Place a PNG or JPEG picture on a face or the ground.`, group: 'Actions', gate: 'canImport', synonyms: [t`picture`, t`photo`, t`image`, t`reference`, t`place image`, t`png`, t`jpeg`, t`jpg`] },
-    { id: 'export', label: t`Export…`, description: t`Export the model as glTF, STL, 3MF, USDZ, or an SVG line drawing — format chosen in the dialog.`, group: 'Actions', synonyms: [t`stl`, t`glb`, t`gltf`, t`3mf`, t`usdz`, t`usd`, t`ar`, t`quick look`, t`3d print`, t`slicer`, t`svg`, t`line drawing`, t`laser`, t`cnc`] },
+    { id: 'export', label: t`Export…`, description: t`Export the model as glTF, STL, 3MF, USDZ, an SVG line drawing, or a PNG or JPEG picture — format chosen in the dialog.`, group: 'Actions', synonyms: [t`stl`, t`glb`, t`gltf`, t`3mf`, t`usdz`, t`usd`, t`ar`, t`quick look`, t`3d print`, t`slicer`, t`svg`, t`line drawing`, t`laser`, t`cnc`, t`png`, t`jpeg`, t`jpg`, t`image`, t`picture`, t`screenshot`, t`render`] },
     { id: 'print', label: t`Print…`, description: t`Print the current view to paper or PDF — standard, or to an exact scale across pages.`, group: 'Actions', synonyms: [t`pdf`, t`paper`, t`plot`, t`scale`, t`template`, t`to scale`, t`page`] },
     { id: 'draw-3d-text', label: t`3D Text…`, description: t`Place extruded, watertight text on a face or the ground.`, group: 'Actions', synonyms: [t`text`, t`font`, t`letters`, t`lettering`, t`engrave`, t`extrude text`], gate: 'canDrawText' },
     { id: 'save', label: t`Save`, description: t`Save the current document.`, group: 'Actions' },
@@ -259,6 +261,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'edit-unlock-all', label: t`Unlock All`, description: t`Unlock everything in the model.`, group: 'Actions', synonyms: [t`unfreeze all`], gate: 'canUnlockAll' },
     { id: 'edit-flip-red', label: t`Flip Along Red`, description: t`Mirror the selection across the plane through its center, across the red axis.`, group: 'Actions', synonyms: [t`mirror`, t`flip x`], gate: 'canFlip' },
     { id: 'edit-flip-green', label: t`Flip Along Green`, description: t`Mirror the selection across the plane through its center, across the green axis.`, group: 'Actions', synonyms: [t`mirror`, t`flip y`], gate: 'canFlip' },
+    { id: 'edit-reverse-faces', label: t`Reverse Faces`, description: t`Turn the faces of the selected open objects (surfaces) over, keeping each side's paint on its side. A solid's faces always face outward.`, group: 'Actions', synonyms: [t`flip faces`, t`orient faces`, t`back face`, t`normals`], gate: 'canReverseFaces' },
     { id: 'edit-flip-blue', label: t`Flip Along Blue`, description: t`Mirror the selection across the plane through its center, across the blue axis.`, group: 'Actions', synonyms: [t`mirror`, t`flip z`], gate: 'canFlip' },
     { id: 'edit-paste-independent', label: t`Paste independent`, description: t`Place a plain copy of the clipboard that is not linked to the original.`, group: 'Actions', synonyms: [t`paste new`, t`paste unlinked`], gate: 'clipboardHasContent' },
     { id: 'edit-paste-linked', label: t`Paste linked`, description: t`Place a copy of the clipboard that stays linked to the original.`, group: 'Actions', synonyms: [t`paste link`], gate: 'canPasteLinked' },
@@ -298,6 +301,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'scenes-previous', label: t`Previous Scene`, description: t`Activate the previous Scene in the list.`, group: 'Actions', synonyms: [t`scene`], gate: 'scenesAny' },
     { id: 'scenes-transitions', label: t`Scene Transitions`, description: t`Toggle the 0.6s camera tween when activating a Scene.`, group: 'Actions', synonyms: [t`scene`, t`animation`, t`tween`] },
     { id: 'toggle-object-info', label: t`Toggle Object Info`, description: t`Show or hide the Object Info panel.`, group: 'Actions' },
+    { id: 'toggle-assistant', label: t`Toggle Assistant`, description: t`Show or hide the Assistant, a chat with Claude about your model.`, group: 'Actions' },
     { id: 'toggle-changes', label: t`Toggle Changes`, description: t`Show or hide the Changes panel — this session’s undo/redo entries since the last save.`, group: 'Actions', synonyms: [t`history`, t`undo`, t`redo`] },
     { id: 'toggle-debug-log', label: t`Toggle Debug Log`, description: t`Show or hide the debug log panel.`, group: 'Actions' },
     { id: 'open-library', label: t`Library`, description: t`Browse and insert saved components, materials, and models`, group: 'Actions', synonyms: [t`library`, t`components`, t`insert`] },

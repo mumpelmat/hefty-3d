@@ -1091,6 +1091,9 @@ export interface ViewportApi {
    * itself is untouched. Rejects if the WebGL context is lost.
    */
   renderPrintPages: (pages: PrintPageRequest[], opts: PrintRenderOptions, onProgress?: (done: number, total: number) => void) => Promise<Blob[]>
+  /** Image export: the viewport's CSS size (what "Viewport size" means) and
+   *  the largest side the GPU renders offscreen (`MAX_RENDERBUFFER_SIZE`). */
+  imageRenderLimits?: () => { viewport: { width: number; height: number }; maxSide: number }
   /**
    * The current view for a Scaled print: unit view direction (eye → target),
    * up, the orbit target, projection, and the live parallel frustum size
@@ -8723,7 +8726,11 @@ export default function Viewport({
         toolController.setTool(tool)
       }
 
-      apiRefRef.current.current = { refreshSelectionColors: () => { sceneRenderer.refreshSelectionColors(); scheduleRender() }, runBoolean, operandTriangles, runGroup, runUngroup, runReparent, runDelete, runMakeComponent, runPlaceInstance, runExplodeInstance, runMakeUnique, runFlipAlong, runOpenExplodeSession, runOpenExplodeSessionOrFallback: openExplodeSessionOrFallback, runCloseExplodeSession, explodeSessionInstance: () => explodeSessionInstanceRef.current, runOpenGroupSession, runCloseGroupSession, runCloseInnermostSession, sessionStack: () => [...sessionStackRef.current], sessionMembers: () => (sessionDirectMembersRef.current === null ? null : [...sessionDirectMembersRef.current]), hasArmedGesture: () => toolHasArmedGesture(toolController.activeTool), confirmPendingRescale, cancelPendingRescale, notifyLoaded, refreshScene, refreshSketches, refreshSessionScope, syncMaterialOpacity, isCapturingInput, documentChanged: () => { toolController.activeTool.onDocumentChanged?.() }, runUndo, runRedo, zoomExtents, zoomToWorldBounds, setHealthOverlay, setStandardView, setViewDirection, orbitDrag, endOrbitDrag, subscribeCameraOrientation, setCamera, captureFrame, renderPrintPages, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
+      apiRefRef.current.current = { refreshSelectionColors: () => { sceneRenderer.refreshSelectionColors(); scheduleRender() }, runBoolean, operandTriangles, runGroup, runUngroup, runReparent, runDelete, runMakeComponent, runPlaceInstance, runExplodeInstance, runMakeUnique, runFlipAlong, runOpenExplodeSession, runOpenExplodeSessionOrFallback: openExplodeSessionOrFallback, runCloseExplodeSession, explodeSessionInstance: () => explodeSessionInstanceRef.current, runOpenGroupSession, runCloseGroupSession, runCloseInnermostSession, sessionStack: () => [...sessionStackRef.current], sessionMembers: () => (sessionDirectMembersRef.current === null ? null : [...sessionDirectMembersRef.current]), hasArmedGesture: () => toolHasArmedGesture(toolController.activeTool), confirmPendingRescale, cancelPendingRescale, notifyLoaded, refreshScene, refreshSketches, refreshSessionScope, syncMaterialOpacity, isCapturingInput, documentChanged: () => { toolController.activeTool.onDocumentChanged?.() }, runUndo, runRedo, zoomExtents, zoomToWorldBounds, setHealthOverlay, setStandardView, setViewDirection, orbitDrag, endOrbitDrag, subscribeCameraOrientation, setCamera, captureFrame, renderPrintPages, imageRenderLimits: () => {
+        const gl = renderer.getContext()
+        const maxSide = (gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number) || 4096
+        return { viewport: { width: el.clientWidth, height: el.clientHeight }, maxSide }
+      }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
       }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
@@ -9008,6 +9015,9 @@ export default function Viewport({
       if (selection === undefined) tool.setGuideTarget(selectedGuideRef.current)
       tool.setCarriedGuides(selection === undefined ? carriedGuidesRef.current : guides)
       tool.setGuideHooks(acquireGuideTarget, landGuideTransform)
+      // A click on a point of the drawing with nothing selected moves just
+      // that point (vertexDrag.ts), refreshed as Edit Vertex refreshes.
+      tool.setVertexHooks(refreshAfterVertexMove)
       applyEditContext(tool, computeEditContext(wasmScene, activeContextRef.current))
       return tool
     }
@@ -9413,19 +9423,22 @@ export default function Viewport({
       )
     }
 
+    /** A vertex drag bakes new sketch geometry: refresh objects AND rebuild
+     *  sketch line buffers (handleSceneRefresh alone does NOT cover sketches
+     *  — same pairing as makeMoveTool's sketch branch and undo/redo). Shared
+     *  by Edit Vertex and Move's point drag. */
+    function refreshAfterVertexMove(): void {
+      handleSceneRefresh()
+      sceneRenderer.refreshAllSketches()
+      onDocumentChangedRef.current?.()
+      scheduleRender()
+    }
+
     function makeEditVertexTool(): EditVertexTool {
       return new EditVertexTool(
         wasmScene,
         previewGroup,
-        // A vertex drag bakes new sketch geometry: refresh objects AND rebuild
-        // sketch line buffers (handleSceneRefresh alone does NOT cover sketches
-        // — same pairing as makeMoveTool's sketch branch and undo/redo).
-        () => {
-          handleSceneRefresh()
-          sceneRenderer.refreshAllSketches()
-          onDocumentChangedRef.current?.()
-          scheduleRender()
-        },
+        refreshAfterVertexMove,
         handleToast,
         (text, opts) => { onMeasurementRef.current?.(text, opts) },
       )

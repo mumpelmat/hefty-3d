@@ -15,6 +15,15 @@
  *   - Per-swatch Rename (✎ button, or double-click the name — Finder-style,
  *     like TagsPanel) and Delete (× button; the caller decides whether to
  *     confirm, based on `material_usage`).
+ *   - Per-swatch Edit (⚙ button) and the "Edit material" sub-pane for the
+ *     selected swatch: its colour (for a textured one, the "Colorize" tint;
+ *     white shows the image as it is), its image (add, replace, remove) and
+ *     the real-world size of one tile → set_material_color(),
+ *     set_material_texture(), clear_material_texture(). Each is one undo
+ *     step; a tile size that is not a length above zero turns its field
+ *     red and is never sent.
+ *   - "From Library…" — opens the Library on its Materials row, where a
+ *     saved material is added to this palette (`onOpenLibraryMaterials`).
  *
  * Props:
  *   `scene`        — the WASM scene (for material queries / mutations)
@@ -34,6 +43,7 @@
 
 import { useIsRtl } from '../i18n/direction'
 import { readTextureSize, unreadableEntry } from '../tools/typedEntry'
+import { kernelErrorMessage, parseKernelErrorCode } from '../kernelErrors'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -79,6 +89,37 @@ interface Props {
   /** Request a material delete. The caller decides whether to confirm
    *  first (checking `scene.material_usage`) before actually deleting. */
   onDeleteMaterial?: (id: bigint) => void
+  /** A material's colour or texture was edited: what is drawn changes, so
+   *  the viewport rebuilds the faces that wear it. Omitted, the edit
+   *  controls are hidden. */
+  onLookChanged?: () => void
+  /** Make a material current WITHOUT picking up the Paint tool (the ⚙
+   *  button opens its edit pane). Falls back to `onSelectMaterial`. */
+  onFocusMaterial?: (id: bigint) => void
+  /** Open the Library on its Materials row (only offered with a working
+   *  library backend). */
+  onOpenLibraryMaterials?: () => void
+}
+
+/** `0` = PNG, `1` = JPEG, read from the image's own first bytes. */
+export function imageFormatOf(bytes: Uint8Array): 0 | 1 {
+  return bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8 ? 1 : 0
+}
+
+/** `#rrggbb` for three colour bytes. */
+function hexOf(r: number, g: number, b: number): string {
+  return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')
+}
+
+/** `[r, g, b]` from `#rrggbb`. */
+function rgbOf(hex: string): [number, number, number] {
+  const h = hex.replace('#', '')
+  return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16), parseInt(h.substring(4, 6), 16)]
+}
+
+/** A stored tile side (meters) as the text its field starts from. */
+function metersText(v: number): string {
+  return String(Number(v.toFixed(4)))
 }
 
 /** Two clicks on one swatch this close together rename it (see `clickSwatch`). */
@@ -181,6 +222,58 @@ function SubPaneHeader({
   )
 }
 
+/**
+ * A colour well that commits when the system picker closes (the native
+ * `change` event), not on every `input` while it is open: one edit is one
+ * undo step. The well follows `value` whenever the material changes.
+ */
+function TintInput({
+  value,
+  disabled,
+  label,
+  onCommit,
+}: {
+  value: string
+  disabled: boolean
+  label: string
+  onCommit: (hex: string) => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [draft, setDraft] = useState<string | null>(null)
+  const commitRef = useRef(onCommit)
+  commitRef.current = onCommit
+  useEffect(() => {
+    const el = ref.current
+    if (el === null) return
+    const onChange = () => {
+      setDraft(null)
+      commitRef.current(el.value)
+    }
+    el.addEventListener('change', onChange)
+    return () => el.removeEventListener('change', onChange)
+  }, [])
+  return (
+    <input
+      ref={ref}
+      type="color"
+      value={draft ?? value}
+      disabled={disabled}
+      aria-label={label}
+      onInput={(e) => setDraft(e.currentTarget.value)}
+      onChange={() => {}}
+      style={{
+        width: '100%',
+        height: '24px',
+        padding: 0,
+        border: '1px solid var(--border-strong, #555)',
+        borderRadius: '3px',
+        cursor: 'pointer',
+        boxSizing: 'border-box',
+      }}
+    />
+  )
+}
+
 export function MaterialPalette({
   scene,
   docRev,
@@ -194,6 +287,9 @@ export function MaterialPalette({
   onAlphaCommitted,
   onRenameMaterial,
   onDeleteMaterial,
+  onLookChanged,
+  onFocusMaterial,
+  onOpenLibraryMaterials,
 }: Props) {
   const { t } = useLingui()
   const busyReason = useBusyReason()
@@ -493,6 +589,126 @@ export function MaterialPalette({
     }
   }
 
+  // --- Edit material state ---
+  const [editOpen, setEditOpen] = useState(false)
+  const editHeaderRef = useRef<HTMLDivElement | null>(null)
+  const [editError, setEditError] = useState<string | null>(null)
+  // Whether the tint picker shows for a textured material: on when it is
+  // tinted already, or once the user turns Colorize on.
+  const [colorizeOn, setColorizeOn] = useState<boolean | null>(null)
+  // Tile fields: null shows the stored size; text while being typed.
+  const [tileW, setTileW] = useState<string | null>(null)
+  const [tileH, setTileH] = useState<string | null>(null)
+  const [keepRatio, setKeepRatio] = useState(true)
+  const replaceInputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    setEditError(null)
+    setColorizeOn(null)
+    setTileW(null)
+    setTileH(null)
+  }, [currentMaterialId])
+
+  const editable = selectedMaterialInfo !== undefined && onLookChanged !== undefined
+  const selTextured = selectedMaterialInfo?.has_texture() ?? false
+  const selHex = selectedMaterialInfo !== undefined
+    ? hexOf(selectedMaterialInfo.r(), selectedMaterialInfo.g(), selectedMaterialInfo.b())
+    : '#ffffff'
+  const selTinted = selHex !== '#ffffff'
+  const showTint = !selTextured || (colorizeOn ?? selTinted)
+  // A colour material's tile fields start at 1 m (its first image's size).
+  const storedW = editable && selTextured ? selectedMaterialInfo.world_w() : 1
+  const storedH = editable && selTextured ? selectedMaterialInfo.world_h() : 1
+  const tileWText = tileW ?? metersText(storedW)
+  const tileHText = tileH ?? metersText(storedH)
+  const tileSize = readTextureSize(tileWText, tileHText)
+  const tileWBad = readTextureSize(tileWText, '1').kind !== 'ok'
+  const tileHBad = readTextureSize('1', tileHText).kind !== 'ok'
+
+  /** Run one look edit: busy-gated, a kernel refusal shown under the pane. */
+  function editLook(run: () => void): boolean {
+    if (busy) {
+      pulseBusy()
+      return false
+    }
+    try {
+      run()
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err)
+      const code = parseKernelErrorCode(err)
+      setEditError(code !== null ? kernelErrorMessage(code, raw) : raw)
+      return false
+    }
+    setEditError(null)
+    onLookChanged?.()
+    return true
+  }
+
+  function commitTint(hex: string) {
+    if (!editable || hex.toLowerCase() === selHex) return
+    const [r, g, b] = rgbOf(hex)
+    editLook(() => scene.set_material_color(currentMaterialId, r, g, b))
+  }
+
+  function setColorize(on: boolean) {
+    setColorizeOn(on)
+    // Turning it off shows the image as it is again: a white tint.
+    if (!on && selTinted) editLook(() => scene.set_material_color(currentMaterialId, 255, 255, 255))
+  }
+
+  function editTile(which: 'w' | 'h', text: string) {
+    const ratio = storedW > 0 && storedH > 0 ? storedH / storedW : 1
+    if (which === 'w') {
+      setTileW(text)
+      if (keepRatio && selTextured) {
+        const w = readTextureSize(text, '1')
+        if (w.kind === 'ok') setTileH(metersText(w.width * ratio))
+      }
+    } else {
+      setTileH(text)
+      if (keepRatio && selTextured) {
+        const h = readTextureSize('1', text)
+        if (h.kind === 'ok') setTileW(metersText(h.height / ratio))
+      }
+    }
+  }
+
+  function commitTile() {
+    if (!editable || !selTextured || tileSize.kind !== 'ok') return
+    if (tileSize.width === storedW && tileSize.height === storedH) {
+      setTileW(null)
+      setTileH(null)
+      return
+    }
+    const bytes = scene.material_texture_bytes(currentMaterialId)
+    if (bytes === undefined) return
+    const image = new Uint8Array(bytes)
+    if (editLook(() => scene.set_material_texture(currentMaterialId, image, imageFormatOf(image), tileSize.width, tileSize.height))) {
+      setTileW(null)
+      setTileH(null)
+    }
+  }
+
+  async function replaceImage(file: File) {
+    if (!editable) return
+    const image = new Uint8Array(await file.arrayBuffer())
+    // A colour material that gains its first picture takes the tile size in
+    // the fields (1 m unless typed); a textured one keeps its own.
+    const size = selTextured ? { width: storedW, height: storedH } : tileSize.kind === 'ok' ? tileSize : { width: 1, height: 1 }
+    editLook(() => scene.set_material_texture(currentMaterialId, image, imageFormatOf(image), size.width, size.height))
+    if (replaceInputRef.current) replaceInputRef.current.value = ''
+  }
+
+  function openEditor(id: bigint) {
+    if (busy) {
+      pulseBusy()
+      return
+    }
+    if (id !== currentMaterialId) (onFocusMaterial ?? onSelectMaterial)(id)
+    setEditOpen(true)
+    // After the pane renders under the new selection.
+    requestAnimationFrame(() => editHeaderRef.current?.scrollIntoView?.({ block: 'nearest' }))
+  }
+
   // Texture thumbnail cache: object URLs keyed by material handle, held in a
   // mount-scoped ref (not module-global) so it can't outlive the palette and
   // leak, and is dropped wholesale on a document load — see the effect below.
@@ -596,13 +812,21 @@ export function MaterialPalette({
         // Texture thumbnail
         let thumbUrl: string | undefined = undefined
         if (info.has_texture()) {
-          const cacheKey = id.toString()
+          // Keyed by the look's revision too: an edited image gets a new
+          // thumbnail, and the old one's URL is let go.
+          const cacheKey = `${id}@${info.look_rev?.() ?? 0}`
           if (!thumbCache.has(cacheKey)) {
+            for (const [key, url] of thumbCache) {
+              if (key.startsWith(`${id}@`)) {
+                URL.revokeObjectURL(url)
+                thumbCache.delete(key)
+              }
+            }
             const bytes = scene.material_texture_bytes(id)
             if (bytes !== undefined) {
-              const mime = info.name().toLowerCase().endsWith('.jpg') ? 'image/jpeg' : 'image/png'
-              const blob = new Blob([new Uint8Array(bytes)], { type: mime })
-              thumbCache.set(cacheKey, URL.createObjectURL(blob))
+              const image = new Uint8Array(bytes)
+              const mime = imageFormatOf(image) === 1 ? 'image/jpeg' : 'image/png'
+              thumbCache.set(cacheKey, URL.createObjectURL(new Blob([image], { type: mime })))
             }
           }
           thumbUrl = thumbCache.get(cacheKey)
@@ -677,6 +901,31 @@ export function MaterialPalette({
                 >
                   {name}
                 </span>
+              )}
+              {!isEditing && onLookChanged !== undefined && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    openEditor(id)
+                  }}
+                  disabled={busy}
+                  title={busyReason ?? t`Edit material ${name}`}
+                  aria-label={t`Edit material ${name}`}
+                  data-material-edit
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-faint, #666)',
+                    cursor: 'pointer',
+                    padding: '0 2px',
+                    fontSize: '11px',
+                    lineHeight: 1,
+                    flexShrink: 0,
+                  }}
+                >
+                  ⚙
+                </button>
               )}
               {!isEditing && onRenameMaterial !== undefined && (
                 <button
@@ -829,6 +1078,138 @@ export function MaterialPalette({
           </div>
         )
       })}
+
+      {/* Edit material — the selected swatch's colour, image and tile size. */}
+      {editable && (
+        <>
+          <div style={{ borderTop: '1px solid var(--border-hairline, #444)', margin: '2px 0' }} />
+          <div ref={editHeaderRef}>
+            <SubPaneHeader
+              label={t`Edit — ${selectedName}`}
+              expanded={editOpen}
+              onToggle={() => setEditOpen((v) => !v)}
+            />
+          </div>
+          {editOpen && (
+            <div data-material-edit-pane style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {selTextured && (
+                <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '10px' }}>
+                  <input
+                    type="checkbox"
+                    checked={showTint}
+                    disabled={busy}
+                    onChange={(e) => setColorize(e.target.checked)}
+                  />
+                  <Trans>Colorize</Trans>
+                </label>
+              )}
+              {showTint && (
+                <TintInput
+                  value={selHex}
+                  disabled={busy}
+                  label={selTextured ? t`Tint for ${selectedName}` : t`Color for ${selectedName}`}
+                  onCommit={commitTint}
+                />
+              )}
+              <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                <span style={{ color: 'var(--text-faint, #888)', flexShrink: 0 }}>{t({ comment: 'Abbreviation for width, label beside the texture width field', message: 'W:' })}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={t`Tile width`}
+                  aria-invalid={tileWBad ? 'true' : undefined}
+                  value={tileWText}
+                  readOnly={busy}
+                  onChange={(e) => editTile('w', e.target.value)}
+                  onKeyDown={(e) => { if (isComposingKey(e)) return; if (e.key === 'Enter') commitTile() }}
+                  onBlur={commitTile}
+                  style={{ ...INPUT_STYLE, width: '60px', ...(tileWBad ? { borderColor: 'var(--status-leaky, #d33)', color: 'var(--status-leaky, #d33)' } : {}) }}
+                />
+                <span style={{ color: 'var(--text-faint, #888)', flexShrink: 0 }}>{t({ comment: 'Abbreviation for height, label beside the texture height field', message: 'H:' })}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={t`Tile height`}
+                  aria-invalid={tileHBad ? 'true' : undefined}
+                  value={tileHText}
+                  readOnly={busy}
+                  onChange={(e) => editTile('h', e.target.value)}
+                  onKeyDown={(e) => { if (isComposingKey(e)) return; if (e.key === 'Enter') commitTile() }}
+                  onBlur={commitTile}
+                  style={{ ...INPUT_STYLE, width: '60px', ...(tileHBad ? { borderColor: 'var(--status-leaky, #d33)', color: 'var(--status-leaky, #d33)' } : {}) }}
+                />
+                {selTextured && (
+                  <button
+                    type="button"
+                    aria-pressed={keepRatio}
+                    aria-label={t`Keep the tile's proportions`}
+                    title={t`Keep the tile's proportions`}
+                    onClick={() => setKeepRatio((v) => !v)}
+                    style={{ ...BTN_STYLE, width: 'auto', padding: '1px 4px', opacity: keepRatio ? 1 : 0.5 }}
+                  >
+                    ⛓
+                  </button>
+                )}
+              </div>
+              {(tileWBad || tileHBad) && (
+                <span style={{ color: 'var(--status-leaky)', fontSize: '10px' }}>
+                  <Trans>A tile side must be a length above zero.</Trans>
+                </span>
+              )}
+              <input
+                ref={replaceInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                aria-label={selTextured ? t`Replace image` : t`Add image`}
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file !== undefined) void replaceImage(file)
+                }}
+                style={{ display: 'none' }}
+              />
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <button
+                  type="button"
+                  style={BTN_STYLE}
+                  disabled={busy}
+                  title={busyReason}
+                  onClick={() => replaceInputRef.current?.click()}
+                >
+                  {selTextured ? <Trans>Replace image…</Trans> : <Trans>Add image…</Trans>}
+                </button>
+                {selTextured && (
+                  <button
+                    type="button"
+                    style={BTN_STYLE}
+                    disabled={busy}
+                    title={busyReason}
+                    onClick={() => editLook(() => scene.clear_material_texture(currentMaterialId))}
+                  >
+                    <Trans>Remove image</Trans>
+                  </button>
+                )}
+              </div>
+              {editError !== null && (
+                <span style={{ color: 'var(--status-leaky)', fontSize: '10px' }}>{editError}</span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* From Library — the Library's own Materials row: a saved material
+          is added to this palette from there. */}
+      {onOpenLibraryMaterials !== undefined && libraryStore().available() && (
+        <button
+          style={BTN_STYLE}
+          disabled={busy}
+          title={busyReason ?? t`Show the materials saved in your Library`}
+          onClick={onOpenLibraryMaterials}
+        >
+          <Trans>From Library…</Trans>
+        </button>
+      )}
 
       {/* Save to Library — real (non-sentinel) material only, and only
           with a working library backend (desktop, or a browser with

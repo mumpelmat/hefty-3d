@@ -868,7 +868,7 @@ describe('ExportDialog', () => {
     render(<ExportDialog onExport={onExport} onCancel={vi.fn()} />)
     const select = screen.getByLabelText('Format') as HTMLSelectElement
     expect(select.querySelectorAll('optgroup')).toHaveLength(0)
-    expect([...select.options].map((o) => o.value)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp'])
+    expect([...select.options].map((o) => o.value)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp', 'png', 'jpeg'])
     expect(screen.getByText('SketchUp (.skp)')).toBeInTheDocument()
     expect(screen.queryByTestId('export-skp-version')).not.toBeInTheDocument()
     fireEvent.change(select, { target: { value: 'skp' } })

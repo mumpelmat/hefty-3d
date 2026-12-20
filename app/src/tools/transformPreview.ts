@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three'
+import { PREVIEW_EDGE_FALLBACK, PREVIEW_EDGE_TOKEN, readPreviewTint } from './previewTint'
 
 /**
  * `userData` key marking a preview object as a GHOST OF SESSION GEOMETRY: a
@@ -41,6 +42,19 @@ export function isSessionGhost(obj: THREE.Object3D): boolean {
   return obj.userData[SESSION_GHOST_KEY] === true
 }
 
+/** A clone of `m` for a drag overlay. A transform ghost is a drag overlay,
+ *  never a sectioned solid — but Material.clone() deep-copies clippingPlanes
+ *  into a FROZEN snapshot, so a clone of a clipped object would render cut at
+ *  the grab-time plane position no matter where it's dragged. Strip the clip
+ *  so the ghost is never clipped, like every other overlay. */
+function overlayMaterial(m: THREE.Material): THREE.Material {
+  const c = m.clone()
+  c.transparent = true
+  c.depthWrite = false
+  c.clippingPlanes = null
+  return c
+}
+
 /**
  * Clone a mesh's material(s) and make the clone(s) semi-transparent. Face
  * meshes are multi-material (one entry per material group), so the
@@ -51,19 +65,37 @@ function fadePreviewMaterial(
   material: THREE.Material | THREE.Material[],
 ): THREE.Material | THREE.Material[] {
   const fade = (m: THREE.Material): THREE.Material => {
-    const c = m.clone()
+    const c = overlayMaterial(m)
     c.opacity = 0.5
-    c.transparent = true
-    c.depthWrite = false
-    // A transform ghost is a drag overlay, never a sectioned solid — but
-    // Material.clone() deep-copies clippingPlanes into a FROZEN snapshot, so
-    // a clone of a clipped object would render cut at the grab-time plane
-    // position no matter where it's dragged. Strip the clip so the ghost is
-    // never clipped, like every other overlay.
-    c.clippingPlanes = null
     return c
   }
   return Array.isArray(material) ? material.map(fade) : fade(material)
+}
+
+/** Whether `obj` draws lines: plain line segments, or three.js's fat-line
+ *  `LineSegments2`, which is a Mesh subclass and would otherwise be faded
+ *  like a face. */
+function isLineLike(obj: THREE.Object3D): obj is THREE.LineSegments | THREE.Mesh {
+  return obj instanceof THREE.LineSegments || (obj as { isLineSegments2?: boolean }).isLineSegments2 === true
+}
+
+/**
+ * Turn one node of a cloned subtree into ghost: it gets its own geometry
+ * (so `clearPreview`'s dispose cannot corrupt the live object). Faces fade to
+ * half opacity; lines KEEP their opacity and draw after the faded faces, so
+ * the contour of what is being moved stays readable through the ghost
+ * instead of fading with it.
+ */
+function ghostNode(child: THREE.Object3D): void {
+  if (isLineLike(child)) {
+    child.geometry = child.geometry.clone()
+    const keep = (m: THREE.Material) => overlayMaterial(m)
+    child.material = Array.isArray(child.material) ? child.material.map(keep) : keep(child.material)
+    child.renderOrder = Math.max(child.renderOrder, 0) + 1
+  } else if (child instanceof THREE.Mesh) {
+    child.geometry = child.geometry.clone()
+    child.material = fadePreviewMaterial(child.material)
+  }
 }
 
 /**
@@ -82,18 +114,7 @@ function cloneObjectMesh(
   if (sourceGroup === undefined) return null
 
   const clone = sourceGroup.clone(true)
-  clone.traverse((child) => {
-    if (child instanceof THREE.Mesh) {
-      // Clone geometry so dispose() on the preview does not corrupt the live object
-      child.geometry = child.geometry.clone()
-      child.material = fadePreviewMaterial(child.material)
-    }
-    if (child instanceof THREE.LineSegments) {
-      // Clone geometry so dispose() on the preview does not corrupt the live object
-      child.geometry = child.geometry.clone()
-      child.material = fadePreviewMaterial(child.material)
-    }
-  })
+  clone.traverse(ghostNode)
   return clone
 }
 
@@ -179,16 +200,7 @@ export function buildInstanceMemberPreviewClone(
   for (const child of instanceGroup.children) {
     if (!wantedPrefixes.some((prefix) => child.name.startsWith(prefix))) continue
     const clone = child.clone(true)
-    clone.traverse((descendant) => {
-      if (descendant instanceof THREE.Mesh) {
-        descendant.geometry = descendant.geometry.clone()
-        descendant.material = fadePreviewMaterial(descendant.material)
-      }
-      if (descendant instanceof THREE.LineSegments) {
-        descendant.geometry = descendant.geometry.clone()
-        descendant.material = fadePreviewMaterial(descendant.material)
-      }
-    })
+    clone.traverse(ghostNode)
     posed.add(clone)
   }
   if (posed.children.length === 0) return null
@@ -222,16 +234,7 @@ function clonePosedInstanceGroup(
   posed.matrixAutoUpdate = false
   posed.matrix.copy(instanceGroup.matrix)
   posed.matrixWorldNeedsUpdate = true
-  posed.traverse((child) => {
-    if (child instanceof THREE.Mesh) {
-      child.geometry = child.geometry.clone()
-      child.material = fadePreviewMaterial(child.material)
-    }
-    if (child instanceof THREE.LineSegments) {
-      child.geometry = child.geometry.clone()
-      child.material = fadePreviewMaterial(child.material)
-    }
-  })
+  posed.traverse(ghostNode)
   return posed
 }
 
@@ -354,7 +357,9 @@ function triangulatePolygon3D(
  * (N-gons) both work. Returns null for degenerate input (fewer than 3 boundary
  * vertices, or a near-zero distance) rather than throwing.
  *
- * The returned Object3D is always built from THREE.Mesh instances so the
+ * The faces carry their contour (base loop, top loop, a side edge at each
+ * real corner) as a child, so the prism's shape reads through its tint.
+ * The returned Object3D is built from Mesh and LineSegments only, so the
  * shared `clearPreview` (which disposes Mesh/LineSegments geometries and
  * materials) fully cleans it up between drag frames.
  */
@@ -364,6 +369,8 @@ export function buildSweptPrismPreview(
   distance: number,
   /** Overrides the add/cut tint (extrude-as-new mode tints both signs alike). */
   tint?: number,
+  /** The contour's color (the theme's `--preview-edge`). */
+  edgeColor: number = readPreviewTint(PREVIEW_EDGE_TOKEN, PREVIEW_EDGE_FALLBACK),
 ): THREE.Object3D | null {
   if (Math.abs(distance) < 1e-6) return null
 
@@ -406,8 +413,13 @@ export function buildSweptPrismPreview(
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3))
   geo.computeVertexNormals()
 
-  const mat = new THREE.MeshBasicMaterial({
-    color: tint ?? (distance > 0 ? SWEPT_PRISM_ADD_COLOR : SWEPT_PRISM_CUT_COLOR),
+  // Shaded, so the prism's sides read apart from its caps; the emissive
+  // share keeps the tint legible on a side turned away from the light.
+  const color = tint ?? (distance > 0 ? SWEPT_PRISM_ADD_COLOR : SWEPT_PRISM_CUT_COLOR)
+  const mat = new THREE.MeshLambertMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 0.45,
     transparent: true,
     opacity: 0.45,
     depthWrite: false,
@@ -417,7 +429,110 @@ export function buildSweptPrismPreview(
 
   const mesh = new THREE.Mesh(geo, mat)
   mesh.renderOrder = 996
+  // The contour rides as the faces' child, so the prism stays one Mesh root
+  // for every reader of the ghost (the sibling mirror, the tint checks).
+  mesh.add(buildPrismContour(base, top, edgeColor))
   return markSessionGhost(mesh)
+}
+
+/** A turn sharper than this at a boundary vertex is a corner: the prism
+ *  draws a side edge there. Gentler turns are a curve's facets (a circle's
+ *  24 sides turn 15° each), which a solid draws without seams. */
+const PRISM_CORNER_MIN_TURN = 0.35
+
+/** Render order of a ghost's contour: above its faces (996). */
+const GHOST_CONTOUR_RENDER_ORDER = 997
+
+/**
+ * The contour of a swept prism: its base loop, its top loop, and a side
+ * edge at each real corner. Collinear boundary points and a curve's facets
+ * get no side edge, matching how the solid will be drawn once committed.
+ */
+function buildPrismContour(base: THREE.Vector3[], top: THREE.Vector3[], edgeColor: number): THREE.LineSegments {
+  const n = base.length
+  const out: number[] = []
+  const seg = (a: THREE.Vector3, b: THREE.Vector3) => out.push(a.x, a.y, a.z, b.x, b.y, b.z)
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
+    seg(base[i], base[j])
+    seg(top[i], top[j])
+  }
+  for (let i = 0; i < n; i++) {
+    const prev = base[(i + n - 1) % n]
+    const next = base[(i + 1) % n]
+    const into = base[i].clone().sub(prev)
+    const out_ = next.clone().sub(base[i])
+    if (into.lengthSq() < 1e-18 || out_.lengthSq() < 1e-18) continue
+    const turn = into.angleTo(out_)
+    if (turn > PRISM_CORNER_MIN_TURN) seg(base[i], top[i])
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3))
+  const lines = new THREE.LineSegments(
+    geo,
+    new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, depthWrite: false, depthTest: false }),
+  )
+  lines.name = 'GhostContour'
+  lines.renderOrder = GHOST_CONTOUR_RENDER_ORDER
+  return lines
+}
+
+/** `userData` key on an overlay that draws a LIVE object's geometry without
+ *  owning it: `clearPreview` disposes its material, never its geometry. */
+const BORROWED_GEOMETRY_KEY = 'borrowedGeometry'
+
+/** Render order of a live object's edges redrawn over a ghost. */
+const EDGE_OVERLAY_RENDER_ORDER = 998
+
+/**
+ * The live edges of the object a tool is working on, redrawn above the
+ * tool's ghost. The ghost tints without writing depth and is drawn over
+ * everything, so without this the object's own edges wash out under it
+ * while the gesture runs. The overlay keeps depth testing: an edge the
+ * object hides stays hidden, every edge in view stays crisp. It shares the
+ * live geometry (no copy per drag frame) and is not session geometry, so
+ * the sibling mirror leaves it alone.
+ *
+ * `objectId` names a world object (its `Object_${id}` group); with
+ * `instance`, it names a definition member drawn through that instance's
+ * group instead. Returns null when nothing is drawn for it (an instanced
+ * placement, a stale id).
+ */
+export function buildEdgeOverlay(
+  objectsGroup: THREE.Group | null,
+  objectId: bigint,
+  instance: { id: bigint; group: THREE.Group | null } | null = null,
+): THREE.Group | null {
+  const sources: THREE.Object3D[] = []
+  if (instance !== null) {
+    const prefix = `InstanceEdge_${instance.id}_${objectId}_`
+    for (const child of instance.group?.children ?? []) {
+      if (child.name.startsWith(prefix)) sources.push(child)
+    }
+  } else if (objectsGroup !== null) {
+    const name = `Object_${objectId}`
+    let found: THREE.Object3D | undefined
+    objectsGroup.traverse((child) => {
+      if (found === undefined && child.name === name) found = child
+    })
+    if (found !== undefined) sources.push(found)
+  }
+  const overlay = new THREE.Group()
+  overlay.name = 'EdgeOverlay'
+  for (const source of sources) {
+    source.updateWorldMatrix(true, true)
+    source.traverseVisible((node) => {
+      if (!(node instanceof THREE.LineSegments) || node.material instanceof Array) return
+      const copy = new THREE.LineSegments(node.geometry, overlayMaterial(node.material))
+      copy.matrixAutoUpdate = false
+      copy.matrix.copy(node.matrixWorld)
+      copy.matrixWorldNeedsUpdate = true
+      copy.renderOrder = EDGE_OVERLAY_RENDER_ORDER
+      copy.userData[BORROWED_GEOMETRY_KEY] = true
+      overlay.add(copy)
+    })
+  }
+  return overlay.children.length === 0 ? null : overlay
 }
 
 /**
@@ -435,7 +550,7 @@ export function clearPreview(previewGroup: THREE.Group): void {
       disposeMaterial(child.material)
     }
     if (child instanceof THREE.LineSegments) {
-      child.geometry.dispose()
+      if (child.userData[BORROWED_GEOMETRY_KEY] !== true) child.geometry.dispose()
       disposeMaterial(child.material)
     }
   })

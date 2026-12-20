@@ -116,6 +116,7 @@ const mockScene = {
   material_ids: () => new BigUint64Array(),
   material_info: () => undefined,
   material_texture_bytes: () => undefined,
+  can_reverse_faces: () => false,
   set_torture_mode: vi.fn(),
   component_member_objects: () => new BigUint64Array(),
   // v1.1 assets lane: material/definition rename+delete, purge unused.
@@ -1406,7 +1407,7 @@ describe('App — tray layout persistence', () => {
   })
 
   it('restores each tray section\'s collapsed/expanded state from the persisted layout', async () => {
-    setTrayLayout({ modelInfo: false, objectInfo: false, materials: true, components: false, tags: false, scenes: false, changes: false })
+    setTrayLayout({ modelInfo: false, objectInfo: false, materials: true, components: false, tags: false, scenes: false, changes: false, assistant: false })
     await renderAndLoad()
     expect(screen.getByRole('button', { name: /outliner/i })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: /object info/i })).toHaveAttribute('aria-expanded', 'false')
@@ -6299,7 +6300,7 @@ describe('App — the native save panel chooses the format', () => {
     await waitFor(() => expect(fakeFileHost.writeTo).toHaveBeenCalledOnce())
     const [title, , formats, initial] = vi.mocked(savePanel.pickSaveTarget).mock.calls[0]
     expect([title, initial]).toEqual(['Export', 'glb'])
-    expect(formats.map((f) => f.id)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp'])
+    expect(formats.map((f) => f.id)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp', 'png', 'jpeg'])
     expect((mockScene as Record<string, unknown>).export_skp).toHaveBeenCalledWith('skp2017', expect.any(String))
     expect(fakeFileHost.writeTo).toHaveBeenCalledWith('/tmp/e.skp', written)
     expect(screen.queryByRole('dialog', { name: /^export$/i })).not.toBeInTheDocument()

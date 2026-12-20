@@ -2448,3 +2448,134 @@ fn a_refused_segment_stops_the_bulk_add_with_its_refusal() {
     assert_eq!(err, SketchError::PointOffPlane { which: 1 });
     assert_eq!(counts(&s), (2, 1, 0));
 }
+
+// ---------------------------------------------------------------------------
+// Move on selected lines: the lines meeting them stretch
+// (`Sketch::move_edges_stretching`)
+// ---------------------------------------------------------------------------
+
+fn edge_xy(s: &Sketch, a: (f64, f64), b: (f64, f64)) -> kernel::SketchEdgeId {
+    let (va, vb) = (vertex_xy(s, a.0, a.1), vertex_xy(s, b.0, b.1));
+    s.edges()
+        .iter()
+        .find(|(_, e)| (e.from == va && e.to == vb) || (e.from == vb && e.to == va))
+        .map(|(id, _)| id)
+        .unwrap_or_else(|| panic!("no edge {a:?}–{b:?}"))
+}
+
+const NOTHING_PINNED: &dyn Fn(Point3) -> bool = &|_| false;
+
+#[test]
+fn moving_a_rectangles_side_stretches_its_neighbours_into_a_trapezoid() {
+    let mut s = xy_sketch();
+    draw_rect_into(&mut s, 0.0, 0.0, 4.0, 2.0);
+    let top = edge_xy(&s, (0.0, 2.0), (4.0, 2.0));
+    s.move_edges_stretching(&[top], &translate(1.0, 1.0), NOTHING_PINNED)
+        .unwrap();
+
+    let mut drawn = xy_sketch();
+    for (a, b) in [
+        ((0.0, 0.0), (4.0, 0.0)),
+        ((4.0, 0.0), (5.0, 3.0)),
+        ((5.0, 3.0), (1.0, 3.0)),
+        ((1.0, 3.0), (0.0, 0.0)),
+    ] {
+        drawn.add_segment(pt(a.0, a.1), pt(b.0, b.1)).unwrap();
+    }
+    assert_eq!(edge_set(&s), edge_set(&drawn));
+    assert!(
+        regions_eq(&s, &drawn),
+        "the face follows: one trapezoid region"
+    );
+    assert_eq!(s.regions().len(), 1);
+}
+
+#[test]
+fn a_whole_shape_moved_this_way_just_moves() {
+    let mut s = xy_sketch();
+    draw_rect_into(&mut s, 0.0, 0.0, 2.0, 2.0);
+    let all: Vec<_> = s.edges().keys().collect();
+    s.move_edges_stretching(&all, &translate(5.0, 0.0), NOTHING_PINNED)
+        .unwrap();
+    let mut drawn = xy_sketch();
+    draw_rect_into(&mut drawn, 5.0, 0.0, 7.0, 2.0);
+    assert_eq!(edge_set(&s), edge_set(&drawn));
+    assert!(regions_eq(&s, &drawn));
+}
+
+#[test]
+fn a_neighbour_stretched_to_nothing_goes_and_its_ends_weld() {
+    // A step: (0,0)–(2,0)–(2,1)–(3,1).
+    let mut s = xy_sketch();
+    s.add_segment(pt(0.0, 0.0), pt(2.0, 0.0)).unwrap();
+    s.add_segment(pt(2.0, 0.0), pt(2.0, 1.0)).unwrap();
+    s.add_segment(pt(2.0, 1.0), pt(3.0, 1.0)).unwrap();
+    // Move the last line down onto the base's end: the upright shrinks to
+    // nothing and goes; the moved line now starts at (2,0).
+    let tail = edge_xy(&s, (2.0, 1.0), (3.0, 1.0));
+    s.move_edges_stretching(&[tail], &translate(0.0, -1.0), NOTHING_PINNED)
+        .unwrap();
+    let mut drawn = xy_sketch();
+    drawn.add_segment(pt(0.0, 0.0), pt(2.0, 0.0)).unwrap();
+    drawn.add_segment(pt(2.0, 0.0), pt(3.0, 0.0)).unwrap();
+    assert_eq!(
+        edge_set(&s),
+        edge_set(&drawn),
+        "no zero-length line is left"
+    );
+    assert_eq!(s.vertices().len(), 3, "the ends welded at (2, 0)");
+}
+
+#[test]
+fn a_pinned_corner_stays_and_its_lines_do_not_stretch() {
+    let mut s = xy_sketch();
+    draw_rect_into(&mut s, 0.0, 0.0, 4.0, 2.0);
+    let top = edge_xy(&s, (0.0, 2.0), (4.0, 2.0));
+    // (4,2) is pinned (as a solid's boundary corner would be): the top line
+    // leaves it, and the right side keeps its end there.
+    let pinned = |p: Point3| p.approx_eq(pt(4.0, 2.0), tol::POINT_MERGE);
+    s.move_edges_stretching(&[top], &translate(0.0, 1.0), &pinned)
+        .unwrap();
+    let mut drawn = xy_sketch();
+    for (a, b) in [
+        ((0.0, 0.0), (4.0, 0.0)),
+        ((4.0, 0.0), (4.0, 2.0)),
+        ((0.0, 0.0), (0.0, 3.0)),
+        ((0.0, 3.0), (4.0, 3.0)),
+    ] {
+        drawn.add_segment(pt(a.0, a.1), pt(b.0, b.1)).unwrap();
+    }
+    assert_eq!(edge_set(&s), edge_set(&drawn));
+}
+
+#[test]
+fn stretching_refuses_a_stale_edge_and_leaves_the_sketch_alone() {
+    let mut s = xy_sketch();
+    draw_rect_into(&mut s, 0.0, 0.0, 1.0, 1.0);
+    let e = edge_xy(&s, (0.0, 1.0), (1.0, 1.0));
+    let before = edge_set(&s);
+    let mut other = s.clone();
+    other.remove_edge(e).unwrap();
+    assert_eq!(
+        other.move_edges_stretching(&[e], &translate(1.0, 0.0), NOTHING_PINNED),
+        Err(SketchError::UnknownEdge)
+    );
+    assert_eq!(edge_set(&s), before);
+}
+
+proptest! {
+    /// Any rectangle side moved anywhere in the plane keeps the shape
+    /// joined: the far corners stay, and the moved side lands where it was
+    /// sent.
+    #[test]
+    fn a_moved_side_keeps_the_far_corners(dx in -3.0f64..3.0, dy in 0.5f64..3.0) {
+        let mut s = xy_sketch();
+        draw_rect_into(&mut s, 0.0, 0.0, 4.0, 2.0);
+        let top = edge_xy(&s, (0.0, 2.0), (4.0, 2.0));
+        s.move_edges_stretching(&[top], &translate(dx, dy), NOTHING_PINNED).unwrap();
+        for (x, y) in [(0.0, 0.0), (4.0, 0.0), (dx, 2.0 + dy), (4.0 + dx, 2.0 + dy)] {
+            let _ = vertex_xy(&s, x, y);
+        }
+        prop_assert_eq!(s.regions().len(), 1);
+    }
+}

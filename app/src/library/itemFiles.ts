@@ -13,12 +13,15 @@
 
 import { loadKernel } from '../wasm/loader'
 import {
+  Scene,
   read_item_asset,
   read_item_summary_json,
   render_item_thumbnail,
   update_item_meta,
 } from '../wasm/pkg/wasm_api.js'
+import type { I18n } from '@lingui/core'
 import type { LibraryItemMeta, LibraryItemSummary } from './types'
+import { buildStarterItems } from './starterMaterials'
 
 let readyPromise: Promise<void> | null = null
 
@@ -115,4 +118,17 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
+}
+
+/** Write the basic materials (starterMaterials.ts) into the Library folder
+ *  through `write`, named in `i18n`'s language. Resolves with how many were
+ *  written; rejects with the first write that failed. */
+export async function writeStarterMaterials(
+  write: (fileName: string, bytes: Uint8Array) => Promise<void>,
+  i18n: I18n,
+): Promise<number> {
+  await ready()
+  const items = buildStarterItems(() => new Scene(), i18n)
+  for (const item of items) await write(item.fileName, item.bytes)
+  return items.length
 }

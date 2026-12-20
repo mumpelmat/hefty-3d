@@ -230,6 +230,7 @@ singular
 singular_transform
 sketch_copy_unsupported
 smooth_too_dense
+solid_move_self_intersects
 still_open
 stop_out_of_range
 storage_unreadable

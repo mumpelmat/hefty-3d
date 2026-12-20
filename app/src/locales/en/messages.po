@@ -199,6 +199,11 @@ msgstr "{0, plural, one {# station} other {# stations}}"
 msgid "{0, plural, one {Copied # item} other {Copied # items}}"
 msgstr "{0, plural, one {Copied # item} other {Copied # items}}"
 
+#. placeholder {0}: pictures.length
+#: src/App.tsx
+msgid "{0, plural, one {Exported # picture.} other {Exported # pictures, one per Scene.}}"
+msgstr "{0, plural, one {Exported # picture.} other {Exported # pictures, one per Scene.}}"
+
 #. placeholder {0}: r.linked + r.sets
 #: src/linkSimilar.ts
 msgid "{0, plural, one {Linked # copy} other {Linked # copies}}"
@@ -779,6 +784,10 @@ msgstr "{n, plural, one {removed # paper-thin overlap} other {removed # paper-th
 msgid "{n, plural, one {Replace material on # face} other {Replace material on # faces}}"
 msgstr "{n, plural, one {Replace material on # face} other {Replace material on # faces}}"
 
+#: src/i18n/historyLabels.ts
+msgid "{n, plural, one {Reverse # face} other {Reverse # faces}}"
+msgstr "{n, plural, one {Reverse # face} other {Reverse # faces}}"
+
 #: src/health/healthCopy.ts
 msgid "{n, plural, one {separate # loose part} other {separate # loose parts}}"
 msgstr "{n, plural, one {separate # loose part} other {separate # loose parts}}"
@@ -1238,6 +1247,10 @@ msgstr "{total}, {builtIn} built-in"
 msgid "{ttlMin} min TTL"
 msgstr "{ttlMin} min TTL"
 
+#: src/App.tsx
+msgid "{turned, plural, one {Reversed the faces of # surface.} other {Reversed the faces of # surfaces.}}"
+msgstr "{turned, plural, one {Reversed the faces of # surface.} other {Reversed the faces of # surfaces.}}"
+
 #: src/panels/StlUnitsDialog.tsx
 msgid "{unitLabel} (default)"
 msgstr "{unitLabel} (default)"
@@ -1354,13 +1367,25 @@ msgstr "10 cm"
 msgid "100 % — drag to pan · click to go back"
 msgstr "100 % — drag to pan · click to go back"
 
+#: src/io/imageExport.ts
+msgid "1920 pixels wide (Full HD)"
+msgstr "1920 pixels wide (Full HD)"
+
 #: src/i18n/nativeMenu.ts
 msgid "2"
 msgstr "2"
 
+#: src/io/imageExport.ts
+msgid "2 × viewport"
+msgstr "2 × viewport"
+
 #: src/i18n/nativeMenu.ts
 msgid "3"
 msgstr "3"
+
+#: src/io/imageExport.ts
+msgid "3840 pixels wide (4K)"
+msgstr "3840 pixels wide (4K)"
 
 #: src/viewer/LibraryViewer.tsx
 msgid "3D isn't available in this browser."
@@ -1393,6 +1418,10 @@ msgstr "3mf"
 #: src/io/savePanel.ts
 msgid "3MF (.3mf)"
 msgstr "3MF (.3mf)"
+
+#: src/io/imageExport.ts
+msgid "4 × viewport"
+msgstr "4 × viewport"
 
 #: src/kernelErrorCopy/blend.ts
 msgid "A bullnose needs two parallel edges of one face."
@@ -1554,6 +1583,14 @@ msgstr "A stop or radius point has to sit on the edge, farther from its end than
 msgid "A tag with that name already exists. Choose a different name."
 msgstr "A tag with that name already exists. Choose a different name."
 
+#: src/kernelErrors.ts
+msgid "A texture's tile width and height must each be a length above zero."
+msgstr "A texture's tile width and height must each be a length above zero."
+
+#: src/panels/MaterialPalette.tsx
+msgid "A tile side must be a length above zero."
+msgstr "A tile side must be a length above zero."
+
 #: src/panels/ReportBugDialog.tsx
 msgid "About {approxSize} to send, compressed."
 msgstr "About {approxSize} to send, compressed."
@@ -1638,9 +1675,21 @@ msgstr "Add a source…"
 msgid "Add all"
 msgstr "Add all"
 
+#: src/panels/LibraryDialog.tsx
+msgid "Add basic materials"
+msgstr "Add basic materials"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Add color"
 msgstr "Add color"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Add image"
+msgstr "Add image"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Add image…"
+msgstr "Add image…"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
@@ -1715,6 +1764,10 @@ msgstr "Added \"{name}\" to palette."
 msgid "Adding {done} of {total}…"
 msgstr "Adding {done} of {total}…"
 
+#: src/panels/LibraryDialog.tsx
+msgid "Adding…"
+msgstr "Adding…"
+
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Address of the source"
 msgstr "Address of the source"
@@ -1784,6 +1837,10 @@ msgstr "Also used in a locked group"
 msgid "Alt-click a face to sample its material."
 msgstr "Alt-click a face to sample its material."
 
+#: src/library/starterMaterials.ts
+msgid "Aluminium"
+msgstr "Aluminium"
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Amount"
 msgstr "Amount"
@@ -1843,6 +1900,10 @@ msgstr "Another file is still opening; try again in a moment."
 #: src/library/sourceMessages.ts
 msgid "Another window is already working on this source."
 msgstr "Another window is already working on this source."
+
+#: src/library/starterMaterials.ts
+msgid "Anthracite"
+msgstr "Anthracite"
 
 #: src/panels/ChangesPanel.tsx
 msgid "API"
@@ -1942,9 +2003,27 @@ msgstr "As modeled (stored facets)"
 msgid "As shown"
 msgstr "As shown"
 
+#: src/panels/AssistantPanel.tsx
+msgid "Ask about the model… (Enter sends, Shift+Enter for a new line)"
+msgstr "Ask about the model… (Enter sends, Shift+Enter for a new line)"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Ask about the open model, for example “What is in this model?” or “How big is the selected part?”"
+msgstr "Ask about the open model, for example “What is in this model?” or “How big is the selected part?”"
+
 #: src/panels/TextDialog.tsx
 msgid "Ask again…"
 msgstr "Ask again…"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Ask Claude about your model"
+msgstr "Ask Claude about your model"
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Assistant"
+msgstr "Assistant"
 
 #: src/settings/ViewPane.tsx
 msgid "At the cursor"
@@ -2034,6 +2113,10 @@ msgctxt "viewer button"
 msgid "Back"
 msgstr "Back"
 
+#: src/palette/registry.ts
+msgid "back face"
+msgstr "back face"
+
 #: src/viewer/LibraryViewer.tsx
 msgid "Back to Library"
 msgstr "Back to Library"
@@ -2047,6 +2130,10 @@ msgstr "Bake Smooth"
 #: src/health/healthCopy.ts
 msgid "Behind"
 msgstr "Behind"
+
+#: src/library/starterMaterials.ts
+msgid "Beige"
+msgstr "Beige"
 
 #: src/palette/curveEntries.ts
 msgid "bend"
@@ -2102,6 +2189,10 @@ msgstr "bevel"
 msgid "Bevel the edges of a solid, or a drawn corner, with a flat cut."
 msgstr "Bevel the edges of a solid, or a drawn corner, with a flat cut."
 
+#: src/library/starterMaterials.ts
+msgid "Black"
+msgstr "Black"
+
 #: src/palette/registry.ts
 msgid "blend"
 msgstr "blend"
@@ -2117,6 +2208,7 @@ msgstr "blue"
 
 #. Color of the Z axis at the start of a status-bar sentence
 #: src/i18n/nativeMenu.ts
+#: src/library/starterMaterials.ts
 #: src/panels/MenuBar.tsx
 #: src/tools/moveInput.ts
 msgid "Blue"
@@ -2165,6 +2257,10 @@ msgstr "break component"
 #: src/palette/registry.ts
 msgid "Break the selected component instance into plain objects."
 msgstr "Break the selected component instance into plain objects."
+
+#: src/library/starterMaterials.ts
+msgid "Brick"
+msgstr "Brick"
 
 #: src/palette/registry.ts
 msgid "Browse and insert saved components, materials, and models"
@@ -2303,6 +2399,10 @@ msgstr "Centered"
 msgid "Centimeters"
 msgstr "Centimeters"
 
+#: src/library/starterMaterials.ts
+msgid "Ceramic tiles"
+msgstr "Ceramic tiles"
+
 #: src/i18n/nativeMenu.ts
 #: src/palette/curveEntries.ts
 #: src/panels/toolsMenuModel.ts
@@ -2360,6 +2460,10 @@ msgstr "Changes"
 #: src/palette/registry.ts
 msgid "check"
 msgstr "check"
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Check again"
+msgstr "Check again"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -2472,6 +2576,50 @@ msgstr "Circle already finished. Click to start again."
 msgid "Circle has no value to type right now."
 msgstr "Circle has no value to type right now."
 
+#: src/assistant/claudeClient.ts
+msgid "Claude answered with an error: {detail}"
+msgstr "Claude answered with an error: {detail}"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Claude API key"
+msgstr "Claude API key"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Claude can describe what is in the model, measure it and look at it. Connect with an API key from your Anthropic account; Anthropic bills its use to that account."
+msgstr "Claude can describe what is in the model, measure it and look at it. Connect with an API key from your Anthropic account; Anthropic bills its use to that account."
+
+#: src/assistant/claudeClient.ts
+msgid "Claude could not read the request: {detail}"
+msgstr "Claude could not read the request: {detail}"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Claude declined to answer this: {why}"
+msgstr "Claude declined to answer this: {why}"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Claude declined to answer this."
+msgstr "Claude declined to answer this."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Claude Desktop is not installed on this computer. Install it, sign in, open it once, then come back here."
+msgstr "Claude Desktop is not installed on this computer. Install it, sign in, open it once, then come back here."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Claude Desktop’s settings file is not valid JSON, so Hew leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
+msgstr "Claude Desktop’s settings file is not valid JSON, so Hew leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
+
+#: src/assistant/claudeClient.ts
+msgid "Claude did not accept the API key. Check it, or enter a new one."
+msgstr "Claude did not accept the API key. Check it, or enter a new one."
+
+#: src/assistant/claudeClient.ts
+msgid "Claude is busy or unavailable right now. Try again in a moment."
+msgstr "Claude is busy or unavailable right now. Try again in a moment."
+
+#: src/panels/AssistantPanel.tsx
+msgid "Claude took too many steps and was stopped. Ask again, more narrowly."
+msgstr "Claude took too many steps and was stopped. Ask again, more narrowly."
+
 #: src/palette/registry.ts
 msgid "clean up"
 msgstr "clean up"
@@ -2494,6 +2642,10 @@ msgstr "Clear"
 #: src/panels/TagsPanel.tsx
 msgid "Clear filter"
 msgstr "Clear filter"
+
+#: src/library/starterMaterials.ts
+msgid "Clear glass"
+msgstr "Clear glass"
 
 #: src/i18n/historyLabels.ts
 msgid "Clear name {from}"
@@ -2568,6 +2720,10 @@ msgstr "Click a point along the new red (X) axis."
 msgid "Click a point for the new origin."
 msgstr "Click a point for the new origin."
 
+#: src/tools/EditVertexTool.ts
+msgid "Click a point of a drawing, or a corner or edge of a solid, to pick it up."
+msgstr "Click a point of a drawing, or a corner or edge of a solid, to pick it up."
+
 #: src/tools/DimensionTool.ts
 msgid "Click a point to dimension from, a line to dimension it, or a drawn circle/arc for a radius dimension."
 msgstr "Click a point to dimension from, a line to dimension it, or a drawn circle/arc for a radius dimension."
@@ -2581,8 +2737,8 @@ msgid "Click a point to set the baseline direction."
 msgstr "Click a point to set the baseline direction."
 
 #: src/tools/EditVertexTool.ts
-msgid "Click a sketch point to pick it up."
-msgstr "Click a sketch point to pick it up."
+#~ msgid "Click a sketch point to pick it up."
+#~ msgstr "Click a sketch point to pick it up."
 
 #: src/tools/SliceTool.ts
 msgid "Click a solid to cut it along the plane — arrow keys aim the plane along an axis, hovering a face aligns to it, or type an offset."
@@ -2744,6 +2900,18 @@ msgstr "Click to measure from the crossing."
 msgid "Click to measure from where the edge meets the face."
 msgstr "Click to measure from where the edge meets the face."
 
+#: src/tools/EditVertexTool.ts
+msgid "Click to pick up this corner of the solid."
+msgstr "Click to pick up this corner of the solid."
+
+#: src/tools/EditVertexTool.ts
+msgid "Click to pick up this edge of the solid."
+msgstr "Click to pick up this edge of the solid."
+
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this point — its lines follow."
+msgstr "Click to pick up this point — its lines follow."
+
 #: src/tools/TextPlaceTool.ts
 msgid "Click to place — 3D Text places at the top level while editing a component."
 msgstr "Click to place — 3D Text places at the top level while editing a component."
@@ -2811,6 +2979,14 @@ msgstr "Click where the copy lands — type an exact distance, arrow keys lock a
 #: src/tools/MoveTool.ts
 #~ msgid "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to move instead."
 #~ msgstr "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to move instead."
+
+#: src/tools/EditVertexTool.ts
+msgid "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
+msgstr "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
+
+#: src/tools/EditVertexTool.ts
+msgid "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."
+msgstr "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click where the point should go — its lines follow."
@@ -2938,6 +3114,18 @@ msgstr "Collections"
 msgid "color"
 msgstr "color"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Color for {selectedName}"
+msgstr "Color for {selectedName}"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Colorize"
+msgstr "Colorize"
+
+#: src/panels/LibraryDialog.tsx
+msgid "Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material."
+msgstr "Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material."
+
 #: src/palette/registry.ts
 msgid "combine"
 msgstr "combine"
@@ -2957,6 +3145,10 @@ msgstr "Combining…"
 #: src/i18n/nativeMenu.ts
 #~ msgid "Command copied"
 #~ msgstr "Command copied"
+
+#: src/assistant/assistantTools.ts
+msgid "Command list declined"
+msgstr "Command list declined"
 
 #: src/palette/CommandPalette.tsx
 msgid "Command palette"
@@ -3047,9 +3239,25 @@ msgstr "Compressing the report…"
 msgid "concentric"
 msgstr "concentric"
 
+#: src/library/starterMaterials.ts
+msgid "Concrete"
+msgstr "Concrete"
+
 #: src/palette/curveEntries.ts
 msgid "cone"
 msgstr "cone"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Connect Claude Desktop"
+msgstr "Connect Claude Desktop"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Connecting…"
+msgstr "Connecting…"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -3068,6 +3276,10 @@ msgstr "Controls"
 #: src/settings/UnitsPane.tsx
 msgid "Controls how lengths are displayed (e.g. the Move tool's live measurement). Precision sets how far readouts are rounded: a number of decimals, or a fraction of an inch. A rounded readout is marked with ~, and Exact shows every digit a length needs. Each format remembers its own choice. Model geometry is always stored in meters internally."
 msgstr "Controls how lengths are displayed (e.g. the Move tool's live measurement). Precision sets how far readouts are rounded: a number of decimals, or a fraction of an inch. A rounded readout is marked with ~, and Exact shows every digit a length needs. Each format remembers its own choice. Model geometry is always stored in meters internally."
+
+#: src/panels/AssistantPanel.tsx
+msgid "Conversation"
+msgstr "Conversation"
 
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Coordinate system"
@@ -3102,6 +3314,10 @@ msgstr "copies along path"
 #: src/settings/EditingPane.tsx
 msgid "Copies are linked"
 msgstr "Copies are linked"
+
+#: src/library/starterMaterials.ts
+msgid "Copper"
+msgstr "Copper"
 
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
@@ -3219,6 +3435,10 @@ msgid "Could not start the updater.\n"
 msgstr "Could not start the updater.\n"
 "\n"
 "{error}"
+
+#: src/panels/LibraryDialog.tsx
+msgid "Couldn’t add the basic materials: {starterError}"
+msgstr "Couldn’t add the basic materials: {starterError}"
 
 #: src/health/healthCopy.ts
 msgid "Couldn't add thickness: {reason}"
@@ -3564,6 +3784,14 @@ msgstr "Decimal inches"
 msgid "Decimal inches (60.125\")"
 msgstr "Decimal inches (60.125\")"
 
+#: src/assistant/assistantTools.ts
+msgid "Declined: {shown}"
+msgstr "Declined: {shown}"
+
+#: src/assistant/assistantTools.ts
+msgid "Declined: {summary}"
+msgstr "Declined: {summary}"
+
 #: src/panels/MaterialPalette.tsx
 #: src/panels/ScenesPanel.tsx
 msgid "Default"
@@ -3904,6 +4132,10 @@ msgstr "Discard All"
 msgid "discard changes"
 msgstr "discard changes"
 
+#: src/panels/AssistantPanel.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
 #: src/panels/NewerDataBar.tsx
 #: src/panels/SkpLossNotice.tsx
 #: src/viewport/Viewport.tsx
@@ -4226,6 +4458,10 @@ msgstr "edges only"
 msgid "Edit"
 msgstr "Edit"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Edit — {selectedName}"
+msgstr "Edit — {selectedName}"
+
 #: src/i18n/historyLabels.ts
 msgid "Edit {what}"
 msgstr "Edit {what}"
@@ -4241,6 +4477,14 @@ msgstr "Edit face"
 #: src/i18n/historyLabels.ts
 msgid "Edit group"
 msgstr "Edit group"
+
+#: src/i18n/historyLabels.ts
+msgid "Edit material"
+msgstr "Edit material"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Edit material {name}"
+msgstr "Edit material {name}"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -4471,8 +4715,12 @@ msgid "Export failed: viewport not ready."
 msgstr "Export failed: viewport not ready."
 
 #: src/palette/registry.ts
-msgid "Export the model as glTF, STL, 3MF, USDZ, or an SVG line drawing — format chosen in the dialog."
-msgstr "Export the model as glTF, STL, 3MF, USDZ, or an SVG line drawing — format chosen in the dialog."
+msgid "Export the model as glTF, STL, 3MF, USDZ, an SVG line drawing, or a PNG or JPEG picture — format chosen in the dialog."
+msgstr "Export the model as glTF, STL, 3MF, USDZ, an SVG line drawing, or a PNG or JPEG picture — format chosen in the dialog."
+
+#: src/palette/registry.ts
+#~ msgid "Export the model as glTF, STL, 3MF, USDZ, or an SVG line drawing — format chosen in the dialog."
+#~ msgstr "Export the model as glTF, STL, 3MF, USDZ, or an SVG line drawing — format chosen in the dialog."
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
@@ -4487,6 +4735,10 @@ msgstr "Exported 3MF."
 #: src/App.tsx
 msgid "Exported glTF."
 msgstr "Exported glTF."
+
+#: src/App.tsx
+msgid "Exported image ({width} × {height})."
+msgstr "Exported image ({width} × {height})."
 
 #: src/App.tsx
 msgid "Exported SketchUp file."
@@ -4558,6 +4810,10 @@ msgstr "Factor"
 #: src/panels/library/LibraryTile.tsx
 msgid "Failed to load"
 msgstr "Failed to load"
+
+#: src/assistant/assistantTools.ts
+msgid "Failed: {name}"
+msgstr "Failed: {name}"
 
 #: src/settings/view.ts
 #: src/settings/ViewPane.tsx
@@ -4781,6 +5037,10 @@ msgstr "Flip Along Green"
 msgid "Flip Along Red"
 msgstr "Flip Along Red"
 
+#: src/palette/registry.ts
+msgid "flip faces"
+msgstr "flip faces"
+
 #: src/viewport/typedValueUnused.ts
 msgid "Flip has no value to type right now."
 msgstr "Flip has no value to type right now."
@@ -4800,6 +5060,10 @@ msgstr "flip z"
 #: src/palette/registry.ts
 msgid "floating toolbar"
 msgstr "floating toolbar"
+
+#: src/library/starterMaterials.ts
+msgid "Floor planks"
+msgstr "Floor planks"
 
 #: src/palette/registry.ts
 msgid "fly"
@@ -4892,6 +5156,10 @@ msgstr "Font family"
 msgid "Forget"
 msgstr "Forget"
 
+#: src/panels/AssistantPanel.tsx
+msgid "Forget the API key"
+msgstr "Forget the API key"
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget this report?"
 msgstr "Forget this report?"
@@ -4969,6 +5237,10 @@ msgstr "From Hew {label}"
 msgid "From Hew {label}. Read-only in this version."
 msgstr "From Hew {label}. Read-only in this version."
 
+#: src/panels/MaterialPalette.tsx
+msgid "From Library…"
+msgstr "From Library…"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "From Point"
 msgstr "From Point"
@@ -5008,6 +5280,14 @@ msgstr "Geometry"
 #: src/shop/SettingsMenu.tsx
 msgid "GESTURES"
 msgstr "GESTURES"
+
+#: src/panels/AssistantPanel.tsx
+msgid "Get an API key"
+msgstr "Get an API key"
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Get Claude Desktop"
+msgstr "Get Claude Desktop"
 
 #: src/panels/ImportingOverlay.tsx
 msgid "Getting ready to save back to the file"
@@ -5061,6 +5341,10 @@ msgstr "glTF model (.glb/.gltf)"
 msgid "Go step by step"
 msgstr "Go step by step"
 
+#: src/library/starterMaterials.ts
+msgid "Grass"
+msgstr "Grass"
+
 #. Color of the Y axis in a status-bar hint, lowercase
 #: src/tools/moveInput.ts
 msgid "green"
@@ -5068,6 +5352,7 @@ msgstr "green"
 
 #. Color of the Y axis at the start of a status-bar sentence
 #: src/i18n/nativeMenu.ts
+#: src/library/starterMaterials.ts
 #: src/panels/MenuBar.tsx
 #: src/tools/moveInput.ts
 msgid "Green"
@@ -5190,6 +5475,7 @@ msgid "H"
 msgstr "H"
 
 #. Abbreviation for height, label beside the texture height field
+#. Abbreviation for height, label beside the texture height field
 #: src/panels/MaterialPalette.tsx
 msgid "H:"
 msgstr "H:"
@@ -5284,6 +5570,10 @@ msgstr "Hew {version} is ready to install. Hew will close and reopen."
 msgid "Hew {version} is ready to install. Hew will close to finish installing."
 msgstr "Hew {version} is ready to install. Hew will close to finish installing."
 
+#: src/library/starterMaterials.ts
+msgid "Hew basic materials"
+msgstr "Hew basic materials"
+
 #: src/shop/ShopApp.tsx
 msgid "Hew Beta"
 msgstr "Hew Beta"
@@ -5338,6 +5628,10 @@ msgstr "Hew could not find this item."
 msgid "Hew could not reach {host}. Check your connection and try again."
 msgstr "Hew could not reach {host}. Check your connection and try again."
 
+#: src/assistant/claudeClient.ts
+msgid "Hew could not reach Claude. Check the internet connection."
+msgstr "Hew could not reach Claude. Check the internet connection."
+
 #: src/library/sourceMessages.ts
 msgid "Hew could not reach this site. Check your connection and try again."
 msgstr "Hew could not reach this site. Check your connection and try again."
@@ -5357,6 +5651,10 @@ msgstr "Hew could not read this site from the browser. The site may be down, or 
 #: src/library/sourceMessages.ts
 msgid "Hew could not save to your Library. Check that the folder is available and try again."
 msgstr "Hew could not save to your Library. Check that the folder is available and try again."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Hew could not write Claude Desktop’s settings file. Check that you may change it, then try again."
+msgstr "Hew could not write Claude Desktop’s settings file. Check that you may change it, then try again."
 
 #: src/App.tsx
 msgid "Hew couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
@@ -5444,9 +5742,17 @@ msgstr "Hew is already checking for updates."
 msgid "Hew is running the latest version."
 msgstr "Hew is running the latest version."
 
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Hew is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
+msgstr "Hew is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Hew keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
 msgstr "Hew keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
+
+#: src/panels/AssistantPanel.tsx
+msgid "Hew keeps the key for this session only and never shows it again."
+msgstr "Hew keeps the key for this session only and never shows it again."
 
 #: src/App.tsx
 msgid "Hew kept the autosaved copy and will offer it again the next time you open Hew."
@@ -6146,6 +6452,14 @@ msgstr "Joining the sweep to the solid would leave a piece too thin to keep — 
 msgid "jpeg"
 msgstr "jpeg"
 
+#: src/App.tsx
+msgid "JPEG image"
+msgstr "JPEG image"
+
+#: src/io/savePanel.ts
+msgid "JPEG image (.jpg)"
+msgstr "JPEG image (.jpg)"
+
 #: src/palette/registry.ts
 msgid "jpg"
 msgstr "jpg"
@@ -6190,6 +6504,10 @@ msgstr "Keep the rounded shape as real faces. The shape you were editing is repl
 #: src/palette/curveEntries.ts
 msgid "Keep the rounded surface of the selected smooth objects as real faces."
 msgstr "Keep the rounded surface of the selected smooth objects as real faces."
+
+#: src/panels/MaterialPalette.tsx
+msgid "Keep the tile's proportions"
+msgstr "Keep the tile's proportions"
 
 #: src/io/docFormat.ts
 msgid "Keeps everything Hew stores."
@@ -6347,6 +6665,10 @@ msgstr "Length"
 msgid "Length format"
 msgstr "Length format"
 
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Let Claude Desktop work with the model open in Hew, with the Claude plan you already have. No API key needed."
+msgstr "Let Claude Desktop work with the model open in Hew, with the Claude plan you already have. No API key needed."
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
 msgstr "Let me know what happens with this report"
@@ -6430,6 +6752,14 @@ msgstr "License: {license}"
 msgid "Light"
 msgstr "Light"
 
+#: src/library/starterMaterials.ts
+msgid "Light blue"
+msgstr "Light blue"
+
+#: src/library/starterMaterials.ts
+msgid "Light gray"
+msgstr "Light gray"
+
 #: src/tools/planeUnits.ts
 msgctxt "drawn shape"
 msgid "Line"
@@ -6446,6 +6776,8 @@ msgstr "Line"
 msgid "Line already finished. Click to start again."
 msgstr "Line already finished. Click to start again."
 
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Line art"
@@ -6684,6 +7016,14 @@ msgstr "Look up"
 #: src/palette/registry.ts
 msgid "look-alike"
 msgstr "look-alike"
+
+#: src/assistant/assistantTools.ts
+msgid "Looked at the {view} view"
+msgstr "Looked at the {view} view"
+
+#: src/assistant/assistantTools.ts
+msgid "Looked at the current view"
+msgstr "Looked at the current view"
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Looking…"
@@ -6951,6 +7291,10 @@ msgstr "Merging points that far apart would turn a thin face over onto its neigh
 msgid "Merging those points would fold faces onto each other. Turn on Separate parts that touch at a point too."
 msgstr "Merging those points would fold faces onto each other. Turn on Separate parts that touch at a point too."
 
+#: src/panels/AssistantPanel.tsx
+msgid "Message to Claude"
+msgstr "Message to Claude"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Metallic"
 msgstr "Metallic"
@@ -6976,6 +7320,10 @@ msgstr "Meters"
 #: src/settings/UnitsPane.tsx
 msgid "Metric"
 msgstr "Metric"
+
+#: src/library/starterMaterials.ts
+msgid "Mid gray"
+msgstr "Mid gray"
 
 #: src/viewport/InferenceTooltip.tsx
 msgid "Midpoint"
@@ -7025,6 +7373,7 @@ msgid "model"
 msgstr "model"
 
 #: src/palette/CommandPalette.tsx
+#: src/panels/AssistantPanel.tsx
 #: src/panels/PrintDialog.tsx
 #: src/print/printJob.ts
 msgid "Model"
@@ -7224,13 +7573,17 @@ msgstr "Move to sweep the cut, click to set it — or type an exact distance. Es
 msgid "Move Up"
 msgstr "Move Up"
 
-#: src/tools/EditVertexTool.ts
+#: src/tools/vertexDrag.ts
 msgid "Move vertex"
 msgstr "Move vertex"
 
 #: src/palette/registry.ts
 msgid "Move, scale, and rotate a textured face's texture about a fixed pin."
 msgstr "Move, scale, and rotate a textured face's texture about a fixed pin."
+
+#: src/kernelErrorCopy/solidMove.ts
+msgid "Moving this corner here would make the solid pass through itself. Move it less far."
+msgstr "Moving this corner here would make the solid pass through itself. Move it less far."
 
 #: src/kernelErrors.ts
 msgid "Moving this face would bend a face that touches it out of flat, so it was refused. Adjust or simplify the touching faces first."
@@ -7316,6 +7669,7 @@ msgstr "Needs your help"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/AssistantPanel.tsx
 #: src/panels/MenuBar.tsx
 msgid "New"
 msgstr "New"
@@ -7553,6 +7907,10 @@ msgstr "None"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/palette/registry.ts
+msgid "normals"
+msgstr "normals"
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Northing"
 msgstr "Northing"
@@ -7754,6 +8112,10 @@ msgstr "nut"
 msgid "Ø {length}"
 msgstr "Ø {length}"
 
+#: src/library/starterMaterials.ts
+msgid "Oak"
+msgstr "Oak"
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -7935,6 +8297,11 @@ msgstr "One of these objects has a face with no area, so these objects can't be 
 #: src/kernelErrorCopy/removeDegenerateFaces.ts
 msgid "One of these objects has a face with no area. Use Model Health ▸ Remove degenerate faces first."
 msgstr "One of these objects has a face with no area. Use Model Health ▸ Remove degenerate faces first."
+
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
+msgid "One picture per Scene"
+msgstr "One picture per Scene"
 
 #: src/kernelErrorCopy/blend.ts
 msgid "Only a corner where two straight lines meet can be rounded."
@@ -8264,6 +8631,10 @@ msgstr "Or scan the QR with your camera app instead."
 msgid "Orbit"
 msgstr "Orbit"
 
+#: src/palette/registry.ts
+msgid "orient faces"
+msgstr "orient faces"
+
 #: src/panels/PrintDialog.tsx
 msgid "Orientation"
 msgstr "Orientation"
@@ -8582,6 +8953,14 @@ msgstr "Pick faces, edges, and objects in the model."
 msgid "picture"
 msgstr "picture"
 
+#: src/assistant/assistantTools.ts
+msgid "Picture declined"
+msgstr "Picture declined"
+
+#: src/assistant/assistantTools.ts
+msgid "Picture empty"
+msgstr "Picture empty"
+
 #: src/io/webFileHost.ts
 msgid "Pictures (PNG, JPEG)"
 msgstr "Pictures (PNG, JPEG)"
@@ -8684,6 +9063,14 @@ msgstr "Plugins"
 #: src/palette/registry.ts
 msgid "png"
 msgstr "png"
+
+#: src/App.tsx
+msgid "PNG image"
+msgstr "PNG image"
+
+#: src/io/savePanel.ts
+msgid "PNG image (.png)"
+msgstr "PNG image (.png)"
 
 #: src/shop/ScanSheet.tsx
 msgid "Point the camera at the QR code on the desktop."
@@ -8979,6 +9366,10 @@ msgstr "Qty"
 msgid "Quadrant"
 msgstr "Quadrant"
 
+#: src/panels/ExportDialog.tsx
+msgid "Quality"
+msgstr "Quality"
+
 #: src/palette/registry.ts
 msgid "quick look"
 msgstr "quick look"
@@ -9053,6 +9444,18 @@ msgstr "Reachable, but this server requires an upload key — enter the one its 
 #: src/settings/FluentSettingsPage.tsx
 msgid "Reachable: {reachableHost} — {reachableDetails}"
 msgstr "Reachable: {reachableHost} — {reachableDetails}"
+
+#: src/assistant/assistantTools.ts
+msgid "Read commands: {joined}"
+msgstr "Read commands: {joined}"
+
+#: src/assistant/assistantTools.ts
+msgid "Read the command list"
+msgstr "Read the command list"
+
+#: src/assistant/assistantTools.ts
+msgid "Read the scene"
+msgstr "Read the scene"
 
 #: src/panels/ImportingOverlay.tsx
 msgid "Reading placements: {done} of {total}"
@@ -9161,6 +9564,7 @@ msgstr "red"
 
 #. Color of the X axis at the start of a status-bar sentence
 #: src/i18n/nativeMenu.ts
+#: src/library/starterMaterials.ts
 #: src/panels/MenuBar.tsx
 #: src/tools/moveInput.ts
 msgid "Red"
@@ -9300,6 +9704,14 @@ msgstr "Remove degenerate faces"
 msgid "Remove every construction guide."
 msgstr "Remove every construction guide."
 
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Remove from Claude Desktop"
+msgstr "Remove from Claude Desktop"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Remove image"
+msgstr "Remove image"
+
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "Remove keyword {kw}"
 msgstr "Remove keyword {kw}"
@@ -9387,6 +9799,10 @@ msgstr "Rename tag"
 msgid "Rename to {b}"
 msgstr "Rename to {b}"
 
+#: src/palette/registry.ts
+msgid "render"
+msgstr "render"
+
 #: src/ErrorBoundary.tsx
 msgid "Render error (symptom):"
 msgstr "Render error (symptom):"
@@ -9426,6 +9842,14 @@ msgstr "repair"
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace “{replaceName}”"
 msgstr "Replace “{replaceName}”"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Replace image"
+msgstr "Replace image"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Replace image…"
+msgstr "Replace image…"
 
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace it"
@@ -9609,6 +10033,12 @@ msgstr "Reveal in Finder"
 #: src/App.tsx
 msgid "Reveal this tag in the Tags panel."
 msgstr "Reveal this tag in the Tags panel."
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/MenuBar.tsx
+msgid "Reverse Faces"
+msgstr "Reverse Faces"
 
 #: src/palette/registry.ts
 msgid "revert"
@@ -9798,6 +10228,10 @@ msgstr "same shape"
 #: src/panels/WelcomeScreen.tsx
 msgid "Sample models"
 msgstr "Sample models"
+
+#: src/library/starterMaterials.ts
+msgid "Sand"
+msgstr "Sand"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
@@ -10099,6 +10533,10 @@ msgstr "Scenes Panel"
 msgid "Scope"
 msgstr "Scope"
 
+#: src/palette/registry.ts
+msgid "screenshot"
+msgstr "screenshot"
+
 #: src/health/healthCopy.ts
 #: src/palette/CommandPalette.tsx
 #: src/panels/MenuBar.tsx
@@ -10323,6 +10761,10 @@ msgstr "Selection"
 msgid "Self-hosted"
 msgstr "Self-hosted"
 
+#: src/panels/AssistantPanel.tsx
+msgid "Send"
+msgstr "Send"
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Send reply"
 msgstr "Send reply"
@@ -10444,6 +10886,11 @@ msgstr "Settings ({shortcutHint})"
 #: src/palette/registry.ts
 msgid "Settings…"
 msgstr "Settings…"
+
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
+msgid "Shaded"
+msgstr "Shaded"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
@@ -10577,6 +11024,10 @@ msgid "Show or hide construction guides."
 msgstr "Show or hide construction guides."
 
 #: src/palette/registry.ts
+msgid "Show or hide the Assistant, a chat with Claude about your model."
+msgstr "Show or hide the Assistant, a chat with Claude about your model."
+
+#: src/palette/registry.ts
 msgid "Show or hide the axes of the selected components and parts."
 msgstr "Show or hide the axes of the selected components and parts."
 
@@ -10640,6 +11091,10 @@ msgstr "Show or hide the world axes."
 msgid "Show tagged objects"
 msgstr "Show tagged objects"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Show the materials saved in your Library"
+msgstr "Show the materials saved in your Library"
+
 #: src/settings/ViewPane.tsx
 msgid "Show tool hints"
 msgstr "Show tool hints"
@@ -10673,6 +11128,8 @@ msgid "sidebar"
 msgstr "sidebar"
 
 #. Library list column header
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Size"
@@ -10968,6 +11425,10 @@ msgstr "spiral"
 msgid "Split shapes"
 msgstr "Split shapes"
 
+#: src/library/starterMaterials.ts
+msgid "Stainless steel"
+msgstr "Stainless steel"
+
 #: src/palette/registry.ts
 msgid "stand"
 msgstr "stand"
@@ -11066,6 +11527,11 @@ msgstr "STL model"
 msgid "STL model (.stl)"
 msgstr "STL model (.stl)"
 
+#: src/panels/AssistantPanel.tsx
+msgid "Stop"
+msgstr "Stop"
+
+#: src/panels/AssistantPanel.tsx
 #: src/panels/library/SourceBrowser.tsx
 msgid "Stopped."
 msgstr "Stopped."
@@ -11076,6 +11542,8 @@ msgstr "Stopped."
 msgid "Structure/Roof"
 msgstr "Structure/Roof"
 
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Style"
@@ -11258,6 +11726,10 @@ msgstr "Taper has no value to type right now."
 msgid "template"
 msgstr "template"
 
+#: src/library/starterMaterials.ts
+msgid "Terracotta"
+msgstr "Terracotta"
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Test connection"
@@ -11375,6 +11847,10 @@ msgstr "That distance for merging points is out of range. Try a distance nearer 
 #: src/kernelErrors.ts
 msgid "That distance is too small to build anything. Drag further, or type an exact length."
 msgstr "That distance is too small to build anything. Drag further, or type an exact length."
+
+#: src/panels/AssistantPanel.tsx
+msgid "That does not look like an API key."
+msgstr "That does not look like an API key."
 
 #: src/shop/ScanSheet.tsx
 msgid "That doesn't look like a Hew code — keep scanning."
@@ -11656,6 +12132,10 @@ msgstr "That would nest components deeper than Hew supports. Flatten one of the 
 msgid "That would stretch a picture or texture on the object so far it couldn't stay on its face, so it was refused. Try a smaller stretch."
 msgstr "That would stretch a picture or texture on the object so far it couldn't stay on its face, so it was refused. Try a smaller stretch."
 
+#: src/panels/AssistantPanel.tsx
+msgid "The answer was cut off because it got too long."
+msgstr "The answer was cut off because it got too long."
+
 #: src/ErrorBoundary.tsx
 msgid "The app stopped to avoid a blank window. Reload to recover — your most recent autosave will be offered."
 msgstr "The app stopped to avoid a blank window. Reload to recover — your most recent autosave will be offered."
@@ -11675,6 +12155,10 @@ msgstr "The camera needs a secure (https) connection — open the installed Hew 
 #: src/library/sourceMessages.ts
 msgid "The catalog is not available."
 msgstr "The catalog is not available."
+
+#: src/assistant/claudeClient.ts
+msgid "The chosen model is not available for this API key."
+msgstr "The chosen model is not available for this API key."
 
 #: src/tools/draftCommit.ts
 msgid "The closed shape is now a solid of its own. It could not be joined to the one it touches."
@@ -11793,6 +12277,10 @@ msgstr "The intuitive, Open Source, cross-platform, solids-first 3D modeler."
 #: src/library/sourceMessages.ts
 msgid "The item was updated, but Hew could not remove the old copy. Delete the old copy from your Library by hand."
 msgstr "The item was updated, but Hew could not remove the old copy. Delete the old copy from your Library by hand."
+
+#: src/panels/AssistantPanel.tsx
+msgid "The key stays in this tab only and is gone when you reload."
+msgstr "The key stays in this tab only and is gone when you reload."
 
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "The Library copy and this part have both changed or can’t be compared. Replacing it will lose the Library’s version."
@@ -12112,6 +12600,14 @@ msgstr "The update could not be installed."
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 msgstr "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 
+#: src/io/savePanel.ts
+msgid "the view or every Scene, smaller files"
+msgstr "the view or every Scene, smaller files"
+
+#: src/io/savePanel.ts
+msgid "the view or every Scene, transparent background possible"
+msgstr "the view or every Scene, transparent background possible"
+
 #: src/panels/PrintDialog.tsx
 msgid "The viewport’s own framing"
 msgstr "The viewport’s own framing"
@@ -12209,6 +12705,10 @@ msgstr "This address does not have a Hew source."
 msgid "This address keeps sending Hew somewhere else. Check the address and try again."
 msgstr "This address keeps sending Hew somewhere else. Check the address and try again."
 
+#: src/assistant/claudeClient.ts
+msgid "This API key may not use the chosen model."
+msgstr "This API key may not use the chosen model."
+
 #: src/kernelErrors.ts
 msgid "This attribute value is nested too deeply to store. Flatten it and try again."
 msgstr "This attribute value is nested too deeply to store. Flatten it and try again."
@@ -12228,6 +12728,10 @@ msgstr "This build can’t send reports directly. Save the file below and attach
 #: src/panels/SentReportsDialog.tsx
 msgid "This build can’t send reports, so there is nothing to follow."
 msgstr "This build can’t send reports, so there is nothing to follow."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "This build of Hew has no hew-cli beside it, so Claude Desktop could not start it. An installed Hew has it."
+msgstr "This build of Hew has no hew-cli beside it, so Claude Desktop could not start it. An installed Hew has it."
 
 #: src/panels/ImportingOverlay.tsx
 msgid "This can take a while on a large object."
@@ -12792,6 +13296,22 @@ msgstr "three.js renderer.info for the most recent frame. \"cpu ms\" is the CPU-
 msgid "Throw away every change since the last save and read the file back in."
 msgstr "Throw away every change since the last save and read the file back in."
 
+#: src/panels/MaterialPalette.tsx
+msgid "Tile height"
+msgstr "Tile height"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Tile width"
+msgstr "Tile width"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Tint for {selectedName}"
+msgstr "Tint for {selectedName}"
+
+#: src/library/starterMaterials.ts
+msgid "Tinted glass"
+msgstr "Tinted glass"
+
 #: src/panels/PrintDialog.tsx
 msgid "Title block"
 msgstr "Title block"
@@ -12807,6 +13327,10 @@ msgstr "To put your version in the Library, select the part and choose Save to L
 #: src/palette/registry.ts
 msgid "to scale"
 msgstr "to scale"
+
+#: src/palette/registry.ts
+msgid "Toggle Assistant"
+msgstr "Toggle Assistant"
 
 #: src/palette/registry.ts
 msgid "Toggle Axes"
@@ -12904,6 +13428,10 @@ msgstr "Too many requests right now. Try again in {secs} seconds."
 msgid "Too many requests right now. Try again in a few minutes."
 msgstr "Too many requests right now. Try again in a few minutes."
 
+#: src/assistant/claudeClient.ts
+msgid "Too many requests right now. Wait a moment and try again."
+msgstr "Too many requests right now. Wait a moment and try again."
+
 #: src/palette/registry.ts
 msgid "tool names"
 msgstr "tool names"
@@ -12969,6 +13497,11 @@ msgstr "translucent"
 msgid "transparent"
 msgstr "transparent"
 
+#: src/io/savePanel.ts
+#: src/panels/ExportDialog.tsx
+msgid "Transparent background"
+msgstr "Transparent background"
+
 #: src/App.tsx
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -13006,6 +13539,10 @@ msgstr "Turn open shapes into solids so you can push, pull, combine, or 3D print
 #: src/palette/curveEntries.ts
 msgid "Turn Smooth off for the selected objects."
 msgstr "Turn Smooth off for the selected objects."
+
+#: src/palette/registry.ts
+msgid "Turn the faces of the selected open objects (surfaces) over, keeping each side's paint on its side. A solid's faces always face outward."
+msgstr "Turn the faces of the selected open objects (surfaces) over, keeping each side's paint on its side. A solid's faces always face outward."
 
 #: src/palette/registry.ts
 msgid "Turn the placed section plane's clip on or off without removing it."
@@ -13276,6 +13813,10 @@ msgstr "unknown GPU"
 msgid "unknown OS"
 msgstr "unknown OS"
 
+#: src/assistant/assistantTools.ts
+msgid "Unknown tool: {name}"
+msgstr "Unknown tool: {name}"
+
 #: src/i18n/nativeMenu.ts
 #: src/linkedCopyCopy.ts
 #: src/palette/registry.ts
@@ -13520,6 +14061,10 @@ msgstr "Use recommended choices"
 msgid "Use system setting"
 msgstr "Use system setting"
 
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Use your Claude subscription"
+msgstr "Use your Claude subscription"
+
 #: src/palette/registry.ts
 msgid "user guide"
 msgstr "user guide"
@@ -13568,6 +14113,10 @@ msgstr "View in 3D"
 msgid "View in AR…"
 msgstr "View in AR…"
 
+#: src/io/imageExport.ts
+msgid "Viewport size"
+msgstr "Viewport size"
+
 #: src/shop/ShopApp.tsx
 #: src/shop/ViewsSheet.tsx
 msgid "Views"
@@ -13612,6 +14161,7 @@ msgstr "W S forward/back · A D strafe · E Q up/down · scroll looks · pinch s
 msgid "W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fast"
 msgstr "W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fast"
 
+#. Abbreviation for width, label beside the texture width field
 #. Abbreviation for width, label beside the texture width field
 #: src/panels/MaterialPalette.tsx
 msgid "W:"
@@ -13722,6 +14272,10 @@ msgstr "Where the box that shows the number you are typing sits. The fly speed r
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hew web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hew web app with the relay under /relay/ (see the self-hosting guide)."
 
+#: src/library/starterMaterials.ts
+msgid "White"
+msgstr "White"
+
 #: src/settings/units.ts
 msgid "Whole centimeters"
 msgstr "Whole centimeters"
@@ -13806,6 +14360,10 @@ msgstr "Y-up, meters"
 msgid "Y-up, meters, for AR Quick Look and USD pipelines"
 msgstr "Y-up, meters, for AR Quick Look and USD pipelines"
 
+#: src/library/starterMaterials.ts
+msgid "Yellow"
+msgstr "Yellow"
+
 #: src/panels/library/SourceConfirm.tsx
 msgid "Yes"
 msgstr "Yes"
@@ -13883,6 +14441,10 @@ msgstr "Your Library already has “{name}”. Replacing it with the one from th
 msgid "Your library folder needs permission again."
 msgstr "Your library folder needs permission again."
 
+#: src/panels/AssistantPanel.tsx
+msgid "Your questions, a description of the model and pictures of it go to Anthropic to be answered. Nothing is sent until you ask."
+msgstr "Your questions, a description of the model and pictures of it go to Anthropic to be answered. Nothing is sent until you ask."
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Your reply"
 msgstr "Your reply"
@@ -13894,6 +14456,10 @@ msgstr "Z-up, millimeters, for 3D printing"
 #: src/io/savePanel.ts
 msgid "Z-up, millimeters, keeps part names and colors"
 msgstr "Z-up, millimeters, keeps part names and colors"
+
+#: src/App.tsx
+msgid "ZIP archive of pictures"
+msgstr "ZIP archive of pictures"
 
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Zone"

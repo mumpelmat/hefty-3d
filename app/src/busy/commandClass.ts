@@ -72,6 +72,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'edit-unlock-selected': 'blocked',
   'edit-unlock-all': 'blocked',
   'edit-flip-red': 'blocked',
+  'edit-reverse-faces': 'blocked',
   'edit-flip-green': 'blocked',
   'edit-flip-blue': 'blocked',
   'edit-union': 'blocked',
@@ -167,6 +168,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   // ---- Panels and chrome ----
   'toggle-model-info': 'live',
   'toggle-object-info': 'live',
+  'toggle-assistant': 'live',
   'toggle-materials': 'live',
   'toggle-components': 'live',
   'toggle-tags': 'live',

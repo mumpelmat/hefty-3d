@@ -56,6 +56,7 @@ pub mod shared;
 pub mod shell;
 pub mod sketch;
 pub mod smooth;
+pub mod solid_move;
 /// The skin builder shared by generated sweeps. Crate-internal API; public
 /// only so the executable specs can drive it through the `…_for_test` hooks.
 #[doc(hidden)]

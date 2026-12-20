@@ -36,12 +36,14 @@ export interface TrayLayout {
   /** Changes section (Lane C, docs/design/v1.1-cycle.md) — this session's
    * undo/redo entries since the saved mark. */
   changes: boolean
+  /** Assistant section: the chat with a connected model (K5). */
+  assistant: boolean
 }
 
 const STORAGE_KEY = 'hew.settings.trayLayout'
 
 // oxlint-disable-next-line lingui/no-unlocalized-strings -- persisted panel ids
-const KEYS = ['modelInfo', 'objectInfo', 'materials', 'components', 'tags', 'scenes', 'changes'] as const
+const KEYS = ['modelInfo', 'objectInfo', 'materials', 'components', 'tags', 'scenes', 'changes', 'assistant'] as const
 
 /**  defaults: Object Info + Outliner + Scenes open, Materials + Components +
  * Tags + Changes collapsed. */
@@ -53,6 +55,7 @@ export const DEFAULT_TRAY_LAYOUT: TrayLayout = {
   tags: false,
   scenes: true,
   changes: false,
+  assistant: false,
 }
 
 /** Parse a persisted/broadcast value. Unknown shapes return null; individual

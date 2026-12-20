@@ -41,6 +41,7 @@ const LIVE = [
   'toggle-tags',
   'toggle-scenes',
   'toggle-changes',
+  'toggle-assistant',
   'toggle-tray',
   'toggle-compact-rail',
   'toggle-dock',

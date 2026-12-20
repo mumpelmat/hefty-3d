@@ -142,6 +142,8 @@ export interface MenuBarProps {
   showChanges?: boolean
   /** Whether the Object Info pane is visible. */
   showObjectInfo?: boolean
+  /** Whether the Assistant pane is visible. */
+  showAssistant?: boolean
   /** Whether the right-hand tray is shown (View ▸ Tray). */
   showTray?: boolean
   /** Show or hide the whole tray. */
@@ -170,6 +172,8 @@ export interface MenuBarProps {
   onToggleScenes?: () => void
   /** Toggle the Changes pane. */
   onToggleChanges?: () => void
+  /** Toggle the Assistant pane. */
+  onToggleAssistant?: () => void
   /** Toggle the Object Info pane. */
   onToggleObjectInfo?: () => void
   /** Toggle the Debug Log panel. */
@@ -251,6 +255,8 @@ export interface MenuBarProps {
     canPromote?: boolean
     /** Something that can be mirrored is selected (Flip Along). */
     canFlip?: boolean
+    /** An open object (a surface) with faces to turn is selected (Reverse Faces). */
+    canReverseFaces?: boolean
     /** Something unlocked is selected (Lock). */
     canLock?: boolean
     /** Something locked is selected (Unlock ▸ Selected). */
@@ -705,6 +711,51 @@ function GearButton({ onClick, shortcutHint }: { onClick: () => void; shortcutHi
   )
 }
 
+/** Assistant button beside the gear: shows or hides the Assistant pane, the
+ *  chat with a connected model (the in-app copilot convention). */
+function AssistantButton({ pressed, onClick }: { pressed: boolean; onClick: () => void }) {
+  const { t } = useLingui()
+  const [hovered, setHovered] = useState(false)
+  return (
+    <button
+      aria-label={t`Assistant`}
+      aria-pressed={pressed}
+      title={t`Assistant`}
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        width: '36px',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        border: 'none',
+        background: hovered || pressed ? 'var(--accent-tint-15, #3a5e9e)' : 'transparent',
+        color: pressed ? 'var(--text-primary, #eee)' : 'var(--text-tertiary, #ccc)',
+        cursor: 'pointer',
+        padding: 0,
+        flexShrink: 0,
+      }}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+      </svg>
+    </button>
+  )
+}
+
 /** The "Preview" tag on a Preview feature's menu item, drawn by CSS from this
  *  attribute (`index.css`) so the item's text stays its name. Preview builds only. */
 function previewTagFor(preview: boolean): string | undefined {
@@ -985,6 +1036,7 @@ export function MenuBar({
   showScenes = false,
   showChanges = false,
   showObjectInfo = false,
+  showAssistant = false,
   showTray = true,
   onToggleTray,
   compactRail = false,
@@ -999,6 +1051,7 @@ export function MenuBar({
   onToggleTags,
   onToggleScenes,
   onToggleChanges,
+  onToggleAssistant,
   onToggleObjectInfo,
   onToggleDebugLog,
   onToggleLibrary,
@@ -1496,6 +1549,11 @@ export function MenuBar({
               />
             </SubMenu>
             <MenuItem
+              label={t`Reverse Faces`} command="edit-reverse-faces"
+              disabled={!(editGates?.canReverseFaces ?? false)}
+              onClick={withClose(() => onEditAction?.('edit-reverse-faces'))}
+            />
+            <MenuItem
               label={t`Place Copy`} command="edit-place-copy"
               shortcut={sc('edit-place-copy')}
               disabled={!(editGates?.canPlaceCopy ?? false)}
@@ -1758,6 +1816,12 @@ export function MenuBar({
               shortcut={sc('toggle-changes')}
               checked={showChanges}
               onClick={withClose(() => onToggleChanges?.())}
+            />
+            <CheckMenuItem
+              label={t`Assistant`} command="toggle-assistant"
+              shortcut={sc('toggle-assistant')}
+              checked={showAssistant}
+              onClick={withClose(() => onToggleAssistant?.())}
             />
             {(onOpenPalette !== undefined || onEnterShopMode !== undefined) && (
               <div style={SEPARATOR_STYLE} />
@@ -2081,6 +2145,9 @@ export function MenuBar({
 
       {/* Settings gear on the trailing edge — the modern menu-bar convention
           for reaching Settings (macOS reaches it via the app menu). */}
+      {onToggleAssistant !== undefined && (
+        <AssistantButton pressed={showAssistant} onClick={onToggleAssistant} />
+      )}
       {onOpenSettings !== undefined && (
         <GearButton onClick={onOpenSettings} shortcutHint={sc('open-settings')} />
       )}

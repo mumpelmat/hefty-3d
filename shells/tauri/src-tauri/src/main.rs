@@ -62,6 +62,8 @@ mod save_panel;
 // (Settings ▸ Advanced ▸ Server) — see its module doc for why the requests
 // live in Rust rather than behind an HTTP plugin scope.
 mod follow;
+mod assistant;
+mod claude_desktop;
 mod relay_client;
 mod remote_fetch;
 mod report_client;
@@ -1581,6 +1583,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "edit-flip-red" => "edit-flip-red",
         "edit-flip-green" => "edit-flip-green",
         "edit-flip-blue" => "edit-flip-blue",
+        "edit-reverse-faces" => "edit-reverse-faces",
         "edit-union" => "edit-union",
         "edit-subtract" => "edit-subtract",
         "edit-intersect" => "edit-intersect",
@@ -1670,6 +1673,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "win-tags" => "toggle-tags",
         "win-scenes" => "toggle-scenes",
         "win-changes" => "toggle-changes",
+        "win-assistant" => "toggle-assistant",
         "win-object-info" => "toggle-object-info",
         "win-library" => "toggle-library",
         "win-plugins" => "open-plugins",
@@ -3119,6 +3123,7 @@ const LIBRARY_SHOW_SIDE_EVENT: &str = "library-show-side";
 fn library_window_url(side: Option<&str>) -> &'static str {
     match side {
         Some("plugins") => "index.html#library/plugins",
+        Some("materials") => "index.html#library/materials",
         _ => "index.html#library",
     }
 }
@@ -3128,6 +3133,7 @@ fn library_window_url(side: Option<&str>) -> &'static str {
 fn library_side_payload(side: Option<&str>) -> Option<serde_json::Value> {
     match side {
         Some("plugins") => Some(serde_json::json!({ "side": "plugins" })),
+        Some("materials") => Some(serde_json::json!({ "side": "materials" })),
         _ => None,
     }
 }
@@ -3135,7 +3141,8 @@ fn library_side_payload(side: Option<&str>) -> Option<serde_json::Value> {
 /// Opens (or focuses) the Library browser as a real native window — the
 /// Settings-window pattern, but resizable: the Library is a working
 /// surface, not a fixed-form preferences pane. `side` asks for one side of
-/// the window (`"plugins"`); without it a new window opens on the Library
+/// the window (`"plugins"`, or `"materials"`: the Library side on its
+/// Materials row, for the Materials palette); without it a new window opens on the Library
 /// and an open one stays as it is.
 #[tauri::command]
 async fn open_library_window(app: tauri::AppHandle, side: Option<String>) -> Result<(), String> {
@@ -3937,6 +3944,8 @@ fn main() {
         // `deliver_open`). `setup` seeds it from argv on Windows/Linux.
         .manage(Mutex::new(PendingOpen(None)))
         .manage(LibraryEditRegistry::default())
+        // The in-app assistant's keys, held for the session (assistant.rs).
+        .manage(assistant::AssistantKeys::default())
         // Single-instance guard, registered first (its docs require it): a
         // second launch — a Windows/Linux file-association double-click —
         // joins the running instance instead of spawning a second process
@@ -4083,6 +4092,13 @@ fn main() {
             relay_client::relay_peek,
             relay_client::relay_delete,
             remote_fetch::remote_fetch,
+            assistant::assistant_set_key,
+            assistant::assistant_forget_key,
+            assistant::assistant_has_key,
+            assistant::assistant_fetch,
+            claude_desktop::claude_desktop_status,
+            claude_desktop::claude_desktop_connect,
+            claude_desktop::claude_desktop_disconnect,
             report_client::report_submit,
             follow::follow_list,
             follow::follow_check,
@@ -4757,6 +4773,16 @@ fn main() {
                 None,
                 None,
             )?;
+            // Reverse Faces: turn an open object's surfaces over (a solid's
+            // faces always face outward, so it is offered for open objects).
+            let edit_reverse_faces = gated_item(
+                handle,
+                &mut gated,
+                "edit-reverse-faces",
+                lbl!("edit-reverse-faces"),
+                None,
+                None,
+            )?;
             let edit_union = gated_item(
                 handle,
                 &mut gated,
@@ -4799,6 +4825,7 @@ fn main() {
                 &edit_flip_red,
                 &edit_flip_green,
                 &edit_flip_blue,
+                &edit_reverse_faces,
                 &edit_paste_independent,
                 &edit_paste_linked,
                 &edit_union,
@@ -4961,6 +4988,7 @@ fn main() {
                     .item(&edit_link_identical_copies)
                     .item(&edit_select_all_copies)
                     .item(&flip_along_menu)
+                    .item(&edit_reverse_faces)
                     .item(&edit_place_copy)
                     .item(&edit_explode)
                     .item(&edit_save_selection_to_library)
@@ -5182,6 +5210,16 @@ fn main() {
                 None,
                 None,
             )?;
+            // Assistant pane (a chat with a connected model). No
+            // accelerator, same reasoning as win-changes.
+            let win_assistant = check_item(
+                handle,
+                &mut checks,
+                "win-assistant",
+                lbl!("win-assistant"),
+                None,
+                None,
+            )?;
 
             // View ▸ Scenes (docs/design/scenes.md §5): Add/Update/Next/
             // Previous plus the Scene Transitions checkmark (a SPEC.md
@@ -5271,6 +5309,7 @@ fn main() {
                 .item(&PredefinedMenuItem::separator(handle)?)
                 .item(&scenes_menu)
                 .item(&win_changes)
+                .item(&win_assistant)
                 .item(&PredefinedMenuItem::separator(handle)?)
                 .item(&view_palette)
                 .build()?;
@@ -6509,6 +6548,10 @@ mod tests {
             library_window_url(Some("plugins")),
             "index.html#library/plugins"
         );
+        assert_eq!(
+            library_window_url(Some("materials")),
+            "index.html#library/materials"
+        );
         // A side nobody defined is the Library, and never reaches the URL.
         for unknown in ["", "library", "Plugins", "plugins/x", "../x", "plugins#"] {
             assert_eq!(
@@ -6525,6 +6568,10 @@ mod tests {
         assert_eq!(
             library_side_payload(Some("plugins")),
             Some(serde_json::json!({ "side": "plugins" }))
+        );
+        assert_eq!(
+            library_side_payload(Some("materials")),
+            Some(serde_json::json!({ "side": "materials" }))
         );
         // With no side the window is only focused: its side does not change.
         assert_eq!(library_side_payload(None), None);

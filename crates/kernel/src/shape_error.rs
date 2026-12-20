@@ -70,6 +70,10 @@ pub enum ShapeError {
     /// Deform: a part of the solid is too thin for the map at this size
     /// (the cuts would drop a visible part of its surface).
     TooThinToDeform,
+    /// Moving a solid's corners or edges: the result would pass through
+    /// itself (a corner dragged through the opposite face). The move's
+    /// preview shows it red before the click.
+    SolidMoveSelfIntersects,
     /// The operation produced invalid topology (a kernel bug channel).
     ShapeDegenerate,
 }
@@ -114,6 +118,12 @@ impl std::fmt::Display for ShapeError {
             ShapeError::PreviewTooLarge => write!(f, "the object is too large to preview"),
             ShapeError::TooThinToDeform => {
                 write!(f, "a part of the solid is too thin to deform at this size")
+            }
+            ShapeError::SolidMoveSelfIntersects => {
+                write!(
+                    f,
+                    "the moved corner would make the solid pass through itself"
+                )
             }
             ShapeError::ShapeDegenerate => write!(f, "the operation produced invalid topology"),
         }

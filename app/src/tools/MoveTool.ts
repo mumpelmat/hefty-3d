@@ -129,6 +129,14 @@ import { nextCopyState, linkedFor, type CopyState, type OnCopyModeChange } from 
 import { getCopiesLinked } from '../settings/editing'
 import { parseLinkedResult, type LinkedWrapRef } from '../viewport/linkedWraps'
 import { DashedLink } from './dashedLink'
+import {
+  buildVertexGhost,
+  commitVertexMove,
+  disposeVertexGhost,
+  grabDrawingVertex,
+  pickDrawingVertex,
+  type VertexGrab,
+} from './vertexDrag'
 
 /** A move or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the moved ones, or their copies); both become the selection. */
@@ -159,6 +167,10 @@ type Stage =
       previewMesh: THREE.Object3D | null
       /** Last snapped/computed destination (updated every pointer move). */
       dest: [number, number, number]
+      /** The drawing vertex being dragged instead of nodes (then `nodes`
+       *  is empty and `guide` null): Move's click landed on a point of the
+       *  drawing, so only that point moves and its lines follow. */
+      vertex: VertexGrab | null
     }
 
 /**
@@ -196,6 +208,8 @@ export class MoveTool implements Tool {
    * but the guide already selected. */
   clickAcquire(): ClickAcquire | null {
     if (this.stage.kind !== 'idle' || this.selection.length > 0 || this.carriedGuides.length > 0) return null
+    // A hovered drawing point is what the click takes: no shape highlight.
+    if (this.hoverVertex !== null) return null
     const guides = this.guides.canAcquire
     const nodes = this.guides.selected === null && this.acquireSelection !== null
     return guides || nodes ? { guides, nodes } : null
@@ -213,6 +227,7 @@ export class MoveTool implements Tool {
         return this._armedArrayHint()
       }
       if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
+        if (this.hoverVertex !== null) return t`Click to pick up this point — its lines follow.`
         return t`Click the object you want to move.`
       }
       const kind = this._copyKindLabel()
@@ -382,6 +397,42 @@ export class MoveTool implements Tool {
     this.guides.setHooks(acquire, onCommit)
   }
 
+  /** The Viewport's refresh after a drawing point was moved. Set, it lets a
+   *  click with nothing selected pick up the point of the drawing under the
+   *  cursor (SketchUp's Move on a hovered endpoint); unset, Move takes
+   *  whole shapes only. */
+  private vertexCommit: (() => void) | null = null
+  setVertexHooks(onCommit: (() => void) | null): void {
+    this.vertexCommit = onCommit
+  }
+  /** The drawing point under the cursor that a click would pick up. */
+  private hoverVertex: { ctx: string; base: [number, number, number] } | null = null
+  /** The incident-edge ghost of a point being dragged. */
+  private vertexGhost: THREE.LineSegments | null = null
+
+  /** Whether a click right now may pick up a drawing point: nothing is
+   *  selected or carried, no guide is targeted, and Move is not copying (a
+   *  point has no copy; the copy toggle keeps taking whole shapes). */
+  private _mayGrabVertex(): boolean {
+    return this.vertexCommit !== null
+      && this.stage.kind === 'idle'
+      && this.selection.length === 0
+      && this.carriedGuides.length === 0
+      && this.guides.selected === null
+      && this.copyState === 'off'
+  }
+
+  /** The drawing point a click with `snap` / `ray` would pick up: only on an
+   *  endpoint snap (the cue the person sees), and only a point of the
+   *  drawing — a solid's own corners never pick. */
+  private _vertexUnder(snap: Snap | null, ray: Ray): { ctx: string; base: [number, number, number] } | null {
+    if (snap === null || snap.kind !== 'endpoint' || !this._mayGrabVertex()) return null
+    const hit = pickDrawingVertex(this.wasmScene, ray)
+    if (hit === null) return null
+    const d = Math.hypot(hit.base[0] - snap.x, hit.base[1] - snap.y, hit.base[2] - snap.z)
+    return d < 1e-5 ? hit : null
+  }
+
   /** The current editing context (component-edit-parity.md phase A1). When
    *  it's an INSTANCE, selected members commit through `transform_def_member`
    *  instead of the world `transform_selection` (phase A2) — see
@@ -510,6 +561,11 @@ export class MoveTool implements Tool {
     }
     if (this.lockAxis !== null) {
       result.lockAxis = this.lockAxis
+    }
+    // A dragged drawing point stays on its own plane.
+    if (this.stage.vertex !== null) {
+      result.constraintPlane = this.stage.vertex.plane
+      return result
     }
     // A selection of drawn shapes with a face edge slides ON its plane: constrain the destination snap to it so a corner
     // snapped on some other face never lands the shape off its own (which the
@@ -767,13 +823,23 @@ export class MoveTool implements Tool {
 
   // ── Tool interface ──────────────────────────────────────────────────────────
 
-  onPointerMove(snap: Snap | null, _ray: Ray): void {
-    if (this.stage.kind !== 'base' || snap === null) return
-    const { base, previewMesh } = this.stage
+  onPointerMove(snap: Snap | null, ray: Ray): void {
+    if (this.stage.kind === 'idle') {
+      this.hoverVertex = this._vertexUnder(snap, ray)
+      return
+    }
+    if (snap === null) return
+    const { base, previewMesh, vertex } = this.stage
 
     const dest: [number, number, number] = [snap.x, snap.y, snap.z]
     this.stage.dest = dest
     this._setLink(base, dest)
+
+    if (vertex !== null) {
+      this._showVertexGhost(vertex, dest)
+      this._reportMeasurement(base, dest)
+      return
+    }
 
     if (previewMesh !== null) {
       const dx = snap.x - base[0]
@@ -808,6 +874,22 @@ export class MoveTool implements Tool {
       // point, a guide's snap included.
       const guide = this.guides.start(ray, nodes.length === 0 && carried.length === 0, true)
       this.nodesAcquired = false
+      // Nothing selected and the click is on a point of the drawing: pick
+      // up that point (its lines follow), as SketchUp's Move does on a
+      // hovered endpoint. A guide under the click still wins.
+      if (guide === null && this._vertexUnder(snap, ray) !== null) {
+        const grab = grabDrawingVertex(this.wasmScene, ray)
+        if (grab !== null) {
+          this.hoverVertex = null
+          this.arrayHot = null
+          this.arrayTyped = ''
+          this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab }
+          this._setLink(grab.base, grab.base)
+          this._showVertexGhost(grab, grab.base)
+          this._updateGuideLine()
+          return
+        }
+      }
       if (nodes.length === 0 && guide === null && carried.length === 0 && this.acquireSelection !== null) {
         // Empty selection: auto-select whatever the click landed on and
         // start the move on it in the same gesture (no separate Select step).
@@ -852,7 +934,7 @@ export class MoveTool implements Tool {
         this.preview.add(previewMesh)
       }
 
-      this.stage = { kind: 'base', nodes, guide, guides: carried, base, previewMesh, dest: [...base] }
+      this.stage = { kind: 'base', nodes, guide, guides: carried, base, previewMesh, dest: [...base], vertex: null }
       this._setLink(base, base)
       this._updateGuideLine()
     } else if (this.stage.kind === 'base') {
@@ -883,6 +965,10 @@ export class MoveTool implements Tool {
         }
       }
 
+      if (this.stage.vertex !== null) {
+        this._commitVertexAndReset(this.stage.vertex, tx, ty, tz)
+        return
+      }
       this._commitAndReset(nodes, guide, guides, tx, ty, tz)
     }
   }
@@ -1082,7 +1168,39 @@ export class MoveTool implements Tool {
       return
     }
 
+    if (this.stage.vertex !== null) {
+      this._commitVertexAndReset(this.stage.vertex, tx, ty, tz)
+      return
+    }
     this._commitAndReset(nodes, guide, guides, tx, ty, tz)
+  }
+
+  /** Move the dragged drawing point by (tx, ty, tz), held to its plane (a
+   *  locked axis that leaves the plane is projected back onto it), in one
+   *  draft and one undo step; a refusal is toasted and nothing changes. */
+  private _commitVertexAndReset(grab: VertexGrab, tx: number, ty: number, tz: number): void {
+    this._resetToIdle()
+    const { point, normal } = grab.plane
+    let dest: [number, number, number] = [grab.base[0] + tx, grab.base[1] + ty, grab.base[2] + tz]
+    const off = (dest[0] - point[0]) * normal[0] + (dest[1] - point[1]) * normal[1] + (dest[2] - point[2]) * normal[2]
+    dest = [dest[0] - off * normal[0], dest[1] - off * normal[1], dest[2] - off * normal[2]]
+    if (Math.hypot(dest[0] - grab.base[0], dest[1] - grab.base[1], dest[2] - grab.base[2]) < 1e-9) return
+    try {
+      commitVertexMove(this.wasmScene, grab, dest)
+    } catch (err) {
+      const code = parseKernelErrorCode(err)
+      const rawMsg = err instanceof Error ? err.message : String(err)
+      this.onToast(kernelErrorMessage(code ?? 'Unknown', rawMsg), code ?? undefined)
+      return
+    }
+    this.vertexCommit?.()
+  }
+
+  /** Redraw the dragged point's incident-edge ghost at `cursor`. */
+  private _showVertexGhost(grab: VertexGrab, cursor: [number, number, number]): void {
+    if (this.vertexGhost !== null) disposeVertexGhost(this.vertexGhost)
+    this.vertexGhost = buildVertexGhost(grab, cursor)
+    this.preview.add(this.vertexGhost)
   }
 
   private _resetToIdle(): void {
@@ -1095,6 +1213,7 @@ export class MoveTool implements Tool {
     this.arrayHot = null
     this.arrayTyped = ''
     clearPreview(this.preview)
+    this.vertexGhost = null // clearPreview disposed it
     this.guideLine = null   // clearPreview removed it
     this.link = null        // and disposed this one
     this.onMeasurementCb('')

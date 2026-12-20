@@ -88,6 +88,7 @@ const SIMPLE: Record<string, MessageDescriptor> = {
   'position-texture': msg`Position texture`,
   'material-opacity': msg`Change material opacity`,
   'material-surface': msg`Change material surface`,
+  'material-look': msg`Edit material`,
   'rename-material': msg`Rename material`,
   'delete-material': msg`Delete material`,
   'delete-component': msg`Delete component`,
@@ -184,6 +185,10 @@ export function historyKindLabel(k: HistoryKind): string | null {
     case 'delete-faces': {
       const n = count(k, 'count')
       return plural(n, { one: 'Delete # face', other: 'Delete # faces' })
+    }
+    case 'reverse-faces': {
+      const n = count(k, 'count')
+      return plural(n, { one: 'Reverse # face', other: 'Reverse # faces' })
     }
     case 'transform': {
       const verb = verbWord(text(k, 'verb'))

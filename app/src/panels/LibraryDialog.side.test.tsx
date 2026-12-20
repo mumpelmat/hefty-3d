@@ -189,6 +189,24 @@ describe('with the Plugins side unavailable', () => {
   })
 })
 
+describe('a request for a category', () => {
+  const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) })
+
+  it('opens on the Materials row when mounted with it', async () => {
+    render(<LibraryDialog {...baseProps({ sideRequest: { side: 'library', category: 'material', seq: 1 } })} />)
+    await vi.waitFor(() => expect(tab('Materials')).toHaveAttribute('aria-selected', 'true'))
+  })
+
+  it('moves to the Materials row on a new request, and a click still moves away', async () => {
+    const { rerender, p } = await ready()
+    expect(tab('Components')).toHaveAttribute('aria-selected', 'true')
+    rerender(<LibraryDialog {...p} sideRequest={{ side: 'library', category: 'material', seq: 1 }} />)
+    expect(tab('Materials')).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(tab('Components'))
+    expect(tab('Components')).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
 describe('the Library | Plugins switch', () => {
   beforeEach((ctx) => requiresPreview(ctx, 'plugins'))
 

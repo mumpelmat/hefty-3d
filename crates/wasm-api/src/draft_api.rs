@@ -1153,6 +1153,39 @@ impl Scene {
         Ok(())
     }
 
+    /// Moves the draft edges with these keys by `affine` (as
+    /// [`Scene::draft_transform_edges`]), the lines meeting them stretching
+    /// to follow: Move on selected lines, SketchUp's way. A corner on a
+    /// solid's own boundary (or another plane's line) stays, and the lines
+    /// through it do not stretch; a line stretched to nothing goes and its
+    /// ends weld ([`kernel::Document::draft_stretch_edges`]).
+    ///
+    /// # Errors
+    /// `StaleDraft`; `UnknownEdge` (a key no draft edge has);
+    /// `PointOffPlane` (an off-plane landing); any refusal the replay of
+    /// the lines raises, leaving the draft as it was.
+    pub fn draft_stretch_edges(
+        &mut self,
+        draft: u64,
+        keys: &[u64],
+        affine: &[f64],
+    ) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let pose = self.draft_check(draft)?;
+        let (rows, t) = Self::draft_world_transform(pose, affine)?;
+        let edges = self.draft_edges(keys)?;
+        self.doc
+            .draft_stretch_edges(&edges, &t)
+            .ok_or_else(stale_draft)?
+            .map_err(|e| api_err(&e, &e))?;
+        recording::record(recording::RecordedCall::DraftStretchEdges {
+            draft,
+            keys: keys.to_vec(),
+            affine: rows,
+        });
+        Ok(())
+    }
+
     /// Copies the draft edges with these keys by `affine` (as
     /// [`Scene::draft_transform_edges`]), leaving the originals.
     pub fn draft_copy_edges(

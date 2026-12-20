@@ -906,6 +906,10 @@ export class SceneRenderer {
    * and shared across instances so we never duplicate GPU texture objects.
    */
   private textureCache: Map<string, THREE.Texture> = new Map()
+  /** The look revision (`material_info().look_rev()`) each material's
+   * cached textures were decoded at: a material edited since, or put back
+   * by undo, is decoded again. */
+  private textureRevs: Map<string, number> = new Map()
   /** Free (blue) sketch edges: world sketches, detached shapes, group-held. */
   private sketchLines: LineSegments2 | null = null
   /** Edges of object-owned sketches (part of a solid's face): orange. */
@@ -2437,6 +2441,20 @@ export class SceneRenderer {
    * equally settles sketch lines and region fills drawn on a face, which
    * sit in the same plane as that face.
    */
+  /** Drop a material's decoded textures (image and normal map) when its
+   * look has changed since they were decoded. */
+  private _forgetStaleTextures(midStr: string, info: ViewerMaterialJs): void {
+    const rev = info.look_rev?.() ?? 0
+    const seen = this.textureRevs.get(midStr)
+    if (seen === rev) return
+    this.textureRevs.set(midStr, rev)
+    if (seen === undefined) return
+    for (const key of [midStr, `${midStr}:normal`]) {
+      this.textureCache.get(key)?.dispose()
+      this.textureCache.delete(key)
+    }
+  }
+
   private _buildMaterialArray(
     groupMaterialIds: BigUint64Array,
     groupStarts: Uint32Array,
@@ -2470,6 +2488,7 @@ export class SceneRenderer {
         const midStr = mid.toString()
         const info = this.wasmScene.material_info(mid)
         let tex: THREE.Texture | undefined = undefined
+        if (info !== undefined) this._forgetStaleTextures(midStr, info)
         if (info !== undefined && info.has_texture()) {
           if (!this.textureCache.has(midStr)) {
             const bytes = this.wasmScene.material_texture_bytes(mid)
@@ -6760,6 +6779,7 @@ export class SceneRenderer {
       tex.dispose()
     }
     this.textureCache.clear()
+    this.textureRevs.clear()
     this.setHealthOverlay(null)
     this._clearSketchLines()
     this._clearSketchRegions()

@@ -1886,6 +1886,13 @@ impl Registry {
             "Skin a new solid through closed shapes in order, optionally to an apex and along rails, as the Loft tool does.",
         );
         add(
+            "hew.solid.move_vertices",
+            M,
+            Kernel,
+            Std,
+            "Move a solid's corners or an edge; the faces around them fold where they leave their plane, as Move does on a solid's corner.",
+        );
+        add(
             "hew.array.path",
             M,
             Kernel,
@@ -7902,6 +7909,35 @@ impl Registry {
             ];
         }
         {
+            let cmd = commands
+                .get_mut("hew.solid.move_vertices")
+                .expect("declared above");
+            cmd.implemented = true;
+            let xyz = serde_json::json!({ "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 });
+            cmd.params_schema = serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "object": { "type": "string", "description": "a world object id: a watertight solid" },
+                    "points": { "type": "array", "minItems": 1, "items": xyz.clone(), "description": "the corners to move, world [x, y, z] in metres, each within 0.01 mm of a corner of the object; an edge is its two ends" },
+                    "delta": { "description": "how far they move, world [dx, dy, dz] in metres; under 0.01 mm changes nothing", "allOf": [xyz] }
+                },
+                "required": ["object", "points", "delta"]
+            });
+            cmd.result_schema = serde_json::json!({
+                "type": "object",
+                "properties": { "object_id": { "type": "string" } },
+                "required": ["object_id"]
+            });
+            cmd.refusals = vec![
+                "solid_move_self_intersects",
+                "shape_needs_solid",
+                "shape_degenerate",
+                "empty_selection",
+                "locked_node",
+                "unknown_object",
+            ];
+        }
+        {
             let cmd = commands.get_mut("hew.solid.loft").expect("declared above");
             cmd.implemented = true;
             cmd.params_schema = serde_json::json!({
@@ -9182,6 +9218,7 @@ pub fn permission_table() -> Vec<(&'static str, Permission)> {
                 "hew.solid.revolve",
                 "hew.solid.loft",
                 "hew.solid.deform",
+                "hew.solid.move_vertices",
                 "hew.solid.shell",
                 "hew.solid.project",
                 "hew.solid.bake",

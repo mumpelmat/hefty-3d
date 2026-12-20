@@ -79,7 +79,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'save', 'save-as', 'save-to-library', 'save-to-library-doc', 'scenes-add',
   'scenes-next', 'scenes-previous', 'scenes-transitions', 'scenes-update',
   'sent-reports',
-  'edit-flip-blue', 'edit-flip-green', 'edit-flip-red', 'edit-link-identical-copies',
+  'edit-flip-blue', 'edit-flip-green', 'edit-flip-red', 'edit-link-identical-copies', 'edit-reverse-faces',
   'edit-paste-independent', 'edit-paste-linked', 'edit-select-all-copies',
   // True Curves: the Tools ▸ Shape / Deform tools, Fillet and Chamfer, the
   // Eraser, Object ▸ Smooth and View ▸ Tangent Edges.
@@ -89,7 +89,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'tool-path-array', 'tool-project', 'tool-revolve', 'tool-shell',
   'edit-lock', 'edit-unlock-selected', 'edit-unlock-all',
   'edit-unlink', 'edit-unlink-all', 'toggle-part-axes', 'tool-flip',
-  'toggle-axes', 'toggle-changes', 'toggle-compact-rail', 'toggle-components',
+  'toggle-assistant', 'toggle-axes', 'toggle-changes', 'toggle-compact-rail', 'toggle-components',
   'toggle-debug-log', 'toggle-dock', 'toggle-fly', 'toggle-grid',
   'toggle-guides', 'toggle-library', 'toggle-materials', 'toggle-model-info',
   'toggle-object-info', 'toggle-parallel-projection', 'toggle-scenes',

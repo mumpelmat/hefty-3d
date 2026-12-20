@@ -65,7 +65,7 @@ pub use library_link::{
 };
 pub use occurrences::{MAX_OCCURRENCES, Occurrence, RenderRoot};
 
-use slotmap::SlotMap;
+use slotmap::{SecondaryMap, SlotMap};
 use tracing::info;
 
 use crate::annotation::{Anchor, Annotation, CapturedCurve, RadialKind};
@@ -79,7 +79,7 @@ use crate::ids::{
     SketchId,
 };
 use crate::import::{ImportReport, ImportScene, SkippedMesh};
-use crate::material::{FaceMaterial, Material, Pbr, UvFrame};
+use crate::material::{FaceMaterial, Material, Pbr, Rgba8, Texture, UvFrame};
 use crate::math::{MathError, Plane, Point3, Vec3};
 use crate::ops::{
     BooleanError, BooleanOp, BooleanTidy, ExtrudeError, FollowMeError, Operand, SliceError,
@@ -1092,6 +1092,7 @@ pub fn render_history_label(kind: &HistoryKind) -> String {
             }
         }
         "delete-faces" => format!("Delete {}", count_label(count("count"), "face")),
+        "reverse-faces" => format!("Reverse {}", count_label(count("count"), "face")),
         "add-thickness" => "Add thickness".to_string(),
         "mend" => "Mend object".to_string(),
         "remove-degenerate" => {
@@ -1154,6 +1155,7 @@ pub fn render_history_label(kind: &HistoryKind) -> String {
         }
         "material-opacity" => "Change material opacity".to_string(),
         "material-surface" => "Change material surface".to_string(),
+        "material-look" => "Edit material".to_string(),
         "rename-material" => "Rename material".to_string(),
         "delete-material" => "Delete material".to_string(),
         "delete-component" => "Delete component".to_string(),
@@ -1221,6 +1223,8 @@ enum RepairKind {
     Thicken,
     /// [`Document::remove_degenerate_faces`] removed `removed` faces.
     RemoveDegenerate { removed: usize },
+    /// [`Document::reverse_faces`] turned `faces` faces over.
+    Reverse { faces: usize },
     /// [`Document::mend`] merged `welded` points, split `split` points,
     /// filled `filled` gaps and cut `pieces` islands loose.
     #[allow(dead_code)] // the counts are for a richer label later
@@ -1549,6 +1553,7 @@ fn audit_exempt(action: &DocAction) -> Vec<EntityRef> {
         | DocAction::ReplaceMaterial { .. }
         | DocAction::SetMaterialAlpha { .. }
         | DocAction::SetMaterialPbr { .. }
+        | DocAction::SetMaterialLook { .. }
         | DocAction::MaterialRenamed { .. }
         | DocAction::MaterialDeleted { .. }
         | DocAction::DefinitionDeleted { .. }
@@ -2865,6 +2870,15 @@ enum DocAction {
         prev: Option<Pbr>,
         next: Option<Pbr>,
     },
+    /// [`Document::set_material_color`] or [`Document::set_material_texture`]
+    /// changed what a palette material looks like (its colour, which tints a
+    /// texture, and its image and tile size); undo restores `prev`, redo
+    /// re-applies `next`. Opacity has its own action and is not carried.
+    SetMaterialLook {
+        material: MaterialId,
+        prev: MaterialLook,
+        next: MaterialLook,
+    },
     /// [`Document::set_material_name`] renamed a palette material. Undo/
     /// redo swap the recorded names back in verbatim.
     MaterialRenamed {
@@ -3448,6 +3462,7 @@ impl DocAction {
             }
             DocAction::SetMaterialAlpha { .. }
             | DocAction::SetMaterialPbr { .. }
+            | DocAction::SetMaterialLook { .. }
             | DocAction::MaterialRenamed { .. } => Vec::new(),
             DocAction::MaterialDeleted {
                 faces,
@@ -3603,6 +3618,7 @@ impl DocAction {
             | DocAction::ReplaceMaterial { .. }
             | DocAction::SetMaterialAlpha { .. }
             | DocAction::SetMaterialPbr { .. }
+            | DocAction::SetMaterialLook { .. }
             | DocAction::MaterialRenamed { .. }
             | DocAction::MaterialDeleted { .. }
             | DocAction::DefinitionDeleted { .. }
@@ -3912,6 +3928,24 @@ type ResolvedFollowMePath = (Vec<Point3>, bool, Vec<Option<CurveGeom>>);
 /// "Touched" means *may have changed* — an Object whose visibility flipped, an
 /// Object whose geometry changed, or a Sketch whose extrudable regions changed.
 /// The caller queries current [`Document`] state for the details.
+/// What a palette material looks like apart from its opacity: its colour
+/// (the tint of a texture; the alpha byte is ignored) and its texture.
+/// Undo and redo of [`DocAction::SetMaterialLook`] carry one each way.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MaterialLook {
+    pub color: Rgba8,
+    pub texture: Option<Texture>,
+}
+
+impl MaterialLook {
+    fn of(m: &Material) -> Self {
+        Self {
+            color: m.color,
+            texture: m.texture.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DocChange {
     /// Objects whose geometry or visibility may have changed.
@@ -4204,6 +4238,8 @@ pub enum DocumentError {
     UnknownMaterial,
     /// A metallic or roughness factor is not a number from 0 to 1.
     InvalidMaterialPbr,
+    /// A texture's tile width or height is not a finite length above zero.
+    InvalidTextureSize,
     /// The group handle is stale, hidden, or from another Document.
     UnknownGroup,
     /// The component-definition handle is stale, hidden, or from another
@@ -4581,6 +4617,12 @@ impl std::fmt::Display for DocumentError {
                 write!(
                     f,
                     "metallic and roughness must each be a number from 0 to 1"
+                )
+            }
+            DocumentError::InvalidTextureSize => {
+                write!(
+                    f,
+                    "a texture's tile width and height must each be a finite length above zero"
                 )
             }
             DocumentError::UnknownGroup => write!(f, "no such group in this document"),
@@ -5268,7 +5310,17 @@ pub struct Document {
     /// cursor and the `tied` owners' fingerprints as of it. Session-only,
     /// never serialized or hashed; a clone starts without it.
     pub(crate) touched_memo: crate::carry::TouchedMemo,
+    /// Per material, the revision of its look ([`Document::material_look_rev`]):
+    /// a number drawn from [`MATERIAL_LOOK_REV`] each time its colour or
+    /// texture is written. Session-only, never serialized or hashed; undo,
+    /// redo and a snapshot restore carry the revision of what they restore.
+    material_look_revs: SecondaryMap<MaterialId, u64>,
 }
+
+/// The source of [`Document::material_look_rev`] numbers: process-wide, so
+/// that no two looks ever share one, even across a snapshot restore or a
+/// second document.
+static MATERIAL_LOOK_REV: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 /// [`Document::ring_holds`]'s counter: an atomic so `begin_transaction(&self)`
 /// can count, cloned by value.
@@ -11367,6 +11419,144 @@ impl Document {
         self.commit_new_action();
         self.debug_validate();
         Ok(DocChange::default())
+    }
+
+    /// Set a palette material's colour (red, green, blue): the flat colour
+    /// of an untextured material, the tint of a textured one (white leaves
+    /// the image as it is). Opacity is left as it is
+    /// ([`Document::set_material_alpha`] sets it). Undoable, recording
+    /// [`DocAction::SetMaterialLook`]; setting the current colour is a
+    /// no-op with no undo entry.
+    ///
+    /// The colour is baked into the meshes of faces that wear the material,
+    /// so the returned [`DocChange`] names every visible Object and
+    /// placement that wears it, by face, face back, base, or placement
+    /// material.
+    ///
+    /// # Errors
+    /// - [`DocumentError::UnknownMaterial`] — `id` is not in the palette.
+    pub fn set_material_color(
+        &mut self,
+        id: MaterialId,
+        rgb: [u8; 3],
+    ) -> Result<DocChange, DocumentError> {
+        if !self.material_is_live(id) {
+            return Err(DocumentError::UnknownMaterial);
+        }
+        let prev = MaterialLook::of(&self.materials[id]);
+        let mut next = prev.clone();
+        next.color = Rgba8::rgba(rgb[0], rgb[1], rgb[2], prev.color.a);
+        self.record_material_look(id, prev, next)
+    }
+
+    /// Set, replace, or remove a palette material's image texture: `Some`
+    /// gives it this image and tile size (a new picture, or the same one at
+    /// a new size), `None` makes it a flat colour again. The colour, its
+    /// opacity, and the physically based properties are kept. Undoable,
+    /// recording [`DocAction::SetMaterialLook`]; a texture equal to the
+    /// current one is a no-op. The returned [`DocChange`] is as
+    /// [`Document::set_material_color`]'s: the texture coordinates of every
+    /// face wearing the material follow its tile size.
+    ///
+    /// # Errors
+    /// - [`DocumentError::UnknownMaterial`] — `id` is not in the palette.
+    /// - [`DocumentError::InvalidTextureSize`] — a tile side is not a finite
+    ///   length above zero.
+    pub fn set_material_texture(
+        &mut self,
+        id: MaterialId,
+        texture: Option<Texture>,
+    ) -> Result<DocChange, DocumentError> {
+        if !self.material_is_live(id) {
+            return Err(DocumentError::UnknownMaterial);
+        }
+        if let Some(t) = &texture
+            && !t.world_size.iter().all(|s| s.is_finite() && *s > 0.0)
+        {
+            return Err(DocumentError::InvalidTextureSize);
+        }
+        let prev = MaterialLook::of(&self.materials[id]);
+        let mut next = prev.clone();
+        next.texture = texture;
+        self.record_material_look(id, prev, next)
+    }
+
+    fn record_material_look(
+        &mut self,
+        id: MaterialId,
+        prev: MaterialLook,
+        next: MaterialLook,
+    ) -> Result<DocChange, DocumentError> {
+        if prev == next {
+            return Ok(DocChange::default());
+        }
+        let change = self.apply_material_look(id, next.clone());
+        self.undo.push(DocAction::SetMaterialLook {
+            material: id,
+            prev,
+            next,
+        });
+        self.commit_new_action();
+        self.debug_validate();
+        Ok(change)
+    }
+
+    /// Write `look` into material `id` (keeping its opacity, name, and
+    /// physically based properties) and return what draws differently.
+    fn apply_material_look(&mut self, id: MaterialId, look: MaterialLook) -> DocChange {
+        let Some(mat) = self.materials.get_mut(id) else {
+            return DocChange::default();
+        };
+        let alpha = mat.color.a;
+        mat.color = Rgba8::rgba(look.color.r, look.color.g, look.color.b, alpha);
+        mat.texture = look.texture;
+        let rev = MATERIAL_LOOK_REV.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.material_look_revs.insert(id, rev);
+        self.material_wearers_change(id)
+    }
+
+    /// Which revision of material `id`'s look is current: `0` for a look
+    /// never written since the material was made or loaded, otherwise a
+    /// number no other look has had. A viewer that caches what it built
+    /// from a material (a decoded texture) keeps the revision beside it and
+    /// builds again when it differs; set by
+    /// [`Document::set_material_color`], [`Document::set_material_texture`]
+    /// and their undo and redo.
+    pub fn material_look_rev(&self, id: MaterialId) -> u64 {
+        self.material_look_revs.get(id).copied().unwrap_or(0)
+    }
+
+    /// The [`DocChange`] for a change to what material `id` looks like:
+    /// every visible Object wearing it (on a face, a face's back, or as its
+    /// base) and every visible placement wearing it.
+    fn material_wearers_change(&self, id: MaterialId) -> DocChange {
+        let mut faces = Vec::new();
+        let mut defaults = Vec::new();
+        for (oid, rec) in self.objects.iter() {
+            if rec.hidden {
+                continue;
+            }
+            if rec.object.default_material == Some(id) {
+                defaults.push(oid);
+            }
+            if let Some((fid, _)) = rec
+                .object
+                .faces
+                .iter()
+                .find(|(_, f)| f.material == Some(id) || f.back_material == Some(id))
+            {
+                faces.push((oid, fid));
+            }
+        }
+        let mut change = self.replace_material_change(&faces, &defaults);
+        let instances: Vec<InstanceId> = self
+            .instances
+            .iter()
+            .filter(|(_, r)| r.material == Some(id))
+            .map(|(i, _)| i)
+            .collect();
+        self.merge_instance_material_change(&mut change, &instances);
+        change
     }
 
     /// A palette material by handle, or `None` if stale.
@@ -18973,6 +19163,68 @@ impl Document {
         };
         let change = self.commit_repair(object, kind, after, Vec::new());
         Ok((report, change))
+    }
+
+    /// Reverse Faces: turn over the open islands of `object` that hold any
+    /// of `faces`, swapping each turned face's front and back paint
+    /// ([`Object::reverse_open_islands`] has the geometry and the paint
+    /// rule). For an open object only, such as a `.skp` import's surface:
+    /// a solid's faces always face outward. The object keeps its id; one
+    /// undo step ("Reverse N faces").
+    ///
+    /// # Errors
+    /// - [`DocumentError::UnknownObject`], [`DocumentError::UnknownComponent`],
+    ///   [`DocumentError::ExplodeSessionScope`] — as [`Document::cap_rims`].
+    /// - [`DocumentError::Repair`] with
+    ///   [`crate::repair::RepairError::ObjectIsSolid`] — the object is
+    ///   watertight, or every named face is on a closed island; with
+    ///   [`crate::repair::RepairError::UnknownFace`] — a face that is not in
+    ///   it, or none named.
+    ///
+    /// On `Err` the document is untouched.
+    pub fn reverse_faces(
+        &mut self,
+        object: ObjectId,
+        faces: &[FaceId],
+    ) -> Result<DocChange, DocumentError> {
+        info!(target: "kernel::op", op = "reverse_faces", faces = faces.len());
+        self.repair_target(object)?;
+        let mut after = self.objects[object].object.clone();
+        let turned = after
+            .reverse_open_islands(faces)
+            .map_err(DocumentError::Repair)?;
+        Ok(self.commit_repair(
+            object,
+            RepairKind::Reverse { faces: turned },
+            after,
+            Vec::new(),
+        ))
+    }
+
+    /// Reverse Faces on a whole object: every open island of `object`
+    /// turns over, as [`Document::reverse_faces`] with all its faces.
+    ///
+    /// # Errors
+    /// As [`Document::reverse_faces`].
+    pub fn reverse_object_faces(&mut self, object: ObjectId) -> Result<DocChange, DocumentError> {
+        let faces: Vec<FaceId> = self
+            .objects
+            .get(object)
+            .filter(|r| !r.hidden)
+            .ok_or(DocumentError::UnknownObject)?
+            .object
+            .faces()
+            .keys()
+            .collect();
+        self.reverse_faces(object, &faces)
+    }
+
+    /// Whether [`Document::reverse_object_faces`] would succeed on
+    /// `object`: it is a visible, unlocked object in reach with an open
+    /// island. What the app reads to offer Reverse Faces, or show it
+    /// disabled with its reason, before the click.
+    pub fn can_reverse_faces(&self, object: ObjectId) -> bool {
+        self.repair_target(object).is_ok() && self.objects[object].object.has_open_island()
     }
 
     /// Pull a visible flat sheet into a solid (Model Health, the
@@ -30284,6 +30536,7 @@ impl Document {
                     k("remove-degenerate").count("count", removed)
                 }
                 RepairKind::Mend { .. } => k("mend"),
+                RepairKind::Reverse { faces } => k("reverse-faces").count("count", faces),
             },
             DocAction::Reshaped { spec, .. } => {
                 k("labeled").text("label", spec.label().to_string())
@@ -30404,6 +30657,7 @@ impl Document {
             }
             DocAction::SetMaterialAlpha { .. } => k("material-opacity"),
             DocAction::SetMaterialPbr { .. } => k("material-surface"),
+            DocAction::SetMaterialLook { .. } => k("material-look"),
             DocAction::MaterialRenamed { .. } => k("rename-material"),
             DocAction::MaterialDeleted { .. } => k("delete-material"),
             DocAction::DefinitionDeleted { .. } => k("delete-component"),
@@ -33420,6 +33674,11 @@ impl Document {
                 }
                 DocChange::default()
             }
+            DocAction::SetMaterialLook { material, prev, .. } => {
+                let material = *material;
+                let look = prev.clone();
+                self.apply_material_look(material, look)
+            }
             DocAction::MaterialRenamed { material, prev, .. } => {
                 if let Some(mat) = self.materials.get_mut(*material) {
                     mat.name = prev.clone();
@@ -35239,6 +35498,11 @@ impl Document {
                     mat.pbr = next.clone();
                 }
                 DocChange::default()
+            }
+            DocAction::SetMaterialLook { material, next, .. } => {
+                let material = *material;
+                let look = next.clone();
+                self.apply_material_look(material, look)
             }
             DocAction::MaterialRenamed { material, next, .. } => {
                 if let Some(mat) = self.materials.get_mut(*material) {

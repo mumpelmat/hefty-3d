@@ -91,6 +91,10 @@ export interface PrintRenderOptions {
   dpi: number
   format: 'image/png' | 'image/jpeg'
   quality?: number
+  /** PNG image export: nothing behind the model (alpha 0) instead of the
+   *  paper's white. Edges stay clean: the pass clears to transparent black
+   *  and the readback is un-premultiplied before encoding. */
+  transparentBackground?: boolean
 }
 
 /** Everything the pass needs from the mount effect. */
@@ -413,6 +417,19 @@ function nextFrame(): Promise<void> {
   })
 }
 
+/** Turn premultiplied RGBA (a model blended over transparent black) back
+ *  into straight alpha, which a PNG holds, in place. */
+export function unpremultiply(pixels: Uint8Array): void {
+  for (let i = 0; i < pixels.length; i += 4) {
+    const a = pixels[i + 3]
+    if (a === 0 || a === 255) continue
+    const k = 255 / a
+    pixels[i] = Math.min(255, Math.round(pixels[i] * k))
+    pixels[i + 1] = Math.min(255, Math.round(pixels[i + 1] * k))
+    pixels[i + 2] = Math.min(255, Math.round(pixels[i + 2] * k))
+  }
+}
+
 function encode(pixels: Uint8Array, W: number, H: number, format: string, quality?: number): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -619,7 +636,9 @@ async function renderPrintPagesNow(
   const savedRes = getFatLineResolution()
   const savedTarget = renderer.getRenderTarget()
   const savedViewport = renderer.getViewport(new THREE.Vector4())
-  renderer.setClearColor(0xffffff, 1)
+  const transparent = opts.transparentBackground === true && opts.format === 'image/png'
+  if (transparent) renderer.setClearColor(0x000000, 0)
+  else renderer.setClearColor(0xffffff, 1)
   scene.background = null
   h.ambient.intensity = h.lightRig.ambient
   h.dirLight.intensity = h.lightRig.directional
@@ -747,6 +766,7 @@ async function renderPrintPagesNow(
       renderer.setViewport(savedViewport)
       const pixels = new Uint8Array(W * H * 4)
       renderer.readRenderTargetPixels(readFrom, 0, 0, W, H, pixels)
+      if (transparent) unpremultiply(pixels)
       blobs.push(await encode(pixels, W, H, opts.format, opts.quality))
       onProgress?.(i + 1, pages.length)
       await nextFrame()

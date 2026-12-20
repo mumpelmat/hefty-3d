@@ -2734,6 +2734,24 @@ export interface SolidMoveImprintResult {
 }
 
 /**
+ * `hew.solid.move_vertices` (v1) — Move a solid's corners or an edge; the faces around them fold where they leave their plane, as Move does on a solid's corner.
+ * Tier: Standard · Class: model-mutating · Served: kernel
+ * Refusals: solid_move_self_intersects, shape_needs_solid, shape_degenerate, empty_selection, locked_node, unknown_object, newer_node
+ */
+export interface SolidMoveVerticesParams {
+  /** how far they move, world [dx, dy, dz] in metres; under 0.01 mm changes nothing */
+  delta: UnspecifiedShape
+  /** a world object id: a watertight solid */
+  object: string
+  /** the corners to move, world [x, y, z] in metres, each within 0.01 mm of a corner of the object; an edge is its two ends */
+  points: [number, number, number][]
+}
+
+export interface SolidMoveVerticesResult {
+  object_id: string
+}
+
+/**
  * `hew.solid.project` (v1) — Drape a sketch's shape onto an object's faces, then engrave or emboss it.
  * Tier: Standard · Class: model-mutating · Served: kernel
  * Refusals: project_misses, project_needs_closed_shape, would_sever, self_intersecting, unsupported_shell_corner, wall_too_thick, shape_needs_solid, amount_out_of_range, shape_degenerate, degenerate_contact, non_planar_input, degenerate_input, unknown_object, unknown_sketch, unknown_component, unknown_entity, locked_node, newer_node
@@ -3747,6 +3765,7 @@ export class HewApiClient {
     markSurface: (params: SolidMarkSurfaceParams): Promise<SolidMarkSurfaceResult> => this.mutate('hew.solid.mark_surface', params),
     mend: (params: SolidMendParams): Promise<SolidMendResult> => this.mutate('hew.solid.mend', params),
     moveImprint: (params: SolidMoveImprintParams): Promise<SolidMoveImprintResult> => this.mutate('hew.solid.move_imprint', params),
+    moveVertices: (params: SolidMoveVerticesParams): Promise<SolidMoveVerticesResult> => this.mutate('hew.solid.move_vertices', params),
     project: (params: SolidProjectParams): Promise<SolidProjectResult> => this.mutate('hew.solid.project', params),
     pushPull: (params: SolidPushPullParams): Promise<SolidPushPullResult> => this.mutate('hew.solid.push_pull', params),
     rejoin: (params: SolidRejoinParams): Promise<SolidRejoinResult> => this.mutate('hew.solid.rejoin', params),

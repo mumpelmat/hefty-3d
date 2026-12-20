@@ -11,6 +11,7 @@
  * options from here, so the two offer exactly the same things.
  */
 
+import { DEFAULT_IMAGE_OPTIONS, IMAGE_SIZE_PRESETS, imageSizeLabel, isImageSizePreset, type ImageExportOptions } from './imageExport'
 import { behaviorEnabled } from '../preview'
 import { t } from '@lingui/core/macro'
 import { isTauri } from './fileHost'
@@ -126,7 +127,12 @@ export function savePanelFormats(current?: DocFormat): PanelFormat[] {
 // ------------------------------------------------------------------- Export
 
 /** `skp` is the one SketchUp format; its version is a separate choice. */
-export type ExportFormat = 'glb' | 'stl' | '3mf' | 'usdz' | 'svg' | 'skp'
+export type ExportFormat = 'glb' | 'stl' | '3mf' | 'usdz' | 'svg' | 'skp' | 'png' | 'jpeg'
+
+/** Whether an export format writes a raster picture (imageExport.ts). */
+export function isImageExportFormat(format: ExportFormat): format is 'png' | 'jpeg' {
+  return format === 'png' || format === 'jpeg'
+}
 
 /** Whether an export format writes a `.skp`. */
 export function isSkpExportFormat(format: ExportFormat): format is 'skp' {
@@ -206,7 +212,65 @@ export const EXPORT_FORMATS: {
     extension: 'skp',
     hint: '',
   },
+  {
+    format: 'png',
+    get label() {
+      return t`PNG image (.png)`
+    },
+    extension: 'png',
+    get hint() {
+      return t`the view or every Scene, transparent background possible`
+    },
+  },
+  {
+    format: 'jpeg',
+    get label() {
+      return t`JPEG image (.jpg)`
+    },
+    extension: 'jpg',
+    get hint() {
+      return t`the view or every Scene, smaller files`
+    },
+  },
 ]
+
+/** The image options the native panel offers for `format` (the in-app
+ *  dialog shows the same choices). */
+function imagePanelOptions(format: 'png' | 'jpeg'): PanelOption[] {
+  const opts: PanelOption[] = [
+    {
+      kind: 'select',
+      id: 'size',
+      label: t`Size`,
+      choices: IMAGE_SIZE_PRESETS.map((p) => ({ value: p, label: imageSizeLabel(p) })),
+      value: DEFAULT_IMAGE_OPTIONS.size,
+    },
+    {
+      kind: 'select',
+      id: 'style',
+      label: t`Style`,
+      choices: [
+        { value: 'shaded', label: t`Shaded` },
+        { value: 'lineart', label: t`Line art` },
+      ],
+      value: DEFAULT_IMAGE_OPTIONS.style,
+    },
+  ]
+  if (format === 'png') opts.push({ kind: 'check', id: 'transparent', label: t`Transparent background`, value: false })
+  opts.push({ kind: 'check', id: 'scenes', label: t`One picture per Scene`, value: false })
+  return opts
+}
+
+/** Image options read back from a panel answer (or the dialog's state). */
+export function imageOptionsFrom(format: 'png' | 'jpeg', o: Record<string, string | boolean>): ImageExportOptions {
+  return {
+    size: isImageSizePreset(o.size) ? o.size : DEFAULT_IMAGE_OPTIONS.size,
+    style: o.style === 'lineart' ? 'lineart' : 'shaded',
+    transparent: format === 'png' && o.transparent === true,
+    quality: DEFAULT_IMAGE_OPTIONS.quality,
+    allScenes: o.scenes === true,
+  }
+}
 
 /** STL curve-resolution choices: segments per full turn (0 = stored facets). */
 export const STL_RESOLUTIONS: { value: number; label: string }[] = [
@@ -266,6 +330,8 @@ export function exportPanelFormats(
   const presets = scalePresetsFor(unit)
   const options: Partial<Record<ExportFormat, PanelOption[]>> = {
     skp: [versionOption(skpVersion)],
+    png: imagePanelOptions('png'),
+    jpeg: imagePanelOptions('jpeg'),
     stl: [
       {
         kind: 'select',
@@ -325,6 +391,8 @@ export interface ExportChoice {
   svg?: SvgExportOptions
   /** Smooth objects export their editable cage, not the smooth surface. */
   cages?: boolean
+  /** `png` / `jpeg` only: what the picture holds and how large it is. */
+  image?: ImageExportOptions
 }
 
 /** Turn the panel's answer into an export; `null` for an unknown format. */
@@ -338,6 +406,7 @@ export function exportChoiceFrom(result: PanelResult, unit: LengthFormat): Expor
     stlSegmentsPerTurn: Number.isFinite(segments) ? segments : DEFAULT_STL_SEGMENTS,
   }
   if (format === 'skp') choice.skpVersion = skpVersionFrom(o.version)
+  if (isImageExportFormat(format)) choice.image = imageOptionsFrom(format, o)
   if (o.cages === true && CAGE_FORMATS.has(format)) choice.cages = true
   if (format === 'svg') {
     const presets = scalePresetsFor(unit)

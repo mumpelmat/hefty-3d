@@ -33,6 +33,7 @@ mod log;
 mod plugins_api;
 mod recording;
 mod scenes_api;
+mod solid_move_api;
 mod sources_api;
 
 use dae_import::ImageMap;
@@ -2591,10 +2592,19 @@ pub struct MaterialJs {
     has_pbr: bool,
     /// Which maps it carries: metallic, roughness, normal, occlusion.
     has_maps: [bool; 4],
+    /// [`kernel::Document::material_look_rev`], as a JS number.
+    look_rev: f64,
 }
 
 #[wasm_bindgen]
 impl MaterialJs {
+    /// Which revision of the material's colour and texture is current
+    /// (`Document::material_look_rev`): `0` until one is edited, then a
+    /// number no other look has had. The viewport keeps it beside a decoded
+    /// texture and decodes again when it differs.
+    pub fn look_rev(&self) -> f64 {
+        self.look_rev
+    }
     /// Whether the material has physically based properties beyond the
     /// plain surface.
     pub fn has_pbr(&self) -> bool {
@@ -10046,6 +10056,41 @@ impl Scene {
         Ok(split_off.iter().map(|o| o.data().as_ffi()).collect())
     }
 
+    /// Reverse Faces ([`kernel::Document::reverse_faces`]): turn over the
+    /// open islands of `object` that hold any of `faces` — every face of it
+    /// when `faces` is empty — swapping each turned face's front and back
+    /// paint. For an open object (a surface); one undo step.
+    ///
+    /// # Errors
+    /// - `UnknownObject` / `UnknownComponent` — stale, hidden or out of
+    ///   reach.
+    /// - `ObjectIsSolid` — a watertight object, or only closed islands
+    ///   named: a solid's faces face outward.
+    /// - `UnknownFace` — a face that is not in the object.
+    pub fn reverse_faces(&mut self, object: u64, faces: Vec<u64>) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let change = if faces.is_empty() {
+            self.doc.reverse_object_faces(object_id(object))
+        } else {
+            let ids: Vec<kernel::FaceId> = faces
+                .iter()
+                .map(|&f| kernel::FaceId::from(KeyData::from_ffi(f)))
+                .collect();
+            self.doc.reverse_faces(object_id(object), &ids)
+        }
+        .map_err(doc_err)?;
+        self.reconcile(&change);
+        recording::record(recording::RecordedCall::ReverseFaces { object, faces });
+        Ok(())
+    }
+
+    /// Whether `reverse_faces(object, [])` would succeed: a visible object
+    /// in reach, not locked, with an open island. The app offers Reverse
+    /// Faces from this, and shows it disabled with its reason otherwise.
+    pub fn can_reverse_faces(&self, object: u64) -> bool {
+        self.doc.can_reverse_faces(object_id(object))
+    }
+
     /// Pull a flat sheet into a solid: Model Health's thicken
     /// ([`kernel::Document::thicken_sheet`]). Each island of the sheet is
     /// swept along its own face normal from offset `start` to offset `end`
@@ -12601,6 +12646,94 @@ impl Scene {
         Ok(())
     }
 
+    /// Set a palette material's colour (the tint of a textured one; white
+    /// shows the image as it is), keeping its opacity. Undoable. The colour
+    /// is baked into the meshes of faces wearing the material, so this
+    /// re-tessellates every Object and placement that wears it.
+    ///
+    /// # Errors
+    /// - `UnknownMaterial` — material handle is not in the palette.
+    pub fn set_material_color(
+        &mut self,
+        material: u64,
+        r: u8,
+        g: u8,
+        b: u8,
+    ) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let mid = MaterialId::from(KeyData::from_ffi(material));
+        let change = self
+            .doc
+            .set_material_color(mid, [r, g, b])
+            .map_err(doc_err)?;
+        self.reconcile(&change);
+        recording::record(recording::RecordedCall::SetMaterialColor { material, r, g, b });
+        Ok(())
+    }
+
+    /// Give a palette material this image texture — a new picture, or the
+    /// same bytes at a new tile size. `format` is `0` = PNG, `1` = JPEG;
+    /// `world_w`/`world_h` are the real-world meters one tile covers. The
+    /// colour, opacity and surface factors are kept. Undoable.
+    ///
+    /// # Errors
+    /// - `UnknownMaterial` — material handle is not in the palette.
+    /// - `InvalidTextureSize` — a tile side is not a finite length above zero.
+    /// - `BadFormat` — `format` is neither 0 nor 1.
+    pub fn set_material_texture(
+        &mut self,
+        material: u64,
+        image: &[u8],
+        format: u8,
+        world_w: f64,
+        world_h: f64,
+    ) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let fmt = match format {
+            0 => ImageFormat::Png,
+            1 => ImageFormat::Jpeg,
+            _ => {
+                return Err(ApiError(
+                    "BadFormat: image format must be 0 (PNG) or 1 (JPEG)".to_string(),
+                ));
+            }
+        };
+        let mid = MaterialId::from(KeyData::from_ffi(material));
+        let texture = Texture {
+            image: image.to_vec(),
+            format: fmt,
+            world_size: [world_w, world_h],
+        };
+        let change = self
+            .doc
+            .set_material_texture(mid, Some(texture))
+            .map_err(doc_err)?;
+        self.reconcile(&change);
+        recording::record(recording::RecordedCall::SetMaterialTexture {
+            material,
+            image: image.to_vec(),
+            format,
+            world_w,
+            world_h,
+        });
+        Ok(())
+    }
+
+    /// Make a palette material a flat colour again (drop its texture),
+    /// keeping its colour and opacity. Undoable; a no-op on a material with
+    /// no texture.
+    ///
+    /// # Errors
+    /// - `UnknownMaterial` — material handle is not in the palette.
+    pub fn clear_material_texture(&mut self, material: u64) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let mid = MaterialId::from(KeyData::from_ffi(material));
+        let change = self.doc.set_material_texture(mid, None).map_err(doc_err)?;
+        self.reconcile(&change);
+        recording::record(recording::RecordedCall::ClearMaterialTexture { material });
+        Ok(())
+    }
+
     /// Handles of all palette materials, in unspecified but stable order.
     /// Excludes deleted (tombstoned) materials.
     pub fn material_ids(&self) -> Vec<u64> {
@@ -12692,6 +12825,7 @@ impl Scene {
                 pbr.normal_map.is_some(),
                 pbr.occlusion_map.is_some(),
             ],
+            look_rev: self.doc.material_look_rev(mid) as f64,
         })
     }
 
@@ -16176,6 +16310,9 @@ impl Scene {
                 DeleteFaces { object, faces } => {
                     self.delete_faces(object, faces)?;
                 }
+                ReverseFaces { object, faces } => {
+                    self.reverse_faces(object, faces)?;
+                }
                 SetAcceptedSurface { object, accepted } => {
                     self.set_accepted_surface(object, accepted)?;
                 }
@@ -16341,6 +16478,21 @@ impl Scene {
                     roughness,
                 } => {
                     self.set_material_pbr(material, metallic, roughness)?;
+                }
+                SetMaterialColor { material, r, g, b } => {
+                    self.set_material_color(material, r, g, b)?;
+                }
+                SetMaterialTexture {
+                    material,
+                    image,
+                    format,
+                    world_w,
+                    world_h,
+                } => {
+                    self.set_material_texture(material, &image, format, world_w, world_h)?;
+                }
+                ClearMaterialTexture { material } => {
+                    self.clear_material_texture(material)?;
                 }
                 SetMaterialName { material, name } => {
                     self.set_material_name(material, name)?;
@@ -16914,6 +17066,13 @@ impl Scene {
                 } => {
                     self.draft_transform_edges(draft, &keys, &affine)?;
                 }
+                DraftStretchEdges {
+                    draft,
+                    keys,
+                    affine,
+                } => {
+                    self.draft_stretch_edges(draft, &keys, &affine)?;
+                }
                 DraftCopyEdges {
                     draft,
                     keys,
@@ -17146,6 +17305,13 @@ impl Scene {
                 }
                 Deform { object, spec } => {
                     self.deform(object, &spec)?;
+                }
+                MoveSolidVertices {
+                    object,
+                    points,
+                    delta: [dx, dy, dz],
+                } => {
+                    self.move_solid_vertices(object, points, dx, dy, dz)?;
                 }
                 Loft { spec } => {
                     self.loft(&spec)?;

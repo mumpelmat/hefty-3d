@@ -1754,7 +1754,46 @@ describe('PushPullTool — preview tint per mode (#41)', () => {
     for (const block of [dark, light]) {
       expect(block).toMatch(/--preview-pushpull:\s*#[0-9a-f]{6}/i)
       expect(block).toMatch(/--preview-extrude-new:\s*#[0-9a-f]{6}/i)
+      expect(block).toMatch(/--preview-edge:\s*#[0-9a-f]{6}/i)
     }
+  })
+})
+
+describe('PushPullTool — the pushed object keeps its edges above the ghost', () => {
+  const SQUARE = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0])
+
+  function objectsWith(id: bigint): THREE.Group {
+    const objectsGroup = new THREE.Group()
+    const sub = new THREE.Group()
+    sub.name = `Object_${id}`
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0]), 3))
+    sub.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial()))
+    objectsGroup.add(sub)
+    return objectsGroup
+  }
+
+  function drag(withSource: boolean): THREE.Group {
+    const scene = makeWasmScene({ facePick: makeFacePick(3n, 4n) })
+    ;(scene.face_boundary as ReturnType<typeof vi.fn>).mockReturnValue(SQUARE)
+    const { tool, preview } = makeTool(scene)
+    if (withSource) tool.setEdgeSource({ objectsGroup: objectsWith(3n), getInstanceGroup: () => null })
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0, kind: 'endpoint' }), RAY)
+    tool.onPointerMove(makeSnap({ x: 0, y: 0, z: 1, kind: 'endpoint' }), RAY)
+    return preview
+  }
+
+  it('a face push draws the prism with its contour, and the object’s edges over it', () => {
+    const preview = drag(true)
+    const prism = preview.children.find((c) => (c as THREE.Mesh).isMesh === true)!
+    expect(prism.children.some((c) => c.name === 'GhostContour')).toBe(true)
+    expect(preview.children.some((c) => c.name === 'EdgeOverlay')).toBe(true)
+  })
+
+  it('without the renderer’s groups the ghost still draws, just without the overlay', () => {
+    const preview = drag(false)
+    expect(preview.children.some((c) => (c as THREE.Mesh).isMesh === true)).toBe(true)
+    expect(preview.children.some((c) => c.name === 'EdgeOverlay')).toBe(false)
   })
 })
 

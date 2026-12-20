@@ -111,12 +111,20 @@ export function LibraryWindow() {
   // `library-show-side` for one that already exists. LibraryDialog decides
   // whether that side is available.
   const [sideRequest, setSideRequest] = useState<LibrarySideRequest | undefined>(() =>
-    window.location.hash === '#library/plugins' ? { side: 'plugins', seq: 1 } : undefined,
+    window.location.hash === '#library/plugins'
+      ? { side: 'plugins', seq: 1 }
+      : window.location.hash === '#library/materials'
+        ? { side: 'library', category: 'material', seq: 1 }
+        : undefined,
   )
 
   useEffect(() => {
     const unlisten = listen<{ side?: unknown }>('library-show-side', (event) => {
       const side = event.payload?.side
+      if (side === 'materials') {
+        setSideRequest((prev) => ({ side: 'library', category: 'material', seq: (prev?.seq ?? 0) + 1 }))
+        return
+      }
       if (side !== 'library' && side !== 'plugins') return
       setSideRequest((prev) => ({ side, seq: (prev?.seq ?? 0) + 1 }))
     })

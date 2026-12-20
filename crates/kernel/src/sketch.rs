@@ -1419,6 +1419,92 @@ impl Sketch {
         Ok(())
     }
 
+    /// Moves a set of EDGES by one in-plane transform the way SketchUp's
+    /// Move moves lines: the edges land as [`Sketch::apply_transform_edges`]
+    /// lands them, and every other line that meets them at a moved corner
+    /// STRETCHES to follow, its far end staying where it is (a rectangle's
+    /// side moved outward makes a trapezoid; a whole shape moved alone has
+    /// no such line and simply moves). A stretched line that would shrink to
+    /// nothing (under [`tol::POINT_MERGE`]) goes, its two ends welding:
+    /// the drag adapts rather than refuses. A stretched curve chain stays one
+    /// selectable unit and drops its circle (map-or-drop), as
+    /// [`Sketch::move_vertex_arranging`] does.
+    ///
+    /// A corner `pinned` answers true for stays where it is: the selected
+    /// edges leave it (as [`Sketch::apply_transform_edges`] leaves every
+    /// corner) and the lines through it do not stretch. The drafting engine
+    /// pins the corners on a solid's own boundary, which a drawing move
+    /// never reshapes.
+    ///
+    /// # Errors
+    /// [`SketchError::UnknownEdge`] for a stale edge;
+    /// [`SketchError::PointOffPlane`] for an off-plane landing; any typed
+    /// refusal of the replay. Strong guarantee: untouched on `Err`.
+    pub fn move_edges_stretching(
+        &mut self,
+        edges: &[SketchEdgeId],
+        t: &crate::Transform,
+        pinned: &dyn Fn(Point3) -> bool,
+    ) -> Result<(), SketchError> {
+        if edges.iter().any(|e| !self.edges.contains_key(*e)) {
+            return Err(SketchError::UnknownEdge);
+        }
+        let selected: std::collections::BTreeSet<SketchEdgeId> = edges.iter().copied().collect();
+        let moving: std::collections::BTreeSet<SketchVertexId> = edges
+            .iter()
+            .flat_map(|&e| [self.edges[e].from, self.edges[e].to])
+            .filter(|&v| !pinned(self.vertices[v].position))
+            .collect();
+        // The lines that follow: not selected, meeting a moving corner.
+        let followers: Vec<(SketchEdgeId, SketchEdge)> = self
+            .edges
+            .iter()
+            .filter(|(id, e)| {
+                !selected.contains(id) && (moving.contains(&e.from) || moving.contains(&e.to))
+            })
+            .map(|(id, e)| (id, *e))
+            .collect();
+        let at = |s: &Sketch, v: SketchVertexId| {
+            let p = s.vertices[v].position;
+            if moving.contains(&v) {
+                t.apply_point(p)
+            } else {
+                p
+            }
+        };
+        let stretched: Vec<(Point3, Point3, Option<SketchCurveId>)> = followers
+            .iter()
+            .map(|&(_, e)| (at(self, e.from), at(self, e.to), e.curve))
+            .collect();
+
+        let mut s = self.clone();
+        let doomed: std::collections::BTreeSet<SketchEdgeId> =
+            followers.iter().map(|&(id, _)| id).collect();
+        s.remove_edges(&doomed);
+        s.apply_transform_edges(edges, t)?;
+        let prior_active = s.active_curve;
+        for &(a, b, curve) in &stretched {
+            if (b - a).length() <= tol::POINT_MERGE {
+                continue;
+            }
+            // Re-attach the replayed line to its own chain (only while the
+            // chain still exists), so the chain stays one unit.
+            s.active_curve = curve.filter(|c| s.curves.contains_key(*c));
+            let added = s.add_segment_inner(a, b);
+            s.active_curve = prior_active;
+            added?;
+        }
+        for &(_, _, curve) in &stretched {
+            if let Some(cid) = curve
+                && let Some(slot) = s.curves.get_mut(cid)
+            {
+                *slot = None;
+            }
+        }
+        *self = s;
+        Ok(())
+    }
+
     /// Move a SET of islands together by one in-plane transform. The
     /// transform must keep every vertex on the sketch plane
     /// ([`SketchError::PointOffPlane`] otherwise); the caller (the document

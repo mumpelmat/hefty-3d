@@ -224,6 +224,7 @@ mod sketch_specs;
 mod smooth_specs;
 mod smoothness_specs;
 mod soften_specs;
+mod solid_move_specs;
 mod split_face_hole_reassign_repro;
 mod split_face_lens_orientation_repro;
 mod split_face_notch_chord_repro;

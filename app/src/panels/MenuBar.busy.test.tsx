@@ -34,7 +34,7 @@ function props(log: string[], open: boolean): MenuBarProps {
   const run = (id: string) => () => void log.push(id)
   const gates = {
     canGroup: open, canUngroup: open, canMakeComponent: open, canPlaceCopy: open, canExplode: open, canMakeUnique: open,
-    canUnlink: open, canUnlinkAll: open, canLinkSimilar: open, canPromote: open, canFlip: open, canLock: open,
+    canUnlink: open, canUnlinkAll: open, canLinkSimilar: open, canPromote: open, canFlip: open, canReverseFaces: open, canLock: open,
     canUnlock: open, canUnlockAll: open, canBoolean: open, canSmooth: open, canSoften: open, smoothLevel: 0,
     canSaveSelectionToLibrary: open, canImport: open, canDrawText: open, hasStructuralSelection: open, clipboardHasContent: open,
   }
@@ -76,6 +76,7 @@ function props(log: string[], open: boolean): MenuBarProps {
     onToggleTags: run('toggle-tags'),
     onToggleScenes: run('toggle-scenes'),
     onToggleChanges: run('toggle-changes'),
+    onToggleAssistant: run('toggle-assistant'),
     onToggleObjectInfo: run('toggle-object-info'),
     onToggleDebugLog: run('toggle-debug-log'),
     onToggleLibrary: run('toggle-library'),

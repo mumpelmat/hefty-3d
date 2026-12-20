@@ -752,6 +752,7 @@ impl Document {
             }
             DocAction::SetMaterialAlpha { material, .. }
             | DocAction::SetMaterialPbr { material, .. }
+            | DocAction::SetMaterialLook { material, .. }
             | DocAction::MaterialRenamed { material, .. } => b.material(Modified, *material),
             DocAction::MaterialDeleted {
                 material,

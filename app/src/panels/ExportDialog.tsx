@@ -17,6 +17,10 @@
  * solid-gating confirmation (StlExportDialog) as a follow-on step after
  * this dialog's Export is clicked — this dialog only decides the format
  * and options, never the actual bytes-on-disk write.
+ *
+ * PNG and JPEG write a picture of the view, or one per Scene
+ * (io/imageExport.ts): a size, a style, and for PNG a transparent
+ * background.
  */
 
 import { useEffect, useCallback, useState } from 'react'
@@ -29,6 +33,7 @@ import {
   EXPORT_FORMATS,
   STL_RESOLUTIONS,
   defaultSvgScaleIndex,
+  isImageExportFormat,
   svgScaleLabel,
   type ExportFormat,
   type SvgExportOptions,
@@ -36,6 +41,7 @@ import {
 import { SKP_VERSION_FORMATS, isSkpVersionFormat, skpVersionLabel, versionFor, type SkpVersionFormat } from '../io/docFormat'
 import { getLengthUnit } from '../settings/units'
 import { isComposingKey } from '../input/keyboard'
+import { DEFAULT_IMAGE_OPTIONS, IMAGE_SIZE_PRESETS, imageSizeLabel, isImageSizePreset, type ImageExportOptions } from '../io/imageExport'
 
 export type { ExportFormat, SvgExportOptions } from '../io/savePanel'
 
@@ -51,12 +57,16 @@ interface ExportDialogProps {
     svg?: SvgExportOptions,
     skpVersion?: SkpVersionFormat,
     cages?: boolean,
+    image?: ImageExportOptions,
   ) => void
   /** The SketchUp version the Version list starts on (the document's own,
    * or the one of its last SketchUp export). 2027 when absent. */
   initialSkpVersion?: SkpVersionFormat
   /** The model has a Smooth object: offer "Export cages instead". */
   hasSmoothed?: boolean
+  /** How many Scenes the model has: "One picture per Scene" is offered
+   *  for an image when there is at least one. */
+  sceneCount?: number
   /** Abort the dialog (also triggered by Escape). */
   onCancel: () => void
 }
@@ -137,7 +147,7 @@ const EXPORT_BUTTON_STYLE: React.CSSProperties = {
   cursor: 'pointer',
 }
 
-export function ExportDialog({ onExport, onCancel, initialSkpVersion = versionFor(undefined), hasSmoothed = false }: ExportDialogProps) {
+export function ExportDialog({ onExport, onCancel, initialSkpVersion = versionFor(undefined), hasSmoothed = false, sceneCount = 0 }: ExportDialogProps) {
   const { t } = useLingui()
   const [format, setFormat] = useState<ExportFormat>('glb')
   const [skpVersion, setSkpVersion] = useState<SkpVersionFormat>(initialSkpVersion)
@@ -153,6 +163,12 @@ export function ExportDialog({ onExport, onCancel, initialSkpVersion = versionFo
   const [svgHidden, setSvgHidden] = useState(false)
   const [svgDimensions, setSvgDimensions] = useState(true)
   const svgOptions = (): SvgExportOptions => ({ view: svgView, scale: svgPresets[svgScaleIndex] as PrintScale, hiddenDashed: svgHidden, includeDimensions: svgDimensions })
+  const [image, setImage] = useState<ImageExportOptions>(DEFAULT_IMAGE_OPTIONS)
+  const imageOptions = (): ImageExportOptions => ({
+    ...image,
+    transparent: format === 'png' && image.transparent,
+    allScenes: sceneCount > 0 && image.allScenes,
+  })
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -254,6 +270,62 @@ export function ExportDialog({ onExport, onCancel, initialSkpVersion = versionFo
           </>
         )}
 
+        {isImageExportFormat(format) && (
+          <>
+            <label style={LABEL_STYLE} htmlFor="export-image-size-select">
+              <Trans>Size</Trans>
+            </label>
+            <select
+              id="export-image-size-select"
+              style={SELECT_STYLE}
+              value={image.size}
+              onChange={(e) => { if (isImageSizePreset(e.target.value)) setImage({ ...image, size: e.target.value }) }}
+            >
+              {IMAGE_SIZE_PRESETS.map((p) => (
+                <option key={p} value={p}>{imageSizeLabel(p)}</option>
+              ))}
+            </select>
+            <label style={LABEL_STYLE} htmlFor="export-image-style-select">
+              <Trans>Style</Trans>
+            </label>
+            <select
+              id="export-image-style-select"
+              style={SELECT_STYLE}
+              value={image.style}
+              onChange={(e) => setImage({ ...image, style: e.target.value === 'lineart' ? 'lineart' : 'shaded' })}
+            >
+              <option value="shaded">{t`Shaded`}</option>
+              <option value="lineart">{t`Line art`}</option>
+            </select>
+            {format === 'jpeg' && (
+              <>
+                <label style={LABEL_STYLE} htmlFor="export-image-quality">
+                  <Trans>Quality</Trans>
+                </label>
+                <input
+                  id="export-image-quality"
+                  type="range"
+                  min={50}
+                  max={100}
+                  value={Math.round(image.quality * 100)}
+                  onChange={(e) => setImage({ ...image, quality: Number(e.target.value) / 100 })}
+                  style={{ width: '100%', marginBottom: '16px' }}
+                />
+              </>
+            )}
+            {format === 'png' && (
+              <label style={{ ...LABEL_STYLE, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <input type="checkbox" data-export-transparent checked={image.transparent} onChange={(e) => setImage({ ...image, transparent: e.target.checked })} /> <Trans>Transparent background</Trans>
+              </label>
+            )}
+            {sceneCount > 0 && (
+              <label style={{ ...LABEL_STYLE, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+                <input type="checkbox" data-export-scenes checked={image.allScenes} onChange={(e) => setImage({ ...image, allScenes: e.target.checked })} /> <Trans>One picture per Scene</Trans>
+              </label>
+            )}
+          </>
+        )}
+
         {format === 'stl' && (
           <>
             <label style={LABEL_STYLE} htmlFor="export-stl-resolution-select">
@@ -289,6 +361,10 @@ export function ExportDialog({ onExport, onCancel, initialSkpVersion = versionFo
             onClick={() => {
               const svg = format === 'svg' ? svgOptions() : undefined
               const version = format === 'skp' ? skpVersion : undefined
+              if (isImageExportFormat(format)) {
+                onExport(format, stlSegments, undefined, undefined, undefined, imageOptions())
+                return
+              }
               // The cages flag is passed only where it applies, so a model
               // with no Smooth object calls onExport exactly as before.
               if (hasSmoothed && CAGE_FORMATS.has(format)) onExport(format, stlSegments, svg, version, cages)

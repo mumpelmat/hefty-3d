@@ -25,6 +25,7 @@ import {
   renderItemThumbnail,
   sha256Hex,
   updateItemMeta,
+  writeStarterMaterials,
 } from '../library/itemFiles'
 import {
   buildLibraryItem,
@@ -252,6 +253,9 @@ export type LibrarySide = 'library' | 'plugins'
 
 export interface LibrarySideRequest {
   side: LibrarySide
+  /** On the Library side, the sidebar row to show (the Materials palette
+   * asks for `material`). Absent, the row stays as it is. */
+  category?: LibraryCategory | 'all'
   seq: number
 }
 
@@ -384,6 +388,9 @@ export function LibraryDialog({
   // the grid instead of a false "save something to get started".
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  // "Add basic materials" (starterMaterials.ts): running, or why it failed.
+  const [addingStarter, setAddingStarter] = useState(false)
+  const [starterError, setStarterError] = useState<string | null>(null)
   const [folderPath, setFolderPath] = useState<string | null>(null)
 
   const [category, setCategory] = useState<LibraryCategory | 'all'>('component')
@@ -934,7 +941,12 @@ export function LibraryDialog({
   useLayoutEffect(() => {
     if (!open || sideRequest === undefined || appliedSideSeqRef.current === sideRequest.seq) return
     appliedSideSeqRef.current = sideRequest.seq
-    if (!switchInert) setSide(sideRequest.side)
+    if (switchInert) return
+    setSide(sideRequest.side)
+    if (sideRequest.side === 'library' && sideRequest.category !== undefined) {
+      setSourceView(null)
+      setCategory(sideRequest.category)
+    }
     // A request is judged once, when it arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, sideRequest?.seq])
@@ -1922,12 +1934,47 @@ export function LibraryDialog({
                 ) : loadError !== null ? (
                   <div className="hwlib__empty"><Trans>Couldn&rsquo;t read the library: {loadError}</Trans></div>
                 ) : displayItems.length === 0 ? (
-                  <div className="hwlib__empty">
-                    {query !== ''
-                      ? t`No items match your search.`
-                      : userItemCount === 0
-                        ? t`Save a selection with “Save to Library” to get started.`
-                        : emptyCategoryText(category)}
+                  <div className="hwlib__empty" style={{ flexDirection: 'column' }}>
+                    <div>
+                      {query !== ''
+                        ? t`No items match your search.`
+                        : userItemCount === 0
+                          ? t`Save a selection with “Save to Library” to get started.`
+                          : emptyCategoryText(category)}
+                    </div>
+                    {/* No materials yet: offer the basic set, written into
+                        the folder as ordinary material items. */}
+                    {query === '' && categoryCounts.material === 0 && (category === 'material' || category === 'all') && (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
+                        <button
+                          type="button"
+                          className="hwlib__btn-secondary"
+                          disabled={addingStarter}
+                          onClick={() => {
+                            setAddingStarter(true)
+                            setStarterError(null)
+                            const store = libraryStore()
+                            void writeStarterMaterials((name, bytes) => store.write(name, bytes), i18n)
+                              .then(() => {
+                                setCategory('material')
+                                setReloadToken((n) => n + 1)
+                              })
+                              .catch((err: unknown) => setStarterError(describeError(err)))
+                              .finally(() => setAddingStarter(false))
+                          }}
+                        >
+                          {addingStarter ? <Trans>Adding…</Trans> : <Trans>Add basic materials</Trans>}
+                        </button>
+                        <div>
+                          <Trans>Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material.</Trans>
+                        </div>
+                        {starterError !== null && (
+                          <div role="alert" style={{ color: 'var(--status-leaky)' }}>
+                            <Trans>Couldn&rsquo;t add the basic materials: {starterError}</Trans>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : view === 'list' ? (
                   <>

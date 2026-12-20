@@ -22,6 +22,7 @@
     "e2e:install": "playwright install --with-deps"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@lingui/core": "6.13.0",
     "@lingui/react": "6.13.0",
     "@material-symbols/svg-400": "^0.51.0",

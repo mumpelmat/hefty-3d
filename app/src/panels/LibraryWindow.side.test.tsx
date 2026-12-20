@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface Request {
   side: 'library' | 'plugins'
+  category?: string
   seq: number
 }
 
@@ -49,7 +50,7 @@ async function mount(hash: string) {
   await act(async () => {})
   return view
 }
-async function emitSide(to: 'library' | 'plugins') {
+async function emitSide(to: 'library' | 'plugins' | 'materials') {
   await act(async () => {
     for (const cb of seam.listeners.get('library-show-side') ?? []) cb({ payload: { side: to } })
   })
@@ -90,6 +91,17 @@ describe('LibraryWindow side', () => {
     const cold = request()!.seq
     await emitSide('plugins')
     expect(request()!.seq).not.toBe(cold)
+  })
+
+  it('asks for the Library on its Materials row from #library/materials', async () => {
+    await mount('#library/materials')
+    expect(request()).toMatchObject({ side: 'library', category: 'material' })
+  })
+
+  it('turns a materials event into a Library request on the Materials row', async () => {
+    await mount('#library/plugins')
+    await emitSide('materials')
+    expect(request()).toMatchObject({ side: 'library', category: 'material' })
   })
 
   it('stops listening when it goes away', async () => {

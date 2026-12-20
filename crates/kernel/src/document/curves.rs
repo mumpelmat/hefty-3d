@@ -58,6 +58,15 @@ pub enum ReshapeSpec {
         /// The Smooth level baked.
         level: u8,
     },
+    /// Move a solid's corners by `delta` ([`Object::moved_vertices`]):
+    /// the vertices at `points` (object coordinates).
+    MoveVertices {
+        /// Where the corners are now, one per corner (an edge: its two
+        /// ends).
+        points: Vec<crate::math::Point3>,
+        /// How far they move.
+        delta: crate::math::Vec3,
+    },
     /// Soften edges bending less than `max_angle` radians
     /// ([`Object::soften_by_angle`]).
     SoftenByAngle {
@@ -107,6 +116,18 @@ impl ReshapeSpec {
                     .map_err(|_| DocumentError::Shape(ShapeError::ShapeDegenerate))?;
                 Ok(ReshapeOutput {
                     after,
+                    pieces: Vec::new(),
+                    report: ReshapeReport::None,
+                })
+            }
+            ReshapeSpec::MoveVertices { points, delta } => {
+                let ids = obj
+                    .vertices_at(points)
+                    .ok_or(DocumentError::EmptySelection)?;
+                Ok(ReshapeOutput {
+                    after: obj
+                        .moved_vertices(&ids, *delta)
+                        .map_err(DocumentError::Shape)?,
                     pieces: Vec::new(),
                     report: ReshapeReport::None,
                 })
@@ -214,6 +235,7 @@ impl ReshapeSpec {
             ReshapeSpec::Bake { .. } => "Bake Smooth",
             ReshapeSpec::SoftenByAngle { .. } => "Soften Edges",
             ReshapeSpec::Deform(_) => "Deform",
+            ReshapeSpec::MoveVertices { .. } => "Move",
             ReshapeSpec::ProjectImprint(_) | ReshapeSpec::ProjectDepth(_) => "Project",
             ReshapeSpec::Blend(spec) => match spec.profile {
                 BlendProfile::Chamfer { .. } => "Chamfer",
@@ -1958,6 +1980,70 @@ impl Document {
         self.objects[object]
             .object
             .deform_limit(spec)
+            .map_err(DocumentError::Shape)
+    }
+
+    /// Move a solid's corners and edges (the solid-corner-move one-pager):
+    /// the vertices of `object` at `points` (object coordinates, each within
+    /// `POINT_MERGE` of a vertex) move by `delta`, and the faces around them
+    /// fold where they leave their plane. One undo step
+    /// (`DocAction::Reshaped`). A move shorter than `tol::MAKING` changes
+    /// nothing. Definition members are reached only from inside an open
+    /// explode or group session (the reshape gate).
+    ///
+    /// # Errors
+    /// `UnknownObject` / `UnknownComponent` / `LockedNode` from the gate;
+    /// `EmptySelection` when a point is no vertex of the object;
+    /// [`DocumentError::Shape`] with [`Object::moved_vertices`]'s refusal
+    /// (`SolidMoveSelfIntersects`, `ShapeNeedsSolid`). On `Err` nothing
+    /// changed.
+    pub fn move_solid_vertices(
+        &mut self,
+        object: ObjectId,
+        points: &[crate::math::Point3],
+        delta: crate::math::Vec3,
+    ) -> Result<DocChange, DocumentError> {
+        info!(target: "kernel::op", op = "move_solid_vertices");
+        self.reshape(
+            object,
+            ReshapeSpec::MoveVertices {
+                points: points.to_vec(),
+                delta,
+            },
+        )
+        .map(|(_, c)| c)
+    }
+
+    /// Whether `object` has a corner at `point` that
+    /// [`Document::move_solid_vertices`] may take: a watertight object in
+    /// reach of the reshape gate with a vertex there. The tools offer the
+    /// corner from this.
+    pub fn is_solid_corner(&self, object: ObjectId, point: crate::math::Point3) -> bool {
+        self.reshape_target(object).is_ok()
+            && self.objects.get(object).is_some_and(|o| {
+                o.object.watertight() == crate::topo::WatertightState::Watertight
+                    && o.object.vertices_at(&[point]).is_some()
+            })
+    }
+
+    /// What [`Document::move_solid_vertices`] would make of `object`,
+    /// without changing anything: the hover and drag preview, and the
+    /// verdict the tool shows (red before the click on a refusal).
+    ///
+    /// # Errors
+    /// [`Document::move_solid_vertices`]'s.
+    pub fn move_solid_vertices_preview(
+        &self,
+        object: ObjectId,
+        points: &[crate::math::Point3],
+        delta: crate::math::Vec3,
+    ) -> Result<Object, DocumentError> {
+        self.reshape_target(object)?;
+        let obj = &self.objects[object].object;
+        let ids = obj
+            .vertices_at(points)
+            .ok_or(DocumentError::EmptySelection)?;
+        obj.moved_vertices(&ids, delta)
             .map_err(DocumentError::Shape)
     }
 

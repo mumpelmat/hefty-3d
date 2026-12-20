@@ -34,6 +34,7 @@ import { FOLLOW_ME_TWIST_ERRORS } from './kernelErrorCopy/followMeTwist'
 import { PROJECT_ERRORS } from './kernelErrorCopy/project'
 import { SHELL_ERRORS } from './kernelErrorCopy/shell'
 import { DEFORM_ERRORS } from './kernelErrorCopy/deform'
+import { SOLID_MOVE_ERRORS } from './kernelErrorCopy/solidMove'
 import { SMOOTH_ERRORS } from './kernelErrorCopy/smooth'
 import { CREASE_ERRORS } from './kernelErrorCopy/crease'
 import { PATH_ARRAY_ERRORS } from './kernelErrorCopy/pathArray'
@@ -58,6 +59,7 @@ const CURVE_FEATURE_ERRORS: Record<string, MessageDescriptor> = {
   ...PROJECT_ERRORS,
   ...SHELL_ERRORS,
   ...DEFORM_ERRORS,
+  ...SOLID_MOVE_ERRORS,
   ...SMOOTH_ERRORS,
   ...CREASE_ERRORS,
   ...PATH_ARRAY_ERRORS,
@@ -207,6 +209,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   InvalidSectionPlane: msg`That section plane isn't valid. Place it again on a face or the ground.`,
   DegenerateUvFrame: msg`That texture position isn't valid. Drag the handle further before releasing it.`,
   InvalidMaterialPbr: msg`Metallic and roughness must each be between 0 and 100%.`,
+  InvalidTextureSize: msg`A texture's tile width and height must each be a length above zero.`,
   BadUvFrame: msg`That texture position couldn't be read. Press Escape and start the positioning again.`,
 
   // ------------------------------------------------- extrude / push-pull

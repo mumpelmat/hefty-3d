@@ -16,6 +16,12 @@ export function readPreviewTint(token: string, fallback: number): number {
   }
 }
 
+/** The contour of a tool ghost (Push/Pull's prism, a kernel preview), so
+ *  the shape reads through its tint instead of dissolving into a flat blob.
+ *  Matches the model's own edge color by default. */
+export const PREVIEW_EDGE_TOKEN = '--preview-edge'
+export const PREVIEW_EDGE_FALLBACK = 0x1a1a1a
+
 /** Plain push/pull preview (the existing orange look). */
 export const PREVIEW_PUSHPULL_TOKEN = '--preview-pushpull'
 export const PREVIEW_PUSHPULL_FALLBACK = 0xee8800

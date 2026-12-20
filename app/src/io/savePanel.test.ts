@@ -53,7 +53,7 @@ describe('the native save panel\'s formats', () => {
   it('Export lists every format the in-app dialog does, STL and SVG with their options', () => {
     const formats = exportPanelFormats('mm')
     expect(formats.map((f) => f.id)).toEqual(EXPORT_FORMATS.map((f) => f.format))
-    expect(formats.map((f) => f.id)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp'])
+    expect(formats.map((f) => f.id)).toEqual(['glb', 'stl', '3mf', 'usdz', 'svg', 'skp', 'png', 'jpeg'])
     expect(formats.find((f) => f.id === 'skp')?.label).toBe('SketchUp (.skp)')
     const skp = formats.find((f) => f.id === 'skp')?.options ?? []
     expect(skp).toHaveLength(1)

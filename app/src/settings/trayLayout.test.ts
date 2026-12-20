@@ -43,10 +43,11 @@ const ALL_OPEN: TrayLayout = {
   tags: true,
   scenes: true,
   changes: true,
+  assistant: true,
 }
 
 describe('tray layout setting', () => {
-  it('defaults to the layout: Object Info + Outliner + Scenes open, Materials + Components + Tags + Changes collapsed', () => {
+  it('defaults to the layout: Object Info + Outliner + Scenes open, Materials + Components + Tags + Changes + Assistant collapsed', () => {
     expect(DEFAULT_TRAY_LAYOUT).toEqual({
       modelInfo: true,
       objectInfo: true,
@@ -55,6 +56,7 @@ describe('tray layout setting', () => {
       tags: false,
       scenes: true,
       changes: false,
+      assistant: false,
     })
     expect(getTrayLayout()).toEqual(DEFAULT_TRAY_LAYOUT)
   })

@@ -298,6 +298,8 @@ pub struct MaterialJs {
     roughness: f32,
     has_pbr: bool,
     has_normal_map: bool,
+    /// [`kernel::Document::material_look_rev`], as a JS number.
+    look_rev: f64,
 }
 
 #[wasm_bindgen]
@@ -349,6 +351,12 @@ impl MaterialJs {
     /// Whether the material carries a normal map.
     pub fn has_normal_map(&self) -> bool {
         self.has_normal_map
+    }
+    /// Which revision of the material's colour and texture is current
+    /// (`Document::material_look_rev`); the app kernel's getter, so the
+    /// shared renderer reads both alike.
+    pub fn look_rev(&self) -> f64 {
+        self.look_rev
     }
 }
 
@@ -746,6 +754,7 @@ impl Scene {
             roughness: pbr.roughness,
             has_pbr: mat.pbr.is_some(),
             has_normal_map: pbr.normal_map.is_some(),
+            look_rev: self.doc.material_look_rev(mid) as f64,
         })
     }
 

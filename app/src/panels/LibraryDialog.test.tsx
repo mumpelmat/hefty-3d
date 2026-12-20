@@ -93,6 +93,7 @@ function expectEscapeStopsPropagationToWindow(): void {
 // ---------------------------------------------------------------------------
 
 const fx = vi.hoisted(() => ({
+  starterCalls: 0,
   files: new Map<string, Uint8Array>(),
   thumbnails: new Map<string, Uint8Array>(),
   summaries: new Map<string, unknown>(),
@@ -288,6 +289,13 @@ vi.mock('../library/itemFiles', () => ({
   },
   readItemAsset: async () => new Uint8Array([9, 9, 9]),
   sha256Hex: async (bytes: Uint8Array) => `hash-${markerOf(bytes)}`,
+  // The basic materials: one stand-in item written through the store.
+  writeStarterMaterials: async (write: (fileName: string, bytes: Uint8Array) => Promise<void>) => {
+    fx.starterCalls += 1
+    fx.summaries.set('starter', OAK)
+    await write('Materials/oak-5e32e7.hew', bytesFor('starter'))
+    return 1
+  },
 }))
 
 // ---------------------------------------------------------------------------
@@ -1609,6 +1617,41 @@ describe('LibraryDialog', () => {
       fireEvent.click(screen.getByRole('tab', { name: /components/i }))
       await within(grid()).findByText(/to get started/)
       expect(screen.queryByText('Ogee')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Add basic materials', () => {
+    it('offers the set where there are no materials, and lists them once added', async () => {
+      fx.files.clear()
+      fx.summaries.clear()
+      fx.starterCalls = 0
+      render(<LibraryDialog {...baseProps()} />)
+      fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
+      fireEvent.click(await within(grid()).findByRole('button', { name: 'Add basic materials' }))
+      await within(grid()).findByText('Oak')
+      expect(fx.starterCalls).toBe(1)
+      expect(fx.files.has('Materials/oak-5e32e7.hew')).toBe(true)
+      expect(within(grid()).queryByRole('button', { name: 'Add basic materials' })).toBeNull()
+    })
+
+    it('is not offered on the Components row, nor once a material is there', async () => {
+      seedDefault()
+      render(<LibraryDialog {...baseProps()} />)
+      await within(grid()).findByText('Theater Chair')
+      fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
+      await within(grid()).findByText('Oak')
+      expect(screen.queryByRole('button', { name: 'Add basic materials' })).toBeNull()
+    })
+
+    it('says why when writing fails', async () => {
+      fx.files.clear()
+      fx.summaries.clear()
+      fx.failWrite = true
+      onTestFinished(() => { fx.failWrite = false })
+      render(<LibraryDialog {...baseProps()} />)
+      fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
+      fireEvent.click(await within(grid()).findByRole('button', { name: 'Add basic materials' }))
+      expect(await within(grid()).findByRole('alert')).toHaveTextContent(/disk full/)
     })
   })
 

@@ -1559,6 +1559,18 @@ Semantics notes, normative:
   face's boundary loop), stretching the object to the path's length.
   A result that would pass through itself refuses `self_intersecting`
   with `detail.limit`, the largest angle or ratio that works.
+- `hew.solid.move_vertices` mirrors Move and Edit Vertex on a solid's
+  corner or edge: the corners of a world solid at `points` (world metres,
+  each within 0.01 mm of a corner; an edge is its two ends) move by
+  `delta`. A face that leaves its plane folds the way SketchUp folds it:
+  the moved corners cut off their own piece along the chord between
+  their unmoved neighbours, or, for two corners apart on one face, the
+  face splits along the line between them (a ridge); the fold is a hard
+  edge. A corner moved onto another merges with it. A point that is no
+  corner refuses `empty_selection`; a result that would pass through
+  itself refuses `solid_move_self_intersects`. Surface claims on the
+  object drop (its faces are rebuilt), as Deform drops them; curve
+  claims stay on edges neither end of which moved.
 - `hew.solid.loft` mirrors the Loft tool: `profiles` are closed regions
   or world faces without holes, in order (a line or curve refuses
   `open_profile`); an optional `apex` ends the loft in a point, up to two

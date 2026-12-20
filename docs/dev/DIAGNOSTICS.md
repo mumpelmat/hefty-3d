@@ -245,6 +245,7 @@ longer replay.
 | `rejoin_as_one_solid` | `ids[]` (every member Object of one seam family) | Model Health's "Rejoin as one solid": cap each piece at its shared rims, delete the inside walls, and union the pieces largest first into one solid, one undo step |
 | `cap_rims` | `object`, `rims[]` (optional) | Model Health's cap: close the object's open rims with faces; without `rims`, every rim that can take a face is closed |
 | `delete_faces` | `object`, `faces[]` | Model Health's face removal: delete the listed faces from an object |
+| `reverse_faces` | `object`, `faces[]` (empty = every face) | Reverse Faces: turn over an open object's islands holding the listed faces, swapping front and back paint |
 | `set_accepted_surface` | `object`, `accepted` | Model Health's mark: set whether an object's surface is accepted |
 | `thicken_sheet` | `object`, `start`, `end` | Model Health's thicken: pull a flat sheet into a solid by sweeping each island along its normal from offset `start` to offset `end` |
 | `thicken_sheet_in_instance` | `instance`, `object`, `distance` | Push/Pull on a flat surface member picked through a component instance |
@@ -258,6 +259,7 @@ longer replay.
 | `draft_add_segment` | `draft`, `a[3]`, `b[3]` | add a segment to the open draft's drawing |
 | `draft_begin_curve` / `draft_begin_curve_with` / `draft_begin_polygon_with` / `draft_end_curve` | `draft`, plus `center[3]`, `radius` for the `_with` forms | bracket segments into one curve chain (a plain run such as a flat arc), circle, or regular polygon |
 | `draft_remove_edges` / `draft_transform_edges` / `draft_copy_edges` | `draft`, `keys[]` (edge keys), `affine[12]` | erase, move, or copy drawing by edge key |
+| `draft_stretch_edges` | `draft`, `keys[]` (edge keys), `affine[12]` | Move on selected lines: move them, the lines meeting them stretching to follow |
 | `draft_move_vertex` / `draft_offset_region` / `draft_refacet_curve` | `draft` plus the point, region key and distance, or curve key and segment count | the vertex, offset, and re-facet edits |
 | `draft_end` / `draft_cancel` | `draft` | lower the draft as one undo step / drop it |
 | `history_bracket_open` / `history_bracket_commit` / `history_bracket_abort` | `label` (commit) | bracket a multi-edit gesture (a selection transform that moves objects and drawing) into one undo step, or restore the document as it was at open |
@@ -339,6 +341,9 @@ longer replay.
 | `add_texture_material` | `name`, `r`, `g`, `b`, `a`, `image[]`, `format` (0=PNG, 1=JPEG), `world_w`, `world_h` | add a textured material (embeds the encoded image bytes) |
 | `set_material_alpha` | `material`, `alpha` | set a palette material's opacity |
 | `set_material_pbr` | `material`, `metallic`, `roughness` | set a palette material's metallic and roughness |
+| `set_material_color` | `material`, `r`, `g`, `b` | set a palette material's colour (a textured one's tint), keeping its opacity |
+| `set_material_texture` | `material`, `image[]`, `format` (0=PNG, 1=JPEG), `world_w`, `world_h` | give a palette material an image texture, or replace its image or tile size |
+| `clear_material_texture` | `material` | make a palette material a flat colour again |
 | `set_material_name` | `material`, `name` | rename a palette material |
 | `delete_material` | `material` | delete a palette material |
 | `replace_material` | `document_wide`, `scope_object`, `from`, `to` | replace one material with another across the document, or only on `scope_object` when `document_wide` is false; `u64::MAX` means unpainted |

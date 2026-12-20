@@ -1864,6 +1864,34 @@ impl Document {
         moved
     }
 
+    /// Moves the open draft's `edges` by `t`, the lines meeting them
+    /// stretching to follow ([`Sketch::move_edges_stretching`]): Move on
+    /// selected lines. A corner on one of the lift's fixed edges (a solid's
+    /// own boundary, or another plane's line) is pinned: no drawing move
+    /// reshapes those. `None` with no open draft; a refusal leaves the draft
+    /// as it was.
+    pub fn draft_stretch_edges(
+        &mut self,
+        edges: &[crate::sketch::SketchEdgeId],
+        t: &crate::Transform,
+    ) -> Option<Result<(), SketchError>> {
+        let fixed = self.current_draft()?.lifted.fixed.clone();
+        let pinned = move |p: Point3| {
+            fixed.iter().any(|&(a, b)| {
+                let ab = b - a;
+                let len2 = ab.dot(ab);
+                let u = if len2 > 0.0 {
+                    ((p - a).dot(ab) / len2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                (p - (a + ab * u)).length() <= crate::tol::POINT_MERGE
+            })
+        };
+        let work = self.draft_sketch_mut()?;
+        Some(work.move_edges_stretching(edges, t, &pinned))
+    }
+
     /// Lifts the open draft again without foreign edges, while nothing is
     /// drawn in it yet ([`Document::draft_drag_vertex`]). Returns whether
     /// the lift changed: `false` with no open draft, no foreign edge in its

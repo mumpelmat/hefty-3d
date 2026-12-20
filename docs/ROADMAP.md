@@ -19,7 +19,11 @@ Orbit, pan, and zoom, same mouse buttons, and fly through a model by
 holding the right mouse button and steering with W, A, S, D. Inference snapping everywhere,
 mostly the same shortcuts. Follow Me sweeps profiles into moldings,
 spheres, and goblets. Offset, Slice, through-cuts, and Move/Rotate/Scale
-with copy and `3x` arrays.
+with copy and `3x` arrays. Move picks up a drawn corner and its lines follow;
+Edit Vertex drags a solid's corner or edge and the faces around it fold;
+materials can be recolored, colorized and given a new picture or tile
+size; open surfaces reverse; pictures export as PNG or JPEG, one per
+Scene if you like.
 
 **Click or drag.** Every tool with a start and an end takes either
 click, move, click or press, drag, release, as in SketchUp. Standard

@@ -14,14 +14,18 @@
  * drafting engine, one path for every store (unified-drafting design §8):
  *
  * - The selection is grouped by PLANE CONTEXT. A selected line (`draft-edge`)
- *   moves ALONE, detached at its ends from the shape around it, as Delete
- *   takes it alone; several selected lines move together and stay joined to
- *   each other. A selected curve or region moves the shape (island) it
- *   belongs to.
- * - Per context, ONE draft: `draft_transform_edges` over the selected edge
- *   keys (copy mode: `draft_copy_edges`). Landings ARRANGE like a draw — a
- *   shape moved onto others splits and merges with them, half over a face
- *   and half over the void is fine.
+ *   MOVED (a pure translation) drags the lines meeting it along, stretching
+ *   them, as SketchUp's Move does: a rectangle's side moved out makes a
+ *   trapezoid, a line that shrinks to nothing goes and its ends weld, and a
+ *   corner on a solid's own boundary stays. Rotated or scaled, a selected
+ *   line moves alone, detached at its ends. Several selected lines move
+ *   together and stay joined to each other. A selected curve or region
+ *   moves the shape (island) it belongs to.
+ * - Per context, ONE draft: `draft_stretch_edges` (Move) or
+ *   `draft_transform_edges` (Rotate, Scale) over the selected edge keys
+ *   (copy mode: `draft_copy_edges`, which never stretches). Landings
+ *   ARRANGE like a draw — a shape moved onto others splits and merges with
+ *   them, half over a face and half over the void is fine.
  * - A MIXED shape (part of it rides with a selected object, the rest is
  *   free or on unselected objects) is moved by drawing it there: its
  *   non-riding edges are captured and erased, the objects transform, and the
@@ -118,6 +122,17 @@ function nonDraft(selection: readonly NodeRef[]): NodeRef[] {
 /** How a selection's whole-sketch geometry commits: whole sketches (selected
  * as such, or islands covering the whole sketch) and strict-subset islands
  * (only ever supplied by `freeIslands`, the detaching free shapes). */
+
+/** Whether a 3x4 row-major affine only translates (its linear part is the
+ *  identity): a Move, whose selected lines stretch the lines meeting them. */
+export function isTranslationAffine(a: ArrayLike<number>): boolean {
+  const near = (x: number, v: number) => Math.abs(x - v) <= 1e-12
+  return (
+    near(a[0], 1) && near(a[5], 1) && near(a[10], 1) &&
+    near(a[1], 0) && near(a[2], 0) && near(a[4], 0) && near(a[6], 0) && near(a[8], 0) && near(a[9], 0)
+  )
+}
+
 export function planSketchTransforms(
   wasmScene: WasmScene,
   selection: readonly NodeRef[],
@@ -973,6 +988,7 @@ function commitSelectionTransformInner(
     .filter((e) => !goes.has(e.key))
     .map((e) => [e.a, e.b] as [V3, V3])
   const dimensionCarry = planDimensionCarry(wasmScene, moving, affineF64, staying)
+  const stretches = isTranslationAffine(affineF64)
   inHistoryBracket(
     wasmScene,
     label,
@@ -985,7 +1001,11 @@ function commitSelectionTransformInner(
       }
       for (const g of pureDrafts) {
         const { report } = runDraft(wasmScene, { kind: 'ctx', ctx: g.ctx }, label, (d) => {
-          wasmScene.draft_transform_edges(d, keysToArray(g.edges.map((e) => e.key)), affineF64)
+          const keys = keysToArray(g.edges.map((e) => e.key))
+          // Move stretches the lines meeting the moved ones; Rotate and
+          // Scale move them alone.
+          if (stretches) wasmScene.draft_stretch_edges(d, keys, affineF64)
+          else wasmScene.draft_transform_edges(d, keys, affineF64)
         })
         noteSketchTransformReport(report)
       }

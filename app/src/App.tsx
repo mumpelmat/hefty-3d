@@ -68,6 +68,8 @@ import { forwardRouter } from './api/forwardRouter'
 import { BusyNotice } from './panels/BusyNotice'
 import { ScenesPanel, ScenesAddButton, useSceneRenameState } from './panels/ScenesPanel'
 import { ObjectInfoPanel } from './panels/ObjectInfoPanel'
+import { AssistantPanel } from './panels/AssistantPanel'
+import { describeSelection, describeUnits } from './assistant/assistantLoop'
 import { TraySection } from './panels/TraySection'
 import { ChangesPanel } from './panels/ChangesPanel'
 import { ModelHealthPanel, selectionObjectIds } from './panels/ModelHealthPanel'
@@ -134,9 +136,13 @@ import {
   hasNativeSavePanel,
   pickSaveTarget,
   isSkpExportFormat,
+  isImageExportFormat,
   saveFormatFrom,
+  EXPORT_FORMATS,
   type ExportFormat as PanelExportFormat,
 } from './io/savePanel'
+import { DEFAULT_IMAGE_OPTIONS, imagePixelSize, sceneImageNames, siblingPath, storeZip, type ImageExportOptions } from './io/imageExport'
+import type { PrintPageRequest } from './viewport/printPass'
 import { applyCompat, isSkpContainerYear, isSkpFormat, nameForFormat, normalizeDocFormat, saveFormatForPath, skpTarget, versionFor, type SkpVersionFormat } from './io/docFormat'
 import {
   INITIAL_SESSION,
@@ -728,6 +734,7 @@ export default function App() {
     tags: t`Tags`,
     scenes: t`Scenes`,
     changes: t`Changes`,
+    assistant: t`Assistant`,
   }
   const [state, setState] = useState<AppState | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -1059,6 +1066,8 @@ export default function App() {
   const [healthFocusNonce, setHealthFocusNonce] = useState(0)
   /** Pane visibility: Object Info */
   const [showObjectInfo, setShowObjectInfo] = useState(() => getTrayLayout().objectInfo)
+  /** Pane visibility: Assistant (the chat with a connected model). */
+  const [showAssistant, setShowAssistant] = useState(() => getTrayLayout().assistant)
   /** Debug Log panel visibility (default hidden — opt-in via Window menu only). */
   const [showDebugLog, setShowDebugLog] = useState(false)
   /** Library browser dialog visibility (Window ▸ Library, ⇧⌘L / bare ⇧L,
@@ -1676,8 +1685,9 @@ export default function App() {
       tags: showTags,
       scenes: showScenes,
       changes: showChanges,
+      assistant: showAssistant,
     })
-  }, [showModelInfo, showObjectInfo, showMaterials, showComponents, showTags, showScenes, showChanges])
+  }, [showModelInfo, showObjectInfo, showMaterials, showComponents, showTags, showScenes, showChanges, showAssistant])
   useEffect(() => {
     return subscribeTrayLayout((layout) => {
       setShowModelInfo(layout.modelInfo)
@@ -1687,6 +1697,7 @@ export default function App() {
       setShowTags(layout.tags)
       setShowScenes(layout.scenes)
       setShowChanges(layout.changes)
+      setShowAssistant(layout.assistant)
     })
   }, [])
 
@@ -3202,17 +3213,20 @@ export default function App() {
   // blank-target navigation, so on desktop the URL goes to the OS default
   // browser via the opener plugin (the WelcomeScreen guide-link pattern);
   // the web build just opens a tab.
-  const handleOpenGuide = useCallback(() => {
+  const openExternalUrl = useCallback((url: string) => {
     if (isTauri) {
       void import('@tauri-apps/plugin-opener')
-        .then(({ openUrl }) => openUrl(USER_GUIDE_URL))
+        .then(({ openUrl }) => openUrl(url))
         .catch(() => {
           /* best effort — nothing useful to do if the OS can't open the URL */
         })
     } else {
-      window.open(USER_GUIDE_URL, '_blank', 'noopener')
+      window.open(url, '_blank', 'noopener')
     }
   }, [])
+  const handleOpenGuide = useCallback(() => openExternalUrl(USER_GUIDE_URL), [openExternalUrl])
+  // The Assistant's view of the selection: one line per selected node.
+  const assistantSelection = useMemo(() => describeSelection(selectedIds), [selectedIds])
 
   // Help ▸ Report Bug… / palette / native Help menu all just open the
   // dialog (docs/design/report-bug.md §2) — it reads sceneRef itself at
@@ -3582,6 +3596,10 @@ export default function App() {
       canFlip: selectedIds.some(
         (n) => n.kind === 'object' || n.kind === 'group' || n.kind === 'instance' || isSketchScopedKind(n.kind),
       ),
+      // Object ▸ Reverse Faces: a selected open object (a surface) with an
+      // open island. A solid's faces always face outward, so a selection of
+      // solids, groups or drawing leaves it disabled.
+      canReverseFaces: selectedIds.some((n) => n.kind === 'object' && scene.can_reverse_faces(n.id)),
       // Linked copies: Unlink / Unlink all / Make component (promote) on one
       // placement of a linked set, not while a component is open for editing.
       ...linkGates(scene, selectedIds, componentFrameOpen),
@@ -6240,6 +6258,19 @@ export default function App() {
     }
   }, [])
 
+  // The Materials palette's "From Library…": the Library on its Materials
+  // row, where a saved material is added to the palette.
+  const openLibraryMaterials = useCallback(() => {
+    if (pulseIfHeld()) return
+    if (isTauri) {
+      void import('@tauri-apps/api/core').then(({ invoke }) => invoke('open_library_window', { side: 'materials' }))
+      libraryRefreshRef.current()
+    } else {
+      setShowLibrary(true)
+      setLibrarySideRequest((prev) => ({ side: 'library', category: 'material', seq: (prev?.seq ?? 0) + 1 }))
+    }
+  }, [pulseIfHeld])
+
   const libraryPlacements = useMemo((): Record<string, number> => {
     const scene = state?.scene
     if (scene == null) return {}
@@ -7351,6 +7382,44 @@ export default function App() {
     [docRev],
   )
 
+  // Each Scene: resolve every Scene the way activating it would —
+  // camera pose, authoritative hidden leaf sets, section plane —
+  // read-only (resolve_scene never mutates the document). Print's
+  // Each Scene and Export's "One picture per Scene" share it.
+  const resolvePrintScenes = useCallback((): SceneSource[] => {
+    const scn = sceneRef.current
+    if (scn === null) return []
+    const out: SceneSource[] = []
+    for (const e of scenes.entries) {
+      let resolved
+      try {
+        resolved = scn.resolve_scene(BigInt(e.sid))
+      } catch {
+        continue
+      }
+      try {
+        const cj = resolved.camera_json()
+        const cam = cj === undefined ? undefined : parseCameraJson(JSON.parse(cj))
+        const hidden = resolved.has_hidden() ? { objects: Array.from(resolved.hidden_object_ids()), instances: Array.from(resolved.hidden_instance_ids()) } : null
+        let section: SceneSource['section'] = undefined
+        if (resolved.has_section()) {
+          const sj = resolved.section_json()
+          section = sj === undefined ? null : (parseSectionJson(JSON.parse(sj)) ?? null)
+        }
+        out.push({
+          sid: e.sid,
+          name: e.name,
+          camera: cam === undefined ? null : { projection: cam.projection, eye: cam.eye, target: cam.target, up: cam.up, fovDeg: cam.fovDeg, parallelHeight: cam.parallelHeight },
+          hidden,
+          section,
+        })
+      } finally {
+        resolved.free()
+      }
+    }
+    return out
+  }, [scenes.entries])
+
   // SVG line drawing (docs/design/printing.md §7b): the kernel's hidden-line
   // drawing from a print camera, written as a true-size SVG at a drawing
   // scale — the same line work a Line-art print uses.
@@ -7397,6 +7466,90 @@ export default function App() {
     }
   }, [docSession.currentRef, docSession.importedName, handleToast])
 
+  // Image export (io/imageExport.ts): the view, or one picture per Scene,
+  // rendered by the print pass at the chosen size — a Scene with its own
+  // camera, hidden sets and section plane, as printing each Scene does.
+  // Several pictures go next to the file the native panel picked, or into
+  // one ZIP in the browser.
+  const exportImage = useCallback(async (format: 'png' | 'jpeg', image: ImageExportOptions) => {
+    const api = viewportApi.current
+    if (api === null || sceneRef.current === null) {
+      handleToast(t`Export failed: viewport not ready.`)
+      return
+    }
+    const limits = api.imageRenderLimits?.() ?? { viewport: { width: window.innerWidth, height: window.innerHeight }, maxSide: 4096 }
+    const size = imagePixelSize(limits.viewport, image.size, limits.maxSide)
+    // Lines and labels keep their on-screen proportion at any size.
+    const dpi = 96 * (size.width / Math.max(1, limits.viewport.width))
+    const sceneList = image.allScenes ? resolvePrintScenes() : []
+    const shots: { name: string | null; scene: SceneSource | null }[] = sceneList.length > 0
+      ? sceneList.map((sc) => ({ name: sc.name, scene: sc }))
+      : [{ name: null, scene: null }]
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg'
+    const ext = format === 'png' ? 'png' : 'jpg'
+    const pictures: Uint8Array[] = []
+    try {
+      for (const shot of shots) {
+        const sc = shot.scene
+        const camera: PrintPageRequest['camera'] = sc?.camera
+          ? { kind: 'pose', projection: sc.camera.projection, eye: sc.camera.eye, target: sc.camera.target, up: sc.camera.up, fovDeg: sc.camera.fovDeg, parallelHeight: sc.camera.parallelHeight }
+          : { kind: 'live' }
+        const [blob] = await api.renderPrintPages([{ camera, widthPx: size.width, heightPx: size.height }], {
+          hiddenOverride: sc?.hidden ?? null,
+          sectionOverride: sc !== null && sc.section !== undefined ? sc.section : undefined,
+          style: image.style,
+          includeGuides: true,
+          includeGridAxes: false,
+          includeAnnotations: true,
+          restrictTo: null,
+          dpi,
+          format: mime,
+          quality: image.quality,
+          transparentBackground: image.transparent,
+        })
+        pictures.push(new Uint8Array(await blob.arrayBuffer()))
+      }
+    } catch (err: unknown) {
+      exportTargetRef.current = null
+      handleToast(t`Export failed: ${ph({ reason: friendlyErrorText(err) })}`)
+      return
+    }
+    const base = documentBaseName(docSessionRef.current)
+    const host = fileHostRef.current
+    try {
+      if (pictures.length === 1) {
+        const exportedTo = await writeExport(host, exportTargetRef, pictures[0], `${base}.${ext}`, {
+          description: format === 'png' ? t`PNG image` : t`JPEG image`,
+          ext,
+          mime,
+        })
+        if (exportedTo !== null) {
+          const { width, height } = size
+          handleToast(t`Exported image (${width} × ${height}).`)
+          LogStore.log.info('app', `Exported ${format} ${size.width}x${size.height} (${pictures[0].length} bytes)`)
+        }
+        return
+      }
+      const names = sceneImageNames(base, shots.map((sh) => sh.name ?? ''), ext)
+      const picked = exportTargetRef.current
+      exportTargetRef.current = null
+      if (picked !== null && host.writeTo !== undefined) {
+        // The native panel picked one file: every Scene's picture goes
+        // beside it, named after its Scene.
+        for (let i = 0; i < pictures.length; i++) await host.writeTo(siblingPath(picked, names[i]), pictures[i])
+      } else {
+        const zip = storeZip(names.map((name, i) => ({ name, bytes: pictures[i] })))
+        // oxlint-disable-next-line lingui/no-unlocalized-strings -- MIME type
+        const done = await host.exportBinary(zip, `${base}.zip`, { description: t`ZIP archive of pictures`, ext: 'zip', mime: 'application/zip' })
+        if (done === null) return
+      }
+      handleToast(plural(pictures.length, { one: 'Exported # picture.', other: 'Exported # pictures, one per Scene.' }))
+      LogStore.log.info('app', `Exported ${pictures.length} ${format} pictures ${size.width}x${size.height}`)
+    } catch (err: unknown) {
+      handleToast(t`Export failed: ${ph({ reason: friendlyErrorText(err) })}`)
+    }
+  }, [handleToast, resolvePrintScenes])
+
   // SketchUp export (`.skp`, any version from 2027 to 3): a copy
   // written out through `Scene.export_skp`, which leaves the document's own
   // `.skp` source alone. Whatever the file could not hold exactly is listed
@@ -7437,7 +7590,7 @@ export default function App() {
     }
   }, [handleToast, pushCameraStateToScene])
 
-  const handleExportFormat = useCallback((format: ExportFormat, stlSegmentsPerTurn: number, svg?: SvgExportOptions, skpVersion?: SkpVersionFormat, cages?: boolean) => {
+  const handleExportFormat = useCallback((format: ExportFormat, stlSegmentsPerTurn: number, svg?: SvgExportOptions, skpVersion?: SkpVersionFormat, cages?: boolean, image?: ImageExportOptions) => {
     if (pulseIfHeld()) return
     setExportDialogOpen(false)
     exportCagesRef.current = cages === true && behaviorEnabled('export-cages') ? true : undefined
@@ -7449,10 +7602,12 @@ export default function App() {
       void exportUsdz()
     } else if (format === 'svg') {
       if (svg !== undefined) void exportSvg(svg)
+    } else if (isImageExportFormat(format)) {
+      void exportImage(format, image ?? DEFAULT_IMAGE_OPTIONS)
     } else {
       void exportSolidGated(format, format === 'stl' ? stlSegmentsPerTurn : undefined)
     }
-  }, [exportGltf, exportUsdz, exportSolidGated, exportSvg, exportSkp])
+  }, [exportGltf, exportUsdz, exportSolidGated, exportSvg, exportSkp, exportImage])
 
   // File ▸ Export…: on the desktop, the platform's own save panel with the
   // format list and the chosen format's options in it (io/savePanel.ts);
@@ -7466,7 +7621,7 @@ export default function App() {
     exportTargetRef.current = null
     const unit = getLengthUnit()
     const initial = lastExportFormatRef.current
-    const extension = isSkpExportFormat(initial) ? 'skp' : initial
+    const extension = EXPORT_FORMATS.find((f) => f.format === initial)?.extension ?? initial
     const name = `${documentBaseName(docSessionRef.current)}.${extension}`
     try {
       const pick = await pickSaveTarget(t`Export`, name, exportPanelFormats(unit, lastSkpExportVersionRef.current ?? versionFor(docSessionRef.current.currentRef?.format), sceneRef.current?.has_smoothed_objects() === true), initial)
@@ -7475,7 +7630,7 @@ export default function App() {
       if (choice === null) return
       lastExportFormatRef.current = choice.format
       exportTargetRef.current = pick.path
-      handleExportFormat(choice.format, choice.stlSegmentsPerTurn, choice.svg, choice.skpVersion, choice.cages)
+      handleExportFormat(choice.format, choice.stlSegmentsPerTurn, choice.svg, choice.skpVersion, choice.cages, choice.image)
     } catch (err: unknown) {
       handleToast(t`Export failed: ${ph({ reason: friendlyErrorText(err) })}`)
     }
@@ -8361,6 +8516,7 @@ export default function App() {
       case 'toggle-scenes':       toggleSection(setShowScenes, trayTitle.scenes); break
       case 'toggle-changes':      toggleSection(setShowChanges, trayTitle.changes); break
       case 'toggle-object-info':  toggleSection(setShowObjectInfo, trayTitle.objectInfo); break
+      case 'toggle-assistant':    toggleSection(setShowAssistant, trayTitle.assistant); break
       case 'toggle-tray':         toggleTray(); break
       case 'toggle-compact-rail': toggleRailNarrow(); break
       case 'toggle-dock':         toggleDock(); break
@@ -8496,6 +8652,7 @@ export default function App() {
       case 'edit-lock': handleLock(); break
       case 'edit-unlock-selected': handleUnlock(false); break
       case 'edit-unlock-all': handleUnlock(true); break
+      case 'edit-reverse-faces': handleReverseFaces(); break
       case 'edit-flip-red': handleFlipAlong(0); break
       case 'edit-flip-green': handleFlipAlong(1); break
       case 'edit-flip-blue': handleFlipAlong(2); break
@@ -9162,6 +9319,7 @@ export default function App() {
       'win-scenes': showScenes && !trayCollapsed,
       'win-changes': showChanges && !trayCollapsed,
       'win-object-info': showObjectInfo && !trayCollapsed,
+      'win-assistant': showAssistant && !trayCollapsed,
       'view-tray': !trayCollapsed,
       'view-compact-rail': railNarrow,
       'view-dock': !dockHidden,
@@ -9201,6 +9359,7 @@ export default function App() {
       'edit-flip-red': menuGates?.canFlip ?? false,
       'edit-flip-green': menuGates?.canFlip ?? false,
       'edit-flip-blue': menuGates?.canFlip ?? false,
+      'edit-reverse-faces': menuGates?.canReverseFaces ?? false,
       'edit-paste-independent': menuGates?.clipboardHasContent ?? false,
       'edit-paste-linked': (menuGates?.clipboardHasContent ?? false) && !copiesLinked,
       'edit-union': menuGates?.canBoolean ?? false,
@@ -10132,6 +10291,30 @@ export default function App() {
     if (viewportApi.current?.runFlipAlong?.(go, axis) != null) setDocRev((r) => r + 1)
   }
 
+  /** Object ▸ Reverse Faces: every selected open object turns its open
+   *  islands over (one undo step each); the selection stays. */
+  const handleReverseFaces = () => {
+    if (pulseIfHeld()) return
+    const scene = sceneRef.current
+    if (scene === null || !(menuGates?.canReverseFaces ?? false)) return
+    let turned = 0
+    for (const n of selectedIds) {
+      if (n.kind !== 'object' || !scene.can_reverse_faces(n.id)) continue
+      try {
+        scene.reverse_faces(n.id, new BigUint64Array())
+        turned += 1
+      } catch (err) {
+        const raw = err instanceof Error ? err.message : String(err)
+        const code = parseKernelErrorCode(err)
+        handleToast(code !== null ? kernelErrorMessage(code, raw) : raw, code ?? undefined)
+      }
+    }
+    if (turned > 0) {
+      refreshAfterPanelMutation()
+      handleToast(plural(turned, { one: 'Reversed the faces of # surface.', other: 'Reversed the faces of # surfaces.' }))
+    }
+  }
+
   const handleMakeUnique = () => {
     if (selectedIds.length === 1 && selectedIds[0].kind === 'instance') {
       const kept = viewportApi.current?.runMakeUnique(selectedIds[0].id)
@@ -10352,6 +10535,7 @@ export default function App() {
         showScenes={showScenes && !trayCollapsed}
         showChanges={showChanges && !trayCollapsed}
         showObjectInfo={showObjectInfo && !trayCollapsed}
+        showAssistant={showAssistant && !trayCollapsed}
         showTray={!trayCollapsed}
         onToggleTray={toggleTray}
         compactRail={railNarrow}
@@ -10367,6 +10551,7 @@ export default function App() {
         onToggleScenes={() => toggleSection(setShowScenes, trayTitle.scenes)}
         onToggleChanges={() => toggleSection(setShowChanges, trayTitle.changes)}
         onToggleObjectInfo={() => toggleSection(setShowObjectInfo, trayTitle.objectInfo)}
+        onToggleAssistant={() => toggleSection(setShowAssistant, trayTitle.assistant)}
         onToggleDebugLog={() => setShowDebugLog((v) => !v)}
         onToggleLibrary={() => setShowLibrary((v) => !v)}
         previewWindowItem={
@@ -10420,6 +10605,7 @@ export default function App() {
           canLinkSimilar: canLinkSimilarNow,
           canPromote: menuGates?.canPromote ?? false,
           canFlip: menuGates?.canFlip ?? false,
+          canReverseFaces: menuGates?.canReverseFaces ?? false,
           canLock: menuGates?.canLock ?? false,
           canUnlock: menuGates?.canUnlock ?? false,
           canUnlockAll: menuGates?.canUnlockAll ?? false,
@@ -11090,6 +11276,15 @@ export default function App() {
           }}
         >
           <TrayHideRow onClick={hideTray} focusOnMount={trayToggleTakesFocus} />
+          <TraySection title={trayTitle.assistant} collapsed={!showAssistant} onToggle={() => setShowAssistant((v) => !v)}>
+            <AssistantPanel
+              scene={state.scene}
+              units={describeUnits(getLengthUnit())}
+              selection={assistantSelection}
+              beforeSnapshot={pushCameraStateToScene}
+              openExternal={openExternalUrl}
+            />
+          </TraySection>
           <TraySection title={trayTitle.objectInfo} collapsed={!showObjectInfo} onToggle={() => setShowObjectInfo((v) => !v)}>
             <ObjectInfoPanel
               scene={state.scene}
@@ -11154,6 +11349,9 @@ export default function App() {
               onSaveToLibrary={handleSaveMaterialToLibrary}
               onRenameMaterial={handleRenameMaterial}
               onDeleteMaterial={handleDeleteMaterial}
+              onLookChanged={refreshAfterPanelMutation}
+              onFocusMaterial={(id) => { if (!pulseIfHeld()) setCurrentMaterialId(id) }}
+              onOpenLibraryMaterials={openLibraryMaterials}
             />
           </TraySection>
           <TraySection
@@ -11625,6 +11823,7 @@ export default function App() {
           initialSkpVersion={lastSkpExportVersionRef.current ?? versionFor(docSession.currentRef?.format)}
           onCancel={() => setExportDialogOpen(false)}
           hasSmoothed={sceneRef.current?.has_smoothed_objects() === true}
+          sceneCount={scenes.entries.length}
         />
       )}
 
@@ -11635,42 +11834,7 @@ export default function App() {
         <PrintDialog
           getViewportApi={() => viewportApi.current}
           getScene={() => sceneRef.current}
-          getScenes={() => {
-            // Each Scene: resolve every Scene the way activating it would —
-            // camera pose, authoritative hidden leaf sets, section plane —
-            // read-only (resolve_scene never mutates the document).
-            const scn = sceneRef.current
-            if (scn === null) return []
-            const out: SceneSource[] = []
-            for (const e of scenes.entries) {
-              let resolved
-              try {
-                resolved = scn.resolve_scene(BigInt(e.sid))
-              } catch {
-                continue
-              }
-              try {
-                const cj = resolved.camera_json()
-                const cam = cj === undefined ? undefined : parseCameraJson(JSON.parse(cj))
-                const hidden = resolved.has_hidden() ? { objects: Array.from(resolved.hidden_object_ids()), instances: Array.from(resolved.hidden_instance_ids()) } : null
-                let section: SceneSource['section'] = undefined
-                if (resolved.has_section()) {
-                  const sj = resolved.section_json()
-                  section = sj === undefined ? null : (parseSectionJson(JSON.parse(sj)) ?? null)
-                }
-                out.push({
-                  sid: e.sid,
-                  name: e.name,
-                  camera: cam === undefined ? null : { projection: cam.projection, eye: cam.eye, target: cam.target, up: cam.up, fovDeg: cam.fovDeg, parallelHeight: cam.parallelHeight },
-                  hidden,
-                  section,
-                })
-              } finally {
-                resolved.free()
-              }
-            }
-            return out
-          }}
+          getScenes={resolvePrintScenes}
           documentName={documentName(docSession)}
           sceneName={scenes.activeSid !== null && !scenes.activeDrifted ? (scenes.entries.find((e) => e.sid === scenes.activeSid)?.name ?? null) : null}
           printHost={printRecorderRef.current?.host ?? printHostRef.current}
@@ -11856,6 +12020,7 @@ export default function App() {
           canLinkSimilar: canLinkSimilarNow,
           canPromote: menuGates?.canPromote ?? false,
           canFlip: menuGates?.canFlip ?? false,
+          canReverseFaces: menuGates?.canReverseFaces ?? false,
           // Listed as runnable while a component is open for editing, so
           // running it says why it cannot (handleLock's toast).
           canLock: (menuGates?.canLock ?? false) || (componentFrameOpen && selectionHasUnlocked),

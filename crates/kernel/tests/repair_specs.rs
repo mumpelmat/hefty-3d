@@ -1316,3 +1316,142 @@ fn document_remove_degenerate_undo_restores() {
     assert_eq!((counts.objects, counts.solids), (1, 1));
 }
 // ==== end true-curves: imports ====
+
+// ---------------------------------------------------------------------------
+// Reverse Faces (`Document::reverse_faces`)
+// ---------------------------------------------------------------------------
+
+/// Two unit quads side by side on z = 0 (one island) and a third apart at
+/// x = 5 (its own island), all facing up; the left quad is painted red on
+/// its front and blue on its back.
+fn two_sheets(doc: &mut Document) -> ObjectId {
+    let mut positions = Vec::new();
+    for x in [0.0, 1.0, 2.0] {
+        positions.push(Point3::new(x, 0.0, 0.0));
+        positions.push(Point3::new(x, 1.0, 0.0));
+    }
+    for (x, y) in [(5.0, 0.0), (6.0, 0.0), (6.0, 1.0), (5.0, 1.0)] {
+        positions.push(Point3::new(x, y, 0.0));
+    }
+    let faces = vec![vec![0, 2, 3, 1], vec![2, 4, 5, 3], vec![6, 7, 8, 9]];
+    let mut m = mesh("Sheets", positions, faces);
+    m.face_materials = vec![0, kernel::NO_MATERIAL, kernel::NO_MATERIAL];
+    m.extra.face_back_materials = vec![1, kernel::NO_MATERIAL, kernel::NO_MATERIAL];
+    let mut s = scene(vec![ImportNode::Mesh(m)], Vec::new());
+    s.materials = vec![
+        kernel::Material::solid("Red", kernel::Rgba8::rgb(200, 0, 0)),
+        kernel::Material::solid("Blue", kernel::Rgba8::rgb(0, 0, 200)),
+    ];
+    doc.ingest(s, Vec::new()).unwrap();
+    only_object(doc)
+}
+
+fn up(doc: &Document, id: ObjectId, f: FaceId) -> f64 {
+    doc.object(id).unwrap().faces()[f].plane.normal().z
+}
+
+#[test]
+fn reverse_faces_turns_the_whole_island_and_swaps_its_paint_sides() {
+    let mut doc = Document::new();
+    let id = two_sheets(&mut doc);
+    let left = face_where(&doc, id, |p| p.x <= 1.0);
+    let right = face_where(&doc, id, |p| (1.0..=2.0).contains(&p.x));
+    let apart = face_where(&doc, id, |p| p.x >= 5.0);
+    let paint = |doc: &Document, f| {
+        let face = &doc.object(id).unwrap().faces()[f];
+        (face.material, face.back_material)
+    };
+    let (red, blue) = match paint(&doc, left) {
+        (Some(r), Some(b)) => (r, b),
+        other => panic!("imported paint, got {other:?}"),
+    };
+
+    let change = doc.reverse_faces(id, &[left]).unwrap();
+    assert_eq!(change.objects_touched, vec![id]);
+    // The left quad's neighbour turns with it; the quad apart does not.
+    assert!((up(&doc, id, left) + 1.0).abs() < 1e-9);
+    assert!((up(&doc, id, right) + 1.0).abs() < 1e-9);
+    assert!((up(&doc, id, apart) - 1.0).abs() < 1e-9);
+    // The paint stays on its side: the blue back now faces the front.
+    assert_eq!(paint(&doc, left), (Some(blue), Some(red)));
+    assert_eq!(
+        paint(&doc, right),
+        (None, None),
+        "an unpainted face stays so"
+    );
+    assert!(!watertight(&doc, id));
+    assert_eq!(face_count(&doc, id), 3);
+    assert_eq!(
+        doc.history_entries().undo.last().map(|e| e.label.as_str()),
+        Some("Reverse 2 faces")
+    );
+
+    doc.undo().unwrap();
+    assert!((up(&doc, id, left) - 1.0).abs() < 1e-9);
+    assert_eq!(paint(&doc, left), (Some(red), Some(blue)));
+    doc.redo().unwrap();
+    assert!((up(&doc, id, right) + 1.0).abs() < 1e-9);
+    // Twice is the original again.
+    doc.reverse_faces(id, &[right]).unwrap();
+    assert!((up(&doc, id, left) - 1.0).abs() < 1e-9);
+    assert_eq!(paint(&doc, left), (Some(red), Some(blue)));
+}
+
+#[test]
+fn reverse_faces_leaves_a_closed_island_and_refuses_a_solid() {
+    // A closed box beside a loose sheet: one open object.
+    let mut positions = box_corners(1.0, 1.0, 1.0);
+    positions.extend(
+        box_corners(1.0, 1.0, 0.0)[..4]
+            .iter()
+            .map(|p| Point3::new(p.x + 3.0, p.y, p.z)),
+    );
+    let mut faces = box_faces();
+    faces.push(vec![8, 9, 10, 11]);
+    let mut doc = Document::new();
+    ingest(
+        &mut doc,
+        vec![ImportNode::Mesh(mesh("Crate", positions, faces))],
+    );
+    let id = only_object(&doc);
+    let sheet = face_where(&doc, id, |p| p.x > 2.0);
+    let side = face_where(&doc, id, |p| p.x < 2.0 && p.z > 0.5);
+    let before = up(&doc, id, side);
+    doc.reverse_faces(id, &[sheet, side]).unwrap();
+    assert!(
+        (up(&doc, id, side) - before).abs() < 1e-9,
+        "the box keeps facing out"
+    );
+    assert!((signed_volume(&doc, id) - 1.0).abs() < 1e-9);
+    assert_eq!(
+        repair_err(doc.reverse_faces(id, &[side]).unwrap_err()),
+        RepairError::ObjectIsSolid
+    );
+
+    // A solid refuses, and so does an empty or stale face list.
+    let mut solid = Document::new();
+    ingest(
+        &mut solid,
+        vec![ImportNode::Mesh(mesh(
+            "Box",
+            box_corners(1.0, 1.0, 1.0),
+            box_faces(),
+        ))],
+    );
+    let bid = only_object(&solid);
+    let depth = solid.history_entries().undo.len();
+    let f = face_where(&solid, bid, |p| p.z > 0.5);
+    assert_eq!(
+        repair_err(solid.reverse_faces(bid, &[f]).unwrap_err()),
+        RepairError::ObjectIsSolid
+    );
+    assert_eq!(
+        repair_err(solid.reverse_faces(bid, &[]).unwrap_err()),
+        RepairError::UnknownFace
+    );
+    assert_eq!(
+        solid.history_entries().undo.len(),
+        depth,
+        "nothing recorded"
+    );
+}

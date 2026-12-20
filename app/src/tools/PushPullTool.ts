@@ -28,7 +28,7 @@ import { RetypeWindow, idleRetypeCapturesKey } from './retypeWindow'
 import { displayedLength } from './displayedValue'
 import { readHealthReport } from '../health/healthReport'
 import { formatLength, parseLengthToMeters, getLengthUnit, typedLengthReadout } from '../settings/units'
-import { buildSweptPrismPreview, clearPreview } from './transformPreview'
+import { buildEdgeOverlay, buildSweptPrismPreview, clearPreview } from './transformPreview'
 import {
   readPreviewTint,
   PREVIEW_EXTRUDE_NEW_FALLBACK,
@@ -101,6 +101,12 @@ type RegionPick = {
   /** The region's sketch is a detached shape (separate-shapes design D8):
    *  drawn to stay apart from the face it lies on. */
   detached: boolean
+}
+
+/** The renderer's object groups, for `PushPullTool.setEdgeSource`. */
+export interface EdgeSource {
+  readonly objectsGroup: THREE.Group
+  getInstanceGroup(instanceId: bigint): THREE.Group | null
 }
 
 /**
@@ -1271,6 +1277,14 @@ export class PushPullTool implements Tool {
     this._idleTargetCache = null
   }
 
+  /** Where the rendered objects live, so a face push redraws the pushed
+   *  object's own edges above the ghost (`buildEdgeOverlay`). Unset (unit
+   *  tests, headless), the ghost draws without the overlay. */
+  private _edgeSource: EdgeSource | null = null
+  setEdgeSource(source: EdgeSource | null): void {
+    this._edgeSource = source
+  }
+
   /** The draw tools' plain-object policy, applied to push/pull. The one
    *  tool-local addition: inside a component editing context (the Viewport
    *  pairs `setComponentContext` with its injected predicate in production)
@@ -1659,6 +1673,16 @@ export class PushPullTool implements Tool {
           )
           if (prism !== null) {
             this.preview.add(prism)
+            // The pushed object's own edges stay crisp above the tint.
+            if (target.kind === 'face' && this._edgeSource !== null) {
+              const { objectsGroup, getInstanceGroup } = this._edgeSource
+              const overlay = buildEdgeOverlay(
+                objectsGroup,
+                target.objectHandle,
+                target.instance !== null ? { id: target.instance, group: getInstanceGroup(target.instance) } : null,
+              )
+              if (overlay !== null) this.preview.add(overlay)
+            }
             return
           }
         }

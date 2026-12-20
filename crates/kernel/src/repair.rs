@@ -696,6 +696,60 @@ impl Object {
         self.check_invariants();
     }
 
+    /// Reverse Faces on an open object: turn over every open island (faces
+    /// joined edge to edge) that holds one of `faces`, and swap each turned
+    /// face's front and back paint, so the paint stays on the side it was
+    /// put on. A face's whole island turns, because faces that share an
+    /// edge always face the same way; a closed island inside the object
+    /// (a solid part) is left as it is. How many faces turned.
+    ///
+    /// A face whose back shows what its front shows (no back paint, every
+    /// face Hew itself makes) keeps its paint. A back painted over an
+    /// unpainted front becomes the front, and the back then shows it too.
+    ///
+    /// # Errors
+    /// - [`RepairError::UnknownFace`] — a face that is not in the object,
+    ///   or no face named.
+    /// - [`RepairError::ObjectIsSolid`] — the object is watertight, or every
+    ///   named face is on a closed island: a solid's faces face outward.
+    pub fn reverse_open_islands(&mut self, faces: &[FaceId]) -> Result<usize, RepairError> {
+        if faces.is_empty() || faces.iter().any(|&f| !self.faces.contains_key(f)) {
+            return Err(RepairError::UnknownFace);
+        }
+        if self.watertight == WatertightState::Watertight {
+            return Err(RepairError::ObjectIsSolid);
+        }
+        let mut turn: BTreeSet<FaceId> = BTreeSet::new();
+        for island in self.face_components() {
+            if island.iter().any(|f| faces.contains(f)) && !self.island_is_closed(&island) {
+                turn.extend(island);
+            }
+        }
+        if turn.is_empty() {
+            return Err(RepairError::ObjectIsSolid);
+        }
+        self.reverse_faces(&turn);
+        for &f in &turn {
+            let face = &mut self.faces[f];
+            if let Some(back) = face.back_material.take() {
+                face.back_material = face.material.filter(|&m| m != back);
+                face.material = Some(back);
+            }
+        }
+        self.check_invariants();
+        Ok(turn.len())
+    }
+
+    /// Whether Reverse Faces has something to turn here: the object is not
+    /// watertight and has at least one open island.
+    pub fn has_open_island(&self) -> bool {
+        self.watertight != WatertightState::Watertight
+            && self
+                .face_components()
+                .iter()
+                .any(|island| !self.island_is_closed(island))
+    }
+
     /// Turn `faces` over — a set closed under twinning (whole islands), so
     /// every twin pair still runs opposite afterwards.
     pub(crate) fn reverse_faces(&mut self, faces: &BTreeSet<FaceId>) {

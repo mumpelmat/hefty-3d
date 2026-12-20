@@ -42,6 +42,9 @@ export interface ViewerMaterialJs {
   has_pbr(): boolean
   metallic(): number
   roughness(): number
+  /** The revision of the material's colour and texture (the document
+   * kernel only; a viewer document's materials never change). */
+  look_rev?(): number
   free(): void
 }
 

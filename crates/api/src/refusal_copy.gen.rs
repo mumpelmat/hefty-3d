@@ -126,6 +126,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "That texture position isn't valid. Drag the handle further before releasing it."
         }
         "InvalidMaterialPbr" => "Metallic and roughness must each be between 0 and 100%.",
+        "InvalidTextureSize" => {
+            "A texture's tile width and height must each be a length above zero."
+        }
         "BadUvFrame" => {
             "That texture position couldn't be read. Press Escape and start the positioning again."
         }
@@ -692,6 +695,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "NonPlanarInput" => "One of these objects has a face that isn't flat enough to combine.",
         "DegenerateInput" => {
             "One of these objects has a face with no area. Use Model Health ▸ Remove degenerate faces first."
+        }
+        "SolidMoveSelfIntersects" => {
+            "Moving this corner here would make the solid pass through itself. Move it less far."
         }
         "NothingToMend" => "Nothing to mend here: no nearby points, touching parts or small gaps.",
         "WeldDistanceOutOfRange" => {

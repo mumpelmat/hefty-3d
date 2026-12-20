@@ -456,6 +456,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'toggle-tags': return flips('showTags')
     case 'toggle-scenes': return flips('showScenes')
     case 'toggle-changes': return flips('showChanges')
+    case 'toggle-assistant': return flips('showAssistant')
     case 'toggle-tray': return flips('showTray')
     case 'toggle-compact-rail': return flips('compactRail')
     case 'toggle-dock': return flips('showDock')

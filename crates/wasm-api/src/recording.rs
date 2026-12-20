@@ -718,6 +718,20 @@ pub enum RecordedCall {
         metallic: f32,
         roughness: f32,
     },
+    /// `set_material_color(material, r, g, b)`. Additive variant: old
+    /// recordings replay unchanged.
+    SetMaterialColor { material: u64, r: u8, g: u8, b: u8 },
+    /// `set_material_texture(material, image, format, world_w, world_h)`.
+    /// Additive variant.
+    SetMaterialTexture {
+        material: u64,
+        image: Vec<u8>,
+        format: u8,
+        world_w: f64,
+        world_h: f64,
+    },
+    /// `clear_material_texture(material)`. Additive variant.
+    ClearMaterialTexture { material: u64 },
     /// `set_material_name(material, name)` — palette material rename (v1.1
     /// assets lane). Additive variant (the [`RecordedCall::SketchBeginCurveWith`]
     /// posture): old recordings replay unchanged; one that renames a
@@ -1030,6 +1044,10 @@ pub enum RecordedCall {
     Mend { object: u64, plan_json: String },
     /// `delete_faces(object, faces)` — Model Health's face removal (R2).
     DeleteFaces { object: u64, faces: Vec<u64> },
+    /// `reverse_faces(object, faces)` — Reverse Faces on an open object
+    /// (every face when `faces` is empty). Additive variant: old recordings
+    /// replay unchanged.
+    ReverseFaces { object: u64, faces: Vec<u64> },
     /// `set_accepted_surface(object, accepted)` — Model Health's mark (R3).
     SetAcceptedSurface { object: u64, accepted: bool },
     /// `thicken_sheet(object, start, end)` — Model Health's pull of a flat
@@ -1453,6 +1471,13 @@ pub enum RecordedCall {
         keys: Vec<u64>,
         affine: [f64; 12],
     },
+    /// `draft_stretch_edges(draft, keys, affine)`. Additive variant: old
+    /// recordings replay unchanged.
+    DraftStretchEdges {
+        draft: u64,
+        keys: Vec<u64>,
+        affine: [f64; 12],
+    },
     /// `draft_copy_edges(draft, keys, affine)`.
     DraftCopyEdges {
         draft: u64,
@@ -1542,6 +1567,13 @@ pub enum RecordedCall {
     },
     /// `deform(object, spec_json)` — the JSON verbatim.
     Deform { object: u64, spec: String },
+    /// `move_solid_vertices(object, points, dx, dy, dz)` — a solid's
+    /// corners moved. Additive variant: old recordings replay unchanged.
+    MoveSolidVertices {
+        object: u64,
+        points: Vec<f64>,
+        delta: [f64; 3],
+    },
     /// `loft(spec_json)` — the JSON verbatim.
     Loft { spec: String },
     /// `array_along_path(kinds, ids, path, count, scale_from, scale_to,
