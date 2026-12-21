@@ -224,12 +224,24 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     }
   }, [viewportApi])
 
-  // Drift keys off document mutations, display toggles and node/tag
-  // visibility here; the camera
+  // Drift keys off document mutations, the display (toggles, render mode,
+  // tangent edges) and node/tag visibility here; the camera
   // and section paths call `refreshDrift` from App's viewport callbacks.
   useEffect(() => {
     refreshDrift()
-  }, [refreshDrift, docRev, rev, activeSid, display.grid, display.axes, display.guides, hiddenKeys, hiddenTagPaths])
+  }, [
+    refreshDrift,
+    docRev,
+    rev,
+    activeSid,
+    display.grid,
+    display.axes,
+    display.guides,
+    display.render_mode,
+    display.tangent_edges,
+    hiddenKeys,
+    hiddenTagPaths,
+  ])
 
   const captureThumbnail = useCallback(
     (sid: number) => {

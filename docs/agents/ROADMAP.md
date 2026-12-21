@@ -1062,8 +1062,10 @@ below.
   cut reads via exposed walls, not a filled stencil) — section fill is a
   later rendering feature
 - Scenes: named, saved views of a document — the camera, which objects
-  and tags are hidden, the section plane, and the grid/axes/guides
-  toggles, each independently capturable — restored in one step with an
+  and tags are hidden, the section plane, and the display (the
+  grid/axes/guides toggles, the render mode and tangent edges; the last
+  two saved under the `hefty-scene-view` feature, HEW_FILE_FORMAT.md
+  Defined features), each independently capturable — restored in one step with an
   animated camera move (View ▸ Scenes ▸ Scene Transitions to turn it off).
   Authored in the editor's Scenes tray section (add, update, rename,
   describe, reorder, delete; the active Scene shows a drift marker once

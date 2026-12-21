@@ -138,7 +138,9 @@ pub use ops::{
     TransformSubFaceReport,
 };
 pub use retrace::{FaceRetraceReport, RetracePath};
-pub use scenes::{DisplayState, ResolvedScene, Scene, SceneDrift, SceneProps, SectionPlaneState};
+pub use scenes::{
+    DisplayState, RenderMode, ResolvedScene, Scene, SceneDrift, SceneProps, SectionPlaneState,
+};
 pub use serialize::{
     DecodeError, GEOMETRY_FORMAT_VERSION, GEOMETRY_MAX_READ, GeometryBlock, ItemSummary, LoadError,
     MANIFEST_FORMAT_VERSION, MANIFEST_MAX_READ, MaterialSummary, NEEDS_HEW_CONTAINER_34,

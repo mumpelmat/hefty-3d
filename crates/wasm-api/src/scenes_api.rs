@@ -15,8 +15,8 @@
 //! 8 section plane, 16 display (`PROP_*` below).
 
 use kernel::{
-    CameraProjection, CameraState, DisplayState, NodeId, Point3, ResolvedScene, SceneProps,
-    SectionPlaneState, Vec3,
+    CameraProjection, CameraState, DisplayState, NodeId, Point3, RenderMode, ResolvedScene,
+    SceneProps, SectionPlaneState, Vec3,
 };
 use slotmap::Key;
 use wasm_bindgen::prelude::*;
@@ -245,7 +245,9 @@ pub(crate) fn camera_to_json(c: &CameraState) -> serde_json::Value {
     v
 }
 
-/// `{grid, axes, guides}` → [`DisplayState`].
+/// `{grid, axes, guides, render_mode?, tangent_edges?}` → [`DisplayState`].
+/// The two optional keys are `hefty-scene-view`'s; absent, the Scene does
+/// not capture them.
 pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
     let v: serde_json::Value = serde_json::from_str(json)
         .map_err(|e| ApiError(format!("BadDisplay: malformed display json: {e}")))?;
@@ -253,15 +255,44 @@ pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
         v[k].as_bool()
             .ok_or_else(|| ApiError(format!("BadDisplay: {k} must be a boolean")))
     };
+    let render_mode = match &v["render_mode"] {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(t) => Some(RenderMode::from_token(t).ok_or_else(|| {
+            ApiError("BadDisplay: render_mode must be shaded, xray or wireframe".to_string())
+        })?),
+        _ => {
+            return Err(ApiError(
+                "BadDisplay: render_mode must be shaded, xray or wireframe".to_string(),
+            ));
+        }
+    };
+    let tangent_edges = match &v["tangent_edges"] {
+        serde_json::Value::Null => None,
+        serde_json::Value::Bool(b) => Some(*b),
+        _ => {
+            return Err(ApiError(
+                "BadDisplay: tangent_edges must be a boolean".to_string(),
+            ));
+        }
+    };
     Ok(DisplayState {
         grid: flag("grid")?,
         axes: flag("axes")?,
         guides: flag("guides")?,
+        render_mode,
+        tangent_edges,
     })
 }
 
 pub(crate) fn display_to_json(d: &DisplayState) -> serde_json::Value {
-    serde_json::json!({ "grid": d.grid, "axes": d.axes, "guides": d.guides })
+    let mut v = serde_json::json!({ "grid": d.grid, "axes": d.axes, "guides": d.guides });
+    if let Some(m) = d.render_mode {
+        v["render_mode"] = serde_json::Value::from(m.token());
+    }
+    if let Some(t) = d.tangent_edges {
+        v["tangent_edges"] = serde_json::Value::from(t);
+    }
+    v
 }
 
 pub(crate) fn section_to_json(p: &SectionPlaneState) -> serde_json::Value {
@@ -772,6 +803,38 @@ mod display_json_tests {
             .is_err(),
             "a negative width is refused"
         );
+    }
+
+    /// A display's render mode and tangent edges cross as `render_mode`
+    /// and `tangent_edges`, present only when the Scene captures them.
+    #[test]
+    fn a_displays_render_mode_and_tangent_edges_round_trip_through_json() {
+        let d = display_from_json(
+            r#"{"grid":true,"axes":false,"guides":true,"render_mode":"xray","tangent_edges":true}"#,
+        )
+        .unwrap();
+        assert_eq!(d.render_mode, Some(RenderMode::Xray));
+        assert_eq!(d.tangent_edges, Some(true));
+        assert_eq!(
+            display_from_json(&display_to_json(&d).to_string()).unwrap(),
+            d
+        );
+
+        let plain = display_from_json(r#"{"grid":true,"axes":false,"guides":true}"#).unwrap();
+        assert_eq!(plain, DisplayState::toggles(true, false, true));
+        let out = display_to_json(&plain);
+        assert!(out.get("render_mode").is_none() && out.get("tangent_edges").is_none());
+
+        for bad in [
+            r#"{"grid":true,"axes":true,"guides":true,"render_mode":"sepia"}"#,
+            r#"{"grid":true,"axes":true,"guides":true,"render_mode":1}"#,
+            r#"{"grid":true,"axes":true,"guides":true,"tangent_edges":"yes"}"#,
+        ] {
+            assert!(
+                display_from_json(bad).is_err_and(|e| e.0.starts_with("BadDisplay")),
+                "{bad}"
+            );
+        }
     }
 
     /// A camera's image width and ratio cross as `imageWidth` and

@@ -56,11 +56,7 @@ fn cam(eye: [f64; 3]) -> CameraState {
 }
 
 fn display(grid: bool) -> DisplayState {
-    DisplayState {
-        grid,
-        axes: true,
-        guides: true,
-    }
+    DisplayState::toggles(grid, true, true)
 }
 
 fn plane_z(z: f64, active: bool) -> SectionPlaneState {

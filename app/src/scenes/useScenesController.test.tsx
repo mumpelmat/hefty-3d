@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRef } from 'react'
 import type { Scene } from '../wasm/loader'
 import type { ViewportApi } from '../viewport/Viewport'
-import { PROP_ALL, PROP_CAMERA, SCENE_COPY } from './scenesModel'
+import { PROP_ALL, PROP_CAMERA, SCENE_COPY, type DisplayStateJson } from './scenesModel'
 import { useScenesController } from './useScenesController'
 
 const CAM_JSON = JSON.stringify({ projection: 'perspective', fovDeg: 45, eye: [4, -6, 3], target: [0, 0, 0], up: [0, 0, 1] })
@@ -83,7 +83,7 @@ function setup(scene: Scene, api: ViewportApi = makeApi()) {
     docRev: 0,
     hiddenKeys: new Set<string>(),
     hiddenTagPaths: new Set<string>(),
-    display: { grid: true, axes: true, guides: true },
+    display: { grid: true, axes: true, guides: true } as DisplayStateJson,
     setDisplay: vi.fn(),
     setViewStyle: vi.fn(),
     setHiddenState: vi.fn(),
@@ -148,6 +148,40 @@ describe('useScenesController', () => {
     act(() => hook.result.current.activate(1))
     expect(order).toEqual(['clear', 'setHidden', 'kernel'])
     expect(scene.set_hidden).toHaveBeenCalledWith(new BigUint64Array([7n, 8n]), new BigUint64Array())
+  })
+
+  it('activate: hands over the render mode and tangent edges the Scene captured', () => {
+    const resolved = makeResolved({
+      display_json: vi.fn().mockReturnValue(
+        JSON.stringify({ grid: true, axes: false, guides: true, render_mode: 'wireframe', tangent_edges: true }),
+      ),
+    })
+    const scene = makeScene([{ sid: 1, name: 'A', props: PROP_ALL }], { apply_scene: vi.fn(() => resolved) })
+    const { hook, deps } = setup(scene)
+    act(() => hook.result.current.activate(1))
+    expect(deps.setDisplay).toHaveBeenCalledWith({
+      grid: true,
+      axes: false,
+      guides: true,
+      render_mode: 'wireframe',
+      tangent_edges: true,
+    })
+  })
+
+  it('add: captures the render mode and tangent edges with the toggles', () => {
+    const scene = makeScene()
+    const { hook, deps } = setup(scene)
+    hook.rerender({ ...deps, display: { grid: true, axes: true, guides: true, render_mode: 'xray', tangent_edges: false } })
+    act(() => {
+      hook.result.current.add()
+    })
+    expect(scene.add_scene).toHaveBeenCalledWith(
+      undefined,
+      PROP_ALL,
+      expect.any(String),
+      JSON.stringify({ grid: true, axes: true, guides: true, render_mode: 'xray', tangent_edges: false }),
+      undefined,
+    )
   })
 
   it('activate: an uncaptured property is left alone', () => {
@@ -298,6 +332,19 @@ describe('useScenesController', () => {
     expect(hook.result.current.drift?.camera).toBe(true)
     expect(hook.result.current.drift?.staleRefs).toBe(1)
     expect(hook.result.current.activeDrifted).toBe(true)
+  })
+
+  it('refreshes drift when the render mode or the tangent edges change', () => {
+    const scene = makeScene([{ sid: 1, name: 'A', props: PROP_ALL }])
+    const { hook, deps } = setup(scene)
+    act(() => hook.result.current.activate(1))
+    const drift = scene.scene_drift as ReturnType<typeof vi.fn>
+    drift.mockClear()
+    hook.rerender({ ...deps, display: { ...deps.display, render_mode: 'xray' } })
+    expect(drift).toHaveBeenCalledTimes(1)
+    expect(drift.mock.calls[0][2]).toBe(JSON.stringify({ grid: true, axes: true, guides: true, render_mode: 'xray' }))
+    hook.rerender({ ...deps, display: { ...deps.display, render_mode: 'xray', tangent_edges: true } })
+    expect(drift).toHaveBeenCalledTimes(2)
   })
 
   it('refreshes drift when a tag or node is hidden or shown, with no document change', () => {

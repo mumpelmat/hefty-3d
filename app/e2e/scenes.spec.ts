@@ -163,3 +163,40 @@ test('the section plane persists across save/reload and a Scene restores it', as
   await page.waitForFunction(() => window.__hew_test!.getSectionState() !== null)
   await expect(rows(page)).toHaveCount(1)
 })
+
+test('a Scene restores the render mode and the tangent edges, also after save/reload', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hew.displayBarShown', '1'))
+  await boot(page)
+  const btn = (command: string) => page.locator(`[data-display-command="${command}"]`)
+  await expect(page.getByTestId('display-bar')).toBeVisible()
+
+  // Capture a Scene in X-ray with tangent edges shown.
+  await btn('toggle-xray').click()
+  await btn('toggle-tangent-edges').click()
+  await expect(btn('toggle-tangent-edges')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Add Scene' }).first().click()
+  await page.keyboard.press('Escape')
+  await expect(rows(page)).toHaveCount(1)
+
+  // Back to Shaded without tangent edges: the Scene reads drifted.
+  await btn('display-shaded').click()
+  await btn('toggle-tangent-edges').click()
+  await expect(rows(page).first()).toHaveAttribute('data-drifted', 'true', { timeout: 5_000 })
+
+  // Activating it brings both back.
+  await rows(page).first().click()
+  await expect(btn('toggle-xray')).toHaveAttribute('aria-pressed', 'true')
+  await expect(btn('toggle-tangent-edges')).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows(page).first()).toHaveAttribute('data-drifted', 'false', { timeout: 5_000 })
+
+  // The file keeps them: reload, switch away, activate again.
+  const bytes = await page.evaluate(() => window.__hew_test!.save())
+  await page.evaluate((b) => window.__hew_test!.load(b), bytes)
+  await expect(rows(page)).toHaveCount(1)
+  await btn('display-shaded').click()
+  await expect(btn('toggle-xray')).toHaveAttribute('aria-pressed', 'false')
+  if ((await btn('toggle-tangent-edges').getAttribute('aria-pressed')) === 'true') await btn('toggle-tangent-edges').click()
+  await rows(page).first().click()
+  await expect(btn('toggle-xray')).toHaveAttribute('aria-pressed', 'true')
+  await expect(btn('toggle-tangent-edges')).toHaveAttribute('aria-pressed', 'true')
+})

@@ -247,7 +247,7 @@ import { getMeasurementsPosition, subscribeMeasurementsPosition, getShowPartAxes
 import { useViewSetting } from './settings/useViewSetting'
 import { getSceneTransitions, setSceneTransitions, subscribe as subscribeSceneTransitions } from './settings/sceneTransitions'
 import { useScenesController } from './scenes/useScenesController'
-import { parseCameraJson, parseSectionJson, parseViewStyleJson, type SectionPlaneJson, type ViewStyleJson } from './scenes/scenesModel'
+import { parseCameraJson, parseSectionJson, parseViewStyleJson, type DisplayStateJson, type SectionPlaneJson, type ViewStyleJson } from './scenes/scenesModel'
 import type { SceneSource } from './print/printJob'
 import * as diagnosticLog from './log/diagnosticLog'
 import * as inputRecorder from './recording/inputRecorder'
@@ -1086,8 +1086,8 @@ export default function App() {
   const [showAxes, setShowAxes] = useState(true)
   const [showGrid, setShowGrid] = useState(true)
   // Whole-model render mode (View ▸ X-ray / Wireframe): one value, so the
-  // two are mutually exclusive. Per window, not saved in the file, not
-  // persisted, so a new document starts Shaded.
+  // two are mutually exclusive. Per window and not persisted, so a new
+  // document starts Shaded; a Scene captures it and restores it.
   const [renderMode, setRenderMode] = useState<RenderMode>('shaded')
   const xrayOn = renderMode === 'xray'
   const wireframeOn = renderMode === 'wireframe'
@@ -1095,7 +1095,7 @@ export default function App() {
   const toggleWireframe = useCallback(() => setRenderMode((m) => toggledRenderMode(m, 'wireframe')), [])
   const [showGuides, setShowGuides] = useState(true)
   /** View ▸ Tangent Edges: thin lines on fillet rails and other tangent
-   * joints. Default off; not captured by Scenes. */
+   * joints. Default off; a Scene captures it and restores it. */
   const [tangentEdgesVisible, setTangentEdgesVisible] = useState(false)
   /** Camera ▸ Parallel Projection checkbox state (docs/design/camera.md §1)
    * — a RENDER CACHE of the rig's own truth, mirroring showAxes/showGrid's
@@ -2621,11 +2621,23 @@ export default function App() {
   // + viewport. The tray section, View ▸ Scenes menu, palette, and Page
   // Up/Down all drive this one object. Deps arrive as callbacks so the
   // controller never reaches into this component's state directly.
-  const scenesDisplay = useMemo(() => ({ grid: showGrid, axes: showAxes, guides: showGuides }), [showGrid, showAxes, showGuides])
-  const scenesSetDisplay = useCallback((d: { grid: boolean; axes: boolean; guides: boolean }) => {
+  const scenesDisplay = useMemo<DisplayStateJson>(
+    () => ({
+      grid: showGrid,
+      axes: showAxes,
+      guides: showGuides,
+      render_mode: renderMode,
+      tangent_edges: tangentEdgesVisible,
+    }),
+    [showGrid, showAxes, showGuides, renderMode, tangentEdgesVisible],
+  )
+  const scenesSetDisplay = useCallback((d: DisplayStateJson) => {
     setShowGrid(d.grid)
     setShowAxes(d.axes)
     setShowGuides(d.guides)
+    // A Scene captured before Scenes kept these leaves them alone.
+    if (d.render_mode !== undefined) setRenderMode(d.render_mode)
+    if (d.tangent_edges !== undefined) setTangentEdgesVisible(d.tangent_edges)
   }, [])
   const scenesSetHiddenState = useCallback((next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => {
     if (next.hiddenKeys !== undefined) setHiddenKeys(next.hiddenKeys)

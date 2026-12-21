@@ -3205,11 +3205,7 @@ fn view_style_section_and_guide_settings_round_trip_and_are_gated_at_v24() {
             None,
             kernel::SceneProps::ALL,
             Some(a_camera_state()),
-            Some(kernel::DisplayState {
-                grid: true,
-                axes: true,
-                guides: true,
-            }),
+            Some(kernel::DisplayState::toggles(true, true, true)),
             None,
         )
         .unwrap();

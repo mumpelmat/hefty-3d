@@ -396,12 +396,36 @@ pub const BLEND_SIDES: FeatureDef = FeatureDef {
 /// The key [`BLEND_SIDES`] claims on an object entry.
 pub(crate) const BLEND_SIDES_KEY: &str = "blend_sides";
 
+/// `hefty-scene-view`: `scenes[].render_mode` and `scenes[].tangent_edges`,
+/// how a Scene with a captured display shows faces (`"shaded"`, `"xray"`,
+/// `"wireframe"`) and whether it shows tangent edges. `keep`, as every
+/// rule on a scene is: a build that cannot read the keys leaves them with
+/// the Scene, and applying the Scene there just leaves the render mode and
+/// tangent edges alone. This build moves the keys into the Scene's
+/// display at load and writes them from it, so it carries them only as a
+/// leftover.
+pub const SCENE_VIEW: FeatureDef = FeatureDef {
+    name: "hefty-scene-view",
+    since: "1.6.0",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["scenes.render_mode", "scenes.tangent_edges"],
+    label_key: "hefty-scene-view",
+    validate: Some(validate_scene_view),
+};
+
+/// The key on a scene entry that holds its render mode ([`SCENE_VIEW`]).
+pub(crate) const SCENE_RENDER_MODE_KEY: &str = "render_mode";
+
+/// The key on a scene entry that holds its tangent edges ([`SCENE_VIEW`]).
+pub(crate) const SCENE_TANGENT_EDGES_KEY: &str = "tangent_edges";
+
 /// The features this build writes (D26), in ascending name order. Every
 /// entry must be named in `HEW_FILE_FORMAT.md`, apply `readonly` only to
 /// objects, groups and components, and never claim a `block:` under
 /// `keep`; the `d26_registry_self_test` spec checks each.
 #[cfg(not(feature = "format-probe"))]
-pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES];
+pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW];
 
 /// The features this build writes (D26): under `format-probe`, the released
 /// ones and the probe features of D28 (see `carry_probe.rs`).
@@ -1962,7 +1986,21 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
-    if items.is_empty() && own.is_empty() {
+    // The view settings this build writes from its Scenes; a carried
+    // `render_mode` or `tangent_edges` on the same Scene gives way to them.
+    let own_view = own_scene_view(data);
+    if !own_view.is_empty() {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Sid(s), CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty()
+                    && own_view
+                        .iter()
+                        .any(|(o, ok, _)| o == s && *ok == k.as_str()))
+            }
+            _ => true,
+        });
+    }
+    if items.is_empty() && own.is_empty() && own_view.is_empty() {
         return serialize::write_container(
             &baseline,
             &built.geometry_buffers,
@@ -2060,6 +2098,22 @@ pub(crate) fn write_document(
             Member {
                 key: BLEND_SIDES_KEY.to_string(),
                 key_raw: BLEND_SIDES_KEY.to_string(),
+                raw,
+            },
+        ));
+    }
+
+    if !own_view.is_empty() {
+        features.insert(SCENE_VIEW.name);
+    }
+    for (sid, key, raw) in own_view {
+        entry_keys.push((
+            "scenes",
+            sid,
+            Vec::new(),
+            Member {
+                key: key.to_string(),
+                key_raw: key.to_string(),
                 raw,
             },
         ));
@@ -2439,7 +2493,7 @@ impl Document {
             GEOMETRY_FORMAT_VERSION,
             include_document_id,
         );
-        if self.carry.is_empty() && !writes_blend_sides(&data) {
+        if self.carry.is_empty() && !writes_blend_sides(&data) && !writes_scene_view(&data) {
             return serialize::encode_document(data);
         }
         let built = serialize::build_document(&data);
@@ -2891,6 +2945,80 @@ fn writes_blend_sides(data: &DocSaveData) -> bool {
         .any(|o| blend_sides_text(o).is_some())
 }
 
+// ═══════════════════════════════════════════════════════════ scene view
+
+/// One part of a Scene's view settings as [`SCENE_VIEW`] writes it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum SceneViewPart {
+    RenderMode(crate::scenes::RenderMode),
+    TangentEdges(bool),
+}
+
+/// A scene entry's `key` holding `raw`, read as [`SCENE_VIEW`] writes it:
+/// `render_mode` a render mode token, `tangent_edges` a bool. `None` for
+/// anything else.
+fn parse_scene_view(key: &str, raw: &str) -> Option<SceneViewPart> {
+    let v: Value = serde_json::from_str(raw).ok()?;
+    match key {
+        SCENE_RENDER_MODE_KEY => {
+            crate::scenes::RenderMode::from_token(v.as_str()?).map(SceneViewPart::RenderMode)
+        }
+        SCENE_TANGENT_EDGES_KEY => v.as_bool().map(SceneViewPart::TangentEdges),
+        _ => None,
+    }
+}
+
+/// [`SCENE_VIEW`]'s `validate`: the item is one of the keys itself on a
+/// scene entry, it reads as [`parse_scene_view`] reads it, and the Scene
+/// it names exists and captured the display.
+fn validate_scene_view(
+    doc: &Document,
+    _objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    if !path.is_empty() || parse_scene_view(key, raw).is_none() {
+        return false;
+    }
+    owner
+        .and_then(|s| doc.scene(s).ok())
+        .is_some_and(|scene| scene.display.is_some())
+}
+
+/// The view keys this build writes from the Scenes of a save, by the
+/// `sid` of each Scene: its key and its compact text.
+fn own_scene_view(data: &DocSaveData) -> Vec<(u64, &'static str, String)> {
+    let mut out = Vec::new();
+    for scene in &data.scenes {
+        let Some(d) = &scene.display else {
+            continue;
+        };
+        if let Some(mode) = d.render_mode {
+            out.push((
+                scene.sid,
+                SCENE_RENDER_MODE_KEY,
+                format!("\"{}\"", mode.token()),
+            ));
+        }
+        if let Some(on) = d.tangent_edges {
+            out.push((scene.sid, SCENE_TANGENT_EDGES_KEY, on.to_string()));
+        }
+    }
+    out
+}
+
+/// Whether any Scene a save writes holds view settings.
+fn writes_scene_view(data: &DocSaveData) -> bool {
+    data.scenes.iter().any(|s| {
+        s.display
+            .as_ref()
+            .is_some_and(|d| d.render_mode.is_some() || d.tangent_edges.is_some())
+    })
+}
+
 /// The declaration this build writes for a feature it knows.
 fn declaration(def: &FeatureDef) -> String {
     let claims: Vec<String> = def
@@ -2913,9 +3041,33 @@ impl CarryTable {
     /// the `sid` of the object that owns it. A leftover stays, and so does
     /// every item of a load that reads the feature as unknown.
     pub(crate) fn take_blend_sides(&mut self) -> Vec<(u64, BlendSidesList)> {
-        if known_feature(BLEND_SIDES.name).is_none()
-            || !self.features.get(BLEND_SIDES.name).is_some_and(|d| d.known)
-        {
+        self.take_known(BLEND_SIDES.name, |data| match data {
+            CarriedData::Key { raw, .. } => parse_blend_sides(raw),
+            _ => None,
+        })
+    }
+
+    /// Takes out every `hefty-scene-view` item that passed its `validate`,
+    /// by the `sid` of the Scene that owns it, as [`Self::take_blend_sides`]
+    /// does.
+    pub(crate) fn take_scene_view(&mut self) -> Vec<(u64, SceneViewPart)> {
+        self.take_known(SCENE_VIEW.name, |data| match data {
+            CarriedData::Key { path, key, raw, .. } if path.is_empty() => {
+                parse_scene_view(key, raw)
+            }
+            _ => None,
+        })
+    }
+
+    /// Takes out every item of the known feature `name` that is no
+    /// leftover and that `pick` reads, by the `sid` of its owner. Nothing
+    /// when this build or the file reads the feature as unknown.
+    fn take_known<T>(
+        &mut self,
+        name: &str,
+        mut pick: impl FnMut(&CarriedData) -> Option<T>,
+    ) -> Vec<(u64, T)> {
+        if known_feature(name).is_none() || !self.features.get(name).is_some_and(|d| d.known) {
             return Vec::new();
         }
         let mut out = Vec::new();
@@ -2929,18 +3081,13 @@ impl CarryTable {
             while i > 0 {
                 i -= 1;
                 let item = &row.items[i];
-                if item.feature.as_deref() != Some(BLEND_SIDES.name)
-                    || self.leftovers.contains(&(key, i))
-                {
+                if item.feature.as_deref() != Some(name) || self.leftovers.contains(&(key, i)) {
                     continue;
                 }
-                let CarriedData::Key { raw, .. } = &item.data else {
+                let Some(value) = pick(&item.data) else {
                     continue;
                 };
-                let Some(list) = parse_blend_sides(raw) else {
-                    continue;
-                };
-                out.push((sid, list));
+                out.push((sid, value));
                 row.items.remove(i);
                 // A leftover later in the row moves down one.
                 self.leftovers = std::mem::take(&mut self.leftovers)
@@ -3238,7 +3385,7 @@ mod probe_wall_tests {
     use super::*;
 
     /// The features a release writes.
-    const RELEASED: &[&str] = &["blend-sides"];
+    const RELEASED: &[&str] = &["blend-sides", "hefty-scene-view"];
 
     /// D28 production wall. Without `format-probe` the registry holds the
     /// released features only, no probe is known and `load_masked` does

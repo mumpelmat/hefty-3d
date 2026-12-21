@@ -324,14 +324,8 @@ impl HewModel {
                         Value::Bool(guides),
                     ] = v.as_slice()
                 {
-                    out.scene_display.insert(
-                        name.clone(),
-                        DisplayState {
-                            grid: *grid,
-                            axes: *axes,
-                            guides: *guides,
-                        },
-                    );
+                    out.scene_display
+                        .insert(name.clone(), DisplayState::toggles(*grid, *axes, *guides));
                 }
             }
         }

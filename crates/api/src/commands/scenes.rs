@@ -154,11 +154,7 @@ struct DisplayParams {
 
 impl DisplayParams {
     fn into_kernel(self) -> kernel::DisplayState {
-        kernel::DisplayState {
-            grid: self.grid,
-            axes: self.axes,
-            guides: self.guides,
-        }
+        kernel::DisplayState::toggles(self.grid, self.axes, self.guides)
     }
 }
 

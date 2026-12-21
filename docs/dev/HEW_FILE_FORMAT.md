@@ -603,8 +603,8 @@ by itself make the file 34.
 
 Hew 1.5.1 defines no feature of its own, so it writes container 34 only
 when it saves a file that arrived with data from a newer Hew. The first
-defined feature is `blend-sides`, from Hew 1.6.0 (Defined features,
-below).
+defined feature is `blend-sides`, from Hew 1.6.0; Hefty 1.6.0 adds
+`hefty-scene-view` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -759,6 +759,7 @@ data. Saving to `.skp` and every export write none of it.
 | Name | `since` | `rule` | `approx` | Claims |
 |---|---|---|---|---|
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
+| `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 
 `blend-sides` records which face each edge of an asymmetric chamfer or a
 custom profile treats as side A (§4.3, `blend_sides`). A file that holds
@@ -772,6 +773,25 @@ it is container 34 with `needs_hew` `"1.5.1"` and this declaration:
 Hew 1.5.1 keeps the key while the object is unchanged and drops it when
 the object is edited; the file then reads as one written without it. Hew
 1.5.0 and older refuse the container.
+
+`hefty-scene-view` records how a Scene that captures the display shows
+faces and whether it shows tangent edges (§4.14, `render_mode` and
+`tangent_edges`). A file that holds it is container 34 with `needs_hew`
+`"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-scene-view": { "since": "1.6.0", "rule": "keep",
+                                    "claims": ["scenes.render_mode",
+                                               "scenes.tangent_edges"] } }
+```
+
+Hefty is a fork of Hew, and its own features carry the `hefty-` prefix so
+that a name never collides with one a later Hew release defines. Hew 1.5.1
+keeps both keys with the Scene, as it keeps every key on a scene, and
+applying the Scene there leaves the render mode and the tangent edges as
+they are. Hew 1.5.0 and older refuse the container. A reader that knows
+the feature and finds a value it cannot read, or the keys on a Scene
+without `display`, keeps the item as a leftover.
 
 #### Data no feature claims
 
@@ -2196,6 +2216,14 @@ entirely when empty. Each entry:
     mean different things.
   - `display` — `{grid, axes, guides}` booleans, the editor's display
     toggles; opaque to the file format's readers other than the app.
+    Two keys beside it on the scene entry (container 34, feature
+    `hefty-scene-view`, each optional, only on a Scene with `display`)
+    widen what the display captures: `render_mode`, one of `"shaded"`,
+    `"xray"` and `"wireframe"`, and `tangent_edges`, a boolean. An absent
+    key means that part was not captured, and applying the Scene leaves it
+    alone. They sit on the entry and not inside `display` because a
+    claim names a key on the entry itself (Claims, §2), and a feature
+    adds new keys beside a baseline field rather than inside it.
   - `view_style` (v19+) — the look the Scene restores along with its
     display toggles, the §4.15 shape: a `.skp` scene's saved style
     (backdrop and axes) opens here, and a Scene captured in Hew takes the

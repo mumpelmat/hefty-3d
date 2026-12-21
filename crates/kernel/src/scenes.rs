@@ -49,11 +49,72 @@ pub struct SectionPlaneState {
 /// The editor's display toggles a Scene may capture (design §2 "Display").
 /// Opaque to the kernel — stored and returned, never interpreted. Shop Mode
 /// ignores this property (design §6).
+///
+/// `render_mode` and `tangent_edges` are the `hefty-scene-view` feature's
+/// (`carry.rs`, HEW_FILE_FORMAT.md "Defined features"): `None` on a Scene
+/// captured before them, which leaves that part of the view alone on apply
+/// and never counts as drift.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplayState {
     pub grid: bool,
     pub axes: bool,
     pub guides: bool,
+    pub render_mode: Option<RenderMode>,
+    pub tangent_edges: Option<bool>,
+}
+
+impl DisplayState {
+    /// The three baseline toggles, with nothing of `hefty-scene-view`.
+    pub fn toggles(grid: bool, axes: bool, guides: bool) -> DisplayState {
+        DisplayState {
+            grid,
+            axes,
+            guides,
+            render_mode: None,
+            tangent_edges: None,
+        }
+    }
+
+    /// Whether the live display shows what this captured one restores: the
+    /// toggles equal, and each optional part either not captured or equal.
+    pub fn restored_by(&self, live: &DisplayState) -> bool {
+        self.grid == live.grid
+            && self.axes == live.axes
+            && self.guides == live.guides
+            && self.render_mode.is_none_or(|m| live.render_mode == Some(m))
+            && self
+                .tangent_edges
+                .is_none_or(|t| live.tangent_edges == Some(t))
+    }
+}
+
+/// How faces are drawn, as a Scene captures it (`hefty-scene-view`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RenderMode {
+    Shaded,
+    Xray,
+    Wireframe,
+}
+
+impl RenderMode {
+    /// The token the file and the app use.
+    pub fn token(self) -> &'static str {
+        match self {
+            RenderMode::Shaded => "shaded",
+            RenderMode::Xray => "xray",
+            RenderMode::Wireframe => "wireframe",
+        }
+    }
+
+    /// The mode a token names, or `None`.
+    pub fn from_token(token: &str) -> Option<RenderMode> {
+        match token {
+            "shaded" => Some(RenderMode::Shaded),
+            "xray" => Some(RenderMode::Xray),
+            "wireframe" => Some(RenderMode::Wireframe),
+            _ => None,
+        }
+    }
 }
 
 /// Which of the five capturable properties an operation addresses —
@@ -516,7 +577,7 @@ impl Document {
             props.camera = !cameras_match(captured, live);
         }
         if let (Some(captured), Some(live)) = (&scene.display, live_display) {
-            props.display = captured != live;
+            props.display = !captured.restored_by(live);
         }
         if let Some(captured) = scene.view_style
             && self.view_style() != Some(captured)

@@ -7,6 +7,7 @@ import {
   hasProp,
   neighborScene,
   nextSceneName,
+  parseDisplayJson,
   parseDriftJson,
   parseScenesJson,
   parseViewStyleJson,
@@ -149,5 +150,29 @@ describe('parseCameraJson aspectRatio', () => {
     expect(parseCameraJson(cam)?.aspectRatio).toBeUndefined()
     expect(parseCameraJson({ ...cam, aspectRatio: 0 })?.aspectRatio).toBeUndefined()
     expect(parseCameraJson({ ...cam, aspectRatio: 'x' })?.aspectRatio).toBeUndefined()
+  })
+})
+
+describe('parseDisplayJson', () => {
+  it('reads the three toggles alone, as a Scene captured before the render mode was kept', () => {
+    expect(parseDisplayJson({ grid: true, axes: false, guides: true })).toEqual({ grid: true, axes: false, guides: true })
+  })
+
+  it('reads the render mode and the tangent edges when the Scene captured them', () => {
+    expect(parseDisplayJson({ grid: true, axes: true, guides: false, render_mode: 'xray', tangent_edges: true })).toEqual({
+      grid: true,
+      axes: true,
+      guides: false,
+      render_mode: 'xray',
+      tangent_edges: true,
+    })
+  })
+
+  it('leaves out a render mode or tangent edges it cannot read', () => {
+    expect(parseDisplayJson({ grid: true, axes: true, guides: true, render_mode: 'sepia', tangent_edges: 'yes' })).toEqual({
+      grid: true,
+      axes: true,
+      guides: true,
+    })
   })
 })

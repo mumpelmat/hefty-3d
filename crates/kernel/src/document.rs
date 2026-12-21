@@ -7593,6 +7593,7 @@ impl Document {
                 doc.take_load_fingerprints();
                 doc.validate_carried()?;
                 doc.adopt_blend_sides();
+                doc.adopt_scene_view();
             }
         }
 
@@ -7627,6 +7628,35 @@ impl Document {
         }
         // An empty table keeps the file's declarations: a save that writes
         // the sides again writes the declaration as the file had it.
+        if !self.carry.is_empty() {
+            self.take_load_fingerprints();
+        }
+    }
+
+    /// Moves the Scene view settings that passed their check out of the
+    /// carried data and into the display each Scene captured: this build
+    /// reads the `hefty-scene-view` feature, so the Scenes own it and a
+    /// save writes it from them. The rows that are left are fingerprinted
+    /// again.
+    fn adopt_scene_view(&mut self) {
+        let taken = crate::carry::CarryTable::take_scene_view(self.carry_mut());
+        if taken.is_empty() {
+            return;
+        }
+        for (sid, part) in taken {
+            let Some(display) = self
+                .scenes
+                .iter_mut()
+                .find(|s| s.sid == sid)
+                .and_then(|s| s.display.as_mut())
+            else {
+                continue;
+            };
+            match part {
+                crate::carry::SceneViewPart::RenderMode(m) => display.render_mode = Some(m),
+                crate::carry::SceneViewPart::TangentEdges(on) => display.tangent_edges = Some(on),
+            }
+        }
         if !self.carry.is_empty() {
             self.take_load_fingerprints();
         }

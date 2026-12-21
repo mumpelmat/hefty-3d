@@ -55,10 +55,18 @@ export interface CameraStateJson {
   up: [number, number, number]
 }
 
+/** How faces are drawn (`viewport/SceneRenderer`'s `RenderMode`). */
+export type SceneRenderMode = 'shaded' | 'xray' | 'wireframe'
+
 export interface DisplayStateJson {
   grid: boolean
   axes: boolean
   guides: boolean
+  /** The render mode the Scene restores; absent on a Scene captured
+   *  before Scenes kept it, which leaves the render mode alone. */
+  render_mode?: SceneRenderMode
+  /** Whether the Scene shows tangent edges; absent like `render_mode`. */
+  tangent_edges?: boolean
 }
 
 export interface SectionPlaneJson {
@@ -161,7 +169,12 @@ export function parseDisplayJson(v: unknown): DisplayStateJson | undefined {
   if (typeof v !== 'object' || v === null) return undefined
   const o = v as Record<string, unknown>
   if (typeof o.grid !== 'boolean' || typeof o.axes !== 'boolean' || typeof o.guides !== 'boolean') return undefined
-  return { grid: o.grid, axes: o.axes, guides: o.guides }
+  const display: DisplayStateJson = { grid: o.grid, axes: o.axes, guides: o.guides }
+  if (o.render_mode === 'shaded' || o.render_mode === 'xray' || o.render_mode === 'wireframe') {
+    display.render_mode = o.render_mode
+  }
+  if (typeof o.tangent_edges === 'boolean') display.tangent_edges = o.tangent_edges
+  return display
 }
 
 export function parseSectionJson(v: unknown): SectionPlaneJson | undefined {

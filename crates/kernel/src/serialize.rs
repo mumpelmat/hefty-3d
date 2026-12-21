@@ -7659,11 +7659,12 @@ fn decode_scene(dto: &SceneDto, format_version: u32) -> Result<crate::scenes::Sc
             .as_ref()
             .map(|v| v.iter().copied().collect()),
         section,
-        display: dto.display.as_ref().map(|d| crate::scenes::DisplayState {
-            grid: d.grid,
-            axes: d.axes,
-            guides: d.guides,
-        }),
+        // `render_mode` and `tangent_edges` are `hefty-scene-view`'s: the
+        // load moves them in from the carried keys (`carry.rs`).
+        display: dto
+            .display
+            .as_ref()
+            .map(|d| crate::scenes::DisplayState::toggles(d.grid, d.axes, d.guides)),
         view_style: dto.view_style.as_ref().map(decode_view_style),
         transition_s: dto.transition_s,
         delay_s: dto.delay_s,

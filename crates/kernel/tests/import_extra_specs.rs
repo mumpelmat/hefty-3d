@@ -368,11 +368,7 @@ fn attribute_dictionaries_land_on_their_targets() {
 #[test]
 fn a_scene_keeps_its_display_toggles() {
     let mut s = scene(vec![ImportNode::Mesh(prism(MeshExtra::default()))]);
-    let display = DisplayState {
-        grid: false,
-        axes: true,
-        guides: false,
-    };
+    let display = DisplayState::toggles(false, true, false);
     s.scenes.push(ImportSceneRecipe {
         view_style: None,
         transition_s: None,
