@@ -2,6 +2,17 @@
   <img src="brand/hew-lockup-outlined.svg" alt="Hew" width="360">
 </p>
 
+> [!IMPORTANT]
+> **This is an unofficial fork of Hew, version 1.6.0, maintained by Mattes
+> Buskies ([github.com/mumpelmat/hew3d](https://github.com/mumpelmat/hew3d)).**
+> Hew is created by Kurt Granroth and its contributors; the original project
+> lives at [github.com/hew3d/hew](https://github.com/hew3d/hew) and
+> [hew3d.com](https://hew3d.com). This fork adds its own changes, listed under
+> [Changes in this fork](#changes-in-this-fork). It is not the official Hew
+> and is not endorsed or supported by the Hew project. Please report problems
+> with this fork here, not upstream. The links to hew3d.com below lead to the
+> original Hew, without these changes.
+
 <p align="center">
   The free, open-source, cross-platform 3D modeler for people who learned
   on SketchUp — the same draw-and-push/pull way of working, rebuilt on
@@ -153,6 +164,46 @@ holds the exhaustive references AI agents work from.
 | [docs/agents/HEW_API.md](docs/agents/HEW_API.md) | The API protocol specification |
 | [docs/agents/ROADMAP.md](docs/agents/ROADMAP.md) | The detailed feature inventory behind the roadmap |
 
+## Changes in this fork
+
+This fork branches from upstream Hew 1.5.2 at commit `30bb5310`. Version
+1.6.0 of the fork carries the following changes, made by Mattes Buskies in
+December 2026; the full list is in the Git history after that commit.
+
+**Editing like SketchUp**
+- Move picks up a drawn corner with nothing selected and its lines follow;
+  Move on selected lines stretches the lines meeting them.
+- Inside an object open for editing, Move takes its corners, edges and whole
+  faces. The faces around them fold where needed and the object stays a
+  watertight solid; a move that would make it pass through itself shows red
+  before the click.
+- Objects and groups keep their own axes. Inside an open part, arrow locks,
+  axis snapping and drawing planes follow that part's axes, so a rotated box
+  is edited along its own lengths. The Axes tool sets a part's axes, and they
+  are saved with the part.
+- Reference edge: resting on an edge for one second during Move, Copy,
+  Rotate or a drawing tool makes it the reference. The gesture then snaps
+  parallel to it (Shift locks the direction), and the reference goes away
+  when the gesture ends.
+- Object > Reverse Faces turns an open object's surfaces over.
+
+**Materials and export**
+- Materials can be recolored, colorized and given a new picture or tile size.
+- The material palette reaches the Library, and an empty Library offers a set
+  of basic materials (colors, glass, metals, brick, tiles, wood, concrete,
+  grass).
+- The Export dialog writes PNG and JPEG images, optionally one per Scene.
+
+**Assistant and interface**
+- View > Assistant: a read-only chat with Claude about the open model, using
+  the user's own API key, held in memory only.
+- The desktop app can connect Hew to Claude Desktop as an MCP server.
+- Larger expand, collapse and add controls in the side tray.
+
+**Build**
+- `scripts/build-on-github.sh` builds the macOS and Windows desktop apps on
+  GitHub Actions.
+
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Note
@@ -171,6 +222,12 @@ commercial authors.
 
 The brand assets in [`brand/`](brand/) (logo, mark, and icons) are
 licensed separately under [CC BY 4.0](brand/LICENSE).
+
+This fork keeps the same licenses and the original copyright notices. The
+changes listed under [Changes in this fork](#changes-in-this-fork) are
+released under the same terms. The Hew name and mark belong to the Hew
+project; their use here names the software this fork is based on and does
+not suggest that the fork is official or endorsed.
 
 SketchUp is a trademark of Trimble Inc. This project is independent of
 and not affiliated with Trimble in any possible way.
