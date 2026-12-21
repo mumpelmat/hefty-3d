@@ -460,6 +460,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'toggle-tray': return flips('showTray')
     case 'toggle-compact-rail': return flips('compactRail')
     case 'toggle-dock': return flips('showDock')
+    case 'toggle-display-bar': return flips('showDisplayBar')
     case 'toggle-debug-log': return flips('showDebugLog')
     case 'open-library':
     case 'toggle-library': return async () => expect(probe.menu.showLibrary).toBe(true)

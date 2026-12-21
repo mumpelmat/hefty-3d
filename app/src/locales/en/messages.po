@@ -2092,6 +2092,7 @@ msgid "axes"
 msgstr "axes"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Axes"
 msgstr "Axes"
@@ -2106,6 +2107,7 @@ msgid "Back"
 msgstr "Back"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2234,6 +2236,7 @@ msgid "Both copies are locked"
 msgstr "Both copies are locked"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -4195,6 +4198,20 @@ msgid "Display (grid, axes, guides)"
 msgstr "Display (grid, axes, guides)"
 
 #: src/palette/registry.ts
+msgid "display bar"
+msgstr "display bar"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Display Bar"
+msgstr "Display Bar"
+
+#: src/palette/registry.ts
+msgid "display options"
+msgstr "display options"
+
+#: src/palette/registry.ts
 msgid "dissolve group"
 msgstr "dissolve group"
 
@@ -5294,6 +5311,7 @@ msgid "From your desktop…"
 msgstr "From your desktop…"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -5403,6 +5421,7 @@ msgid "Green"
 msgstr "Green"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Grid"
 msgstr "Grid"
@@ -5486,6 +5505,7 @@ msgid "Guide point"
 msgstr "Guide point"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
 msgid "Guides"
@@ -6024,6 +6044,10 @@ msgid "Hide all children"
 msgstr "Hide all children"
 
 #: src/palette/registry.ts
+msgid "hide display bar"
+msgstr "hide display bar"
+
+#: src/palette/registry.ts
 msgid "hide dock"
 msgstr "hide dock"
 
@@ -6080,6 +6104,7 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "Hollow out a solid to a wall thickness, leaving the faces you click open."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "Home"
@@ -6397,6 +6422,7 @@ msgid "Invert Selection"
 msgstr "Invert Selection"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6684,6 +6710,7 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "Leave this as it is and hide it from this list"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -8877,6 +8904,7 @@ msgstr "Parallel"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Parallel Projection"
 msgstr "Parallel Projection"
@@ -8910,6 +8938,7 @@ msgid "part axes"
 msgstr "part axes"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
 msgstr "Part Axes"
@@ -10207,6 +10236,7 @@ msgid "Revolve has no value to type right now."
 msgstr "Revolve has no value to type right now."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10706,6 +10736,7 @@ msgstr "section"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "Section Cut"
@@ -10997,6 +11028,7 @@ msgid "Settings…"
 msgstr "Settings…"
 
 #: src/io/savePanel.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr "Shaded"
@@ -11079,6 +11111,10 @@ msgid "Show all objects"
 msgstr "Show all objects"
 
 #: src/palette/registry.ts
+msgid "show display bar"
+msgstr "show display bar"
+
+#: src/palette/registry.ts
 msgid "show dock"
 msgstr "show dock"
 
@@ -11139,6 +11175,10 @@ msgstr "Show or hide the Assistant, a chat with Claude about your model."
 #: src/palette/registry.ts
 msgid "Show or hide the axes of the selected components and parts."
 msgstr "Show or hide the axes of the selected components and parts."
+
+#: src/palette/registry.ts
+msgid "Show or hide the bar under the menu with the display options: X-ray, Wireframe, axes, grid, guides, section cut and the standard views."
+msgstr "Show or hide the bar under the menu with the display options: X-ray, Wireframe, axes, grid, guides, section cut and the standard views."
 
 #: src/palette/registry.ts
 msgid "Show or hide the Changes panel — this session’s undo/redo entries since the last save."
@@ -11674,6 +11714,10 @@ msgstr "Structure/Roof"
 msgid "Style"
 msgstr "Style"
 
+#: src/palette/registry.ts
+msgid "styles bar"
+msgstr "styles bar"
+
 #: src/palette/curveEntries.ts
 msgid "subd"
 msgstr "subd"
@@ -11789,6 +11833,7 @@ msgid "Tangent"
 msgstr "Tangent"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Tangent Edges"
 msgstr "Tangent Edges"
@@ -13482,6 +13527,10 @@ msgid "Toggle Debug Log"
 msgstr "Toggle Debug Log"
 
 #: src/palette/registry.ts
+msgid "Toggle Display Bar"
+msgstr "Toggle Display Bar"
+
+#: src/palette/registry.ts
 msgid "Toggle Grid"
 msgstr "Toggle Grid"
 
@@ -13582,6 +13631,7 @@ msgid "Tools"
 msgstr "Tools"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -14232,6 +14282,10 @@ msgstr "Vertical datum"
 msgid "View"
 msgstr "View"
 
+#: src/palette/registry.ts
+msgid "view bar"
+msgstr "view bar"
+
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
 #: src/panels/LibraryDialog.tsx
@@ -14441,6 +14495,7 @@ msgstr "Window selection: picks objects the box fully encloses or mostly covers.
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Wireframe"
 msgstr "Wireframe"
@@ -14476,6 +14531,7 @@ msgstr "x ray"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/viewer/LibraryViewer.tsx
 msgid "X-ray"

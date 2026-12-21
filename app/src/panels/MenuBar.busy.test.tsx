@@ -70,6 +70,7 @@ function props(log: string[], open: boolean): MenuBarProps {
     onToggleTray: run('toggle-tray'),
     onToggleCompactRail: run('toggle-compact-rail'),
     onToggleDock: run('toggle-dock'),
+    onToggleDisplayBar: run('toggle-display-bar'),
     onToggleModelInfo: run('toggle-model-info'),
     onToggleMaterials: run('toggle-materials'),
     onToggleComponents: run('toggle-components'),

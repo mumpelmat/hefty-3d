@@ -177,6 +177,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'toggle-tray': 'live',
   'toggle-compact-rail': 'live',
   'toggle-dock': 'live',
+  'toggle-display-bar': 'live',
   'toggle-debug-log': 'live',
 
   // ---- Windows and dialogs that only open ----

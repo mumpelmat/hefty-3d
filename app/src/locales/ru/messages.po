@@ -2025,6 +2025,7 @@ msgid "axes"
 msgstr "оси"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Axes"
 msgstr "Оси"
@@ -2039,6 +2040,7 @@ msgid "Back"
 msgstr "Назад"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2167,6 +2169,7 @@ msgid "Both copies are locked"
 msgstr "Обе копии заблокированы"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -4029,6 +4032,20 @@ msgid "Display (grid, axes, guides)"
 msgstr "Отображение (сетка, оси, направляющие)"
 
 #: src/palette/registry.ts
+msgid "display bar"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Display Bar"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "display options"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "dissolve group"
 msgstr "распустить группу"
 
@@ -5112,6 +5129,7 @@ msgid "From your desktop…"
 msgstr "С рабочего стола…"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -5221,6 +5239,7 @@ msgid "Green"
 msgstr "Зелёный"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Grid"
 msgstr "Сетка"
@@ -5304,6 +5323,7 @@ msgid "Guide point"
 msgstr "Направляющая точка"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
 msgid "Guides"
@@ -5830,6 +5850,10 @@ msgid "Hide all children"
 msgstr "Скрыть всех потомков"
 
 #: src/palette/registry.ts
+msgid "hide display bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "hide dock"
 msgstr "скрыть док"
 
@@ -5886,6 +5910,7 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "Выдолбить тело до заданной толщины стенки, оставив открытыми грани, по которым вы щёлкнете."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "Главная"
@@ -6199,6 +6224,7 @@ msgid "Invert Selection"
 msgstr "Инвертировать выделение"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6482,6 +6508,7 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "Оставить как есть и скрыть из этого списка"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -8609,6 +8636,7 @@ msgstr "Параллельно"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Parallel Projection"
 msgstr "Параллельная проекция"
@@ -8642,6 +8670,7 @@ msgid "part axes"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
 msgstr "Оси детали"
@@ -9919,6 +9948,7 @@ msgid "Revolve has no value to type right now."
 msgstr "Для инструмента «Вращение» сейчас нечего вводить."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10418,6 +10448,7 @@ msgstr "сечение"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "Сечение"
@@ -10709,6 +10740,7 @@ msgid "Settings…"
 msgstr "Настройки…"
 
 #: src/io/savePanel.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr ""
@@ -10787,6 +10819,10 @@ msgid "Show all objects"
 msgstr "Показать все объекты"
 
 #: src/palette/registry.ts
+msgid "show display bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "show dock"
 msgstr "показать док"
 
@@ -10847,6 +10883,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "Show or hide the axes of the selected components and parts."
 msgstr "Показать или скрыть оси выбранных компонентов и деталей."
+
+#: src/palette/registry.ts
+msgid "Show or hide the bar under the menu with the display options: X-ray, Wireframe, axes, grid, guides, section cut and the standard views."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Show or hide the Changes panel — this session’s undo/redo entries since the last save."
@@ -11338,6 +11378,10 @@ msgstr "Конструкция/Крыша"
 msgid "Style"
 msgstr "Стиль"
 
+#: src/palette/registry.ts
+msgid "styles bar"
+msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "subd"
 msgstr "subd"
@@ -11453,6 +11497,7 @@ msgid "Tangent"
 msgstr "Касательная"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Tangent Edges"
 msgstr "Касательные рёбра"
@@ -13068,6 +13113,10 @@ msgid "Toggle Debug Log"
 msgstr "Показать/скрыть журнал отладки"
 
 #: src/palette/registry.ts
+msgid "Toggle Display Bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Grid"
 msgstr "Показать/скрыть сетку"
 
@@ -13168,6 +13217,7 @@ msgid "Tools"
 msgstr "Инструменты"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -13802,6 +13852,10 @@ msgstr "Вертикальная привязка"
 msgid "View"
 msgstr "Вид"
 
+#: src/palette/registry.ts
+msgid "view bar"
+msgstr ""
+
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
 #: src/panels/LibraryDialog.tsx
@@ -14006,6 +14060,7 @@ msgstr "Оконное выделение: выбирает объекты, ко
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Wireframe"
 msgstr "Каркас"
@@ -14041,6 +14096,7 @@ msgstr "рентген"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/viewer/LibraryViewer.tsx
 msgid "X-ray"

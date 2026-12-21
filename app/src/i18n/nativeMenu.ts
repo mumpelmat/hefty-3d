@@ -142,6 +142,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'view-compact-rail': msg`Compact Tool Rail`,
   'view-tray': msg`Tray`,
   'view-dock': msg`Contextual Dock`,
+  'view-display-bar': msg`Display Bar`,
   'view-palette': msg`Command Palette…`,
 
   // Draw

@@ -1667,6 +1667,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "view-compact-rail" => "toggle-compact-rail",
         "view-tray" => "toggle-tray",
         "view-dock" => "toggle-dock",
+        "view-display-bar" => "toggle-display-bar",
         "win-model-info" => "toggle-model-info",
         "win-materials" => "toggle-materials",
         "win-components" => "toggle-components",
@@ -5143,6 +5144,14 @@ fn main() {
                 None,
                 None,
             )?;
+            let view_display_bar = check_item(
+                handle,
+                &mut checks,
+                "view-display-bar",
+                lbl!("view-display-bar"),
+                None,
+                None,
+            )?;
 
             // Panel toggles — HIG puts show/hide of interface panels in the
             // View menu (Window holds actual windows). Ids keep their
@@ -5301,6 +5310,7 @@ fn main() {
                 .item(&view_compact_rail)
                 .item(&view_tray)
                 .item(&view_dock)
+                .item(&view_display_bar)
                 .item(&PredefinedMenuItem::separator(handle)?)
                 .item(&win_model_info)
                 .item(&win_object_info)

@@ -154,6 +154,9 @@ export interface MenuBarProps {
   onToggleCompactRail?: () => void
   /** Whether the contextual dock is shown (View ▸ Contextual Dock). */
   showDock?: boolean
+  /** Whether the display bar is shown (View ▸ Display Bar). */
+  showDisplayBar?: boolean
+  onToggleDisplayBar?: () => void
   /** Turn the contextual dock off or back on. */
   onToggleDock?: () => void
   /** Whether the Debug Log panel is visible. */
@@ -1045,6 +1048,8 @@ export function MenuBar({
   onToggleCompactRail,
   showDock = true,
   onToggleDock,
+  showDisplayBar = false,
+  onToggleDisplayBar,
   showDebugLog = false,
   showLibrary = false,
   onToggleModelInfo,
@@ -1733,6 +1738,12 @@ export function MenuBar({
               shortcut={sc('toggle-dock')}
               checked={showDock}
               onClick={withClose(() => onToggleDock?.())}
+            />
+            <CheckMenuItem
+              label={t`Display Bar`} command="toggle-display-bar"
+              shortcut={sc('toggle-display-bar')}
+              checked={showDisplayBar}
+              onClick={withClose(() => onToggleDisplayBar?.())}
             />
             {viewToolbars !== undefined && viewToolbars.items.length > 0 && (
               <SubMenu label={viewToolbars.label}>

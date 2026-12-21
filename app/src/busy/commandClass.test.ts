@@ -45,6 +45,7 @@ const LIVE = [
   'toggle-tray',
   'toggle-compact-rail',
   'toggle-dock',
+  'toggle-display-bar',
   'toggle-debug-log',
   // Settings, the guide, reports, the palette, the Library, Model Health.
   // Open on Phone is listed live too, but its dialog writes the camera into

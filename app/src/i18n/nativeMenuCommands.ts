@@ -137,6 +137,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'view-compact-rail': 'toggle-compact-rail',
   'view-tray': 'toggle-tray',
   'view-dock': 'toggle-dock',
+  'view-display-bar': 'toggle-display-bar',
   'win-model-info': 'toggle-model-info',
   'win-materials': 'toggle-materials',
   'win-components': 'toggle-components',

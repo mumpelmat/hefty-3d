@@ -2051,6 +2051,7 @@ msgid "axes"
 msgstr "Achsen"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Axes"
 msgstr "Achsen"
@@ -2065,6 +2066,7 @@ msgid "Back"
 msgstr "Zurück"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2193,6 +2195,7 @@ msgid "Both copies are locked"
 msgstr "Beide Kopien sind gesperrt"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -4119,6 +4122,20 @@ msgid "Display (grid, axes, guides)"
 msgstr "Anzeige (Raster, Achsen, Hilfslinien)"
 
 #: src/palette/registry.ts
+msgid "display bar"
+msgstr "Darstellungsleiste"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Display Bar"
+msgstr "Darstellungsleiste"
+
+#: src/palette/registry.ts
+msgid "display options"
+msgstr "Darstellungsoptionen"
+
+#: src/palette/registry.ts
 msgid "dissolve group"
 msgstr "Gruppe aufheben"
 
@@ -5210,6 +5227,7 @@ msgid "From your desktop…"
 msgstr "Von Ihrem Desktop …"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -5319,6 +5337,7 @@ msgid "Green"
 msgstr "Grün"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Grid"
 msgstr "Raster"
@@ -5402,6 +5421,7 @@ msgid "Guide point"
 msgstr "Hilfspunkt"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
 msgid "Guides"
@@ -5940,6 +5960,10 @@ msgid "Hide all children"
 msgstr "Alle untergeordneten ausblenden"
 
 #: src/palette/registry.ts
+msgid "hide display bar"
+msgstr "Darstellungsleiste ausblenden"
+
+#: src/palette/registry.ts
 msgid "hide dock"
 msgstr "Leiste ausblenden"
 
@@ -5996,6 +6020,7 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "Einen Volumenkörper auf eine Wandstärke aushöhlen, wobei die angeklickten Flächen offen bleiben."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "Startansicht"
@@ -6313,6 +6338,7 @@ msgid "Invert Selection"
 msgstr "Auswahl umkehren"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6596,6 +6622,7 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "Unverändert lassen und aus dieser Liste ausblenden"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -8737,6 +8764,7 @@ msgstr "Parallel"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Parallel Projection"
 msgstr "Parallelprojektion"
@@ -8770,6 +8798,7 @@ msgid "part axes"
 msgstr "Teileachsen"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
 msgstr "Teileachsen"
@@ -10059,6 +10088,7 @@ msgid "Revolve has no value to type right now."
 msgstr "Bei Rotationskörper lässt sich gerade kein Wert eingeben."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10558,6 +10588,7 @@ msgstr "Schnitt"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "Schnitt"
@@ -10849,6 +10880,7 @@ msgid "Settings…"
 msgstr "Einstellungen …"
 
 #: src/io/savePanel.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr "Schattiert"
@@ -10931,6 +10963,10 @@ msgid "Show all objects"
 msgstr "Alle Objekte anzeigen"
 
 #: src/palette/registry.ts
+msgid "show display bar"
+msgstr "Darstellungsleiste einblenden"
+
+#: src/palette/registry.ts
 msgid "show dock"
 msgstr "Leiste einblenden"
 
@@ -10991,6 +11027,10 @@ msgstr "Den Assistenten ein- oder ausblenden, einen Chat mit Claude über Ihr Mo
 #: src/palette/registry.ts
 msgid "Show or hide the axes of the selected components and parts."
 msgstr "Die Achsen der ausgewählten Komponenten und Teile ein- oder ausblenden."
+
+#: src/palette/registry.ts
+msgid "Show or hide the bar under the menu with the display options: X-ray, Wireframe, axes, grid, guides, section cut and the standard views."
+msgstr "Blendet die Leiste unter dem Menü mit den Darstellungsoptionen ein oder aus: Röntgen, Drahtgitter, Achsen, Raster, Hilfslinien, Schnitt und Standardansichten."
 
 #: src/palette/registry.ts
 msgid "Show or hide the Changes panel — this session’s undo/redo entries since the last save."
@@ -11482,6 +11522,10 @@ msgstr "Tragwerk/Dach"
 msgid "Style"
 msgstr "Stil"
 
+#: src/palette/registry.ts
+msgid "styles bar"
+msgstr "Stilleiste"
+
 #: src/palette/curveEntries.ts
 msgid "subd"
 msgstr "subd"
@@ -11597,6 +11641,7 @@ msgid "Tangent"
 msgstr "Tangente"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Tangent Edges"
 msgstr "Tangentiale Kanten"
@@ -13245,6 +13290,10 @@ msgid "Toggle Debug Log"
 msgstr "Debug-Protokoll umschalten"
 
 #: src/palette/registry.ts
+msgid "Toggle Display Bar"
+msgstr "Darstellungsleiste ein/aus"
+
+#: src/palette/registry.ts
 msgid "Toggle Grid"
 msgstr "Raster umschalten"
 
@@ -13345,6 +13394,7 @@ msgid "Tools"
 msgstr "Werkzeuge"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -13987,6 +14037,10 @@ msgstr "Höhenbezug"
 msgid "View"
 msgstr "Ansicht"
 
+#: src/palette/registry.ts
+msgid "view bar"
+msgstr "Ansichtsleiste"
+
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
 #: src/panels/LibraryDialog.tsx
@@ -14191,6 +14245,7 @@ msgstr "Fensterauswahl: wählt Objekte aus, die der Rahmen vollständig umschlie
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Wireframe"
 msgstr "Drahtgitter"
@@ -14226,6 +14281,7 @@ msgstr "Röntgen"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/viewer/LibraryViewer.tsx
 msgid "X-ray"

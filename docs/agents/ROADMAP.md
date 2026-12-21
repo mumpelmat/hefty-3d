@@ -1750,6 +1750,14 @@ below.
   with. A section asked for while the tray is hidden brings the tray back with
   that section open, and a field mid-edit inside a closing section or tray
   commits first
+- Display bar (View ▸ Display Bar, off until turned on, kept like the
+  dock): a strip under the menu bar, or at the top of the window where the
+  OS owns the menu bar, with Shaded / X-ray / Wireframe, Axes, Part Axes,
+  Grid, Guides, Tangent Edges, Section Cut, Parallel Projection and the
+  standard views. Each button runs its View or Camera menu item's command
+  through the one command path, so the Preview wall and a held document
+  apply; Section Cut is disabled while no plane is placed
+  (`app/src/panels/DisplayBar.tsx`)
 - One-gesture object interaction: with an empty selection, Move / Rotate /
   Scale act on whatever the first click lands on, and hovering highlights
   it beforehand (SketchUp's pre-selection highlight — the object, group,

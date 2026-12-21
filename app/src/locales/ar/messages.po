@@ -2049,6 +2049,7 @@ msgid "axes"
 msgstr "محاور"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Axes"
 msgstr "المحاور"
@@ -2063,6 +2064,7 @@ msgid "Back"
 msgstr "رجوع"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2191,6 +2193,7 @@ msgid "Both copies are locked"
 msgstr "كلتا النسختين مقفلة"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -4128,6 +4131,20 @@ msgid "Display (grid, axes, guides)"
 msgstr "العرض (الشبكة، المحاور، الخطوط الإرشادية)"
 
 #: src/palette/registry.ts
+msgid "display bar"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Display Bar"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "display options"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "dissolve group"
 msgstr "حل المجموعة"
 
@@ -5223,6 +5240,7 @@ msgid "From your desktop…"
 msgstr "من سطح المكتب…"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -5332,6 +5350,7 @@ msgid "Green"
 msgstr "الأخضر"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Grid"
 msgstr "الشبكة"
@@ -5415,6 +5434,7 @@ msgid "Guide point"
 msgstr "نقطة إرشادية"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
 msgid "Guides"
@@ -5949,6 +5969,10 @@ msgid "Hide all children"
 msgstr "إخفاء كل العناصر الفرعية"
 
 #: src/palette/registry.ts
+msgid "hide display bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "hide dock"
 msgstr "إخفاء شريط الإجراءات"
 
@@ -6005,6 +6029,7 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "جوّف مجسّمًا مصمتًا حتى سماكة جدار معيّنة، مع ترك الأوجه التي تنقرها مفتوحة."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "الرئيسية"
@@ -6322,6 +6347,7 @@ msgid "Invert Selection"
 msgstr "عكس التحديد"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6609,6 +6635,7 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "إبقاء هذا كما هو وإخفاؤه من هذه القائمة"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -8768,6 +8795,7 @@ msgstr "متوازٍ"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Parallel Projection"
 msgstr "إسقاط متوازٍ"
@@ -8801,6 +8829,7 @@ msgid "part axes"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
 msgstr "محاور القطعة"
@@ -10094,6 +10123,7 @@ msgid "Revolve has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «تدوير حول محور» الآن."
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10593,6 +10623,7 @@ msgstr "مقطع"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "قَطْع المقطع"
@@ -10884,6 +10915,7 @@ msgid "Settings…"
 msgstr "الإعدادات…"
 
 #: src/io/savePanel.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr ""
@@ -10962,6 +10994,10 @@ msgid "Show all objects"
 msgstr "إظهار كل الكائنات"
 
 #: src/palette/registry.ts
+msgid "show display bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "show dock"
 msgstr "إظهار شريط الإجراءات"
 
@@ -11022,6 +11058,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "Show or hide the axes of the selected components and parts."
 msgstr "إظهار أو إخفاء محاور المكوّنات والقطع المحددة."
+
+#: src/palette/registry.ts
+msgid "Show or hide the bar under the menu with the display options: X-ray, Wireframe, axes, grid, guides, section cut and the standard views."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Show or hide the Changes panel — this session’s undo/redo entries since the last save."
@@ -11526,6 +11566,10 @@ msgstr "هيكل/سقف"
 msgid "Style"
 msgstr "النمط"
 
+#: src/palette/registry.ts
+msgid "styles bar"
+msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "subd"
 msgstr "subd"
@@ -11641,6 +11685,7 @@ msgid "Tangent"
 msgstr "مماس"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Tangent Edges"
 msgstr "الحواف المماسة"
@@ -13300,6 +13345,10 @@ msgid "Toggle Debug Log"
 msgstr "تبديل إظهار سجل التصحيح"
 
 #: src/palette/registry.ts
+msgid "Toggle Display Bar"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Grid"
 msgstr "تبديل إظهار الشبكة"
 
@@ -13400,6 +13449,7 @@ msgid "Tools"
 msgstr "أدوات"
 
 #: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -14050,6 +14100,10 @@ msgstr "المرجع الرأسي"
 msgid "View"
 msgstr "عرض"
 
+#: src/palette/registry.ts
+msgid "view bar"
+msgstr ""
+
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
 #: src/panels/LibraryDialog.tsx
@@ -14254,6 +14308,7 @@ msgstr "تحديد نافذة: يختار الكائنات التي يحيط ب�
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Wireframe"
 msgstr "هيكل سلكي"
@@ -14289,6 +14344,7 @@ msgstr "أشعة سينية"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/viewer/LibraryViewer.tsx
 msgid "X-ray"

@@ -91,6 +91,7 @@ import { parseHistoryEntries } from './panels/changesModel'
 import { ToolRail } from './panels/ToolRail'
 import { TrayHideRow, TrayShowTab } from './panels/TrayToggle'
 import { ContextualDock } from './panels/ContextualDock'
+import { DisplayBar } from './panels/DisplayBar'
 import { nextSelection, mergeSelection, withNodes, isNodeItem, type SelItem, type SelectMode, canBoolean as canBooleanHelper, canBooleanInComponent, canMakeComponent, canPlaceInstance, canExplodeInstance, canMakeUnique, canGroup as canGroupHelper, canUngroup as canUngroupHelper, nodeEq, nodeKey, nodeKindToNumber, nodeRefFromJs, resolveLabel, entityLabel, buildTreeIndexMap, linkedSetKind, pruneDeadSelection, structuralSelection, isSketchScopedKind, makeLabelFor, placementLabel, stripTagSuffix, type NodeRef } from './panels/treeModel'
 import { SelectionPathStrip } from './panels/SelectionPathStrip'
 import { buildSelectionPath, frameClickAction, hoverLine, type HitLeaf } from './panels/selectionPath'
@@ -313,6 +314,7 @@ const TRAY_WIDTH_KEY = 'hew.trayWidth'
 const RAIL_NARROW_KEY = 'hew.railNarrow'
 const TRAY_COLLAPSED_KEY = 'hew.trayCollapsed'
 const DOCK_HIDDEN_KEY = 'hew.dockHidden'
+const DISPLAY_BAR_SHOWN_KEY = 'hew.displayBarShown'
 const clampTrayWidth = (w: number): number =>
   Math.min(TRAY_WIDTH_MAX, Math.max(TRAY_WIDTH_MIN, Math.round(w)))
 /** The system clipboard's text (desktop shell), for a native Paste that a
@@ -1335,6 +1337,15 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem(DOCK_HIDDEN_KEY, dockHidden ? '1' : '0')
   }, [dockHidden])
+  /** The display bar under the menu bar (View ▸ Display Bar), off until
+   *  turned on; persisted like the dock. Every button on it is a View or
+   *  Camera menu item too. */
+  const [displayBarShown, setDisplayBarShown] = useState<boolean>(
+    () => window.localStorage.getItem(DISPLAY_BAR_SHOWN_KEY) === '1',
+  )
+  useEffect(() => {
+    window.localStorage.setItem(DISPLAY_BAR_SHOWN_KEY, displayBarShown ? '1' : '0')
+  }, [displayBarShown])
   const toggleDock = useCallback(() => setDockHidden((hidden) => !hidden), [])
   const trayCollapsedRef = useRef(trayCollapsed)
   trayCollapsedRef.current = trayCollapsed
@@ -8523,6 +8534,7 @@ export default function App() {
       case 'toggle-tray':         toggleTray(); break
       case 'toggle-compact-rail': toggleRailNarrow(); break
       case 'toggle-dock':         toggleDock(); break
+      case 'toggle-display-bar':  setDisplayBarShown((v) => !v); break
       case 'toggle-debug-log':    setShowDebugLog((v) => !v); break
       case 'toggle-axes':         setShowAxes((v) => !v); break
       case 'toggle-part-axes':    setShowPartAxes(!getShowPartAxes()); break
@@ -9327,6 +9339,7 @@ export default function App() {
       'view-tray': !trayCollapsed,
       'view-compact-rail': railNarrow,
       'view-dock': !dockHidden,
+      'view-display-bar': displayBarShown,
       'win-debug-log': showDebugLog,
       'win-library': showLibrary,
       'cam-parallel-projection': parallelProjection,
@@ -9443,6 +9456,7 @@ export default function App() {
     trayCollapsed,
     railNarrow,
     dockHidden,
+    displayBarShown,
     showDebugLog,
     showLibrary,
     selectedIds,
@@ -10545,6 +10559,8 @@ export default function App() {
         compactRail={railNarrow}
         onToggleCompactRail={toggleRailNarrow}
         showDock={!dockHidden}
+        showDisplayBar={displayBarShown}
+        onToggleDisplayBar={() => setDisplayBarShown((v) => !v)}
         onToggleDock={toggleDock}
         showDebugLog={showDebugLog}
         showLibrary={showLibrary}
@@ -10646,6 +10662,24 @@ export default function App() {
         windowList={isTauri ? windowList : undefined}
         onFocusWindow={focusWindow}
       />
+
+      {/* View ▸ Display Bar: the display options under the menu bar (on
+          macOS desktop, where the OS owns the menu bar, at the top of the
+          window). Each button runs its menu item's command. */}
+      {displayBarShown && (
+        <DisplayBar
+          renderMode={renderMode}
+          showAxes={showAxes}
+          showPartAxes={showPartAxes}
+          showGrid={showGrid}
+          showGuides={showGuides}
+          showTangentEdges={tangentEdgesVisible}
+          sectionChecked={sectionPlaneMenuState.checked}
+          sectionExists={sectionPlaneMenuState.exists}
+          parallelProjection={parallelProjection}
+          onCommand={(id) => menuActionRef.current(id)}
+        />
+      )}
 
       {/* Reply notice for followed bug reports (follow-a-report §2.3). */}
       <FollowNoticeBar onView={handleSentReports} />
