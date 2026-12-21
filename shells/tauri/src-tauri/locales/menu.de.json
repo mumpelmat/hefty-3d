@@ -170,6 +170,7 @@
   "help-report-bug": "Fehler melden …",
   "help-sent-reports": "Gesendete Berichte …",
   "help-sent-reports-new": "Gesendete Berichte ({n} neu) …",
+  "help-about": "Über Hefty",
   "window:settings": "Einstellungen",
   "dialog:choose-library-folder": "Bibliotheksordner wählen",
   "fallback:untitled": "Unbenannt",

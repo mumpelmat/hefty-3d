@@ -1681,6 +1681,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "help-report-bug" => "report-bug",
         "help-sent-reports" => "sent-reports",
         "help-guide" => "open-guide",
+        "help-about" => "open-about",
         _ => return None,
     })
 }
@@ -5979,6 +5980,16 @@ fn main() {
                 None,
                 None,
             )?;
+            // Help ▸ About Hefty: the origin, the source link and the version
+            // (dispatched to the frontend's dialog).
+            let help_about = gated_item(
+                handle,
+                &mut gated,
+                "help-about",
+                lbl!("help-about"),
+                None,
+                None,
+            )?;
             // Follow a bug report: opens the Sent Reports list. Relabeled
             // "Sent Reports (n new)…" from follow.rs when replies are unread.
             let help_sent_reports = gated_item(
@@ -6000,6 +6011,8 @@ fn main() {
                 .item(&help_report_bug)
                 .item(&help_sent_reports)
                 .item(&win_debug_log)
+                .separator()
+                .item(&help_about)
                 .build()?;
             // ----------------------------------------------------------------
             // Assemble and set the menu bar

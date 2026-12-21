@@ -51,6 +51,7 @@ const LIVE = [
   // the document, so D4 decides it (see `byProof` below).
   'open-settings',
   'open-guide',
+  'open-about',
   'report-bug',
   'sent-reports',
   'open-palette',

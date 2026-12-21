@@ -35,6 +35,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Mattes Buskies",
+    "copyright": "© 2026 Kurt Granroth and Hew contributors (Hew); © 2026 Mattes Buskies (Hefty). AGPL-3.0-only with the Hew Plugin API Exception.",
     "externalBin": ["binaries/hew-cli"],
     "icon": [
       "icons/32x32.png",

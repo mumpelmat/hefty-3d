@@ -3,8 +3,9 @@
 </p>
 
 > [!IMPORTANT]
-> **This is an unofficial fork of Hew, version 1.6.0, maintained by Mattes
-> Buskies ([github.com/mumpelmat/hew3d](https://github.com/mumpelmat/hew3d)).**
+> **Hefty is an unofficial fork of Hew, version 1.6.0, maintained by Mattes
+> Buskies / NoFog Studio
+> ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
 > lives at [github.com/hew3d/hew](https://github.com/hew3d/hew) and
 > [hew3d.com](https://hew3d.com). This fork adds its own changes, listed under
@@ -21,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hew3d.com/download">Download</a> ·
+  <a href="https://github.com/mumpelmat/hefty-3d/releases">Download Hefty</a> ·
   <a href="https://app.hew3d.com">Run in the browser</a> ·
   <a href="https://hew3d.com/learn">User guide</a> ·
   <a href="https://hew3d.com">hew3d.com</a>
@@ -60,15 +61,14 @@ it on top of a stricter foundation:
   JSON manifest plus binary geometry buffers. See
   [docs/dev/HEW_FILE_FORMAT.md](docs/dev/HEW_FILE_FORMAT.md).
 
-## Get Hew
+## Get Hefty
 
-Native desktop apps for macOS, Windows, and Linux — the recommended way to
-use Hew — are on the [download page](https://hew3d.com/download) and the
-[releases page](https://github.com/hew3d/hew/releases); the macOS and Windows
-apps and the Linux AppImage, .deb, and .rpm can install updates themselves,
-and Flatpak, Arch, and Gentoo installs show the command that updates them
-([Linux update help](https://hew3d.com/download/update-help)). The same app also runs in any WebGL2-capable
-browser at [app.hew3d.com](https://app.hew3d.com), with nothing to install.
+Native desktop apps of Hefty for macOS, Windows, and Linux are on this
+fork's [releases page](https://github.com/mumpelmat/hefty-3d/releases); the
+macOS and Windows apps and the Linux AppImage, .deb, and .rpm install
+updates from there themselves. The original Hew, without this fork's
+changes, is at [hew3d.com/download](https://hew3d.com/download) and runs in
+the browser at [app.hew3d.com](https://app.hew3d.com).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what's shipped and what's
 planned.
@@ -200,6 +200,17 @@ December 2026; the full list is in the Git history after that commit.
 - The desktop app can connect Hew to Claude Desktop as an MCP server.
 - Larger expand, collapse and add controls in the side tray.
 
+**Name, look and services**
+- The app is called Hefty, with its own mark, app icons and the desktop
+  identifier `io.github.mumpelmat.hefty`, so it installs beside Hew. The
+  `.hew` file format, the plugin API and the plugin list stay Hew's and are
+  compatible both ways.
+- Help > About Hefty names the original project and links to this fork's
+  source.
+- Hefty uses none of the Hew project's services: updates come from this
+  fork's releases, Report Bug opens an issue here instead of uploading, and
+  Open on Phone works with a self-hosted relay only.
+
 **Build**
 - `scripts/build-on-github.sh` builds the macOS and Windows desktop apps on
   GitHub Actions.
@@ -221,13 +232,23 @@ copyleft, including over network use; the plugin ecosystem is open to
 commercial authors.
 
 The brand assets in [`brand/`](brand/) (logo, mark, and icons) are
-licensed separately under [CC BY 4.0](brand/LICENSE).
+licensed separately under [CC BY 4.0](brand/LICENSE): the Hew assets
+© Kurt Granroth, the Hefty assets © Mattes Buskies.
 
-This fork keeps the same licenses and the original copyright notices. The
-changes listed under [Changes in this fork](#changes-in-this-fork) are
-released under the same terms. The Hew name and mark belong to the Hew
-project; their use here names the software this fork is based on and does
-not suggest that the fork is official or endorsed.
+### License and origin of this fork
+
+Hefty is based on Hew by Kurt Granroth and its contributors
+([hew3d.com](https://hew3d.com), [github.com/hew3d/hew](https://github.com/hew3d/hew)).
+It keeps the same licenses and every original copyright notice. The changes
+listed under [Changes in this fork](#changes-in-this-fork) are released
+under the same terms; the Git history records each one. Its complete source
+is at [github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d),
+and the app links to it under Help > About Hefty, as the AGPL asks of a
+program people use over a network. The Hew name and mark belong to the Hew
+project: the shipped app carries the Hefty mark, and the name Hew appears
+only where it names the software this fork is based on, its file format or
+its plugin API. Neither suggests that Hefty is official or endorsed by the
+Hew project.
 
 SketchUp is a trademark of Trimble Inc. This project is independent of
 and not affiliated with Trimble in any possible way.

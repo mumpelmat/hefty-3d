@@ -251,6 +251,7 @@ import type { SceneSource } from './print/printJob'
 import * as diagnosticLog from './log/diagnosticLog'
 import * as inputRecorder from './recording/inputRecorder'
 import { ReportBugDialog } from './panels/ReportBugDialog'
+import { AboutDialog } from './panels/AboutDialog'
 import { SentReportsDialog } from './panels/SentReportsDialog'
 import { FollowNoticeBar, useFollowedReports } from './panels/FollowNoticeBar'
 import { LibraryUpdateBar } from './panels/LibraryUpdateBar'
@@ -3225,6 +3226,8 @@ export default function App() {
     }
   }, [])
   const handleOpenGuide = useCallback(() => openExternalUrl(USER_GUIDE_URL), [openExternalUrl])
+  // Help ▸ About Hefty: the origin, the source link and the version.
+  const [aboutOpen, setAboutOpen] = useState(false)
   // The Assistant's view of the selection: one line per selected node.
   const assistantSelection = useMemo(() => describeSelection(selectedIds), [selectedIds])
 
@@ -8544,6 +8547,7 @@ export default function App() {
       case 'report-bug': handleReportBug(); break
       case 'sent-reports': handleSentReports(); break
       case 'open-guide': handleOpenGuide(); break
+      case 'open-about': setAboutOpen(true); break
       case 'open-library':   openLibraryEntry(); break
       case 'toggle-library': openLibraryEntry(); break
       case 'open-plugins':   openPluginsEntry(); break
@@ -10629,6 +10633,7 @@ export default function App() {
         onToggleFly={() => viewportApi.current?.toggleFlyLatched()}
         onOpenSettings={openSettings}
         onOpenGuide={handleOpenGuide}
+        onAbout={() => setAboutOpen(true)}
         onOpenPalette={() => openPalette()}
         onHelpSearch={(q) => openPalette(q)}
         onReportBug={handleReportBug}
@@ -11891,6 +11896,8 @@ export default function App() {
           onClose={() => setReportBugOpen(false)}
         />
       )}
+
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
 
       {sentReports !== null && (
         <SentReportsDialog

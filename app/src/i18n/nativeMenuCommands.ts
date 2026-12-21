@@ -151,6 +151,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'help-report-bug': 'report-bug',
   'help-sent-reports': 'sent-reports',
   'help-guide': 'open-guide',
+  'help-about': 'open-about',
 }
 
 /** Items the shell never greys on macOS: the clipboard items and Select

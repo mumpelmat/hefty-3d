@@ -170,6 +170,7 @@
   "help-report-bug": "Сообщить об ошибке…",
   "help-sent-reports": "Отправленные отчёты…",
   "help-sent-reports-new": "Отправленные отчёты ({n} новых)…",
+  "help-about": "О программе Hefty",
   "window:settings": "Настройки",
   "dialog:choose-library-folder": "Выбрать папку библиотеки",
   "fallback:untitled": "Без названия",

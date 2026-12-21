@@ -170,6 +170,7 @@
   "help-report-bug": "الإبلاغ عن خطأ…",
   "help-sent-reports": "التقارير المرسلة…",
   "help-sent-reports-new": "التقارير المرسلة ({n} جديدة)…",
+  "help-about": "حول Hefty",
   "window:settings": "الإعدادات",
   "dialog:choose-library-folder": "اختيار مجلد المكتبة",
   "fallback:untitled": "بلا عنوان",

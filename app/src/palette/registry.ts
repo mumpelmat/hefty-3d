@@ -314,6 +314,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'open-settings', label: t`Settings…`, description: t`Open Hefty Settings.`, group: 'Actions', synonyms: [t`preferences`] },
     { id: 'report-bug', label: t`Report Bug…`, description: t`Review and send a bug report, or save it to a file.`, group: 'Actions' },
     { id: 'sent-reports', label: t`Sent Reports…`, description: t`See replies and the status of bug reports you sent from this computer.`, group: 'Actions', synonyms: [t`bug`, t`report`, t`reply`, t`feedback`] },
+    { id: 'open-about', label: t`About Hefty`, description: t`Show the version, the project Hefty is based on and where its source is.`, group: 'Actions', synonyms: [t`about`, t`version`, t`license`, t`source`] },
     { id: 'open-guide', label: t`Hefty Help`, description: t`Open the online user guide in your browser.`, group: 'Actions', synonyms: [t`help`, t`guide`, t`documentation`, t`docs`, t`manual`, t`learn`, t`user guide`] },
   ]
 }

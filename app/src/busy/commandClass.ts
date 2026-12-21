@@ -182,6 +182,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   // ---- Windows and dialogs that only open ----
   'open-settings': 'live',
   'open-guide': 'live',
+  'open-about': 'live',
   'report-bug': 'live',
   'sent-reports': 'live',
   'open-palette': 'live',

@@ -1558,11 +1558,18 @@ msgstr ""
 msgid "A tile side must be a length above zero."
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "about"
+msgstr ""
+
 #: src/panels/ReportBugDialog.tsx
 msgid "About {approxSize} to send, compressed."
 msgstr "نحو {approxSize} للإرسال، بعد الضغط."
 
 #: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/AboutDialog.tsx
+#: src/panels/MenuBar.tsx
 msgid "About Hefty"
 msgstr "حول Hefty"
 
@@ -2984,6 +2991,7 @@ msgstr "قص"
 #: src/App.tsx
 #: src/health/healthCopy.ts
 #: src/i18n/nativeMenu.ts
+#: src/panels/AboutDialog.tsx
 #: src/panels/FloatingWindow.tsx
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
@@ -5474,6 +5482,10 @@ msgstr "Hefty"
 msgid "Hefty — kernel load error"
 msgstr "Hefty — خطأ في تحميل النواة"
 
+#: src/panels/AboutDialog.tsx
+msgid "Hefty {version}"
+msgstr ""
+
 #: src/updater/UpdateWindow.tsx
 msgid "Hefty {version} is available — you have {currentVersion}."
 msgstr "يتوفر Hefty {version} — لديك {currentVersion}."
@@ -5513,6 +5525,10 @@ msgstr "Hefty Beta"
 #: src/panels/ReportBugDialog.tsx
 msgid "Hefty Bug Report"
 msgstr "تقرير أخطاء Hefty"
+
+#: src/panels/AboutDialog.tsx
+msgid "Hefty by NoFog Studio"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Hefty can't add thickness to curved sheets yet"
@@ -5660,6 +5676,10 @@ msgstr "واجه Hefty خطأ"
 #: src/i18n/nativeMenu.ts
 msgid "Hefty is already checking for updates."
 msgstr "يتحقق Hefty بالفعل من التحديثات."
+
+#: src/panels/AboutDialog.tsx
+msgid "Hefty is based on Hew by Kurt Granroth and its contributors: <0>hew3d.com</0>"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 msgid "Hefty is running the latest version."
@@ -6565,7 +6585,6 @@ msgid "learn"
 msgstr "تعلّم"
 
 #: src/panels/library/SourceBrowser.tsx
-#: src/panels/ReportBugDialog.tsx
 msgid "Learn more"
 msgstr "معرفة المزيد"
 
@@ -6698,6 +6717,10 @@ msgstr "قطعة من المكتبة"
 msgid "Library updates"
 msgstr "تحديثات المكتبة"
 
+#: src/palette/registry.ts
+msgid "license"
+msgstr ""
+
 #: src/panels/library/AddSourceDialog.tsx
 msgid "License"
 msgstr "الترخيص"
@@ -6706,6 +6729,10 @@ msgstr "الترخيص"
 #: src/panels/library/SourceItemDetail.tsx
 msgid "License: {license}"
 msgstr "الترخيص: {license}"
+
+#: src/panels/AboutDialog.tsx
+msgid "Licensed under the GNU AGPL-3.0-only with the Hew Plugin API Exception. Hefty is not the official Hew and is not endorsed by the Hew project."
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/ThemePane.tsx
@@ -6984,6 +7011,10 @@ msgstr ""
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Looking…"
 msgstr "جارٍ البحث…"
+
+#: src/panels/AboutDialog.tsx
+msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
+msgstr ""
 
 #: src/tools/MoveTool.ts
 #: src/tools/RotateTool.ts
@@ -9866,8 +9897,12 @@ msgid "Report this crash"
 msgstr "الإبلاغ عن هذا العطل"
 
 #: src/ErrorBoundary.tsx
-msgid "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
-msgstr "الإبلاغ عن هذا العطل يرسل الخطوات التي أدت إلى هنا بصورة خاصة إلى مطور Hefty، أو يحفظها في ملف."
+msgid "Report this crash saves the steps that led here to a file you can attach to a GitHub issue."
+msgstr ""
+
+#: src/ErrorBoundary.tsx
+#~ msgid "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
+#~ msgstr "الإبلاغ عن هذا العطل يرسل الخطوات التي أدت إلى هنا بصورة خاصة إلى مطور Hefty، أو يحفظها في ملف."
 
 #: src/palette/registry.ts
 msgid "Reposition the drawing axes: click an origin, then the red and green directions."
@@ -11048,6 +11083,10 @@ msgstr "إظهار الكائنات الموسومة"
 msgid "Show the materials saved in your Library"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "Show the version, the project Hefty is based on and where its source is."
+msgstr ""
+
 #: src/settings/ViewPane.tsx
 msgid "Show tool hints"
 msgstr "إظهار تلميحات الأدوات"
@@ -11321,6 +11360,14 @@ msgstr "تم دفع أو سحب شيء داخل هذا الشكل بالفعل،
 #: src/panels/OutlinerSortToggle.tsx
 msgid "Sort outliner"
 msgstr "فرز شجرة الكائنات"
+
+#: src/palette/registry.ts
+msgid "source"
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Source code: <0>github.com/mumpelmat/hefty-3d</0>"
+msgstr ""
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Source updates"
@@ -13972,6 +14019,10 @@ msgstr ""
 #: src/viewport/MeasurementBox.tsx
 msgid "Value"
 msgstr "القيمة"
+
+#: src/palette/registry.ts
+msgid "version"
+msgstr ""
 
 #: src/io/savePanel.ts
 #: src/panels/ExportDialog.tsx

@@ -360,8 +360,10 @@ export interface MenuBarProps {
    *  Same optional-prop-gates-visibility convention as `onCheckForUpdates`
    *  above. */
   onEnterShopMode?: () => void
-  /** Open the online user guide (Help → Hew Help). */
+  /** Open the online user guide (Help → Hefty Help). */
   onOpenGuide?: () => void
+  /** Open Help → About Hefty: the origin, the source and the version. */
+  onAbout?: () => void
   /** Open the command palette (View → Command Palette…) — the same surface
    *  `Cmd/Ctrl+/` opens; listed in the menu so it stays discoverable, matching
    *  the native macOS View menu. */
@@ -1104,6 +1106,7 @@ export function MenuBar({
   openOnPhoneDisabled = false,
   onEnterShopMode,
   onOpenGuide,
+  onAbout,
   onOpenPalette,
   onHelpSearch,
   windowList,
@@ -2073,6 +2076,12 @@ export function MenuBar({
                   label={t`Check for Updates…`}
                   onClick={withClose(() => onCheckForUpdates())}
                 />
+              </>
+            )}
+            {onAbout !== undefined && (
+              <>
+                <div style={SEPARATOR_STYLE} />
+                <MenuItem label={t`About Hefty`} command="open-about" shortcut={sc('open-about')} onClick={withClose(onAbout)} />
               </>
             )}
             {renderExtraTail('help')}

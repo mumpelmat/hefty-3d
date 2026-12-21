@@ -1591,11 +1591,18 @@ msgstr ""
 msgid "A tile side must be a length above zero."
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "about"
+msgstr ""
+
 #: src/panels/ReportBugDialog.tsx
 msgid "About {approxSize} to send, compressed."
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/AboutDialog.tsx
+#: src/panels/MenuBar.tsx
 msgid "About Hefty"
 msgstr ""
 
@@ -3031,6 +3038,7 @@ msgstr ""
 #: src/App.tsx
 #: src/health/healthCopy.ts
 #: src/i18n/nativeMenu.ts
+#: src/panels/AboutDialog.tsx
 #: src/panels/FloatingWindow.tsx
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
@@ -5541,6 +5549,10 @@ msgstr ""
 msgid "Hefty — kernel load error"
 msgstr ""
 
+#: src/panels/AboutDialog.tsx
+msgid "Hefty {version}"
+msgstr ""
+
 #: src/updater/UpdateWindow.tsx
 msgid "Hefty {version} is available — you have {currentVersion}."
 msgstr ""
@@ -5579,6 +5591,10 @@ msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Hefty Bug Report"
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Hefty by NoFog Studio"
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -5726,6 +5742,10 @@ msgstr ""
 
 #: src/i18n/nativeMenu.ts
 msgid "Hefty is already checking for updates."
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Hefty is based on Hew by Kurt Granroth and its contributors: <0>hew3d.com</0>"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -6634,7 +6654,6 @@ msgid "learn"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
-#: src/panels/ReportBugDialog.tsx
 msgid "Learn more"
 msgstr ""
 
@@ -6767,6 +6786,10 @@ msgstr ""
 msgid "Library updates"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "license"
+msgstr ""
+
 #: src/panels/library/AddSourceDialog.tsx
 msgid "License"
 msgstr ""
@@ -6774,6 +6797,10 @@ msgstr ""
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceItemDetail.tsx
 msgid "License: {license}"
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Licensed under the GNU AGPL-3.0-only with the Hew Plugin API Exception. Hefty is not the official Hew and is not endorsed by the Hew project."
 msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
@@ -7057,6 +7084,10 @@ msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Looking…"
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr ""
 
 #: src/tools/MoveTool.ts
@@ -9973,8 +10004,12 @@ msgid "Report this crash"
 msgstr ""
 
 #: src/ErrorBoundary.tsx
-msgid "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
+msgid "Report this crash saves the steps that led here to a file you can attach to a GitHub issue."
 msgstr ""
+
+#: src/ErrorBoundary.tsx
+#~ msgid "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Reposition the drawing axes: click an origin, then the red and green directions."
@@ -11163,6 +11198,10 @@ msgstr ""
 msgid "Show the materials saved in your Library"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "Show the version, the project Hefty is based on and where its source is."
+msgstr ""
+
 #: src/settings/ViewPane.tsx
 msgid "Show tool hints"
 msgstr ""
@@ -11462,6 +11501,14 @@ msgstr ""
 
 #: src/panels/OutlinerSortToggle.tsx
 msgid "Sort outliner"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "source"
+msgstr ""
+
+#: src/panels/AboutDialog.tsx
+msgid "Source code: <0>github.com/mumpelmat/hefty-3d</0>"
 msgstr ""
 
 #: src/panels/SourceUpdateReview.tsx
@@ -14141,6 +14188,10 @@ msgstr ""
 
 #: src/viewport/MeasurementBox.tsx
 msgid "Value"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "version"
 msgstr ""
 
 #: src/io/savePanel.ts
