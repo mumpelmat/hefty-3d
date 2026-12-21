@@ -1,6 +1,6 @@
 # Section planes as entities — one-pager
 
-Status: **approved by the maintainer; phase 1 in progress.** It reverses
+Status: **approved by the maintainer; phase 1 done.** It reverses
 a recorded decision (HEW_FILE_FORMAT.md §4.13: one document plane captured
 by value), changes the file format and the public wasm-api, and touches
 the kernel. Decisions: planes are undoable model data; the format feature
@@ -114,7 +114,10 @@ as in SketchUp. A Scene naming a deleted plane is reported as drift.
 
 1. Kernel model, undo, file feature, Scenes by reference, wasm-api; the app
    handles several top-level planes: select, Move, Rotate, Delete, double
-   click, Object Info (Name, ID, Active).
+   click, Object Info (Name, ID, Active). Move and Rotate carry selected
+   planes as they carry several guides (the click is the base point or
+   pivot), copies and ×N / /N arrays included, in the gesture's one undo
+   step (`app/src/tools/sectionCarry.ts`). Done.
 2. Planes inside groups and components (per-owner clipping), `.skp` import
    and export of every plane.
 3. Filled caps with color (stencil), Object Info Filled and color, Reverse

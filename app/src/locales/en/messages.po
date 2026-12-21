@@ -7594,6 +7594,7 @@ msgstr "mouselook"
 msgid "Move"
 msgstr "Move"
 
+#: src/tools/MoveTool.ts
 #: src/tools/toolRegistry.ts
 #: src/tools/transformSelection.ts
 msgctxt "tool"

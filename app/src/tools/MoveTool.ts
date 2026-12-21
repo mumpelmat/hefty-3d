@@ -82,6 +82,8 @@
  * copies them beside the nodes (`duplicate_mixed_selection_array`, or
  * `duplicate_mixed_selection_placements` for a grid), every copy joining
  * the new selection. With guides alone the click is their base point.
+ * Selected section planes are carried the same way (`setCarriedSections`,
+ * sectionCarry.ts): moved or copied in the gesture's one undo step.
  * On commit: one kernel transform call, then handleSceneRefresh + onDocumentChanged.
  */
 
@@ -101,6 +103,7 @@ import { clearPreview } from './transformPreview'
 import { gateCopyOperands, leaveBehind } from '../lock/lockGate'
 import {
   commitSelectionTransform,
+  inHistoryBracket,
   buildSelectionPreview,
   dropRidingDrafts,
   copyOwnersAndDrawing,
@@ -146,6 +149,7 @@ import {
   type SolidGrab,
 } from './solidCornerDrag'
 import type { ReferenceEdgeGesture } from './referenceEdge'
+import { copySections, transformSections, withSectionPreview, type SectionHooks } from './sectionCarry'
 
 /** A move or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the moved ones, or their copies); both become the selection. */
@@ -172,6 +176,8 @@ type Stage =
       guide: bigint | null
       /** The guides carried with `nodes` (`setCarriedGuides`). */
       guides: bigint[]
+      /** The section planes carried with `nodes` (`setCarriedSections`). */
+      sections: bigint[]
       base: [number, number, number]
       previewMesh: THREE.Object3D | null
       /** Last snapped/computed destination (updated every pointer move). */
@@ -198,9 +204,9 @@ type Stage =
  */
 /** What an array resolve placed: node copies with the carried guides'
  *  copies, or a lone guide's (the last one). */
-type ArrayLanding = { nodes: NodeRef[]; guides: bigint[] } | { guide: bigint }
+type ArrayLanding = { nodes: NodeRef[]; guides: bigint[]; sections: bigint[] } | { guide: bigint }
 
-type RetypeSpec = { nodes: NodeRef[]; guide: bigint | null; guides: bigint[]; vector: [number, number, number]; copyState: CopyState; linked: boolean }
+type RetypeSpec = { nodes: NodeRef[]; guide: bigint | null; guides: bigint[]; sections?: bigint[]; vector: [number, number, number]; copyState: CopyState; linked: boolean }
 
 /** The keys the open window takes, which the ended one takes too (Q1). */
 const isArrayToken = (k: string): boolean => k === 'x' || k === 'X' || k === '*' || k === '/'
@@ -221,7 +227,7 @@ export class MoveTool implements Tool {
    * with no guide under the click is moved from there — nothing to highlight
    * but the guide already selected. */
   clickAcquire(): ClickAcquire | null {
-    if (this.stage.kind !== 'idle' || this.selection.length > 0 || this.carriedGuides.length > 0) return null
+    if (this.stage.kind !== 'idle' || this.selection.length > 0 || this._carrying()) return null
     // A hovered drawing point, or a corner or edge of the object open for
     // editing, is what the click takes: no shape highlight.
     if (this.hoverVertex !== null || this.hoverSolid !== null) return null
@@ -250,7 +256,7 @@ export class MoveTool implements Tool {
           case 'face': return t`Click to pick up this face — the faces around it follow. Press Esc to leave the object and move it whole.`
         }
       }
-      if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
+      if (this.selection.length === 0 && this.guides.selected === null && !this._carrying()) {
         if (this.hoverVertex !== null) return t`Click to pick up this point — its lines follow.`
         return t`Click the object you want to move.`
       }
@@ -351,6 +357,8 @@ export class MoveTool implements Tool {
     guide: bigint | null
     /** The ORIGINAL carried guides, copied beside `sources`. */
     guides: bigint[]
+    /** The ORIGINAL carried section planes, copied beside `sources`. */
+    sections?: bigint[]
     vector: [number, number, number]
     historyGen: string
     /** Whether the copy this window follows was linked; the array repeats it. */
@@ -430,6 +438,21 @@ export class MoveTool implements Tool {
   setCarriedGuides(guides: readonly bigint[]): void {
     this.carriedGuides = [...guides]
   }
+  /** The selected section planes, carried like several guides: the click
+   *  is their base point (sectionCarry.ts). */
+  private carriedSections: bigint[] = []
+  setCarriedSections(sections: readonly bigint[]): void {
+    this.carriedSections = [...sections]
+  }
+  private sectionHooks: SectionHooks | null = null
+  /** The Viewport's widget outlines and landing report for carried planes. */
+  setSectionHooks(hooks: SectionHooks | null): void {
+    this.sectionHooks = hooks
+  }
+  /** Whether guides or section planes ride with (or instead of) nodes. */
+  private _carrying(): boolean {
+    return this.carriedGuides.length > 0 || this.carriedSections.length > 0
+  }
   /** The Viewport's guide click pick and post-commit refresh. */
   setGuideHooks(acquire: ((ray: Ray) => bigint | null) | null, onCommit: OnGuideCommit): void {
     this.guides.setHooks(acquire, onCommit)
@@ -463,7 +486,7 @@ export class MoveTool implements Tool {
     return this.vertexCommit !== null
       && this.stage.kind === 'idle'
       && this.selection.length === 0
-      && this.carriedGuides.length === 0
+      && !this._carrying()
       && this.guides.selected === null
       && this.copyState === 'off'
   }
@@ -493,7 +516,7 @@ export class MoveTool implements Tool {
       this.vertexCommit === null
       || this.stage.kind !== 'idle'
       || !onlyContext
-      || this.carriedGuides.length > 0
+      || this._carrying()
       || this.guides.selected !== null
       || this.copyState !== 'off'
     ) return null
@@ -958,12 +981,14 @@ export class MoveTool implements Tool {
     if (this.stage.kind === 'idle') {
       let nodes = this.selection
       const carried = this.carriedGuides
+      const sections = this.carriedSections
+      const carrying = carried.length > 0 || sections.length > 0
       // No nodes selected: a click on a guide takes THAT guide, whether
       // another one is selected or none — selecting and moving it in one
       // gesture. A click elsewhere moves the selected guide from there.
       // With nodes or carried guides selected the click is their base
       // point, a guide's snap included.
-      const guide = this.guides.start(ray, nodes.length === 0 && carried.length === 0, true)
+      const guide = this.guides.start(ray, nodes.length === 0 && !carrying, true)
       this.nodesAcquired = false
       // Nothing selected and the click is on a point of the drawing: pick
       // up that point (its lines follow), as SketchUp's Move does on a
@@ -974,7 +999,7 @@ export class MoveTool implements Tool {
           this.hoverVertex = null
           this.arrayHot = null
           this.arrayTyped = ''
-          this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab, solid: null }
+          this.stage = { kind: 'base', nodes: [], guide: null, guides: [], sections: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab, solid: null }
           this._setLink(grab.base, grab.base)
           this._showVertexGhost(grab, grab.base)
           this._updateGuideLine()
@@ -989,12 +1014,12 @@ export class MoveTool implements Tool {
         this.arrayHot = null
         this.arrayTyped = ''
         this.solidBlocked = null
-        this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: solid.base, previewMesh: null, dest: [...solid.base], vertex: null, solid }
+        this.stage = { kind: 'base', nodes: [], guide: null, guides: [], sections: [], base: solid.base, previewMesh: null, dest: [...solid.base], vertex: null, solid }
         this._setLink(solid.base, solid.base)
         this._updateGuideLine()
         return
       }
-      if (nodes.length === 0 && guide === null && carried.length === 0 && this.acquireSelection !== null) {
+      if (nodes.length === 0 && guide === null && !carrying && this.acquireSelection !== null) {
         // Empty selection: auto-select whatever the click landed on and
         // start the move on it in the same gesture (no separate Select step).
         const acquired = this.acquireSelection(ray)
@@ -1004,7 +1029,7 @@ export class MoveTool implements Tool {
           this.nodesAcquired = true
         }
       }
-      if (nodes.length === 0 && guide === null && carried.length === 0) {
+      if (nodes.length === 0 && guide === null && !carrying) {
         this.onToast(t`Click an object to move it`)
         return
       }
@@ -1031,18 +1056,18 @@ export class MoveTool implements Tool {
       this.arrayHot = null
       this.arrayTyped = ''
 
-      const previewMesh = guide !== null ? buildGuidePreview(this.wasmScene, guide) : this._buildPreview(nodes, carried)
+      const previewMesh = guide !== null ? buildGuidePreview(this.wasmScene, guide) : this._buildPreview(nodes, carried, sections)
       const base: [number, number, number] = [snap.x, snap.y, snap.z]
       if (previewMesh !== null) {
         previewMesh.position.set(0, 0, 0)
         this.preview.add(previewMesh)
       }
 
-      this.stage = { kind: 'base', nodes, guide, guides: carried, base, previewMesh, dest: [...base], vertex: null, solid: null }
+      this.stage = { kind: 'base', nodes, guide, guides: carried, sections: guide !== null ? [] : sections, base, previewMesh, dest: [...base], vertex: null, solid: null }
       this._setLink(base, base)
       this._updateGuideLine()
     } else if (this.stage.kind === 'base') {
-      const { nodes, guide, guides, base } = this.stage
+      const { nodes, guide, guides, sections, base } = this.stage
       const tx = snap.x - base[0]
       const ty = snap.y - base[1]
       const tz = snap.z - base[2]
@@ -1077,7 +1102,7 @@ export class MoveTool implements Tool {
         this._commitSolidAndReset(this.stage.solid, tx, ty, tz)
         return
       }
-      this._commitAndReset(nodes, guide, guides, tx, ty, tz)
+      this._commitAndReset(nodes, guide, guides, tx, ty, tz, sections)
     }
   }
 
@@ -1230,10 +1255,10 @@ export class MoveTool implements Tool {
   // ── Private helpers ─────────────────────────────────────────────────────────
 
   /** Commit the move via translationAffine, then reset to idle. */
-  private _commitAndReset(nodes: NodeRef[], guide: bigint | null, guides: bigint[], tx: number, ty: number, tz: number): void {
+  private _commitAndReset(nodes: NodeRef[], guide: bigint | null, guides: bigint[], tx: number, ty: number, tz: number, sections: bigint[] = []): void {
     this._resetToIdle()
     // The commit refreshes the document: that is not another write (D36).
-    this.retype.ownWrite(() => this._commit(nodes, guide, guides, tx, ty, tz))
+    this.retype.ownWrite(() => this._commit(nodes, guide, guides, tx, ty, tz, sections))
   }
 
   /**
@@ -1243,7 +1268,7 @@ export class MoveTool implements Tool {
    */
   private _commitFromTyped(dist: number): void {
     if (this.stage.kind !== 'base') return
-    const { nodes, guide, guides, base, dest } = this.stage
+    const { nodes, guide, guides, sections, base, dest } = this.stage
 
     let dir: [number, number, number]
     if (this.lockAxis !== null || this.refLockDir !== null) {
@@ -1285,7 +1310,7 @@ export class MoveTool implements Tool {
       this._commitSolidAndReset(this.stage.solid, tx, ty, tz)
       return
     }
-    this._commitAndReset(nodes, guide, guides, tx, ty, tz)
+    this._commitAndReset(nodes, guide, guides, tx, ty, tz, sections)
   }
 
   /** Move the dragged drawing point by (tx, ty, tz), held to its plane (a
@@ -1384,17 +1409,17 @@ export class MoveTool implements Tool {
 
   /** The rubber-band clone of `nodes`, with an overlay line for each
    *  carried guide. */
-  private _buildPreview(nodes: NodeRef[], guides: readonly bigint[]): THREE.Object3D | null {
+  private _buildPreview(nodes: NodeRef[], guides: readonly bigint[], sections: readonly bigint[] = []): THREE.Object3D | null {
     const mesh = nodes.length > 0
       ? buildSelectionPreview(this.wasmScene, this.objectsGroup, this.instanceGroupGetter, nodes)
       : null
-    return withGuidePreviews(this.wasmScene, mesh, guides)
+    return withSectionPreview(withGuidePreviews(this.wasmScene, mesh, guides), this.sectionHooks, sections)
   }
 
   /** True when the kernel accepted the commit (false = refused, toasted).
    *  Opens the retype window on the result either way it commits — a plain
    *  move or a copy (whose array window opens alongside). */
-  private _commit(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], tx: number, ty: number, tz: number): boolean {
+  private _commit(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], tx: number, ty: number, tz: number, sections: bigint[] = []): boolean {
     if (guide !== null) return this._commitGuide(guide, tx, ty, tz)
     try {
       // Drawn shapes on a selected object ride with it (see `dropRidingDrafts`).
@@ -1405,7 +1430,7 @@ export class MoveTool implements Tool {
         (n) => n.kind === 'object' || n.kind === 'group' || n.kind === 'instance',
       )
       const hasSketchNodes = nodes.some((n) => isSketchScopedKind(n.kind))
-      if (this.copyMode && (copyables.length > 0 || hasSketchNodes || guides.length > 0)) {
+      if (this.copyMode && (copyables.length > 0 || hasSketchNodes || guides.length > 0 || sections.length > 0)) {
         // Copy mode: duplicate at the offset instead of moving. Each copy is
         // the same kind as its source; the copies become the selection so a
         // follow-up move chains off them.
@@ -1419,6 +1444,7 @@ export class MoveTool implements Tool {
         // reselects whatever did land.
         const committed: NodeRef[] = []
         let guideCopies: bigint[] = []
+        let sectionCopies: bigint[] = []
         // The preference is read at the moment of the copy, not when the
         // tool was armed.
         const linked = this.retypeLinked ?? linkedFor(this.copyState, getCopiesLinked())
@@ -1427,21 +1453,35 @@ export class MoveTool implements Tool {
           // A later step of the copy can still refuse and take the guide
           // copies back, so they count only once the whole copy has landed.
           let made: bigint[] = []
-          committed.push(
-            ...copyOwnersAndDrawing(
-              this.wasmScene,
-              copyables,
-              sketchSources,
-              [affineF64],
-              () => {
-                const copies = this._duplicateArray(copyables, guides, affineF64, 1, linked)
-                made = copies.guides
-                return copies.nodes
-              },
-              guides.length > 0,
-            ),
+          let madeSections: bigint[] = []
+          const others = copyables.length > 0 || hasSketchNodes || guides.length > 0
+          // Carried section planes copy in the same undo step.
+          const landed = inHistoryBracket(
+            this.wasmScene,
+            t`Copy`,
+            () => {
+              const nodesMade = others
+                ? copyOwnersAndDrawing(
+                  this.wasmScene,
+                  copyables,
+                  sketchSources,
+                  [affineF64],
+                  () => {
+                    const copies = this._duplicateArray(copyables, guides, affineF64, 1, linked)
+                    made = copies.guides
+                    return copies.nodes
+                  },
+                  guides.length > 0,
+                )
+                : []
+              madeSections = copySections(this.wasmScene, sections, [affineF64])
+              return nodesMade
+            },
+            sections.length > 0,
           )
+          committed.push(...landed)
           guideCopies = made
+          sectionCopies = madeSections
           // The copy gesture is now "hot" for an ×N / /N array refinement,
           // whichever kinds were copied; the resolve retracts its one step.
           this.arrayHot = {
@@ -1449,6 +1489,7 @@ export class MoveTool implements Tool {
             sketchSources,
             guide: null,
             guides,
+            sections,
             vector: [tx, ty, tz],
             historyGen: this.wasmScene.history_generation().toString(),
             linked,
@@ -1457,19 +1498,34 @@ export class MoveTool implements Tool {
           }
           this.arrayTyped = ''
         } finally {
-          if (committed.length > 0 || guideCopies.length > 0) {
+          if (committed.length > 0 || guideCopies.length > 0 || sectionCopies.length > 0) {
             this.selection = committed
             this.carriedGuides = guideCopies
+            this.carriedSections = sectionCopies
+            if (sectionCopies.length > 0) this.sectionHooks?.landed(sectionCopies)
             this.onCommit(committed, guideCopies)
             this._landedOnAcquired()
           }
         }
         surfaceSketchTransformReports((m) => this.onToast(m))
-        this.retype.arm({ nodes, guide: null, guides, vector: [tx, ty, tz], copyState: this.copyState, linked })
+        this.retype.arm({ nodes, guide: null, guides, sections, vector: [tx, ty, tz], copyState: this.copyState, linked })
       } else {
         // The whole selection: the planner leaves riding shapes to their
-        // owner and hands them back re-found where they landed.
-        const committed = commitSelectionTransform(this.wasmScene, allNodes, affineF64, this._activeInstance, undefined, guides)
+        // owner and hands them back re-found where they landed. Carried
+        // section planes move in the same undo step.
+        const committed = inHistoryBracket(
+          this.wasmScene,
+          t({ context: 'tool', message: 'Move' }),
+          () => {
+            const moved = allNodes.length > 0 || guides.length > 0
+              ? commitSelectionTransform(this.wasmScene, allNodes, affineF64, this._activeInstance, undefined, guides)
+              : []
+            transformSections(this.wasmScene, sections, affineF64)
+            return moved
+          },
+          sections.length > 0 && (allNodes.length > 0 || guides.length > 0 || sections.length > 1),
+        )
+        if (sections.length > 0) this.sectionHooks?.landed(sections)
         this.onCommit(committed, guides)
         surfaceSketchTransformReports((m) => this.onToast(m))
         this._landedOnAcquired()
@@ -1477,7 +1533,7 @@ export class MoveTool implements Tool {
         // its apply() undoes the commit first, which restores the drawing
         // with its ORIGINAL unit keys (they are geometry hashes), and an
         // arranging landing's re-resolved refs name the moved geometry.
-        this.retype.arm({ nodes: allNodes, guide: null, guides, vector: [tx, ty, tz], copyState: 'off', linked: false })
+        this.retype.arm({ nodes: allNodes, guide: null, guides, sections, vector: [tx, ty, tz], copyState: 'off', linked: false })
       }
       return true
     } catch (err) {
@@ -1600,7 +1656,7 @@ export class MoveTool implements Tool {
     this.copyState = hot.copyState
     this.retypeLinked = hot.linked
     try {
-      return this._commit(hot.nodes, hot.guide, hot.guides, v[0], v[1], v[2])
+      return this._commit(hot.nodes, hot.guide, hot.guides, v[0], v[1], v[2], hot.sections ?? [])
     } finally {
       this.copyState = prev
       this.retypeLinked = null
@@ -1650,7 +1706,7 @@ export class MoveTool implements Tool {
       this.arrayHot = { ...hot, historyGen: this.wasmScene.history_generation().toString() }
       // The undo + redo moved the generation: re-arm the retype window on
       // the restored entry, or a distance typed next reports 'stale'.
-      this.retype.arm({ nodes: [...hot.sources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, vector: hot.vector, copyState: hot.copyState, linked: hot.linked })
+      this.retype.arm({ nodes: [...hot.sources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, vector: hot.vector, copyState: hot.copyState, linked: hot.linked })
     } catch {
       this.arrayHot = null
     }
@@ -1759,21 +1815,35 @@ export class MoveTool implements Tool {
     const steps = this._placementSteps(arr, v, spec)
     const affines = steps.map((s) => affineToFloat64(translationAffine(s[0], s[1], s[2])))
     let guides: bigint[] = []
-    const nodes = copyOwnersAndDrawing(
+    let sections: bigint[] = []
+    const carried = arr.sections ?? []
+    const others = arr.sources.length > 0 || arr.sketchSources.length > 0 || arr.guides.length > 0
+    const nodes = inHistoryBracket(
       this.wasmScene,
-      arr.sources,
-      arr.sketchSources,
-      affines,
+      t`Copy`,
       () => {
-        const copies = spec.count2 === undefined
-          ? this._duplicateArray(arr.sources, arr.guides, affines[0], spec.count, arr.linked)
-          : this._duplicatePlacements(arr.sources, arr.guides, affines, arr.linked)
-        guides = copies.guides
-        return copies.nodes
+        const made = others
+          ? copyOwnersAndDrawing(
+            this.wasmScene,
+            arr.sources,
+            arr.sketchSources,
+            affines,
+            () => {
+              const copies = spec.count2 === undefined
+                ? this._duplicateArray(arr.sources, arr.guides, affines[0], spec.count, arr.linked)
+                : this._duplicatePlacements(arr.sources, arr.guides, affines, arr.linked)
+              guides = copies.guides
+              return copies.nodes
+            },
+            arr.guides.length > 0,
+          )
+          : []
+        sections = copySections(this.wasmScene, carried, affines)
+        return made
       },
-      arr.guides.length > 0,
+      carried.length > 0,
     )
-    return { nodes, guides }
+    return { nodes, guides, sections }
   }
 
   /** Hand an array's copies to the host: node and carried-guide copies
@@ -1785,6 +1855,8 @@ export class MoveTool implements Tool {
     } else {
       this.selection = landed.nodes
       this.carriedGuides = landed.guides
+      this.carriedSections = landed.sections
+      if (landed.sections.length > 0) this.sectionHooks?.landed(landed.sections)
       this.onArrayCommit(landed.nodes, landed.guides)
       surfaceSketchTransformReports((m) => this.onToast(m))
       this._landedOnAcquired()
@@ -1937,7 +2009,7 @@ export class MoveTool implements Tool {
     this.arrayLast = spec
     // A distance typed now re-spaces THIS array (see `_relayArray`); the
     // array is one undo step, so one undo retracts it.
-    this.retype.arm({ nodes: [...hot.sources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, vector: hot.vector, copyState: hot.copyState, linked: hot.linked })
+    this.retype.arm({ nodes: [...hot.sources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, vector: hot.vector, copyState: hot.copyState, linked: hot.linked })
     this._landArray(created)
   }
 

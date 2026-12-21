@@ -93,7 +93,8 @@
  * nodes in the same undo step (`transform_mixed_selection`), and a copy or
  * an ×N / /N array copies them beside the nodes
  * (`duplicate_mixed_selection_array`), every copy joining the new
- * selection. With guides alone the click is their pivot.
+ * selection. With guides alone the click is their pivot. Selected section
+ * planes are carried the same way (`setCarriedSections`, sectionCarry.ts).
  *
  * The rotation plane is the plane through the pivot whose normal is the
  * effective axis. Once an axis LOCK is engaged (Shift or an arrow key) and a
@@ -145,6 +146,7 @@ import { clearPreview } from './transformPreview'
 import { leaveBehind } from '../lock/lockGate'
 import {
   commitSelectionTransform,
+  inHistoryBracket,
   buildSelectionPreview,
   dropRidingDrafts,
   copyOwnersAndDrawing,
@@ -160,6 +162,7 @@ import { angleReadout, isEntryKey, isNumericInputKey, parseAngle, refusalFor, ty
 import { EndedEntry, RetypeWindow, isTypedEntryKey } from './retypeWindow'
 import { buildGuidePreview, withGuidePreviews } from './guidePreview'
 import { GuideTarget, type OnGuideCommit } from './guideTarget'
+import { copySections, transformSections, withSectionPreview, type SectionHooks } from './sectionCarry'
 import { axisColorForDirection, axisColorsForTheme } from '../viewport/axisColors'
 import { getResolvedTheme } from '../settings/theme'
 import type { NodeRef } from '../panels/treeModel'
@@ -188,6 +191,8 @@ type Stage =
       guide: bigint | null
       /** The guides carried with `nodes` (`setCarriedGuides`). */
       guides: bigint[]
+      /** The section planes carried with `nodes` (`setCarriedSections`). */
+      sections: bigint[]
       pivot: Vec3
       /** Rotation axis captured at the pivot click (unit). Overridable by a
        * later Shift/arrow lock via `lockedNormal`. */
@@ -198,6 +203,7 @@ type Stage =
       nodes: NodeRef[]
       guide: bigint | null
       guides: bigint[]
+      sections: bigint[]
       pivot: Vec3
       axis: Vec3
       /** The 3D reference point (2nd click); the baseline (0°) arm is this
@@ -253,7 +259,7 @@ interface Spoke {
  * at the commit. Lives beside the ×N / /N array window exactly as in
  * MoveTool: one idle buffer, routed by what it parses as.
  */
-type RetypeSpec = { nodes: NodeRef[]; guide: bigint | null; guides: bigint[]; pivot: Vec3; axis: Vec3; theta: number; copyState: CopyState; linked: boolean }
+type RetypeSpec = { nodes: NodeRef[]; guide: bigint | null; guides: bigint[]; sections?: bigint[]; pivot: Vec3; axis: Vec3; theta: number; copyState: CopyState; linked: boolean }
 
 /** The array window's keys (Q1): the digits, `-`, `.`, and the `x`, `X`, `*`
  *  and `/` tokens. Rotate's array buffer takes no comma (Move's does). */
@@ -262,7 +268,7 @@ const isArrayKey = (k: string): boolean => isTypedEntryKey(k) || isArrayToken(k)
 
 /** What an array resolve placed: node copies with the carried guides'
  *  copies, or a lone guide's (the last one). */
-type ArrayLanding = { nodes: NodeRef[]; guides: bigint[] } | { guide: bigint }
+type ArrayLanding = { nodes: NodeRef[]; guides: bigint[]; sections: bigint[] } | { guide: bigint }
 
 /** A node copy's kernel result: the node copies and the carried guides'. */
 type CopyResult = { nodes: NodeRef[]; guides: bigint[] }
@@ -277,7 +283,7 @@ export class RotateTool implements Tool {
    * else the node under it. A selected guide rotates about wherever the
    * click lands, another guide included — nothing to highlight. */
   clickAcquire(): ClickAcquire | null {
-    if (this.stage.kind !== 'idle' || this.selection.length > 0 || this.guides.selected !== null || this.carriedGuides.length > 0) return null
+    if (this.stage.kind !== 'idle' || this.selection.length > 0 || this.guides.selected !== null || this._carrying()) return null
     const guides = this.guides.canAcquire
     const nodes = this.acquireSelection !== null
     return guides || nodes ? { guides, nodes } : null
@@ -296,7 +302,7 @@ export class RotateTool implements Tool {
       if (this.arrayHot !== null) {
         return t`Type 3x to make 3 copies, or 3/ to divide the angle — Enter applies.`
       }
-      if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
+      if (this.selection.length === 0 && this.guides.selected === null && !this._carrying()) {
         return t`Click the object you want to rotate.`
       }
       return this.copyState !== 'off'
@@ -411,6 +417,21 @@ export class RotateTool implements Tool {
   setCarriedGuides(guides: readonly bigint[]): void {
     this.carriedGuides = [...guides]
   }
+  /** The selected section planes, carried like several guides: the click
+   *  is their pivot (sectionCarry.ts). */
+  private carriedSections: bigint[] = []
+  setCarriedSections(sections: readonly bigint[]): void {
+    this.carriedSections = [...sections]
+  }
+  private sectionHooks: SectionHooks | null = null
+  /** The Viewport's widget outlines and landing report for carried planes. */
+  setSectionHooks(hooks: SectionHooks | null): void {
+    this.sectionHooks = hooks
+  }
+  /** Whether guides or section planes ride with (or instead of) nodes. */
+  private _carrying(): boolean {
+    return this.carriedGuides.length > 0 || this.carriedSections.length > 0
+  }
   /** The Viewport's guide click pick and post-commit refresh. */
   setGuideHooks(acquire: ((ray: Ray) => bigint | null) | null, onCommit: OnGuideCommit): void {
     this.guides.setHooks(acquire, onCommit)
@@ -462,6 +483,8 @@ export class RotateTool implements Tool {
     guide: bigint | null
     /** The ORIGINAL carried guides, copied beside `copySources`. */
     guides: bigint[]
+    /** The ORIGINAL carried section planes, copied beside `copySources`. */
+    sections?: bigint[]
     pivot: Vec3
     axis: Vec3
     theta: number
@@ -808,13 +831,15 @@ export class RotateTool implements Tool {
     if (this.stage.kind === 'idle') {
       let nodes = this.selection
       const carried = this.carriedGuides
+      const sections = this.carriedSections
+      const carrying = carried.length > 0 || sections.length > 0
       // No nodes selected: the selected guide rotates, the click setting
       // its pivot wherever it lands (on another guide too); with none
       // selected, a guide under the click is taken for this gesture. With
       // nodes or carried guides selected the click is their pivot.
-      const guide = this.guides.start(ray, nodes.length === 0 && carried.length === 0, false)
+      const guide = this.guides.start(ray, nodes.length === 0 && !carrying, false)
       this.nodesAcquired = false
-      if (nodes.length === 0 && guide === null && carried.length === 0 && this.acquireSelection !== null) {
+      if (nodes.length === 0 && guide === null && !carrying && this.acquireSelection !== null) {
         // Empty selection: auto-select whatever the click landed on and
         // start the rotation on it in the same gesture.
         const acquired = this.acquireSelection(ray)
@@ -824,7 +849,7 @@ export class RotateTool implements Tool {
           this.nodesAcquired = true
         }
       }
-      if (nodes.length === 0 && guide === null && carried.length === 0) {
+      if (nodes.length === 0 && guide === null && !carrying) {
         this.onToast(t`Click an object to rotate it`)
         return
       }
@@ -847,29 +872,29 @@ export class RotateTool implements Tool {
       this.candidateNormal = this._resolveAxis(snap, ray)
       const axis = this._effectiveAxis()
       this.typed = ''
-      this.stage = { kind: 'pivot', nodes, guide, guides: carried, pivot, axis }
+      this.stage = { kind: 'pivot', nodes, guide, guides: carried, sections: guide !== null ? [] : sections, pivot, axis }
       this.lastSnapPoint = pivot
       this._refreshDisk()
       this.onMeasurementCb('')
     } else if (this.stage.kind === 'pivot') {
-      const { nodes, guide, guides, pivot, axis } = this.stage
+      const { nodes, guide, guides, sections, pivot, axis } = this.stage
       const rawRef: Vec3 = [snap.x, snap.y, snap.z]
       // Ignore a reference that coincides with the pivot, or lies on the axis
       // through it: its projection into the rotation plane is ~zero, which would
       // freeze the sweep at 0° with no feedback. Wait for a usable reference.
       const refPoint = this._refPointFor(pivot, rawRef)
       if (refPoint === null) return
-      const previewMesh = guide !== null ? buildGuidePreview(this.wasmScene, guide) : this._buildPreview(nodes, guides)
+      const previewMesh = guide !== null ? buildGuidePreview(this.wasmScene, guide) : this._buildPreview(nodes, guides, sections)
       if (previewMesh !== null) {
         this.preview.add(previewMesh)
       }
-      this.stage = { kind: 'ref', nodes, guide, guides, pivot, axis, refPoint, previewMesh, lastDelta: 0 }
+      this.stage = { kind: 'ref', nodes, guide, guides, sections, pivot, axis, refPoint, previewMesh, lastDelta: 0 }
       this._setRefLink(pivot, refPoint)
       this.typed = ''
       this._refreshDisk()
       this.onMeasurementCb(this._decorate('0.0°'))
     } else if (this.stage.kind === 'ref') {
-      const { nodes, guide, guides, pivot, lastDelta } = this.stage
+      const { nodes, guide, guides, sections, pivot, lastDelta } = this.stage
       // The sweep is already quantized to 15° steps, so it shows exactly
       // what it commits; re-derive it from the shown degrees the way a
       // typed angle is (`n * PI / 180`) so it is bit-identical to typing it.
@@ -885,7 +910,7 @@ export class RotateTool implements Tool {
         return
       }
 
-      this._commit(nodes, guide, guides, pivot, axis, delta)
+      this._commit(nodes, guide, guides, pivot, axis, delta, sections)
     }
   }
 
@@ -1004,11 +1029,11 @@ export class RotateTool implements Tool {
       if (n !== null) {
         // Degrees are unitless — commit directly, no metersFromUnit conversion.
         const theta = (n * Math.PI) / 180
-        const { nodes, guide, guides, pivot } = this.stage
+        const { nodes, guide, guides, sections, pivot } = this.stage
         const axis = this._effectiveAxis()
         this._resetToIdle()
         if (Math.abs(theta) > 1e-9) {
-          this._commit(nodes, guide, guides, pivot, axis, theta)
+          this._commit(nodes, guide, guides, pivot, axis, theta, sections)
         } else {
           this.guides.ended()
           this._releaseAcquiredNodes()
@@ -1152,11 +1177,11 @@ export class RotateTool implements Tool {
   }
 
   /** The ghost of `nodes`, with a guide ghost for each carried guide. */
-  private _buildPreview(nodes: NodeRef[], guides: readonly bigint[]): THREE.Object3D | null {
+  private _buildPreview(nodes: NodeRef[], guides: readonly bigint[], sections: readonly bigint[] = []): THREE.Object3D | null {
     const mesh = nodes.length > 0
       ? buildSelectionPreview(this.wasmScene, this.objectsGroup, this.instanceGroupGetter, nodes, this._activeInstance)
       : null
-    return withGuidePreviews(this.wasmScene, mesh, guides)
+    return withSectionPreview(withGuidePreviews(this.wasmScene, mesh, guides), this.sectionHooks, sections)
   }
 
   /** Redraw the protractor for the current stage/axis. Reads the ghost from the
@@ -1217,12 +1242,12 @@ export class RotateTool implements Tool {
   /** True when the kernel accepted the commit (false = refused, toasted).
    *  Opens the retype window on the result — a plain rotation or a copy
    *  (whose array window opens alongside). */
-  private _commit(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], pivot: Vec3, axis: Vec3, theta: number): boolean {
+  private _commit(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], pivot: Vec3, axis: Vec3, theta: number, sections: bigint[] = []): boolean {
     // The commit refreshes the document: that is not another write (D36).
-    return this.retype.ownWrite(() => this._commitGesture(allNodes, guide, guides, pivot, axis, theta))
+    return this.retype.ownWrite(() => this._commitGesture(allNodes, guide, guides, pivot, axis, theta, sections))
   }
 
-  private _commitGesture(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], pivot: Vec3, axis: Vec3, theta: number): boolean {
+  private _commitGesture(allNodes: NodeRef[], guide: bigint | null, guides: bigint[], pivot: Vec3, axis: Vec3, theta: number, sections: bigint[]): boolean {
     if (guide !== null) return this._commitGuide(guide, pivot, axis, theta)
     try {
       // Drawn shapes on a selected object ride with it (see `dropRidingDrafts`).
@@ -1234,7 +1259,7 @@ export class RotateTool implements Tool {
         (n) => n.kind === 'object' || n.kind === 'group' || n.kind === 'instance',
       )
       const sketchSources = nodes.filter((n) => isSketchScopedKind(n.kind))
-      if (this.copyMode && (copyables.length > 0 || sketchSources.length > 0 || guides.length > 0)) {
+      if (this.copyMode && (copyables.length > 0 || sketchSources.length > 0 || guides.length > 0 || sections.length > 0)) {
         // Copy mode: duplicate at the rotated pose instead of rotating. Each
         // copy is the same kind as its source; the copies become the
         // selection so a follow-up rotation chains off them. The whole copy
@@ -1243,27 +1268,42 @@ export class RotateTool implements Tool {
         // in ONE `duplicate_selection_array` call (count 1).
         const committed: NodeRef[] = []
         let guideCopies: bigint[] = []
+        let sectionCopies: bigint[] = []
         // The preference is read at the moment of the copy.
         const linked = this.retypeLinked ?? linkedFor(this.copyState, getCopiesLinked())
         try {
           // A later step of the copy can still refuse and take the guide
           // copies back, so they count only once the whole copy has landed.
           let made: bigint[] = []
-          committed.push(
-            ...copyOwnersAndDrawing(
-              this.wasmScene,
-              copyables,
-              sketchSources,
-              [affineF64],
-              () => {
-                const copies = this._duplicateArray(copyables, guides, affineF64, 1, linked)
-                made = copies.guides
-                return copies.nodes
-              },
-              guides.length > 0,
-            ),
+          let madeSections: bigint[] = []
+          const others = copyables.length > 0 || sketchSources.length > 0 || guides.length > 0
+          // Carried section planes copy in the same undo step.
+          const landed = inHistoryBracket(
+            this.wasmScene,
+            t`Copy`,
+            () => {
+              const nodesMade = others
+                ? copyOwnersAndDrawing(
+                  this.wasmScene,
+                  copyables,
+                  sketchSources,
+                  [affineF64],
+                  () => {
+                    const copies = this._duplicateArray(copyables, guides, affineF64, 1, linked)
+                    made = copies.guides
+                    return copies.nodes
+                  },
+                  guides.length > 0,
+                )
+                : []
+              madeSections = copySections(this.wasmScene, sections, [affineF64])
+              return nodesMade
+            },
+            sections.length > 0,
           )
+          committed.push(...landed)
           guideCopies = made
+          sectionCopies = madeSections
           // The copy gesture is "hot" for an ×N / /N array refinement,
           // whichever kinds duplicated (see the class doc comment).
           this.arrayHot = {
@@ -1271,6 +1311,7 @@ export class RotateTool implements Tool {
             sketchSources,
             guide: null,
             guides,
+            sections,
             pivot,
             axis,
             theta,
@@ -1280,33 +1321,42 @@ export class RotateTool implements Tool {
           }
           this.arrayTyped = ''
         } finally {
-          if (committed.length > 0 || guideCopies.length > 0) {
+          if (committed.length > 0 || guideCopies.length > 0 || sectionCopies.length > 0) {
             this.selection = committed
             this.carriedGuides = guideCopies
+            this.carriedSections = sectionCopies
+            if (sectionCopies.length > 0) this.sectionHooks?.landed(sectionCopies)
             this.onCommit(committed, guideCopies)
             this._landedOnAcquired()
           }
         }
         surfaceSketchTransformReports((m) => this.onToast(m))
-        this.retype.arm({ nodes, guide: null, guides, pivot, axis, theta, copyState: this.copyState, linked })
+        this.retype.arm({ nodes, guide: null, guides, sections, pivot, axis, theta, copyState: this.copyState, linked })
       } else {
         // The whole selection: the planner leaves riding shapes to their
         // owner and hands them back re-found where they landed.
-        const committed = commitSelectionTransform(
+        // Carried section planes turn in the same undo step.
+        const label = t({ context: 'tool', message: 'Rotate' })
+        const committed = inHistoryBracket(
           this.wasmScene,
-          allNodes,
-          affineF64,
-          this._activeInstance,
-          t({ context: 'tool', message: 'Rotate' }),
-          guides,
+          label,
+          () => {
+            const turned = allNodes.length > 0 || guides.length > 0
+              ? commitSelectionTransform(this.wasmScene, allNodes, affineF64, this._activeInstance, label, guides)
+              : []
+            transformSections(this.wasmScene, sections, affineF64)
+            return turned
+          },
+          sections.length > 0 && (allNodes.length > 0 || guides.length > 0 || sections.length > 1),
         )
+        if (sections.length > 0) this.sectionHooks?.landed(sections)
         this.onCommit(committed, guides)
         surfaceSketchTransformReports((m) => this.onToast(m))
         this._landedOnAcquired()
         // Armed with the PRE-commit `nodes`: the window's undo restores the
         // original unit keys (geometry hashes), which the re-resolved
         // `committed` refs of an arranging landing do not name.
-        this.retype.arm({ nodes: allNodes, guide: null, guides, pivot, axis, theta, copyState: 'off', linked: false })
+        this.retype.arm({ nodes: allNodes, guide: null, guides, sections, pivot, axis, theta, copyState: 'off', linked: false })
       }
       return true
     } catch (err) {
@@ -1371,6 +1421,8 @@ export class RotateTool implements Tool {
     } else {
       this.selection = landed.nodes
       this.carriedGuides = landed.guides
+      this.carriedSections = landed.sections
+      if (landed.sections.length > 0) this.sectionHooks?.landed(landed.sections)
       this.onArrayCommit(landed.nodes, landed.guides)
       surfaceSketchTransformReports((m) => this.onToast(m))
       this._landedOnAcquired()
@@ -1533,7 +1585,7 @@ export class RotateTool implements Tool {
     this.copyState = hot.copyState
     this.retypeLinked = hot.linked
     try {
-      return this._commit(hot.nodes, hot.guide, hot.guides, hot.pivot, hot.axis, theta)
+      return this._commit(hot.nodes, hot.guide, hot.guides, hot.pivot, hot.axis, theta, hot.sections ?? [])
     } finally {
       this.copyState = prev
       this.retypeLinked = null
@@ -1581,7 +1633,7 @@ export class RotateTool implements Tool {
    *  copies go through one `duplicate_guide_array` call on the step
    *  (`affines[0]`). */
   private _layArray(
-    arr: { sketchSources: NodeRef[]; copySources: NodeRef[]; guide: bigint | null; guides: bigint[]; linked: boolean },
+    arr: { sketchSources: NodeRef[]; copySources: NodeRef[]; guide: bigint | null; guides: bigint[]; sections?: bigint[]; linked: boolean },
     affines: readonly Float64Array[],
     count: number,
   ): ArrayLanding {
@@ -1590,19 +1642,33 @@ export class RotateTool implements Tool {
       return { guide: copies[copies.length - 1] }
     }
     let guides: bigint[] = []
-    const nodes = copyOwnersAndDrawing(
+    let sections: bigint[] = []
+    const carried = arr.sections ?? []
+    const others = arr.copySources.length > 0 || arr.sketchSources.length > 0 || arr.guides.length > 0
+    const nodes = inHistoryBracket(
       this.wasmScene,
-      arr.copySources,
-      arr.sketchSources,
-      affines,
+      t`Copy`,
       () => {
-        const copies = this._duplicateArray(arr.copySources, arr.guides, affines[0], count, arr.linked)
-        guides = copies.guides
-        return copies.nodes
+        const made = others
+          ? copyOwnersAndDrawing(
+            this.wasmScene,
+            arr.copySources,
+            arr.sketchSources,
+            affines,
+            () => {
+              const copies = this._duplicateArray(arr.copySources, arr.guides, affines[0], count, arr.linked)
+              guides = copies.guides
+              return copies.nodes
+            },
+            arr.guides.length > 0,
+          )
+          : []
+        sections = copySections(this.wasmScene, carried, affines)
+        return made
       },
-      arr.guides.length > 0,
+      carried.length > 0,
     )
-    return { nodes, guides }
+    return { nodes, guides, sections }
   }
 
   /**
@@ -1618,7 +1684,7 @@ export class RotateTool implements Tool {
       this.arrayHot = { ...hot, historyGen: this.wasmScene.history_generation().toString() }
       // The undo + redo moved the generation: re-arm the retype window on
       // the restored entry, or an angle typed next reports 'stale'.
-      this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
+      this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
     } catch {
       this.arrayHot = null
     }
@@ -1707,7 +1773,7 @@ export class RotateTool implements Tool {
     }
     this.arrayLast = spec
     // An angle typed now re-spaces THIS array (see `_relayArray`).
-    this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
+    this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
     this._landArray(created)
   }
 

@@ -452,3 +452,37 @@ test('several planes cut at once; Select, Object Info, double click and Delete a
     .poll(() => page.evaluate(() => window.__hew_test!.getSectionPlanes().map((q) => q.name)))
     .toEqual(['Section Plane 1', 'Side cut'])
 })
+
+test('Move carries a selected section plane; one undo puts it back', async ({ page }) => {
+  const ctx = await setup(page)
+  await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 2))
+  const id = await page.evaluate(() => {
+    const h = window.__hew_test!
+    h.selectObjects([])
+    return h.addSectionPlane([1.5, 1, 1], [1, 0, 0], true)
+  })
+  const rim = await page.evaluate((p) => window.__hew_test!.sectionWidgetRimPoint(p), id)
+  expect(rim).not.toBeNull()
+  await clickWorld(page, ctx, rim![0], rim![1], rim![2])
+  await expect.poll(() => page.evaluate(() => window.__hew_test!.getSelectedSections())).toEqual([String(id)])
+
+  // Move: a base point anywhere, then exactly 1 along red.
+  await page.keyboard.press('m')
+  await clickWorld(page, ctx, 4, -2, 0)
+  const to = px(ctx, 5, -2, 0)
+  await page.mouse.move(to.x, to.y)
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.type('1')
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => page.evaluate((p) => window.__hew_test!.getSectionPlanes().find((q) => q.id === p)?.origin[0], id))
+    .toBeCloseTo(2.5, 6)
+  // The plane stays selected; the box did not move.
+  expect(await page.evaluate(() => window.__hew_test!.getSelectedSections())).toEqual([String(id)])
+  expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(1)
+
+  await page.evaluate(() => window.__hew_test!.undo())
+  await expect
+    .poll(() => page.evaluate((p) => window.__hew_test!.getSectionPlanes().find((q) => q.id === p)?.origin[0], id))
+    .toBeCloseTo(1.5, 6)
+})

@@ -56,6 +56,7 @@ import { mapThroughPose } from './faceCueGeometry'
 import { pipArrowKey, type DrawPlaneState, type PlanePip } from '../tools/drawPlane'
 import { isFovEntryKey, refusalFor } from '../tools/typedEntry'
 import { carriedGuides, soleGuideTarget } from '../tools/guideTarget'
+import type { SectionHooks } from '../tools/sectionCarry'
 import { viewTurnEye, viewTurnRotation } from './viewTurn'
 import { PLANE_PIPS, cursorPlaneOf, pipClickAction, pipEnabledFor, pipWillReleaseFor, type PipContext } from './drawPlanePips'
 import { SnapService, SNAP_RADIUS_PX } from './snapService'
@@ -2794,10 +2795,11 @@ export default function Viewport({
   const selectedIdsRef = useRef<NodeRef[]>(selectedIds)
   // The Move and Rotate guide target: the selected guide when it is the
   // whole selection. Any other selected guides are carried with the nodes
-  // (Move so far).
-  const guideTarget = soleGuideTarget(selectedGuides, selectedIds.length, selectedAnnotations.length)
+  // (Move so far). Selected section planes count as company: a guide
+  // selected with one is carried, not targeted.
+  const guideTarget = soleGuideTarget(selectedGuides, selectedIds.length + selectedSections.length, selectedAnnotations.length)
   const selectedGuideRef = useRef<bigint | null>(guideTarget)
-  const guidesCarried = carriedGuides(selectedGuides, selectedIds.length, selectedAnnotations.length)
+  const guidesCarried = carriedGuides(selectedGuides, selectedIds.length + selectedSections.length, selectedAnnotations.length)
   const carriedGuidesRef = useRef<readonly bigint[]>(guidesCarried)
   // Latest selected guides and annotations, for Invert Selection.
   const selectedGuidesRef = useRef(selectedGuides)
@@ -8244,6 +8246,25 @@ export default function Viewport({
       cameraTween = { raf: requestAnimationFrame(step), onDone }
     }
 
+    /** The world corners of plane `id`'s widget rectangle (Move and
+     *  Rotate draw them as the plane's ghost), or null when none is drawn. */
+    function sectionWidgetOutline(id: bigint): [number, number, number][] | null {
+      const w = sceneRenderer.sectionWidgets().find((x) => x.plane.id === Number(id))
+      if (w === undefined) return null
+      const basis = facePlaneBasis(w.plane.normal)
+      if (basis === null) return null
+      const { halfU, halfV, offsetU, offsetV } = w.coverage
+      const o = w.plane.origin
+      const at = (cu: number, cv: number): [number, number, number] =>
+        [0, 1, 2].map((k) => o[k] + basis.u[k] * cu + basis.v[k] * cv) as [number, number, number]
+      return [
+        at(offsetU - halfU, offsetV - halfV),
+        at(offsetU + halfU, offsetV - halfV),
+        at(offsetU + halfU, offsetV + halfV),
+        at(offsetU - halfU, offsetV + halfV),
+      ]
+    }
+
     function sectionWidgetRimPoint(id: number): [number, number, number] | null {
       const w = sceneRenderer.sectionWidgets().find((x) => x.plane.id === id)
       if (w === undefined) return null
@@ -9190,10 +9211,29 @@ export default function Viewport({
 
     /** Select what a transform landed on: its nodes, and the guides it
      *  carried (moved, or their copies), redrawn first. */
+    // The section planes a Move or Rotate just landed (the moved ones or
+    // their copies), told by the tool right before its commit callback.
+    let landedSections: readonly bigint[] = []
+    const sectionHooks: SectionHooks = {
+      outline: sectionWidgetOutline,
+      landed: (ids) => { landedSections = ids },
+    }
+
     function selectLanded(nodes: NodeRef[], guides: readonly bigint[]): void {
-      if (guides.length > 0) {
-        sceneRenderer.refreshGuides()
-        onSelectManyRef.current?.([...nodes, ...guides.map((id) => ({ kind: 'guide' as const, id }))], 'replace')
+      const sections = landedSections
+      landedSections = []
+      if (sections.length > 0) {
+        // The kernel's plane list changed: the app re-reads it.
+        onDocumentChangedRef.current?.()
+        onSectionChangedRef.current?.()
+      }
+      if (guides.length > 0 || sections.length > 0) {
+        if (guides.length > 0) sceneRenderer.refreshGuides()
+        onSelectManyRef.current?.([
+          ...nodes,
+          ...guides.map((id) => ({ kind: 'guide' as const, id })),
+          ...sections.map((id) => ({ kind: 'section' as const, id })),
+        ], 'replace')
       } else if (nodes.length === 1) {
         onSelectRef.current?.(nodes[0], 'replace')
       } else {
@@ -9243,6 +9283,8 @@ export default function Viewport({
       // carries the selected one in.
       if (selection === undefined) tool.setGuideTarget(selectedGuideRef.current)
       tool.setCarriedGuides(selection === undefined ? carriedGuidesRef.current : guides)
+      tool.setCarriedSections(selection === undefined ? selectedSectionsRef.current : [])
+      tool.setSectionHooks(sectionHooks)
       tool.setGuideHooks(acquireGuideTarget, landGuideTransform)
       // A click on a point of the drawing with nothing selected moves just
       // that point (vertexDrag.ts), refreshed as Edit Vertex refreshes.
@@ -9318,6 +9360,8 @@ export default function Viewport({
       tool.setSelectionAcquirer(acquireTransformTargets, releaseTransformTargets)
       tool.setGuideTarget(selectedGuideRef.current)
       tool.setCarriedGuides(carriedGuidesRef.current)
+      tool.setCarriedSections(selectedSectionsRef.current)
+      tool.setSectionHooks(sectionHooks)
       tool.setGuideHooks(acquireGuideTarget, landGuideTransform)
       applyEditContext(tool, computeEditContext(wasmScene, activeContextRef.current))
       return tool
@@ -14185,8 +14229,14 @@ export default function Viewport({
   }, [selectedGuides])
 
   // Reflect the selected section planes into their widgets' color.
+  // Move and Rotate carry them (sectionCarry.ts).
   useEffect(() => {
     sceneRendererRef.current?.setSelectedSectionPlanes(selectedSections)
+    const activeTool = toolControllerRef.current?.activeTool
+    if (activeTool !== undefined && 'setCarriedSections' in activeTool) {
+      (activeTool as { setCarriedSections(sections: readonly bigint[]): void }).setCarriedSections(selectedSections)
+      reportToolHintRef.current?.()
+    }
     scheduleRenderRef.current()
   }, [selectedSections])
 
