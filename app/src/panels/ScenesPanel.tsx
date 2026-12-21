@@ -146,8 +146,8 @@ export function ScenesAddButton({ rename }: { rename: SceneRenameState }) {
         rename.add()
       }}
       style={{
-        width: 22,
-        height: 22,
+        width: 55,
+        height: 55,
         borderRadius: 6,
         border: 'none',
         background: hovered ? HOVER_BG : 'transparent',
@@ -156,7 +156,7 @@ export function ScenesAddButton({ rename }: { rename: SceneRenameState }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 15,
+        fontSize: 37.5,
         lineHeight: 1,
         padding: 0,
       }}

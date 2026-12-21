@@ -6,6 +6,8 @@ const MIN_HEIGHT = 100
 // A generous ceiling keeps resize controls in a finite, accessible range.
 const MAX_HEIGHT = 10_000
 const KEYBOARD_STEP = 20
+/** The expand/collapse caret's size relative to the header text. */
+export const CARET_SCALE = 2.5
 export interface TraySectionProps {
   title: string
   collapsed: boolean
@@ -80,8 +82,16 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
         >
           <span>{title}</span>
           {/* Expand/collapse caret points along the reading direction, so it
-              mirrors with the row (index.css `.hew-flip-icon`). */}
-          <span aria-hidden="true" className="hew-flip-icon" style={{ color: 'var(--text-section)' }}>{collapsed ? '▸' : '▾'}</span>
+              mirrors with the row (index.css `.hew-flip-icon`). Drawn at
+              2.5 times the header text so it is an easy target; the line
+              height of 1 keeps the header from growing past the caret. */}
+          <span
+            aria-hidden="true"
+            className="hew-flip-icon"
+            style={{ color: 'var(--text-section)', fontSize: `calc(var(--font-size-panel-header, 11px) * ${CARET_SCALE})`, lineHeight: 1 }}
+          >
+            {collapsed ? '▸' : '▾'}
+          </span>
         </button>
         {headerRight !== undefined && (
           <span style={{ flexShrink: 0, paddingInlineEnd: '11px' }}>{headerRight}</span>
