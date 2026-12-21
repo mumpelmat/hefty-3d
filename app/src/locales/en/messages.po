@@ -5631,8 +5631,8 @@ msgid "Hefty cannot open this kind of file."
 msgstr "Hefty cannot open this kind of file."
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "Hefty could not check whether this source is in the Hew catalog."
-msgstr "Hefty could not check whether this source is in the Hew catalog."
+msgid "Hefty could not check whether this source is in the Hefty catalog."
+msgstr "Hefty could not check whether this source is in the Hefty catalog."
 
 #: src/library/sourceMessages.ts
 msgid "Hefty could not find this item."
@@ -12364,20 +12364,20 @@ msgstr "The guide needs a definite direction. Drag a little further before dropp
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
-msgid "The Hew catalog removed this source: {reason}"
-msgstr "The Hew catalog removed this source: {reason}"
+msgid "The Hefty catalog removed this source: {reason}"
+msgstr "The Hefty catalog removed this source: {reason}"
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source: {removedReason}"
-msgstr "The Hew catalog removed this source: {removedReason}"
+msgid "The Hefty catalog removed this source: {removedReason}"
+msgstr "The Hefty catalog removed this source: {removedReason}"
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source."
-msgstr "The Hew catalog removed this source."
+msgid "The Hefty catalog removed this source."
+msgstr "The Hefty catalog removed this source."
 
 #: src/health/healthCopy.ts
 msgid "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends."
@@ -13354,8 +13354,8 @@ msgid "This source is already in your list."
 msgstr "This source is already in your list."
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "This source is not in the Hew catalog. Hefty has not checked it."
-msgstr "This source is not in the Hew catalog. Hefty has not checked it."
+msgid "This source is not in the Hefty catalog. Hefty has not checked it."
+msgstr "This source is not in the Hefty catalog. Hefty has not checked it."
 
 #: src/library/sourceMessages.ts
 msgid "This source is not in your list."

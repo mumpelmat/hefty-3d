@@ -209,7 +209,11 @@ December 2026; the full list is in the Git history after that commit.
   source.
 - Hefty uses none of the Hew project's services: updates come from this
   fork's releases, Report Bug opens an issue here instead of uploading, and
-  Open on Phone works with a self-hosted relay only.
+  Open on Phone works with a self-hosted relay only. The one exception is
+  the plugin list, which stays Hew's.
+- The Library's "Browse the catalog" reads the Hefty catalog,
+  [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
+  which lists the sources Hefty offers ready to add.
 
 **Build**
 - `scripts/build-on-github.sh` builds the macOS and Windows desktop apps on

@@ -788,7 +788,7 @@ its own process and its policy has no `https:` entry.
 ### Point the catalog elsewhere
 
 "Browse the catalog" reads one file,
-`https://raw.githubusercontent.com/hew3d/catalog/data/catalog.json`. The
+`https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/catalog.json`. The
 build-time variable `VITE_HEW_CATALOG_URL` replaces that address:
 
 ```sh

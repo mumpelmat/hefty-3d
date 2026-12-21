@@ -211,7 +211,7 @@ export function localSourceInfo(local: LocalState, status: SourceStatus | undefi
   if (local.edited) lines.push(t`Changed here`)
   if (status?.removed != null) {
     const reason = status.removed.reason
-    lines.push(reason ? t`The Hew catalog removed this source: ${reason}` : t`The Hew catalog removed this source.`)
+    lines.push(reason ? t`The Hefty catalog removed this source: ${reason}` : t`The Hefty catalog removed this source.`)
   }
   if (off) lines.push(t`Sources are turned off on this server.`)
   const canUpdate = !off && status !== undefined && status.removed === null && local.state === 'newer'

@@ -250,8 +250,8 @@ export function SourceBrowser(props: SourceBrowserProps) {
   const removedText =
     removed !== null
       ? removedReason
-        ? t`The Hew catalog removed this source: ${removedReason}`
-        : t`The Hew catalog removed this source.`
+        ? t`The Hefty catalog removed this source: ${removedReason}`
+        : t`The Hefty catalog removed this source.`
       : null
   const author = header?.author ?? ''
   const homepage = header?.homepage ?? ''

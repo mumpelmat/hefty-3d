@@ -278,7 +278,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await expect(sourceTile(page, 'Part 12').locator('img')).toHaveCount(0)
   })
 
-  test('5. Both. Unlisted source by URL: "not in the Hew catalog" and "No license stated" before Add', async ({ page }) => {
+  test('5. Both. Unlisted source by URL: "not in the Hefty catalog" and "No license stated" before Add', async ({ page }) => {
     const host = new FakeWeb()
     publish(host, sourceOf('Loose Parts', SOURCE_U, 2, { license: null }))
     host.publishCatalog([])
@@ -286,7 +286,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await openLibrary(page)
 
     const add = await lookUp(page, `${SOURCE_U}hew.json`)
-    await expect(add.getByTestId('add-source-unlisted')).toHaveText('This source is not in the Hew catalog. Hefty has not checked it.')
+    await expect(add.getByTestId('add-source-unlisted')).toHaveText('This source is not in the Hefty catalog. Hefty has not checked it.')
     await expect(add.getByTestId('add-source-facts')).toContainText('No license stated')
   })
 

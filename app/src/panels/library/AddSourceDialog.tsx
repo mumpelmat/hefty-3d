@@ -2,7 +2,7 @@
  * AddSourceDialog — "Add a source…" (docs/design/shared-library-sources.md
  * 7.5): one address field. After the source loads it shows its name, author,
  * host, license (or "No license stated") and item count, and for a source the
- * Hew catalog does not list, "This source is not in the Hew catalog. Hew has
+ * Hefty catalog does not list, "This source is not in the Hefty catalog. Hefty has
  * not checked it." Buttons: Add, Cancel.
  *
  * "Look up" only reads the source (`peekSource` writes nothing), and Add is
@@ -188,12 +188,12 @@ export function AddSourceDialog({ binding, catalogEnabled, onDone, onClose, onCh
             )}
             {found.listing === 'unlisted' && (
               <div className="hwlib__src-warning" data-testid="add-source-unlisted">
-                <Trans>This source is not in the Hew catalog. Hefty has not checked it.</Trans>
+                <Trans>This source is not in the Hefty catalog. Hefty has not checked it.</Trans>
               </div>
             )}
             {found.listing === 'unknown' && catalogEnabled && (
               <div className="hwlib__src-warning" data-testid="add-source-unknown">
-                <Trans>Hefty could not check whether this source is in the Hew catalog.</Trans>
+                <Trans>Hefty could not check whether this source is in the Hefty catalog.</Trans>
               </div>
             )}
           </>

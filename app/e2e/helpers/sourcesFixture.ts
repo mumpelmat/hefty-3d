@@ -35,8 +35,8 @@ import { fileURLToPath } from 'node:url'
 import type { Page, Request, Route } from '@playwright/test'
 
 export const SOURCE_HOST = 'https://parts.example.test'
-export const CATALOG_URL = 'https://raw.githubusercontent.com/hew3d/catalog/data/catalog.json'
-export const CATALOG_DATA_URL = 'https://raw.githubusercontent.com/hew3d/catalog/data/'
+export const CATALOG_URL = 'https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/catalog.json'
+export const CATALOG_DATA_URL = 'https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/'
 
 /** A 1 x 1 transparent PNG, the thumbnail every fixture item serves. */
 export const THUMB_PNG = Buffer.from(

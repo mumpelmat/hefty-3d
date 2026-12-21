@@ -65,9 +65,9 @@ beforeEach(() => {
 })
 
 describe('catalogUrlFor', () => {
-  it('defaults to the Hew catalog, is replaceable, and empty hides it', () => {
+  it('defaults to the Hefty catalog, is replaceable, and empty hides it', () => {
     expect(catalogUrlFor({})).toBe(DEFAULT_CATALOG_URL)
-    expect(DEFAULT_CATALOG_URL).toBe('https://raw.githubusercontent.com/hew3d/catalog/data/catalog.json')
+    expect(DEFAULT_CATALOG_URL).toBe('https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/catalog.json')
     expect(catalogUrlFor({ VITE_HEW_CATALOG_URL: 'https://catalog.example.org/c.json' })).toBe('https://catalog.example.org/c.json')
     expect(catalogUrlFor({ VITE_HEW_CATALOG_URL: '' })).toBe('')
     expect(catalogUrlFor({ VITE_HEW_CATALOG_URL: '  ' })).toBe('')

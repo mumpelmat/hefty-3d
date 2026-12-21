@@ -69,7 +69,7 @@ describe('sourceErrorMessage (design 6.6)', () => {
 
   it('a removed source carries the catalog reason', () => {
     expect(sourceErrorMessage('source_removed', { reason: 'It republished other people’s work.' })).toBe(
-      'The Hew catalog removed this source: It republished other people’s work.',
+      'The Hefty catalog removed this source: It republished other people’s work.',
     )
   })
 
@@ -90,7 +90,7 @@ describe('failureMessage', () => {
 
   it('turns a failure into text and keeps only an https catalog link', () => {
     const f: Failure = { ok: false, code: 'source_removed', reason: 'Gone.', link: 'https://example.org/why' }
-    expect(failureMessage(f, { web: true })).toEqual({ text: 'The Hew catalog removed this source: Gone.', link: 'https://example.org/why' })
+    expect(failureMessage(f, { web: true })).toEqual({ text: 'The Hefty catalog removed this source: Gone.', link: 'https://example.org/why' })
     expect(failureMessage({ ...f, link: 'javascript:alert(1)' }, { web: true }).link).toBeUndefined()
     expect(failureMessage({ ...f, link: 'http://example.org/why' }, { web: true }).link).toBeUndefined()
     expect(failureMessage({ ...f, link: 'not a url' }, { web: true }).link).toBeUndefined()

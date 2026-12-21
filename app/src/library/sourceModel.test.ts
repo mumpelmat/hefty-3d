@@ -207,7 +207,7 @@ describe('localSourceInfo', () => {
 
   it('a removed source gives the reason and no update; Off gives its line and no update', () => {
     const removed = localSourceInfo(local(a, { state: 'newer' }), status(a, { removed: { reason: 'Copied.', severity: 'removed' } }), false)
-    expect(removed.stateLines).toContain('The Hew catalog removed this source: Copied.')
+    expect(removed.stateLines).toContain('The Hefty catalog removed this source: Copied.')
     expect(removed.canUpdate).toBe(false)
     const off = localSourceInfo(local(a, { state: 'newer' }), status(a), true)
     expect(off.stateLines).toContain('Sources are turned off on this server.')

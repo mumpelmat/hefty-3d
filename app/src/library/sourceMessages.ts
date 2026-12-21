@@ -103,7 +103,7 @@ export function sourceErrorMessage(code: SourceErrorCode, ctx: SourceErrorContex
     }
     case 'source_removed':
       const reason = ctx.reason
-      return reason ? t`The Hew catalog removed this source: ${reason}` : t`The Hew catalog removed this source.`
+      return reason ? t`The Hefty catalog removed this source: ${reason}` : t`The Hefty catalog removed this source.`
     case 'unavailable_other_source': {
       const other = ctx.otherSource ?? ''
       return other ? t`This item is already in your Library from ${other}.` : t`This item is already in your Library from another source.`

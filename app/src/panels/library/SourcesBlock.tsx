@@ -38,8 +38,8 @@ export function SourcesBlock({ off, catalogEnabled, statuses, active, onOpenCata
               const warning =
                 s.removed !== null
                   ? removedReason
-                    ? t`The Hew catalog removed this source: ${removedReason}`
-                    : t`The Hew catalog removed this source.`
+                    ? t`The Hefty catalog removed this source: ${removedReason}`
+                    : t`The Hefty catalog removed this source.`
                   : s.unreachable
                     ? t`Hefty could not reach this source the last time it checked.`
                     : null

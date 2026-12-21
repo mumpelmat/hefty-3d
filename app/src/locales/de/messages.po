@@ -5547,8 +5547,8 @@ msgid "Hefty cannot open this kind of file."
 msgstr "Hefty kann diese Art von Datei nicht öffnen."
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "Hefty could not check whether this source is in the Hew catalog."
-msgstr ""
+msgid "Hefty could not check whether this source is in the Hefty catalog."
+msgstr "Hefty konnte nicht prüfen, ob diese Quelle im Hefty-Katalog steht."
 
 #: src/library/sourceMessages.ts
 msgid "Hefty could not find this item."
@@ -12172,20 +12172,20 @@ msgstr "Die Hilfslinie braucht eine eindeutige Richtung. Ziehen Sie etwas weiter
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
-msgid "The Hew catalog removed this source: {reason}"
-msgstr ""
+msgid "The Hefty catalog removed this source: {reason}"
+msgstr "Der Hefty-Katalog hat diese Quelle entfernt: {reason}"
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source: {removedReason}"
-msgstr ""
+msgid "The Hefty catalog removed this source: {removedReason}"
+msgstr "Der Hefty-Katalog hat diese Quelle entfernt: {removedReason}"
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source."
-msgstr ""
+msgid "The Hefty catalog removed this source."
+msgstr "Der Hefty-Katalog hat diese Quelle entfernt."
 
 #: src/health/healthCopy.ts
 msgid "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends."
@@ -13121,8 +13121,8 @@ msgid "This source is already in your list."
 msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "This source is not in the Hew catalog. Hefty has not checked it."
-msgstr ""
+msgid "This source is not in the Hefty catalog. Hefty has not checked it."
+msgstr "Diese Quelle steht nicht im Hefty-Katalog. Hefty hat sie nicht geprüft."
 
 #: src/library/sourceMessages.ts
 msgid "This source is not in your list."

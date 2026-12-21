@@ -48,7 +48,7 @@ function matches(rule: Rule, href: string, sameOrigin: boolean, mode = 'cors'): 
 }
 
 const CROSS_ORIGIN = [
-  'https://raw.githubusercontent.com/hew3d/catalog/data/catalog.json',
+  'https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/catalog.json',
   'https://api.github.com/repos/owner/repo/commits/main',
   'https://owner.github.io/parts/hew.json',
   'https://owner.github.io/parts/thumbnails/0123456789abcdef.png',

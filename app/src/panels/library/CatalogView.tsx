@@ -1,6 +1,6 @@
 /**
  * CatalogView — "Browse the catalog" (docs/design/shared-library-sources.md
- * 7.5): the sources the Hew catalog lists, one row each with name, author,
+ * 7.5): the sources the Hefty catalog lists, one row each with name, author,
  * description, license, item count and an Add button. A row opens a preview
  * of the source from the catalog's own snapshot. An empty catalog says so and
  * points to "Add a source…" and the publishing guide; a catalog that cannot be

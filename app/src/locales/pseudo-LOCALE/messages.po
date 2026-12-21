@@ -5627,7 +5627,7 @@ msgid "Hefty cannot open this kind of file."
 msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "Hefty could not check whether this source is in the Hew catalog."
+msgid "Hefty could not check whether this source is in the Hefty catalog."
 msgstr ""
 
 #: src/library/sourceMessages.ts
@@ -12358,19 +12358,19 @@ msgstr ""
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
-msgid "The Hew catalog removed this source: {reason}"
+msgid "The Hefty catalog removed this source: {reason}"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source: {removedReason}"
+msgid "The Hefty catalog removed this source: {removedReason}"
 msgstr ""
 
 #: src/library/sourceMessages.ts
 #: src/library/sourceModel.ts
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourcesBlock.tsx
-msgid "The Hew catalog removed this source."
+msgid "The Hefty catalog removed this source."
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -13342,7 +13342,7 @@ msgid "This source is already in your list."
 msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "This source is not in the Hew catalog. Hefty has not checked it."
+msgid "This source is not in the Hefty catalog. Hefty has not checked it."
 msgstr ""
 
 #: src/library/sourceMessages.ts

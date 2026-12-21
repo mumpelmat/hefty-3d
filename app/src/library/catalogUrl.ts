@@ -4,7 +4,7 @@
 // without pulling in the wasm wrappers.
 
 /** The catalog's address. */
-export const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/hew3d/catalog/data/catalog.json'
+export const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/mumpelmat/hefty-catalog/data/catalog.json'
 
 /** The catalog URL for this build: `VITE_HEW_CATALOG_URL` replaces it, and
  * an empty value hides "Browse the catalog" (self-hosters, tests). */
