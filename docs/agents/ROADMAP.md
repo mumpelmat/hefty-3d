@@ -660,6 +660,18 @@ below.
   Axes there takes them away; inside a component it moves the drawing
   axes and its hint says so. The group an open session edits is measured
   over its members and takes attribute writes (`api::part_frame::leaves_frame`)
+- Reference edge: during a gesture, an edge the cursor rests on for a
+  second becomes the one reference line, drawn magenta until the gesture
+  ends; resting on another replaces it. Move and its copies snap to the
+  line through the base point along it (chip "Parallel to Edge"; Shift
+  there locks the move to it through `SnapConstraint.lockDirection`),
+  Rotate's sweep snaps where the turned arm runs parallel to it within 3°
+  ahead of the 15° steps, and Line, Rectangle, Circle, Polygon and Arc get
+  a line along it and one square to it through the point they draw from
+  (chips "Parallel to Edge", "Perpendicular to Edge"). Weak like a
+  reference line: a real point or edge under the cursor wins. App-only
+  (`app/src/tools/referenceEdge.ts`, `referenceLines.ts` `edgeLines`); the
+  kernel's declared `SnapKind::Parallel`/`Perpendicular` stay unused
 - A face's texture UV frame moves with the face under an object transform
   and a session pose (instance pose, shear, direct session pose, two
   placements of one component), so an imported textured face no longer

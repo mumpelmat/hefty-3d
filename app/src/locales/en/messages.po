@@ -8828,6 +8828,10 @@ msgstr "Parallel"
 msgid "Parallel Projection"
 msgstr "Parallel Projection"
 
+#: src/viewport/InferenceTooltip.tsx
+msgid "Parallel to Edge"
+msgstr "Parallel to Edge"
+
 #: src/print/printJob.ts
 msgid "Parallel view"
 msgstr "Parallel view"
@@ -8968,6 +8972,10 @@ msgstr "pentagon"
 #: src/panels/TextDialog.tsx
 msgid "Permission was denied."
 msgstr "Permission was denied."
+
+#: src/viewport/InferenceTooltip.tsx
+msgid "Perpendicular to Edge"
+msgstr "Perpendicular to Edge"
 
 #: src/palette/registry.ts
 msgid "perspective"
@@ -11381,6 +11389,10 @@ msgstr "Smooth: 3"
 #: src/palette/curveEntries.ts
 msgid "Smooth: Off"
 msgstr "Smooth: Off"
+
+#: src/viewport/Viewport.tsx
+msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
+msgstr "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 
 #: src/palette/curveEntries.ts
 msgid "soften"

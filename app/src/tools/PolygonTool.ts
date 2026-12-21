@@ -106,6 +106,7 @@ import { ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, 
 import { ineligibleFacePlane, FacePickCache, defaultFaceEligible, worldFaceNormal, worldFacePlane, snapOnObjectBoundary, type FaceEligible, type FaceThroughPick, cursorOnFrozenPlane, firstPointOnFace } from './faceDraw'
 import { pickRenderMode } from './pickPolicy'
 import { PlanePin } from './planePin'
+import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
 
 /** SketchUp parity default (design §1). */
 export const DEFAULT_POLYGON_SIDES = 6
@@ -945,6 +946,17 @@ export class PolygonTool implements Tool {
    * digit/letter/arrow keys here instead of tool-switch shortcuts while this
    * returns true.
    */
+  /** The reference edge (`referenceEdge.ts`): while a shape is under way,
+   *  an edge rested on for a second offers a line along it and one square
+   *  to it through the anchor (`ReferenceLines.edge`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.capturingInput() ? {} : null
+  }
+
+  setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edge = ref?.dir ?? null
+  }
+
   capturingInput(): boolean {
     return this.planeStage.kind === 'anchored' || this.faceStage.kind === 'anchored'
   }

@@ -70,6 +70,7 @@ import { pickRenderMode } from './pickPolicy'
 import { displayedLength, isFreePick } from './displayedValue'
 import { RetypeWindow, idleRetypeCapturesKey } from './retypeWindow'
 import { PlanePin } from './planePin'
+import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
 
 /** Smallest side, in metres, a ground rectangle may commit with. See the
  *  degeneracy check in `onPointerDown` for why this is per-axis and why it
@@ -937,6 +938,17 @@ export class RectangleTool implements Tool {
    * routes digit/letter/arrow keys here instead of tool-switch shortcuts
    * while this returns true.
    */
+  /** The reference edge (`referenceEdge.ts`): while a shape is under way,
+   *  an edge rested on for a second offers a line along it and one square
+   *  to it through the anchor (`ReferenceLines.edge`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.capturingInput() ? {} : null
+  }
+
+  setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edge = ref?.dir ?? null
+  }
+
   capturingInput(): boolean {
     return this.planeStage.kind === 'anchored' || this.faceStage.kind === 'anchored'
   }

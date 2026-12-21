@@ -110,6 +110,7 @@ import { ineligibleFacePlane, FacePickCache, defaultFaceEligible, worldFaceNorma
 import { pickRenderMode } from './pickPolicy'
 import { PlanePin } from './planePin'
 import { isCoarsePointer } from '../platform'
+import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
 
 export type OnLineCommit = (sketchHandle: bigint) => void
 export type OnFaceImprint = (objectId: bigint) => void
@@ -1494,6 +1495,17 @@ export class LineTool implements Tool {
    * Typed VCB entry is available once the first point has been placed
    * (either plane or face mode) — mirrors RectangleTool.
    */
+  /** The reference edge (`referenceEdge.ts`): while a shape is under way,
+   *  an edge rested on for a second offers a line along it and one square
+   *  to it through the anchor (`ReferenceLines.edge`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.capturingInput() ? {} : null
+  }
+
+  setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edge = ref?.dir ?? null
+  }
+
   capturingInput(): boolean {
     return this.planeStage.kind === 'anchored' || this.faceStage.kind === 'anchored'
   }

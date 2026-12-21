@@ -145,6 +145,7 @@ import {
   tintBlocked,
   type SolidGrab,
 } from './solidCornerDrag'
+import type { ReferenceEdgeGesture } from './referenceEdge'
 
 /** A move or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the moved ones, or their copies); both become the selection. */
@@ -311,6 +312,12 @@ export class MoveTool implements Tool {
   private lockAxis: 0 | 1 | 2 | null = null
   /** True when the *current* axis lock was set by holding Shift (vs. an arrow). */
   private shiftAxisLock: boolean = false
+  /** Shift held on the parallel snap of a reference edge
+   *  (`referenceEdge.ts`): the move locks along the edge. */
+  private refLockDir: [number, number, number] | null = null
+  /** The reference edge's direction while the cursor rides its parallel
+   *  line, for Shift to lock to. */
+  private parallelDir: [number, number, number] | null = null
   /** Durable copy toggle (tap Option on macOS, Ctrl elsewhere — see
    *  `toggleCopyMode`) — while true, commits duplicate. */
   private copyState: CopyState = 'off'
@@ -622,6 +629,8 @@ export class MoveTool implements Tool {
     }
     if (this.lockAxis !== null) {
       result.lockAxis = this.lockAxis
+    } else if (this.refLockDir !== null) {
+      result.lockDirection = this.refLockDir
     }
     // A dragged drawing point stays on its own plane.
     if (this.stage.vertex !== null) {
@@ -635,6 +644,12 @@ export class MoveTool implements Tool {
     const plane = this._drawingPlane(this.selection)
     if (plane !== null) result.constraintPlane = plane
     return result
+  }
+
+  /** A move under way can catch a reference edge: the destination then
+   *  snaps to the line through the base point along it (`parallelSnap`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.stage.kind === 'base' ? { anchor: this.stage.base } : null
   }
 
   /** The one world plane every drawn shape in `nodes` lies on, when the
@@ -832,7 +847,14 @@ export class MoveTool implements Tool {
   setShiftHeld(held: boolean): void {
     if (this.stage.kind !== 'base') return
     if (held) {
-      if (this.lockAxis !== null) return
+      if (this.lockAxis !== null || this.refLockDir !== null) return
+      if (this.parallelDir !== null) {
+        // On a reference edge's parallel line: lock along the edge.
+        this.refLockDir = this.parallelDir
+        this.shiftAxisLock = true
+        this._reportMeasurement(this.stage.base, this.stage.dest)
+        return
+      }
       const axis = this._dominantAxis()
       if (axis === null) return
       this.lockAxis = axis
@@ -841,6 +863,7 @@ export class MoveTool implements Tool {
       this._reportMeasurement(this.stage.base, this.stage.dest)
     } else if (this.shiftAxisLock) {
       this.lockAxis = null
+      this.refLockDir = null
       this.shiftAxisLock = false
       this._updateGuideLine()
       this._reportMeasurement(this.stage.base, this.stage.dest)
@@ -892,6 +915,7 @@ export class MoveTool implements Tool {
     }
     if (snap === null) return
     const { base, previewMesh, vertex, solid } = this.stage
+    this.parallelDir = snap.kind === 'parallel' && snap.direction !== undefined ? snap.direction : null
 
     const dest: [number, number, number] = [snap.x, snap.y, snap.z]
     this.stage.dest = dest
@@ -1144,6 +1168,7 @@ export class MoveTool implements Tool {
       }
       // An explicit arrow lock supersedes any Shift-held lock.
       this.shiftAxisLock = false
+      this.refLockDir = null
       this._updateGuideLine()
       this._reportMeasurement(this.stage.base, this.stage.dest)
       return
@@ -1221,10 +1246,10 @@ export class MoveTool implements Tool {
     const { nodes, guide, guides, base, dest } = this.stage
 
     let dir: [number, number, number]
-    if (this.lockAxis !== null) {
+    if (this.lockAxis !== null || this.refLockDir !== null) {
       // Signed direction: match the cursor side so typing "2" means "2 in the
       // direction the cursor is pointing".
-      const lockedDir = this.axisDir(this.lockAxis)
+      const lockedDir = this.lockAxis !== null ? this.axisDir(this.lockAxis) : this.refLockDir!
       const dotSign = (dest[0] - base[0]) * lockedDir[0]
                     + (dest[1] - base[1]) * lockedDir[1]
                     + (dest[2] - base[2]) * lockedDir[2]
@@ -1342,6 +1367,8 @@ export class MoveTool implements Tool {
     this.stage = { kind: 'idle' }
     this.lockAxis = null
     this.shiftAxisLock = false
+    this.refLockDir = null
+    this.parallelDir = null
     this.typed = ''
     this.arrayHot = null
     this.arrayTyped = ''

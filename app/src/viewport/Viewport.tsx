@@ -48,7 +48,7 @@ import { prefersReducedMotion, isMac } from '../platform'
 import { DEPTH_BIAS } from './depthPolicy'
 import type { Scene as WasmScene, DocChangeJs } from '../wasm/loader'
 import type { HealthOverlay } from '../health/healthReport'
-import { CueLayer } from './CueLayer'
+import { CueLayer, REFERENCE_EDGE_COLOR } from './CueLayer'
 import { SiblingPreviewMirror } from './siblingPreview'
 import { DrawPlaneCueLayer, planeCueFor, type PlaneCueSpec } from './DrawPlaneCueLayer'
 import { FaceCueLayer, type FaceCueShown, type FaceCueSource } from './FaceCueLayer'
@@ -153,6 +153,7 @@ import { shouldSkipToolSwitch } from './toolSwitchGuard'
 import { effectiveHidden, isPickHidden, isolationBaseline, resolveIsolation, sameTargets, sameView, type IsolationBaseline, type IsolationScene, type IsolationTarget, type IsolationView } from './isolation'
 import { worldBoundsForSelection } from '../panels/objectBounds'
 import type { Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
+import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, parallelSnap, type ReferenceEdge } from '../tools/referenceEdge'
 import { toolHasArmedGesture } from '../tools/types'
 import { rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
 import { readAnnotation, commitAnnotationText, initialEditorText, type AnnotationSnapshot } from './annotationEdit'
@@ -3509,8 +3510,15 @@ export default function Viewport({
     // every routed event (the wrapped listeners below) and on tool switches,
     // pushing CHANGES up — a string compare keeps the per-move cost trivial.
     let lastToolHint: string | null = null
+    /** A reference edge is caught (`referenceEdge.ts`): the hint says so. */
+    let referenceEdgeCaught = false
     /** Live window/crossing state of an active marquee drag, for the status bar. */
     let marqueeHint: 'window' | 'crossing' | null = null
+    function withReferenceEdgeHint(hint: string | null): string | null {
+      if (!referenceEdgeCaught) return hint
+      const note = t`Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it.`
+      return hint === null ? note : `${hint} ${note}`
+    }
     function reportToolHint(): void {
       // Camera tools (Orbit/Pan/Zoom/Zoom Window) park the controller on
       // Select — for Orbit/Pan/Zoom because OrbitControls owns the left
@@ -3527,13 +3535,70 @@ export default function Viewport({
           ? (marqueeHint === 'crossing'
             ? t`Crossing selection: picks everything the box touches. Drag left to right for a window selection.`
             : t`Window selection: picks objects the box fully encloses or mostly covers. Drag right to left for a crossing selection.`)
-          : (toolController.activeTool.statusHint?.() ?? null)
+          : withReferenceEdgeHint(toolController.activeTool.statusHint?.() ?? null)
       if (hint !== lastToolHint) {
         lastToolHint = hint
         onToolHintRef.current?.(hint)
       }
     }
+    // ------------------------------------------------- reference edge
+    // An edge the cursor rests on for a second during a gesture becomes the
+    // one reference line the gesture snaps parallel to (`referenceEdge.ts`):
+    // drawn in magenta until the gesture ends.
+    const referenceEdgeGroup = new THREE.Group()
+    referenceEdgeGroup.name = 'ReferenceEdge'
+    threeScene.add(referenceEdgeGroup)
+    function drawReferenceEdge(ref: ReferenceEdge | null): void {
+      for (const child of referenceEdgeGroup.children) {
+        if (child instanceof THREE.Line) {
+          child.geometry.dispose()
+          if (child.material instanceof THREE.Material) child.material.dispose()
+        }
+      }
+      referenceEdgeGroup.clear()
+      if (ref === null) return
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...ref.a, ...ref.b]), 3))
+      const mat = new THREE.LineBasicMaterial({ color: REFERENCE_EDGE_COLOR, depthTest: false, transparent: true })
+      const line = new THREE.LineSegments(geo, mat)
+      line.renderOrder = 999
+      referenceEdgeGroup.add(line)
+    }
+    const referenceEdge = new ReferenceEdgeTracker((ref) => {
+      const tool = toolController.activeTool
+      // A dwell that ends after its gesture did catches nothing.
+      if (ref !== null && (tool.referenceEdgeGesture?.() ?? null) === null) {
+        referenceEdge.clear()
+        return
+      }
+      tool.setReferenceEdge?.(ref)
+      referenceEdgeCaught = ref !== null
+      drawReferenceEdge(ref)
+      // A cursor resting on the edge sends no event: snap again now.
+      if (ref !== null) reresolveToolAtPointer()
+      reportToolHint()
+      scheduleRender()
+    })
+    /** The tool's snap with the reference edge applied: the edge under the
+     *  cursor feeds the dwell, and a tool that offers an anchor (Move) gets
+     *  the line through it along the reference. Outside a gesture the
+     *  reference is dropped. */
+    function withReferenceEdge(tool: Tool, snap: Snap | null, ray: Ray, viewportH: number): Snap | null {
+      const gesture = tool.referenceEdgeGesture?.() ?? null
+      if (gesture === null) {
+        referenceEdge.clear()
+        return snap
+      }
+      referenceEdge.observe(snap, wasmScene)
+      const ref = referenceEdge.current
+      if (ref === null || gesture.anchor === undefined) return snap
+      const tolerance = (p: V3): number =>
+        rig.worldPerPixel(camera.position.distanceTo(new THREE.Vector3(p[0], p[1], p[2])), viewportH) * REFERENCE_EDGE_SNAP_PX
+      return parallelSnap(ref, gesture.anchor, ray, snap, tolerance) ?? snap
+    }
+
     toolController.onToolChange(() => {
+      referenceEdge.clear()
       reportToolHint()
       refreshAcquireHover()
     })
@@ -10819,7 +10884,7 @@ export default function Viewport({
         : snapService.resolve(ray, viewportH, basis, constraint?.anchor, constraint?.lockAxis, constraint?.lockDirection, constraint?.constraintPlane, constraint?.offPlanePoints, undefined, constraint?.facesOnly, toolController.activeToolName === 'Select', constraint?.seeThroughPoints, constraint?.fallbackPlane)
       // Same Select-only axis exclusion as the pointer-move path — see
       // `excludeAxisSnapForSelect`'s doc.
-      const snap = toolController.activeToolName === 'Select' ? excludeAxisSnapForSelect(rawSnap) : rawSnap
+      const snap = withReferenceEdge(activeTool, toolController.activeToolName === 'Select' ? excludeAxisSnapForSelect(rawSnap) : rawSnap, ray, viewportH)
       activeTool.onPointerMove(snap, ray)
       const cueSnap = toolSnapForCues(snap, activeTool)
       cueLayer.update(cueSnap, readOnlyRef.current, getDrawingAxes(wasmScene))
@@ -10887,6 +10952,11 @@ export default function Viewport({
       }
     }
     function renderFrame(): boolean {
+      // A gesture that ended without a pointer move (a click that
+      // committed, Esc) drops its reference edge.
+      if (referenceEdge.current !== null && (toolController.activeTool.referenceEdgeGesture?.() ?? null) === null) {
+        referenceEdge.clear()
+      }
       // Shop Mode's isolate-fade opt-in (SceneRenderer.setHiddenFaded/
       // tickFades, driven by Viewport.setHidden's `{fadeMs}` option): a
       // single `Map.size` check that's always false outside Shop Mode, so
@@ -11428,7 +11498,7 @@ export default function Viewport({
       // playtest finding 2) — see `excludeAxisSnapForSelect`'s doc. A no-op
       // for every other tool/name, including Tape Measure, which keeps the
       // full on-axis snap here and only loses the rendered guide LINE below.
-      const snap = toolController.activeToolName === 'Select' ? excludeAxisSnapForSelect(rawSnap) : rawSnap
+      const snap = withReferenceEdge(activeTool, toolController.activeToolName === 'Select' ? excludeAxisSnapForSelect(rawSnap) : rawSnap, ray, viewportH)
       // Registered tools read their live modifiers off each event (Eraser's
       // Ctrl/Cmd crease).
       activeRegistration()?.reg.onPointer?.(activeTool, ev, 'move')
@@ -12006,7 +12076,10 @@ export default function Viewport({
       const constraint = 'snapConstraint' in activeTool
         ? (activeTool as { snapConstraint(ray?: Ray): SnapConstraint | null }).snapConstraint(ray)
         : null
-      const { snap } = snapService.resolve(ray, viewportH, basis, constraint?.anchor, constraint?.lockAxis, constraint?.lockDirection, constraint?.constraintPlane, constraint?.offPlanePoints, undefined, constraint?.facesOnly, toolController.activeToolName === 'Select', constraint?.seeThroughPoints, constraint?.fallbackPlane)
+      const { snap: pressSnap } = snapService.resolve(ray, viewportH, basis, constraint?.anchor, constraint?.lockAxis, constraint?.lockDirection, constraint?.constraintPlane, constraint?.offPlanePoints, undefined, constraint?.facesOnly, toolController.activeToolName === 'Select', constraint?.seeThroughPoints, constraint?.fallbackPlane)
+      // The click lands where the move showed it: on the reference edge's
+      // parallel line when the cursor rides it.
+      const snap = withReferenceEdge(activeTool, pressSnap, ray, viewportH)
       // The press is the first click, as always; the gate (dragCommit.ts)
       // only watches the tool's stage either side of it. Never under
       // `readOnly`: Shop Mode's only drawing-side tool, Tape Measure, has its
@@ -12556,7 +12629,8 @@ export default function Viewport({
             const constraint = 'snapConstraint' in activeTool
               ? (activeTool as { snapConstraint(ray?: Ray): SnapConstraint | null }).snapConstraint(cached.ray)
               : null
-            const { snap } = snapService.resolve(cached.ray, cached.viewportH, cached.basis, constraint?.anchor, constraint?.lockAxis, constraint?.lockDirection, constraint?.constraintPlane, constraint?.offPlanePoints, undefined, constraint?.facesOnly, undefined, constraint?.seeThroughPoints, constraint?.fallbackPlane)
+            const { snap: keySnap } = snapService.resolve(cached.ray, cached.viewportH, cached.basis, constraint?.anchor, constraint?.lockAxis, constraint?.lockDirection, constraint?.constraintPlane, constraint?.offPlanePoints, undefined, constraint?.facesOnly, undefined, constraint?.seeThroughPoints, constraint?.fallbackPlane)
+            const snap = withReferenceEdge(activeTool, keySnap, cached.ray, cached.viewportH)
             activeTool.onPointerMove(snap, cached.ray)
             // Only Tape Measure's VCB reaches this under `readOnly` (Select
             // has none) — `suppressAxisLine` keeps its on-axis snap fully

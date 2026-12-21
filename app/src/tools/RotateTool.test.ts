@@ -2025,3 +2025,25 @@ describeEndedArrayWindow({
   comma: false,
   make: () => rotateEndedFixture(true),
 })
+
+describe('RotateTool — reference edge', () => {
+  it('the sweep snaps where the turned arm runs parallel to the reference, ahead of the 15° steps', () => {
+    const { tool, onMeasurement } = makeTool()
+    expect(tool.referenceEdgeGesture()).toBeNull()
+    tool.onPointerMove(makeSnap({ x: 0, y: 0, z: 0 }), rayThrough(0, 0))
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0 }), rayThrough(0, 0)) // pivot
+    expect(tool.referenceEdgeGesture()).toEqual({})
+    tool.onPointerDown(makeSnap({ x: 1, y: 0, z: 0 }), rayThrough(1, 0)) // first arm along +X
+    // A reference edge at 37° to red.
+    const a = (37 * Math.PI) / 180
+    tool.setReferenceEdge({ a: [5, 5, 0], b: [5 + Math.cos(a), 5 + Math.sin(a), 0], dir: [Math.cos(a), Math.sin(a), 0] })
+    // The cursor at 35°: without the reference that is 30° (15° steps).
+    const c = (35 * Math.PI) / 180
+    tool.onPointerMove(makeSnap({ x: Math.cos(c), y: Math.sin(c), z: 0 }), rayThrough(Math.cos(c), Math.sin(c)))
+    expect(onMeasurement).toHaveBeenLastCalledWith('Z 37.0°')
+    // Dropped: back to the 15° steps.
+    tool.setReferenceEdge(null)
+    tool.onPointerMove(makeSnap({ x: Math.cos(c), y: Math.sin(c), z: 0 }), rayThrough(Math.cos(c), Math.sin(c)))
+    expect(onMeasurement).toHaveBeenLastCalledWith('Z 30.0°')
+  })
+})

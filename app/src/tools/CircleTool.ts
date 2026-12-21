@@ -85,6 +85,7 @@ import { pickRenderMode } from './pickPolicy'
 import { PlanePin } from './planePin'
 
 import { segmentsPerTurn } from './arcMath'
+import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
 
 /** Floor of the adaptive facet count (the true-curves design §6): small
  * circles are regular 24-gons; larger radii adapt up via `segmentsPerTurn`
@@ -937,6 +938,17 @@ export class CircleTool implements Tool {
    * digit/letter/arrow keys here instead of tool-switch shortcuts while this
    * returns true.
    */
+  /** The reference edge (`referenceEdge.ts`): while a shape is under way,
+   *  an edge rested on for a second offers a line along it and one square
+   *  to it through the anchor (`ReferenceLines.edge`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.capturingInput() ? {} : null
+  }
+
+  setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edge = ref?.dir ?? null
+  }
+
   capturingInput(): boolean {
     return this.planeStage.kind === 'anchored' || this.faceStage.kind === 'anchored'
   }

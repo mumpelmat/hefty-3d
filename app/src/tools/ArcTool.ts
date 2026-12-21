@@ -119,6 +119,7 @@ import { getDrawingAxes } from './drawingAxes'
 import { ReferenceLines, drawingFrame, projectedSnap, resolveDrawCursor, resolveIdleReference, type DrawCursor } from './referenceLines'
 import { ineligibleFacePlane, FacePickCache, defaultFaceEligible, worldFaceNormal, worldFacePlane, snapOnObjectBoundary, type FaceEligible, type FaceThroughPick, cursorOnFrozenPlane, firstPointOnFace } from './faceDraw'
 import { PlanePin } from './planePin'
+import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
 import {
   ARC_MIN_CHORD_M,
   ARC_MIN_SAGITTA_M,
@@ -1028,6 +1029,17 @@ export class ArcTool implements Tool {
    * (Escape stage-back, and — since the — typed VCB entry) instead
    * of treating letters as tool-switch shortcuts mid-gesture.
    */
+  /** The reference edge (`referenceEdge.ts`): while a shape is under way,
+   *  an edge rested on for a second offers a line along it and one square
+   *  to it through the anchor (`ReferenceLines.edge`). */
+  referenceEdgeGesture(): ReferenceEdgeGesture | null {
+    return this.capturingInput() ? {} : null
+  }
+
+  setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edge = ref?.dir ?? null
+  }
+
   capturingInput(): boolean {
     return this.planeStage.kind !== 'idle' || this.faceStage.kind !== 'idle'
   }
