@@ -28,6 +28,7 @@ export type RelayErrorKind =
   | 'full'
   | 'tooLarge'
   | 'notARelay'
+  | 'noServer'
   | 'status'
 
 export class RelayError extends Error {
@@ -52,6 +53,7 @@ const KINDS: ReadonlySet<string> = new Set<RelayErrorKind>([
   'full',
   'tooLarge',
   'notARelay',
+  'noServer',
   'status',
 ])
 /* oxlint-enable lingui/no-unlocalized-strings */

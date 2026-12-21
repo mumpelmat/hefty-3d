@@ -2475,8 +2475,8 @@ msgid "Checks that the address serves a Hew relay and, if it needs one, that you
 msgstr "يتحقق من أن العنوان يقدم مرحل Hew، ومن قبول مفتاح الرفع الخاص بك إن كان مطلوبا. عبر http:// العادي لا يمكن للماسح داخل تطبيق الهاتف فتح الكاميرا؛ استخدم تطبيق الكاميرا للمسح بدلا من ذلك. يجب أن تكون شهادة صادرة عن سلطتك موثوقة على هذا الحاسوب وعلى الهاتف."
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Checks that the Hew cloud relay is reachable from this computer."
-msgstr "يتحقق من إمكانية الوصول إلى مرحل Hew السحابي من هذا الحاسوب."
+#~ msgid "Checks that the Hew cloud relay is reachable from this computer."
+#~ msgstr "يتحقق من إمكانية الوصول إلى مرحل Hew السحابي من هذا الحاسوب."
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Choose a file to attach"
@@ -5574,8 +5574,8 @@ msgstr "لا يستطيع Hew فتح هذا النوع من الملفات."
 
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
-msgid "Hew cloud ({cloudHost})"
-msgstr "سحابة Hew ({cloudHost})"
+#~ msgid "Hew cloud ({cloudHost})"
+#~ msgstr "سحابة Hew ({cloudHost})"
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Hew could not check whether this source is in the Hew catalog."
@@ -7823,6 +7823,16 @@ msgstr "لا تُتابع أي بلاغات من هذا الحاسوب. عند �
 msgid "No Scenes yet. Add Scene saves the current camera, visibility, and section cut."
 msgstr "لا مشاهد بعد. يحفظ «إضافة مشهد» الكاميرا والظهور ومقطع مستوى القطع الحالي."
 
+#: src/settings/AdvancedPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "No server"
+msgstr ""
+
+#: src/settings/FluentSettingsPage.tsx
+#: src/settings/serverForm.ts
+msgid "No server is set. Choose Self-hosted and enter the server's address."
+msgstr ""
+
 #: src/panels/library/CatalogView.tsx
 msgid "No sources are listed yet."
 msgstr "لا توجد مصادر مدرجة بعد."
@@ -8283,12 +8293,20 @@ msgid "Only flat panels can get a thickness this way. Close the openings of this
 msgstr "لا يمكن إضافة سماكة بهذه الطريقة إلا للألواح المسطحة. أغلق فتحات هذا الشكل بدلًا من ذلك."
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
-msgstr "فقط إذا عيّن مسؤول الخادم واحدًا. يُخزَّن على هذا الجهاز كنص عادي ولا يُرسل إلا إلى العنوان أعلاه — أبدًا إلى سحابة Hew."
+#~ msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr "فقط إذا عيّن مسؤول الخادم واحدًا. يُخزَّن على هذا الجهاز كنص عادي ولا يُرسل إلا إلى العنوان أعلاه — أبدًا إلى سحابة Hew."
+
+#: src/settings/FluentSettingsPage.tsx
+msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
+msgstr ""
 
 #: src/settings/AdvancedPane.tsx
-msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
-msgstr "لا يلزم إلا إذا عيّن مسؤول الخادم واحدًا. يُخزَّن على هذا الكمبيوتر كنص عادي ولا يُرسَل إلا إلى العنوان أعلاه — وليس إلى سحابة Hew أبدًا."
+#~ msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr "لا يلزم إلا إذا عيّن مسؤول الخادم واحدًا. يُخزَّن على هذا الكمبيوتر كنص عادي ولا يُرسَل إلا إلى العنوان أعلاه — وليس إلى سحابة Hew أبدًا."
+
+#: src/settings/AdvancedPane.tsx
+msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
+msgstr ""
 
 #: src/log/reportBundle.ts
 msgid "only recorded in Debug Mode"
@@ -8426,6 +8444,10 @@ msgstr "فتح على {foreignHost}"
 #: src/panels/PhoneShareDialog.tsx
 msgid "Open on Phone"
 msgstr "فتح على الهاتف"
+
+#: src/panels/PhoneShareDialog.tsx
+msgid "Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server."
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 msgid "Open on Phone server"

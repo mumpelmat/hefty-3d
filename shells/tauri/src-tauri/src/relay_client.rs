@@ -37,10 +37,11 @@ use serde::{Deserialize, Serialize};
 use tauri::ipc::InvokeBody;
 use tauri::{Emitter, Manager};
 
-/// The public origin the desktop uses in cloud mode: the hosted web app,
-/// which also serves the relay under `/relay/` (a Workers route on the same
-/// hostname — workers/share-relay/README.md's deploy checklist).
-pub const CLOUD_ORIGIN: &str = "https://app.hew3d.com";
+/// The origin of cloud mode: none. Hefty runs no hosted relay of its own,
+/// and the one behind app.hew3d.com belongs to the Hew project, so cloud
+/// mode (still stored as `"cloud"`, the default) means "no server": every
+/// relay request answers `NoServer` until a self-hosted origin is set.
+pub const CLOUD_ORIGIN: &str = "";
 
 /// Where the relay lives relative to whichever origin serves the web app.
 /// The one convention the whole design rests on: phone and desktop derive
@@ -137,6 +138,8 @@ pub enum RelayErrorKind {
     TooLarge,
     /// The identity route did not answer like a Hew relay.
     NotARelay,
+    /// No server is set: cloud mode, which in Hefty has no origin.
+    NoServer,
     /// Any other unexpected HTTP status.
     Status,
 }
@@ -362,6 +365,18 @@ impl RelayState {
     fn effective(&self) -> Effective {
         self.setting().effective()
     }
+
+    /// The effective server, or `NoServer` when there is none to send to.
+    fn server(&self) -> Result<Effective, RelayError> {
+        let effective = self.effective();
+        if effective.origin.is_empty() {
+            return Err(RelayError::new(
+                RelayErrorKind::NoServer,
+                "no server is set: choose Self-hosted under Settings > Advanced",
+            ));
+        }
+        Ok(effective)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -439,7 +454,7 @@ pub fn set_server_setting(
 pub async fn relay_identity(
     state: tauri::State<'_, RelayState>,
 ) -> Result<RelayIdentity, RelayError> {
-    let effective = state.effective();
+    let effective = state.server()?;
     let url = format!("{}{}/", effective.origin, RELAY_PATH);
     let response = state
         .client
@@ -536,7 +551,7 @@ pub async fn relay_put(
     if bytes.is_empty() {
         return Err(RelayError::new(RelayErrorKind::Status, "nothing to upload"));
     }
-    let effective = state.effective();
+    let effective = state.server()?;
     let mut builder = state
         .client
         .put(format!("{}{}/drop", effective.origin, RELAY_PATH))
@@ -597,7 +612,7 @@ pub async fn relay_peek(
     state: tauri::State<'_, RelayState>,
     token: String,
 ) -> Result<String, RelayError> {
-    let effective = state.effective();
+    let effective = state.server()?;
     let response = state
         .client
         .head(format!("{}{}/drop/{}", effective.origin, RELAY_PATH, token))
@@ -619,7 +634,7 @@ pub async fn relay_delete(
     state: tauri::State<'_, RelayState>,
     token: String,
 ) -> Result<(), RelayError> {
-    let effective = state.effective();
+    let effective = state.server()?;
     state
         .client
         .delete(format!("{}{}/drop/{}", effective.origin, RELAY_PATH, token))
@@ -705,13 +720,17 @@ mod tests {
     }
 
     #[test]
+    fn the_default_setting_has_no_server() {
+        let s = ServerSetting::default();
+        assert_eq!(s.mode, ServerMode::Cloud);
+        assert!(s.effective().origin.is_empty()); // nothing goes to app.hew3d.com
+    }
+
+    #[test]
     fn setting_json_shape_is_camel_case_kebab_mode() {
         let s = ServerSetting::default();
         let json = serde_json::to_string(&s).unwrap();
-        assert_eq!(
-            json,
-            r#"{"mode":"cloud","origin":"https://app.hew3d.com","uploadKey":""}"#
-        );
+        assert_eq!(json, r#"{"mode":"cloud","origin":"","uploadKey":""}"#);
         let back: ServerSetting =
             serde_json::from_str(r#"{"mode":"self-hosted","origin":"https://x","uploadKey":"k"}"#)
                 .unwrap();

@@ -74,6 +74,8 @@ export function describeTestFailure(err: unknown, origin: string): string {
       return t`Reachable, but ${host} isn't serving a Hew relay at /relay/.`
     case 'unauthorized':
       return t`The server rejected the upload key.`
+    case 'noServer':
+      return t`No server is set. Choose Self-hosted and enter the server's address.`
     case 'status':
       const status = e.status ?? '?'
       return t`Unexpected answer from ${host} (status ${status}).`
@@ -161,8 +163,8 @@ export function useServerSettingForm(): ServerSettingForm {
     (mode: ServerMode) => {
       setTest({ kind: 'idle' })
       const d = draftRef.current
-      // The stored default origin IS the cloud origin; a fresh self-hosted
-      // draft should start empty, not pre-filled with app.hew3d.com.
+      // A fresh self-hosted draft starts empty, never pre-filled with the
+      // cloud mode's origin.
       const origin = mode === 'self-hosted' && d.origin === CLOUD_ORIGIN ? '' : d.origin
       const next = { ...d, mode, origin }
       setDraft(next)

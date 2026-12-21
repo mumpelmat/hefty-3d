@@ -38,7 +38,7 @@ describe('settings/server', () => {
     delete window.__TAURI_INTERNALS__
   })
 
-  it('effectiveOrigin: cloud mode always targets the Hew cloud, self-hosted its own origin', async () => {
+  it('effectiveOrigin: cloud mode targets no server, self-hosted its own origin', async () => {
     const m = await loadWebModule()
     expect(m.effectiveOrigin({ mode: 'cloud', origin: 'https://hew.example.org', uploadKey: 'k' })).toBe(m.CLOUD_ORIGIN)
     expect(m.effectiveOrigin({ mode: 'self-hosted', origin: 'https://hew.example.org', uploadKey: '' })).toBe(

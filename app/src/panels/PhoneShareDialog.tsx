@@ -104,7 +104,7 @@ type PhoneShareState =
       uploadedAt: number
       /** The relay's own TTL (identity route), for the expiry-vs-pickup call. */
       ttlMs: number
-      /** Shown under the QR when the server is not the Hew cloud. */
+      /** Shown under the QR when the server is self-hosted. */
       serverHost: string | null
     }
   | { kind: 'picked-up' }
@@ -226,8 +226,8 @@ const CLOSE_BUTTON_STYLE: React.CSSProperties = {
 
 /** Turns a thrown upload/QR error into a message worth showing a user. The
  *  Rust relay client classifies every failure (`RelayError.kind`, docs/design/
- *  self-hosting-relay.md §3's error mapping); `serverHost` is null for the
- *  Hew cloud, else the self-hosted host the messages can name. */
+ *  self-hosting-relay.md §3's error mapping); `serverHost` is null in cloud
+ *  mode (no server), else the self-hosted host the messages can name. */
 export function describeUploadError(err: unknown, serverHost: string | null, maxBytes: number): string {
   if (err instanceof RelayError) {
     const where = serverHost === null ? t`the share server` : serverHost
@@ -250,6 +250,8 @@ export function describeUploadError(err: unknown, serverHost: string | null, max
         return serverHost === null
           ? t`The share server isn’t answering as a Hew relay — try again later.`
           : t`Reachable, but ${where} isn’t serving a Hew relay at /relay/ — check Settings ▸ Advanced.`
+      case 'noServer':
+        return t`Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server.`
       case 'status':
         return t`Could not reach ${where} (status ${status}).`
       case 'invalidOrigin':

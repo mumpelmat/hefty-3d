@@ -333,7 +333,6 @@ function UpdatesSection() {
 function ServerSection() {
   const { t } = useLingui()
   const form = useServerSettingForm()
-  const cloudHost = CLOUD_ORIGIN.replace(/^https:\/\//, '')
   const selfHosted = form.draft.mode === 'self-hosted'
   const reachableHost = form.test.kind === 'ok' ? new URL(form.test.identity.origin).host : ''
   const reachableDetails = form.test.kind === 'ok' ? describeIdentity(form.test.identity) : ''
@@ -374,7 +373,7 @@ function ServerSection() {
           style={selectStyle}
         >
           <option value="cloud" style={optionStyle}>
-            {t`Hew cloud (${cloudHost})`}
+            {t`No server`}
           </option>
           <option value="self-hosted" style={optionStyle}>
             {t`Self-hosted`}
@@ -404,7 +403,7 @@ function ServerSection() {
       {selfHosted && (
         <SettingsCard
           title={t`Upload key`}
-          description={t`Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud.`}
+          description={t`Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above.`}
           htmlFor="fluent-server-upload-key"
         >
           <input
@@ -434,7 +433,7 @@ function ServerSection() {
               ? form.test.message
               : selfHosted
                 ? t`Checks that the address serves a Hew relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone.`
-                : t`Checks that the Hew cloud relay is reachable from this computer.`
+                : t`No server is set. Choose Self-hosted and enter the server's address.`
         }
       >
         <button

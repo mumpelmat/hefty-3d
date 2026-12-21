@@ -2518,8 +2518,8 @@ msgid "Checks that the address serves a Hew relay and, if it needs one, that you
 msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Checks that the Hew cloud relay is reachable from this computer."
-msgstr ""
+#~ msgid "Checks that the Hew cloud relay is reachable from this computer."
+#~ msgstr ""
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Choose a file to attach"
@@ -5643,8 +5643,8 @@ msgstr ""
 
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
-msgid "Hew cloud ({cloudHost})"
-msgstr ""
+#~ msgid "Hew cloud ({cloudHost})"
+#~ msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Hew could not check whether this source is in the Hew catalog."
@@ -7902,6 +7902,16 @@ msgstr ""
 msgid "No Scenes yet. Add Scene saves the current camera, visibility, and section cut."
 msgstr ""
 
+#: src/settings/AdvancedPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "No server"
+msgstr ""
+
+#: src/settings/FluentSettingsPage.tsx
+#: src/settings/serverForm.ts
+msgid "No server is set. Choose Self-hosted and enter the server's address."
+msgstr ""
+
 #: src/panels/library/CatalogView.tsx
 msgid "No sources are listed yet."
 msgstr ""
@@ -8362,11 +8372,19 @@ msgid "Only flat panels can get a thickness this way. Close the openings of this
 msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr ""
+
+#: src/settings/FluentSettingsPage.tsx
+msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
 msgstr ""
 
 #: src/settings/AdvancedPane.tsx
-msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr ""
+
+#: src/settings/AdvancedPane.tsx
+msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
 msgstr ""
 
 #: src/log/reportBundle.ts
@@ -8504,6 +8522,10 @@ msgstr ""
 
 #: src/panels/PhoneShareDialog.tsx
 msgid "Open on Phone"
+msgstr ""
+
+#: src/panels/PhoneShareDialog.tsx
+msgid "Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server."
 msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx

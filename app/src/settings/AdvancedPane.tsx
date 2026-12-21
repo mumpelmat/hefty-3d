@@ -1,7 +1,7 @@
 /**
  * AdvancedPane — the "Advanced" settings pane: which server "Open on Phone"
- * talks to (docs/design/self-hosting-relay.md §3). Hew cloud (app.hew3d.com)
- * or a self-hosted origin that serves both the Hew web app and its relay
+ * talks to (docs/design/self-hosting-relay.md §3). No server (Hefty runs no
+ * hosted relay) or a self-hosted origin that serves both the Hew web app and its relay
  * under `/relay/` (docs/SELF_HOSTING.md), with an optional upload key and a
  * *Test connection* probe.
  *
@@ -96,7 +96,6 @@ export function AdvancedPane() {
     )
   }
 
-  const cloudHost = CLOUD_ORIGIN.replace(/^https:\/\//, '')
   const selfHosted = form.draft.mode === 'self-hosted'
   const reachableHost = form.test.kind === 'ok' ? new URL(form.test.identity.origin).host : ''
   const reachableDetails = form.test.kind === 'ok' ? describeIdentity(form.test.identity) : ''
@@ -121,7 +120,7 @@ export function AdvancedPane() {
               onChange={() => form.setMode('cloud')}
               style={{ accentColor: 'var(--accent-base, #5b8cff)', margin: 0 }}
             />
-            <Trans>Hew cloud ({cloudHost})</Trans>
+            <Trans>No server</Trans>
           </label>
           <label style={radioLabelStyle}>
             <input
@@ -172,7 +171,7 @@ export function AdvancedPane() {
         <SettingsNote>
           <Trans>
             Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent
-            to the address above — never to the Hew cloud.
+            to the address above.
           </Trans>
         </SettingsNote>
       )}

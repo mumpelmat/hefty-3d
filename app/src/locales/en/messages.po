@@ -2518,8 +2518,8 @@ msgid "Checks that the address serves a Hew relay and, if it needs one, that you
 msgstr "Checks that the address serves a Hew relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone."
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Checks that the Hew cloud relay is reachable from this computer."
-msgstr "Checks that the Hew cloud relay is reachable from this computer."
+#~ msgid "Checks that the Hew cloud relay is reachable from this computer."
+#~ msgstr "Checks that the Hew cloud relay is reachable from this computer."
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Choose a file to attach"
@@ -5649,8 +5649,8 @@ msgstr "Hew cannot open this kind of file."
 
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
-msgid "Hew cloud ({cloudHost})"
-msgstr "Hew cloud ({cloudHost})"
+#~ msgid "Hew cloud ({cloudHost})"
+#~ msgstr "Hew cloud ({cloudHost})"
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Hew could not check whether this source is in the Hew catalog."
@@ -7908,6 +7908,16 @@ msgstr "No reports from this computer are being followed. When you send one with
 msgid "No Scenes yet. Add Scene saves the current camera, visibility, and section cut."
 msgstr "No Scenes yet. Add Scene saves the current camera, visibility, and section cut."
 
+#: src/settings/AdvancedPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "No server"
+msgstr "No server"
+
+#: src/settings/FluentSettingsPage.tsx
+#: src/settings/serverForm.ts
+msgid "No server is set. Choose Self-hosted and enter the server's address."
+msgstr "No server is set. Choose Self-hosted and enter the server's address."
+
 #: src/panels/library/CatalogView.tsx
 msgid "No sources are listed yet."
 msgstr "No sources are listed yet."
@@ -8368,12 +8378,20 @@ msgid "Only flat panels can get a thickness this way. Close the openings of this
 msgstr "Only flat panels can get a thickness this way. Close the openings of this shape instead."
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
-msgstr "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+
+#: src/settings/FluentSettingsPage.tsx
+msgid "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
+msgstr "Only if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
 
 #: src/settings/AdvancedPane.tsx
-msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
-msgstr "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+#~ msgstr "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above — never to the Hew cloud."
+
+#: src/settings/AdvancedPane.tsx
+msgid "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
+msgstr "Only needed if the server's admin set one. Stored on this computer in plain text and only ever sent to the address above."
 
 #: src/log/reportBundle.ts
 msgid "only recorded in Debug Mode"
@@ -8511,6 +8529,10 @@ msgstr "Open on {foreignHost}"
 #: src/panels/PhoneShareDialog.tsx
 msgid "Open on Phone"
 msgstr "Open on Phone"
+
+#: src/panels/PhoneShareDialog.tsx
+msgid "Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server."
+msgstr "Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server."
 
 #: src/settings/FluentSettingsPage.tsx
 msgid "Open on Phone server"

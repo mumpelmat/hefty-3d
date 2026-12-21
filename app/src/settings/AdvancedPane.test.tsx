@@ -13,7 +13,7 @@ import { RelayError } from '../io/relayClient'
 
 const store = vi.hoisted(() => ({
   available: true,
-  setting: { mode: 'cloud' as 'cloud' | 'self-hosted', origin: 'https://app.hew3d.com', uploadKey: '' },
+  setting: { mode: 'cloud' as 'cloud' | 'self-hosted', origin: '', uploadKey: '' },
   set: vi.fn(),
   listeners: new Set<() => void>(),
 }))
@@ -39,7 +39,7 @@ vi.mock('../io/relayClient', async (importOriginal) => {
 describe('AdvancedPane', () => {
   beforeEach(() => {
     store.available = true
-    store.setting = { mode: 'cloud', origin: 'https://app.hew3d.com', uploadKey: '' }
+    store.setting = { mode: 'cloud', origin: '', uploadKey: '' }
     store.set.mockReset()
     // Default: Rust accepts and echoes a canonical origin.
     store.set.mockImplementation(async (next: { mode: string; origin: string; uploadKey: string }) => ({
@@ -59,7 +59,7 @@ describe('AdvancedPane', () => {
 
   it('shows the persisted setting: cloud selected, address disabled and empty', async () => {
     render(<AdvancedPane />)
-    await waitFor(() => expect(screen.getByRole('radio', { name: /hew cloud/i })).toBeChecked())
+    await waitFor(() => expect(screen.getByRole('radio', { name: /no server/i })).toBeChecked())
     const address = screen.getByLabelText<HTMLInputElement>(/address/i)
     expect(address).toBeDisabled()
     expect(address.value).toBe('')
@@ -68,7 +68,7 @@ describe('AdvancedPane', () => {
 
   it('switching to Self-hosted enables the fields but persists nothing until the address commits', async () => {
     render(<AdvancedPane />)
-    await waitFor(() => expect(screen.getByRole('radio', { name: /hew cloud/i })).toBeChecked())
+    await waitFor(() => expect(screen.getByRole('radio', { name: /no server/i })).toBeChecked())
     fireEvent.click(screen.getByRole('radio', { name: /self-hosted/i }))
     expect(screen.getByLabelText(/address/i)).toBeEnabled()
     expect(screen.getByLabelText(/upload key/i)).toBeInTheDocument()
@@ -87,7 +87,7 @@ describe('AdvancedPane', () => {
   it('shows Rust’s validation message inline and keeps the draft when the address is rejected', async () => {
     store.set.mockRejectedValue({ kind: 'invalidOrigin', message: 'the address needs a host name' })
     render(<AdvancedPane />)
-    await waitFor(() => expect(screen.getByRole('radio', { name: /hew cloud/i })).toBeChecked())
+    await waitFor(() => expect(screen.getByRole('radio', { name: /no server/i })).toBeChecked())
     fireEvent.click(screen.getByRole('radio', { name: /self-hosted/i }))
     const address = screen.getByLabelText<HTMLInputElement>(/address/i)
     fireEvent.change(address, { target: { value: 'https://' } })
@@ -97,11 +97,11 @@ describe('AdvancedPane', () => {
     expect(screen.getByRole('radio', { name: /self-hosted/i })).toBeChecked()
   })
 
-  it('switching back to Hew cloud persists immediately', async () => {
+  it('switching back to No server persists immediately', async () => {
     store.setting = { mode: 'self-hosted', origin: 'https://hew.example.org', uploadKey: 'k' }
     render(<AdvancedPane />)
     await waitFor(() => expect(screen.getByRole('radio', { name: /self-hosted/i })).toBeChecked())
-    fireEvent.click(screen.getByRole('radio', { name: /hew cloud/i }))
+    fireEvent.click(screen.getByRole('radio', { name: /no server/i }))
     await waitFor(() => expect(store.set).toHaveBeenCalledWith({ mode: 'cloud', origin: 'https://hew.example.org', uploadKey: 'k' }))
   })
 

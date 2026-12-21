@@ -1,7 +1,8 @@
 /**
  * server — the "Open on Phone" server setting (Settings ▸ Advanced ▸ Server;
  * docs/design/self-hosting-relay.md §3): which origin the desktop uploads
- * to and points the QR at. Two modes — Hew cloud (app.hew3d.com) or a
+ * to and points the QR at. Two modes — no server (stored as `cloud`: Hefty
+ * runs no hosted relay, and app.hew3d.com belongs to the Hew project) or a
  * self-hosted origin, optionally with an upload key.
  *
  * Unlike `units.ts` / `theme.ts` / `debugMode.ts`, the source of truth is
@@ -33,9 +34,10 @@ export interface ServerSetting {
   uploadKey: string
 }
 
-/** The public origin used in cloud mode — mirrors `CLOUD_ORIGIN` in
- *  relay_client.rs, which is the value that actually governs requests. */
-export const CLOUD_ORIGIN = 'https://app.hew3d.com'
+/** The origin of cloud mode: none, so cloud mode means "no server" — mirrors
+ *  `CLOUD_ORIGIN` in relay_client.rs, which is the value that actually
+ *  governs requests (they answer `noServer`). */
+export const CLOUD_ORIGIN = ''
 
 export const DEFAULT_SERVER_SETTING: ServerSetting = {
   mode: 'cloud',
