@@ -1848,6 +1848,16 @@ msgstr "Alt-click a face to sample its material."
 msgid "Aluminium"
 msgstr "Aluminium"
 
+#: src/palette/registry.ts
+msgid "ambient occlusion"
+msgstr "ambient occlusion"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Ambient Occlusion"
+msgstr "Ambient Occlusion"
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Amount"
 msgstr "Amount"
@@ -1911,6 +1921,10 @@ msgstr "Another window is already working on this source."
 #: src/library/starterMaterials.ts
 msgid "Anthracite"
 msgstr "Anthracite"
+
+#: src/palette/registry.ts
+msgid "AO"
+msgstr "AO"
 
 #: src/panels/ChangesPanel.tsx
 msgid "API"
@@ -3301,6 +3315,10 @@ msgstr "Connect Claude Desktop"
 #: src/panels/AssistantPanel.tsx
 msgid "Connecting…"
 msgstr "Connecting…"
+
+#: src/palette/registry.ts
+msgid "contact shadows"
+msgstr "contact shadows"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -11027,11 +11045,19 @@ msgstr "Settings ({shortcutHint})"
 msgid "Settings…"
 msgstr "Settings…"
 
+#: src/palette/registry.ts
+msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
+msgstr "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
+
 #: src/io/savePanel.ts
 #: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr "Shaded"
+
+#: src/palette/registry.ts
+msgid "shading"
+msgstr "shading"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
@@ -11495,6 +11521,10 @@ msgstr "Smooth: Off"
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 msgstr "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 
+#: src/palette/registry.ts
+msgid "soft shadows"
+msgstr "soft shadows"
+
 #: src/palette/curveEntries.ts
 msgid "soften"
 msgstr "soften"
@@ -11589,6 +11619,10 @@ msgstr "spiral"
 #: src/health/healthCopy.ts
 msgid "Split shapes"
 msgstr "Split shapes"
+
+#: src/palette/registry.ts
+msgid "SSAO"
+msgstr "SSAO"
 
 #: src/library/starterMaterials.ts
 msgid "Stainless steel"
@@ -13497,6 +13531,10 @@ msgstr "To put your version in the Library, select the part and choose Save to L
 #: src/palette/registry.ts
 msgid "to scale"
 msgstr "to scale"
+
+#: src/palette/registry.ts
+msgid "Toggle Ambient Occlusion"
+msgstr "Toggle Ambient Occlusion"
 
 #: src/palette/registry.ts
 msgid "Toggle Assistant"

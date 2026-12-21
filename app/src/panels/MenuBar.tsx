@@ -213,6 +213,9 @@ export interface MenuBarProps {
   onToggleGuides?: () => void
   /** Toggle tangent-edge visibility. */
   onToggleTangentEdges?: () => void
+  /** Whether ambient occlusion is on (View ▸ Ambient Occlusion). */
+  ambientOcclusion?: boolean
+  onToggleAmbientOcclusion?: () => void
   /** Delete every construction guide (Edit ▸ Delete Guide Lines). */
   onDeleteGuides?: () => void
   /** View ▸ Section Cut's check state: true only when a section is BOTH
@@ -1078,6 +1081,8 @@ export function MenuBar({
   onToggleWireframe,
   onToggleGuides,
   onToggleTangentEdges,
+  ambientOcclusion = false,
+  onToggleAmbientOcclusion,
   onDeleteGuides,
   sectionPlaneChecked = false,
   sectionPlaneExists = false,
@@ -1688,6 +1693,11 @@ export function MenuBar({
               label={t`Tangent Edges`} command="toggle-tangent-edges"
               checked={showTangentEdges}
               onClick={withClose(() => onToggleTangentEdges?.())}
+            />
+            <CheckMenuItem
+              label={t`Ambient Occlusion`} command="toggle-ambient-occlusion"
+              checked={ambientOcclusion}
+              onClick={withClose(() => onToggleAmbientOcclusion?.())}
             />
             {/* "Section Cut", not "Section Plane": the TOOL that places the
                 plane keeps that name under Tools; this toggle clips/unclips

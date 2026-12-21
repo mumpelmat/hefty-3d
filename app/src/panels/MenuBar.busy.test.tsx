@@ -89,6 +89,7 @@ function props(log: string[], open: boolean): MenuBarProps {
     onToggleWireframe: run('toggle-wireframe'),
     onToggleGuides: run('toggle-guides'),
     onToggleTangentEdges: run('toggle-tangent-edges'),
+    onToggleAmbientOcclusion: run('toggle-ambient-occlusion'),
     onDeleteGuides: run('edit-delete-guides'),
     sectionPlaneExists: open,
     onToggleSectionActive: run('toggle-section-active'),

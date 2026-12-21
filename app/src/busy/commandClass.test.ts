@@ -223,6 +223,7 @@ describe('class by family (section 5)', () => {
       'toggle-xray',
       'toggle-wireframe',
       'toggle-tangent-edges',
+      'toggle-ambient-occlusion',
       'toggle-part-axes',
       'toggle-section-active',
       'scenes-transitions',

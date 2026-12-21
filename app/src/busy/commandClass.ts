@@ -151,6 +151,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'toggle-xray': 'live',
   'toggle-wireframe': 'live',
   'toggle-tangent-edges': 'live',
+  'toggle-ambient-occlusion': 'live',
   'toggle-part-axes': 'live',
   // The document records these two.
   'toggle-axes': 'blocked',

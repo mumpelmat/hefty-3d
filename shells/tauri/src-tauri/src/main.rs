@@ -1601,6 +1601,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "view-grid" => "toggle-grid",
         "view-guides" => "toggle-guides",
         "view-tangent-edges" => "toggle-tangent-edges",
+        "view-ambient-occlusion" => "toggle-ambient-occlusion",
         "view-section-plane" => "toggle-section-active",
         "view-xray" => "toggle-xray",
         "view-wireframe" => "toggle-wireframe",
@@ -5063,6 +5064,14 @@ fn main() {
                 None,
                 None,
             )?;
+            let view_ambient_occlusion = check_item(
+                handle,
+                &mut checks,
+                "view-ambient-occlusion",
+                lbl!("view-ambient-occlusion"),
+                None,
+                None,
+            )?;
             // Section Plane's active (clipping) toggle — moved here from Tools
             // (section-plane-polish D3); same "toggle-section-active" dispatch
             // it always had. Checked only when a section is BOTH placed and
@@ -5303,6 +5312,7 @@ fn main() {
                 .item(&view_grid)
                 .item(&view_guides)
                 .item(&view_tangent_edges)
+                .item(&view_ambient_occlusion)
                 .item(&view_section_plane)
                 .item(&view_xray)
                 .item(&view_wireframe)

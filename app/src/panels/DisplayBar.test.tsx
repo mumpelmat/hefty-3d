@@ -10,6 +10,7 @@ function props(over: Partial<DisplayBarProps> = {}): DisplayBarProps {
     showGrid: true,
     showGuides: true,
     showTangentEdges: false,
+    ambientOcclusion: false,
     sectionChecked: false,
     sectionExists: true,
     parallelProjection: false,
@@ -68,5 +69,15 @@ describe('DisplayBar', () => {
     expect(button('toggle-section-active')).toBeDisabled()
     fireEvent.click(button('toggle-section-active'))
     expect(onCommand).not.toHaveBeenCalled()
+  })
+
+  it('Ambient Occlusion shows its state and runs its command', () => {
+    const onCommand = vi.fn()
+    const { rerender } = render(<DisplayBar {...props({ onCommand })} />)
+    expect(button('toggle-ambient-occlusion').getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(button('toggle-ambient-occlusion'))
+    expect(onCommand).toHaveBeenCalledWith('toggle-ambient-occlusion')
+    rerender(<DisplayBar {...props({ onCommand, ambientOcclusion: true })} />)
+    expect(button('toggle-ambient-occlusion').getAttribute('aria-pressed')).toBe('true')
   })
 })

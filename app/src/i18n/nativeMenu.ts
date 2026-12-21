@@ -135,6 +135,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'view-grid': msg`Grid`,
   'view-guides': msg`Guides`,
   'view-tangent-edges': msg`Tangent Edges`,
+  'view-ambient-occlusion': msg`Ambient Occlusion`,
   'view-section-plane': msg`Section Cut`,
   'view-reset-axes': msg`Reset Drawing Axes`,
   'view-xray': msg`X-ray`,

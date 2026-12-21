@@ -93,6 +93,7 @@
   "view-grid": "Сетка",
   "view-guides": "Направляющие",
   "view-tangent-edges": "Касательные рёбра",
+  "view-ambient-occlusion": "Ambient Occlusion",
   "view-section-plane": "Сечение",
   "view-reset-axes": "Сбросить оси рисования",
   "view-xray": "Рентген",

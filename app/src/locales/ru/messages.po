@@ -1791,6 +1791,16 @@ msgstr "Alt+щелчок по грани — взять её материал."
 msgid "Aluminium"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "ambient occlusion"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Ambient Occlusion"
+msgstr ""
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Amount"
 msgstr "Количество"
@@ -1853,6 +1863,10 @@ msgstr "Другое окно уже работает с этим источни
 
 #: src/library/starterMaterials.ts
 msgid "Anthracite"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "AO"
 msgstr ""
 
 #: src/panels/ChangesPanel.tsx
@@ -3205,6 +3219,10 @@ msgstr ""
 
 #: src/panels/AssistantPanel.tsx
 msgid "Connecting…"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "contact shadows"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -10739,10 +10757,18 @@ msgstr "Настройки ({shortcutHint})"
 msgid "Settings…"
 msgstr "Настройки…"
 
+#: src/palette/registry.ts
+msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
+msgstr ""
+
 #: src/io/savePanel.ts
 #: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "shading"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -11159,6 +11185,10 @@ msgstr "Сглаживание: выкл."
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "soft shadows"
+msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "soften"
 msgstr "смягчить"
@@ -11253,6 +11283,10 @@ msgstr "спираль"
 #: src/health/healthCopy.ts
 msgid "Split shapes"
 msgstr "Разделить фигуры"
+
+#: src/palette/registry.ts
+msgid "SSAO"
+msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Stainless steel"
@@ -13083,6 +13117,10 @@ msgstr "Чтобы поместить свою версию в библиоте�
 #: src/palette/registry.ts
 msgid "to scale"
 msgstr "для масштабирования"
+
+#: src/palette/registry.ts
+msgid "Toggle Ambient Occlusion"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Toggle Assistant"

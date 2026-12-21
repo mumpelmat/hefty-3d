@@ -93,6 +93,7 @@
   "view-grid": "Grid",
   "view-guides": "Guides",
   "view-tangent-edges": "Tangent Edges",
+  "view-ambient-occlusion": "Ambient Occlusion",
   "view-section-plane": "Section Cut",
   "view-reset-axes": "Reset Drawing Axes",
   "view-xray": "X-ray",

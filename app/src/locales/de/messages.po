@@ -1812,6 +1812,16 @@ msgstr "Mit Alt-Klick auf eine Fläche deren Material aufnehmen."
 msgid "Aluminium"
 msgstr "Aluminium"
 
+#: src/palette/registry.ts
+msgid "ambient occlusion"
+msgstr "Umgebungsverdeckung"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Ambient Occlusion"
+msgstr "Umgebungsverdeckung"
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Amount"
 msgstr "Stärke"
@@ -1875,6 +1885,10 @@ msgstr ""
 #: src/library/starterMaterials.ts
 msgid "Anthracite"
 msgstr "Anthrazit"
+
+#: src/palette/registry.ts
+msgid "AO"
+msgstr "AO"
 
 #: src/panels/ChangesPanel.tsx
 msgid "API"
@@ -3244,6 +3258,10 @@ msgstr "Claude Desktop verbinden"
 #: src/panels/AssistantPanel.tsx
 msgid "Connecting…"
 msgstr "Verbinde …"
+
+#: src/palette/registry.ts
+msgid "contact shadows"
+msgstr "Kontaktschatten"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -10879,11 +10897,19 @@ msgstr "Einstellungen ({shortcutHint})"
 msgid "Settings…"
 msgstr "Einstellungen …"
 
+#: src/palette/registry.ts
+msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
+msgstr "Ecken und Kanten weich abschatten, als käme das Licht von überall; wird in der schattierten Ansicht gezeichnet."
+
 #: src/io/savePanel.ts
 #: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
 msgstr "Schattiert"
+
+#: src/palette/registry.ts
+msgid "shading"
+msgstr "Schattierung"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
@@ -11303,6 +11329,10 @@ msgstr "Glätten: Aus"
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 msgstr "Rastet parallel zur magentafarbenen Referenzkante ein – verweilen Sie eine Sekunde auf einer anderen Kante, um sie zu ersetzen."
 
+#: src/palette/registry.ts
+msgid "soft shadows"
+msgstr "weiche Schatten"
+
 #: src/palette/curveEntries.ts
 msgid "soften"
 msgstr "abmildern"
@@ -11397,6 +11427,10 @@ msgstr "Spirale"
 #: src/health/healthCopy.ts
 msgid "Split shapes"
 msgstr "Geteilte Formen"
+
+#: src/palette/registry.ts
+msgid "SSAO"
+msgstr "SSAO"
 
 #: src/library/starterMaterials.ts
 msgid "Stainless steel"
@@ -13260,6 +13294,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "to scale"
 msgstr "maßstäblich"
+
+#: src/palette/registry.ts
+msgid "Toggle Ambient Occlusion"
+msgstr "Umgebungsverdeckung ein/aus"
 
 #: src/palette/registry.ts
 msgid "Toggle Assistant"

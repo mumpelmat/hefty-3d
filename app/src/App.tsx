@@ -315,6 +315,7 @@ const RAIL_NARROW_KEY = 'hew.railNarrow'
 const TRAY_COLLAPSED_KEY = 'hew.trayCollapsed'
 const DOCK_HIDDEN_KEY = 'hew.dockHidden'
 const DISPLAY_BAR_SHOWN_KEY = 'hew.displayBarShown'
+const AMBIENT_OCCLUSION_KEY = 'hew.ambientOcclusion'
 const clampTrayWidth = (w: number): number =>
   Math.min(TRAY_WIDTH_MAX, Math.max(TRAY_WIDTH_MIN, Math.round(w)))
 /** The system clipboard's text (desktop shell), for a native Paste that a
@@ -1097,6 +1098,15 @@ export default function App() {
   /** View ▸ Tangent Edges: thin lines on fillet rails and other tangent
    * joints. Default off; a Scene captures it and restores it. */
   const [tangentEdgesVisible, setTangentEdgesVisible] = useState(false)
+  /** View ▸ Ambient Occlusion: contact shading in corners and creases,
+   * drawn while the render mode is Shaded. Off until turned on; kept across
+   * launches, not in the file. */
+  const [ambientOcclusionOn, setAmbientOcclusionOn] = useState<boolean>(
+    () => window.localStorage.getItem(AMBIENT_OCCLUSION_KEY) === '1',
+  )
+  useEffect(() => {
+    window.localStorage.setItem(AMBIENT_OCCLUSION_KEY, ambientOcclusionOn ? '1' : '0')
+  }, [ambientOcclusionOn])
   /** Camera ▸ Parallel Projection checkbox state (docs/design/camera.md §1)
    * — a RENDER CACHE of the rig's own truth, mirroring showAxes/showGrid's
    * pattern but populated from Viewport's `onProjectionChange` callback
@@ -8556,6 +8566,7 @@ export default function App() {
       case 'toggle-wireframe':    toggleWireframe(); break
       case 'toggle-guides':       setShowGuides((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
+      case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
       case 'toggle-section-active': viewportApi.current?.toggleSectionActive(); break
       case 'edit-delete-guides':  viewportApi.current?.deleteAllGuides(); break
       case 'zoom-extents':        handleZoomExtentsRef.current(); break
@@ -9338,6 +9349,7 @@ export default function App() {
       'view-wireframe': wireframeOn,
       'view-guides': showGuides,
       'view-tangent-edges': tangentEdgesVisible,
+      'view-ambient-occlusion': ambientOcclusionOn,
       'view-section-plane': sectionPlaneMenuState.checked,
       // Sections read "on screen", as in the web MenuBar (see its props).
       'win-model-info': showModelInfo && !trayCollapsed,
@@ -9469,6 +9481,7 @@ export default function App() {
     railNarrow,
     dockHidden,
     displayBarShown,
+    ambientOcclusionOn,
     showDebugLog,
     showLibrary,
     selectedIds,
@@ -10619,6 +10632,8 @@ export default function App() {
         onToggleWireframe={toggleWireframe}
         onToggleGuides={() => setShowGuides((v) => !v)}
         onToggleTangentEdges={() => setTangentEdgesVisible((v) => !v)}
+        ambientOcclusion={ambientOcclusionOn}
+        onToggleAmbientOcclusion={() => setAmbientOcclusionOn((v) => !v)}
         onDeleteGuides={() => { if (!pulseIfHeld()) viewportApi.current?.deleteAllGuides() }}
         sectionPlaneChecked={sectionPlaneMenuState.checked}
         sectionPlaneExists={sectionPlaneMenuState.exists}
@@ -10686,6 +10701,7 @@ export default function App() {
           showGrid={showGrid}
           showGuides={showGuides}
           showTangentEdges={tangentEdgesVisible}
+          ambientOcclusion={ambientOcclusionOn}
           sectionChecked={sectionPlaneMenuState.checked}
           sectionExists={sectionPlaneMenuState.exists}
           parallelProjection={parallelProjection}
@@ -10841,6 +10857,7 @@ export default function App() {
             onCameraDragChange={setCameraDragging}
             onHoverSketchRegionChange={setHoveringSketchRegion}
             currentMaterialId={currentMaterialId}
+            ambientOcclusion={ambientOcclusionOn}
             onProjectionChange={(projection) => setParallelProjection(projection === 'parallel')}
             onToolReverted={() => setActiveTool('Select')}
             onSampleMaterial={setCurrentMaterialId}

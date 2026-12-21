@@ -60,6 +60,7 @@ import { viewTurnEye, viewTurnRotation } from './viewTurn'
 import { PLANE_PIPS, cursorPlaneOf, pipClickAction, pipEnabledFor, pipWillReleaseFor, type PipContext } from './drawPlanePips'
 import { SnapService, SNAP_RADIUS_PX } from './snapService'
 import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
+import { AmbientOcclusion } from './ambientOcclusion'
 import { appSceneEnv } from './appSceneEnv'
 import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
 export { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
@@ -639,6 +640,9 @@ interface Props {
    *  default / unpaint. The viewport keeps a stable ref so a paint tool
    *  instantiated inside the effect always sees the latest value. */
   currentMaterialId?: bigint
+  /** View ▸ Ambient Occlusion (drawn while the render mode is Shaded). Read
+   *  at mount too, since it can start on. */
+  ambientOcclusion?: boolean
   /** Fired whenever the active projection changes (mount, and every
    * `toggleProjection` call) — the parent's Camera ▸ Parallel Projection
    * checkbox state derives from this rather than polling `getProjection`
@@ -1371,6 +1375,11 @@ export interface ViewportApi {
    * picking both follow it. Per window, never saved. */
   setRenderMode: (mode: RenderMode) => void
   getRenderMode: () => RenderMode
+  /** View ▸ Ambient Occlusion: contact shading from the faces, drawn while
+   * the render mode is Shaded. Per window, never saved in the file. */
+  setAmbientOcclusion: (on: boolean) => void
+  /** Test hook: whether AO is on, and whether the last frame drew it. */
+  getAmbientOcclusionInfo: () => { on: boolean; drawn: boolean }
   /** Show/hide all construction guides (View ▸ Guides). */
   setGuidesVisible: (visible: boolean) => void
   /** Show/hide thin tangent-edge lines (View ▸ Tangent Edges). */
@@ -2609,6 +2618,7 @@ export default function Viewport({
   onCameraDragChange,
   onHoverSketchRegionChange,
   currentMaterialId = MATERIAL_SENTINEL,
+  ambientOcclusion = false,
   onProjectionChange,
   onToolReverted,
   onSampleMaterial,
@@ -2776,6 +2786,8 @@ export default function Viewport({
   selectedAnnotationsRef.current = selectedAnnotations
   // Latest current material id for the Paint tool.
   const currentMaterialIdRef = useRef<bigint>(currentMaterialId)
+  const ambientOcclusionRef = useRef(ambientOcclusion)
+  ambientOcclusionRef.current = ambientOcclusion
   // Polygon's last-used side count — session-lived across tool re-selection
   // (design §1: "the last-used side count persists for the session"),
   // mirroring how currentMaterialIdRef persists Paint's material.
@@ -3156,6 +3168,11 @@ export default function Viewport({
     // placed — the flag itself has no cost when no material sets
     // `clippingPlanes` (see WebGLRenderer.render's cheap early-out).
     renderer.localClippingEnabled = true
+    // View ▸ Ambient Occlusion (`ambientOcclusion.ts`): off until turned on,
+    // and drawn only in the Shaded render mode.
+    const ambientOcclusion = new AmbientOcclusion(renderer)
+    let ambientOcclusionOn = ambientOcclusionRef.current
+    let ambientOcclusionDrawn = false
     const sectionManager = new SectionManager()
 
     // ------------------------------------------------------------------ cue layer
@@ -7692,6 +7709,15 @@ export default function Viewport({
       })
     }
 
+    /** The scene to the canvas: with ambient occlusion when it is on and
+     *  faces are drawn Shaded, else the plain render. `effDist`: the
+     *  camera's distance to what it orbits (the AO radius follows it). */
+    function drawScene(effDist: number): void {
+      ambientOcclusionDrawn = ambientOcclusionOn && sceneRenderer.getRenderMode() === 'shaded'
+      if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
+      else renderer.render(threeScene, camera)
+    }
+
     function captureFrame(): { width: number; height: number; cssWidth: number; cssHeight: number; pixels: Uint8Array } {
       // Mirror the per-frame camera-dependent updates of the animation loop
       // (this renders out-of-band, without going through it) so a captured
@@ -7713,7 +7739,7 @@ export default function Viewport({
       sceneRenderer.hoverGroup.visible = false
       faceCueLayer.group.visible = false
       try {
-        renderer.render(threeScene, camera)
+        drawScene(rig.effectiveDistance(controls.getDistance()))
       } finally {
         sceneRenderer.hoverGroup.visible = hoverWasVisible
         faceCueLayer.group.visible = faceCueWasVisible
@@ -8466,6 +8492,12 @@ export default function Viewport({
       scheduleRender()
     }
 
+    function setAmbientOcclusion(on: boolean): void {
+      if (on === ambientOcclusionOn) return
+      ambientOcclusionOn = on
+      scheduleRender()
+    }
+
     function setGuidesVisible(visible: boolean): void {
       sceneRenderer.setGuidesVisible(visible)
       // Hidden guides must not snap or flash a cue — gate inference too.
@@ -8831,7 +8863,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -11089,7 +11121,7 @@ export default function Viewport({
         siblingPreview.sync()
         const statsActive = isRenderStatsActive()
         const renderStart = statsActive ? performance.now() : 0
-        renderer.render(threeScene, camera)
+        drawScene(effDist)
         if (statsActive) {
           recordRender(renderer.info, performance.now() - renderStart)
         }
@@ -13820,6 +13852,7 @@ export default function Viewport({
       if (apiRefRef.current !== undefined) {
         apiRefRef.current.current = null
       }
+      ambientOcclusion.dispose()
       renderer.dispose()
       el.removeChild(renderer.domElement)
       el.style.position = ''
@@ -13944,6 +13977,11 @@ export default function Viewport({
   // groups nest) to their leaf objects/instances via the shared
   // `collectLeafIds` helper before being handed to setSelected/
   // setSelectedInstances.
+  // View ▸ Ambient Occlusion after mount (the mount reads the ref above).
+  useEffect(() => {
+    apiRef?.current?.setAmbientOcclusion(ambientOcclusion)
+  }, [apiRef, ambientOcclusion])
+
   // Push the latest material id into a live PaintTool without re-creating it.
   useEffect(() => {
     currentMaterialIdRef.current = currentMaterialId

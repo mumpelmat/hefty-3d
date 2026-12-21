@@ -22,6 +22,7 @@ import activityZoneSvg from '@material-symbols/svg-400/outlined/activity_zone.sv
 import grid4x4Svg from '@material-symbols/svg-400/outlined/grid_4x4.svg?raw'
 import borderStyleSvg from '@material-symbols/svg-400/outlined/border_style.svg?raw'
 import shapeLineSvg from '@material-symbols/svg-400/outlined/shape_line.svg?raw'
+import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
 import contentCutSvg from '@material-symbols/svg-400/outlined/content_cut.svg?raw'
 import cropSquareSvg from '@material-symbols/svg-400/outlined/crop_square.svg?raw'
 import homeSvg from '@material-symbols/svg-400/outlined/home.svg?raw'
@@ -37,6 +38,8 @@ export interface DisplayBarProps {
   showGrid: boolean
   showGuides: boolean
   showTangentEdges: boolean
+  /** Ambient occlusion is on (drawn while the render mode is Shaded). */
+  ambientOcclusion: boolean
   /** The section cut clips (View ▸ Section Cut's check). */
   sectionChecked: boolean
   /** A section plane is placed; without one Section Cut has nothing to do. */
@@ -130,6 +133,7 @@ export function DisplayBar({
   showGrid,
   showGuides,
   showTangentEdges,
+  ambientOcclusion,
   sectionChecked,
   sectionExists,
   parallelProjection,
@@ -152,6 +156,7 @@ export function DisplayBar({
       />
       <BarButton command="toggle-xray" label={t`X-ray`} icon={opacitySvg} pressed={renderMode === 'xray'} onRun={run('toggle-xray')} />
       <BarButton command="toggle-wireframe" label={t`Wireframe`} icon={viewInArSvg} pressed={renderMode === 'wireframe'} onRun={run('toggle-wireframe')} />
+      <BarButton command="toggle-ambient-occlusion" label={t`Ambient Occlusion`} icon={evShadowSvg} pressed={ambientOcclusion} onRun={run('toggle-ambient-occlusion')} />
 
       <div style={DIVIDER_STYLE} />
       <BarButton command="toggle-axes" label={t`Axes`} icon={myLocationSvg} pressed={showAxes} onRun={run('toggle-axes')} />

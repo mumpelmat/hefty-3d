@@ -1752,11 +1752,22 @@ below.
   with. A section asked for while the tray is hidden brings the tray back with
   that section open, and a field mid-edit inside a closing section or tray
   commits first
+- Ambient occlusion (View ▸ Ambient Occlusion, the display bar and the
+  palette; off until turned on, kept across launches, never in the file):
+  soft contact shading in corners and creases, drawn in the Shaded render
+  mode only. three's GTAO runs on a faces-only depth and normal pass (the
+  print pass's layer technique), so edges, the grid, guides and tool
+  previews cast none, and its denoised result is multiplied onto the
+  ordinary frame, whose colours and antialiasing stay as they are. The
+  search radius and the depth cutoff follow the camera distance, so a part
+  standing clear of a wall casts no halo on it at any model scale.
+  Scene thumbnails and image capture draw it too
+  (`app/src/viewport/ambientOcclusion.ts`)
 - Display bar (View ▸ Display Bar, off until turned on, kept like the
   dock): a strip under the menu bar, or at the top of the window where the
-  OS owns the menu bar, with Shaded / X-ray / Wireframe, Axes, Part Axes,
-  Grid, Guides, Tangent Edges, Section Cut, Parallel Projection and the
-  standard views. Each button runs its View or Camera menu item's command
+  OS owns the menu bar, with Shaded / X-ray / Wireframe, Ambient
+  Occlusion, Axes, Part Axes, Grid, Guides, Tangent Edges, Section Cut,
+  Parallel Projection and the standard views. Each button runs its View or Camera menu item's command
   through the one command path, so the Preview wall and a held document
   apply; Section Cut is disabled while no plane is placed
   (`app/src/panels/DisplayBar.tsx`)

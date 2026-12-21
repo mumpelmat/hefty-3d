@@ -1810,6 +1810,16 @@ msgstr "انقر مع Alt على وجه لأخذ عينة من مادته."
 msgid "Aluminium"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "ambient occlusion"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Ambient Occlusion"
+msgstr ""
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Amount"
 msgstr "المقدار"
@@ -1872,6 +1882,10 @@ msgstr "هناك نافذة أخرى تعمل بالفعل على هذا الم�
 
 #: src/library/starterMaterials.ts
 msgid "Anthracite"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "AO"
 msgstr ""
 
 #: src/panels/ChangesPanel.tsx
@@ -3249,6 +3263,10 @@ msgstr ""
 
 #: src/panels/AssistantPanel.tsx
 msgid "Connecting…"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "contact shadows"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -10914,10 +10932,18 @@ msgstr "الإعدادات ({shortcutHint})"
 msgid "Settings…"
 msgstr "الإعدادات…"
 
+#: src/palette/registry.ts
+msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
+msgstr ""
+
 #: src/io/savePanel.ts
 #: src/panels/DisplayBar.tsx
 #: src/panels/ExportDialog.tsx
 msgid "Shaded"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "shading"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -11347,6 +11373,10 @@ msgstr "التنعيم: إيقاف"
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "soft shadows"
+msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "soften"
 msgstr "تليين"
@@ -11441,6 +11471,10 @@ msgstr "حلزون"
 #: src/health/healthCopy.ts
 msgid "Split shapes"
 msgstr "تقسيم الأشكال"
+
+#: src/palette/registry.ts
+msgid "SSAO"
+msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Stainless steel"
@@ -13315,6 +13349,10 @@ msgstr "لوضع نسختك في المكتبة، حدد القطعة واختر
 #: src/palette/registry.ts
 msgid "to scale"
 msgstr "بمقياس رسم"
+
+#: src/palette/registry.ts
+msgid "Toggle Ambient Occlusion"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Toggle Assistant"

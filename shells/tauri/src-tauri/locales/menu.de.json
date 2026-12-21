@@ -93,6 +93,7 @@
   "view-grid": "Raster",
   "view-guides": "Hilfslinien",
   "view-tangent-edges": "Tangentiale Kanten",
+  "view-ambient-occlusion": "Umgebungsverdeckung",
   "view-section-plane": "Schnitt",
   "view-reset-axes": "Zeichenachsen zurücksetzen",
   "view-xray": "Röntgen",
