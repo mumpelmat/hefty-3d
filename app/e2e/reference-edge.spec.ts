@@ -108,3 +108,56 @@ test('Move: an edge rested on for a second becomes the reference; the move runs 
   // The gesture ended: the reference went with it.
   await expect(page.getByText(/magenta reference edge/)).toHaveCount(0)
 })
+
+test('Line on a face: an edge rested on for a second makes the segment run parallel to it', async ({ page }) => {
+  const ctx = await ready(page)
+  const c = Math.cos(Math.PI / 6)
+  const s = Math.sin(Math.PI / 6)
+  const before = await page.evaluate(
+    ([c, s]) => {
+      const h = window.__hew_test!
+      // A box whose top face the line is drawn on, and a drawn line at 30°
+      // to red on the ground beside it.
+      h.drawBox([-1.5, -1.5, 0], [2, 1.6, 0], 1)
+      h.drawLineChain([[3, 0, 0], [3 + 3 * c, 3 * s, 0]])
+      return h.getSketchIds()
+    },
+    [c, s],
+  )
+
+  await page.keyboard.press('l')
+  await page.waitForTimeout(100)
+  const start = px(ctx, 0, 0, 1)
+  await page.mouse.move(start.x - 3, start.y - 3)
+  await page.mouse.move(start.x, start.y)
+  await page.waitForTimeout(200)
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.waitForTimeout(150)
+
+  const mid = px(ctx, 3 + 1.5 * c, 1.5 * s, 0)
+  await page.mouse.move(mid.x, mid.y, { steps: 6 })
+  await page.waitForTimeout(1300)
+  await expect(page.getByText(/magenta reference edge/)).toBeVisible()
+
+  // Back onto the top face, a little off the parallel line: the click lands on it.
+  const aim = px(ctx, 1.5 * c + 0.03, 1.5 * s - 0.02, 1)
+  await page.mouse.move(aim.x, aim.y, { steps: 8 })
+  await page.waitForTimeout(150)
+  await expect(page.getByText('Parallel to Edge')).toBeVisible()
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.waitForTimeout(200)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(150)
+
+  const segs = await page.evaluate((b) => {
+    const h = window.__hew_test!
+    return h.getSketchIds().filter((id) => !b.includes(id)).flatMap((id) => h.getSketchSegmentsExact(id))
+  }, before)
+  expect(segs).toHaveLength(1)
+  const [x0, y0, z0, x1, y1, z1] = segs[0]
+  expect(z0).toBeCloseTo(1, 6)
+  expect(z1).toBeCloseTo(1, 6)
+  expect(Math.atan2(y1 - y0, x1 - x0)).toBeCloseTo(Math.PI / 6, 5)
+})

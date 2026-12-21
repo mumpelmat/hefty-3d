@@ -99,7 +99,7 @@ import { isEntryKey, refusalFor, typeInto } from './typedEntry'
 import { RetypeWindow, idleRetypeCapturesKey } from './retypeWindow'
 import { displayedLength, isFreePick } from './displayedValue'
 import { segmentLength, directionBetween, rehomePlaneNormal, dotV3 } from './lineInput'
-import { ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, type DrawCursor } from './referenceLines'
+import { ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, resolveReferenceSnap, type DrawCursor } from './referenceLines'
 import type { SketchTarget } from './sketchGesture'
 import { DetachedMode, type OnDetachedChange } from './detachedMode'
 import { runDraft, addDraftSegment, refreshAfterDraft, draftClosedLoop, draftTargetFromSketchTarget, faceDrawsDetached, type DraftTarget } from './draftCommit'
@@ -429,6 +429,9 @@ export class LineTool implements Tool {
   /** Last rubber-band cursor positions, tracked for typed-entry direction */
   private _lastPlaneCursor: V3 | null = null
   private _lastFaceCursor: V3 | null = null
+  /** The snap `_faceCursor` put in place of the engine's for the last cursor
+   *  (a line along or square to the reference edge), or null. */
+  private _faceReferenceSnap: Snap | null = null
 
 
   /** Current axis lock: 0=X, 1=Y, 2=Z, null=free. Mirrors MoveTool. */
@@ -1338,10 +1341,12 @@ export class LineTool implements Tool {
       return
     }
     this._lastFaceCursor = cursor
+    const shown = this._faceReferenceSnap ?? snap
+    this.lastSnap = this._faceReferenceSnap
     const { points } = this.faceStage
     const last = points[points.length - 1]
     this._clearPreview()
-    this._drawRubberBandSegment(last, cursor, this._previewStyle(snap, !faceDrawsDetached(this.wasmScene, this.faceStage.object)))
+    this._drawRubberBandSegment(last, cursor, this._previewStyle(shown, !faceDrawsDetached(this.wasmScene, this.faceStage.object)))
     this._reportMeasurement(last, cursor)
     this._publishTransient()
   }
@@ -1356,6 +1361,36 @@ export class LineTool implements Tool {
    * or the ray is parallel to the plane.
    */
   private _faceCursor(snap: Snap | null, ray: Ray): V3 | null {
+    this._faceReferenceSnap = null
+    const cursor = this._faceCursorOnPlane(snap, ray)
+    if (cursor === null || this.faceStage.kind !== 'anchored' || this.lockAxis !== null || this.refs.edge === null) return cursor
+    // The reference edge (`referenceEdge.ts`) offers a line along its run on
+    // the face and one square to it, through the segment's start, as on a
+    // plane chain. Both lie in the face's plane, so the chain stays on it. A
+    // point that is off the face (`_snapProjected`) is not the engine's to
+    // rank, so the lines then answer the plain cursor.
+    const plane = faceStageDrawPlane(this.faceStage.planePoint, this.faceStage.normal)
+    if (plane === null) return cursor
+    const { points } = this.faceStage
+    const hit = resolveReferenceSnap({
+      snap: this._snapProjected ? null : snap,
+      cursor, plane,
+      anchor: points[points.length - 1],
+      lockDir: null,
+      frame: () => drawingFrame(this.wasmScene),
+      points: [],
+      tolerance: this.refs.tolerance,
+      edge: this.refs.edge,
+    })
+    if (hit === null) return cursor
+    this._snapProjected = false
+    this._faceReferenceSnap = hit.snap
+    return hit.point
+  }
+
+  /** `_faceCursor` before the reference edge: the cursor held to the face's
+   *  plane. */
+  private _faceCursorOnPlane(snap: Snap | null, ray: Ray): V3 | null {
     if (this.faceStage.kind !== 'anchored') return null
     const { planePoint, normal } = this.faceStage
     this._snapProjected = false
@@ -2383,7 +2418,7 @@ export class LineTool implements Tool {
       const cursor = this._faceCursor(snap, ray)
       if (cursor === null) return
       const last = this.faceStage.points[this.faceStage.points.length - 1]
-      const end = this._displayedEnd(last, cursor, snap, this.faceStage.points)
+      const end = this._displayedEnd(last, cursor, this._faceReferenceSnap ?? snap, this.faceStage.points)
       if (this._isReclick(end, last, ray)) {
         this._finishOnReclick()
         return

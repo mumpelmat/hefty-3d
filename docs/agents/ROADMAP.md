@@ -668,7 +668,9 @@ below.
   Rotate's sweep snaps where the turned arm runs parallel to it within 3°
   ahead of the 15° steps, and Line, Rectangle, Circle, Polygon and Arc get
   a line along it and one square to it through the point they draw from
-  (chips "Parallel to Edge", "Perpendicular to Edge"). Weak like a
+  (chips "Parallel to Edge", "Perpendicular to Edge"); a Line chain drawn
+  on an object's face gets the same two lines, on the face. Rectangle,
+  Circle, Polygon and Arc drawn on a face do not yet. Weak like a
   reference line: a real point or edge under the cursor wins. App-only
   (`app/src/tools/referenceEdge.ts`, `referenceLines.ts` `edgeLines`); the
   kernel's declared `SnapKind::Parallel`/`Perpendicular` stay unused
