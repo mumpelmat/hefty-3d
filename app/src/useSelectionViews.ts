@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { selectionAnnotations, selectionGuides, selectionNodes, type NodeRef, type SelItem } from './panels/treeModel'
+import { selectionAnnotations, selectionGuides, selectionNodes, selectionSections, type NodeRef, type SelItem } from './panels/treeModel'
 
 /** The per-kind views of the app's one ordered selection (`SelItem`). */
 export interface SelectionViews {
@@ -9,6 +9,8 @@ export interface SelectionViews {
   guides: bigint[]
   /** The selected annotations, in pick order. */
   annotations: bigint[]
+  /** The selected section planes, in pick order. */
+  sections: bigint[]
 }
 
 /** Keep `prev` while `next` holds the same entries, so a view's identity
@@ -25,13 +27,14 @@ function stable<T>(prev: T[], next: T[]): T[] {
  * not run again.
  */
 export function useSelectionViews(selection: readonly SelItem[]): SelectionViews {
-  const ref = useRef<SelectionViews>({ nodes: [], guides: [], annotations: [] })
+  const ref = useRef<SelectionViews>({ nodes: [], guides: [], annotations: [], sections: [] })
   const prev = ref.current
   const nodes = stable(prev.nodes, selectionNodes(selection))
   const guides = stable(prev.guides, selectionGuides(selection))
   const annotations = stable(prev.annotations, selectionAnnotations(selection))
-  if (nodes !== prev.nodes || guides !== prev.guides || annotations !== prev.annotations) {
-    ref.current = { nodes, guides, annotations }
+  const sections = stable(prev.sections, selectionSections(selection))
+  if (nodes !== prev.nodes || guides !== prev.guides || annotations !== prev.annotations || sections !== prev.sections) {
+    ref.current = { nodes, guides, annotations, sections }
   }
   return ref.current
 }

@@ -125,6 +125,26 @@ export function widgetHitDistance(ray: Ray, plane: SectionPlane, coverage: Secti
   if (!inside) return null
   return Math.hypot(hitPoint[0] - ray.origin[0], hitPoint[1] - ray.origin[1], hitPoint[2] - ray.origin[2])
 }
+
+/** How much of a widget's smaller half-extent counts as its rim, for a
+ *  Select click that takes the plane over a solid behind it. */
+export const WIDGET_RIM_FRACTION = 0.08
+
+/** Whether `ray` lands on the rim of the rectangle `coverage` describes on
+ *  `plane`: inside it, and within `WIDGET_RIM_FRACTION` of its smaller
+ *  half-extent from an edge. */
+export function widgetRimHit(ray: Ray, plane: SectionPlane, coverage: SectionWidgetCoverage): boolean {
+  const hitPoint = rayPlaneIntersect(ray.origin, ray.direction, plane.origin, plane.normal)
+  if (hitPoint === null) return false
+  const basis = facePlaneBasis(plane.normal)
+  if (basis === null) return false
+  const d = [hitPoint[0] - plane.origin[0], hitPoint[1] - plane.origin[1], hitPoint[2] - plane.origin[2]]
+  const pu = d[0] * basis.u[0] + d[1] * basis.u[1] + d[2] * basis.u[2] - coverage.offsetU
+  const pv = d[0] * basis.v[0] + d[1] * basis.v[1] + d[2] * basis.v[2] - coverage.offsetV
+  const band = Math.min(coverage.halfU, coverage.halfV) * WIDGET_RIM_FRACTION
+  const fromEdge = Math.min(coverage.halfU - Math.abs(pu), coverage.halfV - Math.abs(pv))
+  return fromEdge >= 0 && fromEdge <= band
+}
 export type OnToast = (message: string, code?: string) => void
 
 /** Net world-space movement (meters) along the plane's normal that turns a

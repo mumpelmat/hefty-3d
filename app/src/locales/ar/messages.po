@@ -667,6 +667,10 @@ msgid "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 msgstr "{n, plural, zero {# صفحات ({cols} × {rows})} one {# صفحة} two {صفحتان ({cols} × {rows})} few {# صفحات ({cols} × {rows})} many {# صفحةً ({cols} × {rows})} other {# صفحة ({cols} × {rows})}}"
 
 #: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# section plane} other {# section planes}}"
+msgstr ""
+
+#: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# sketch} other {# sketches}}"
 msgstr "{n, plural, zero {# رسوم} one {# رسم} two {رسمان} few {# رسوم} many {# رسمًا} other {# رسم}}"
 
@@ -710,6 +714,10 @@ msgstr "{n, plural, zero {حذف # عناصر} one {حذف # عنصر} two {حذ
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # object} other {Delete # objects}}"
 msgstr "{n, plural, zero {حذف # كائنات} one {حذف # كائن} two {حذف كائنين} few {حذف # كائنات} many {حذف # كائنًا} other {حذف # كائن}}"
+
+#: src/viewport/deleteLabel.ts
+msgid "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
+msgstr ""
 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # sketch} other {Delete # sketches}}"
@@ -1605,6 +1613,10 @@ msgstr "تفعيل المشهد التالي في القائمة."
 #: src/palette/registry.ts
 msgid "Activate the previous Scene in the list."
 msgstr "تفعيل المشهد السابق في القائمة."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Active"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "active cut"
@@ -6100,6 +6112,10 @@ msgstr "كيفية نشر مصدر"
 msgid "icons only"
 msgstr "الأيقونات فقط"
 
+#: src/panels/SectionPlaneInfo.tsx
+msgid "ID"
+msgstr ""
+
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
 msgstr "خامل"
@@ -7658,6 +7674,7 @@ msgstr "مضلّع n"
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 #: src/settings/view.ts
 msgid "Name"
 msgstr "الاسم"
@@ -10671,6 +10688,7 @@ msgid "section plane"
 msgstr "مستوى مقطع"
 
 #: src/i18n/historyLabels.ts
+#: src/panels/SectionPlaneInfo.tsx
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "مستوى المقطع"
@@ -10683,6 +10701,10 @@ msgstr "مستوى المقطع"
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «مستوى المقطع» الآن."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Section plane name"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -13662,6 +13684,7 @@ msgstr "يقع وجهان فوق بعضهما حيث العلامات الحمر
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 msgid "Type"
 msgstr "النوع"
 

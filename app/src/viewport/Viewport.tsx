@@ -66,7 +66,7 @@ import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from
 export { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
 import { expandByVisibleObject } from './visibleBounds'
 import { SectionManager, type SectionChange, type SectionPlane } from './sectionManager'
-import { widgetHitDistance } from '../tools/SectionPlaneTool'
+import { WIDGET_RIM_FRACTION, widgetHitDistance, widgetRimHit } from '../tools/SectionPlaneTool'
 import { isVisiblePartSnap, isClearFaceSnap, classifyTapeHold } from './tapePartsGate'
 import * as inputRecorder from '../recording/inputRecorder'
 import { isViewerEvent } from '../viewer/viewerRoot'
@@ -157,7 +157,7 @@ import { worldBoundsForSelection } from '../panels/objectBounds'
 import type { Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
 import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, parallelSnap, type ReferenceEdge } from '../tools/referenceEdge'
 import { toolHasArmedGesture } from '../tools/types'
-import { rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
+import { facePlaneBasis, rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
 import { readAnnotation, commitAnnotationText, initialEditorText, type AnnotationSnapshot } from './annotationEdit'
 import { collectLeafIds, isDraftKind, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
 import { selectModeFor, isModifiedSelectPress } from './selectModifiers'
@@ -533,6 +533,11 @@ interface Props {
   onSelectAnnotation?: (id: bigint | null, mode?: SelectMode) => void
   /** The selected annotations, reflected into the renderer highlight. */
   selectedAnnotations?: readonly bigint[]
+  /** Lift a section-plane pick (a Select click on a plane's widget) to the
+   * parent, as `onSelectGuide` does (section-planes.md). */
+  onSelectSection?: (id: bigint | null, mode?: SelectMode) => void
+  /** The selected section planes, drawn in the selection color. */
+  selectedSections?: readonly bigint[]
   /**
    * Requests the parent open the in-viewport text editor (`AnnotationEditor`,
    * the `InferenceTooltip` DOM-positioning pattern): a double-click on an
@@ -789,7 +794,7 @@ export interface ViewportApi {
    *  Undo step for the whole selection. `cut` is Cut's delete: a linked set
    *  it leaves with one copy keeps that copy a placement, so pasting the cut
    *  copy back rejoins the set. */
-  runDelete: (nodes: NodeRef[], guides?: readonly bigint[], annotations?: readonly bigint[], options?: { cut?: boolean }) => void
+  runDelete: (nodes: NodeRef[], guides?: readonly bigint[], annotations?: readonly bigint[], options?: { cut?: boolean; sections?: readonly bigint[] }) => void
   /** Fold a sibling selection into a component + identity instance. Returns the instance handle. */
   runMakeComponent: (nodes: NodeRef[]) => bigint | null
   /** Place a second instance of the given instance's definition, offset slightly. */
@@ -1322,6 +1327,9 @@ export interface ViewportApi {
   setSectionPlanes: (planes: readonly SectionPlane[], currentId: number | null) => void
   /** Every section plane the viewport shows (the kernel's, as last given). */
   getSectionPlanes: () => SectionPlane[]
+  /** A world point on the rim of section plane `id`'s widget, where a
+   *  Select click takes the plane; null when it draws none. Test/E2E. */
+  sectionWidgetRimPoint: (id: number) => [number, number, number] | null
   /**
    * Re-pose the camera at the default home view, `scale`× the meter-scale
    * distance (the welcome screen's unit choice re-frames a blank document —
@@ -2607,6 +2615,8 @@ export default function Viewport({
   selectedGuides = NO_IDS,
   onSelectAnnotation,
   selectedAnnotations = NO_IDS,
+  onSelectSection,
+  selectedSections = NO_IDS,
   onOpenAnnotationEditor,
   onEnterContext,
   onExitContext,
@@ -2662,6 +2672,10 @@ export default function Viewport({
   onSelectGuideRef.current = onSelectGuide
   const onSelectAnnotationRef = useRef(onSelectAnnotation)
   onSelectAnnotationRef.current = onSelectAnnotation
+  const onSelectSectionRef = useRef(onSelectSection)
+  onSelectSectionRef.current = onSelectSection
+  const selectedSectionsRef = useRef(selectedSections)
+  selectedSectionsRef.current = selectedSections
   const onOpenAnnotationEditorRef = useRef(onOpenAnnotationEditor)
   onOpenAnnotationEditorRef.current = onOpenAnnotationEditor
   const onEnterContextRef = useRef(onEnterContext)
@@ -3791,14 +3805,15 @@ export default function Viewport({
       return activeContextRef.current.length === 0 && sessionStackRef.current.length === 0
     }
 
-    /** Every guide and annotation on screen: the guides while View ▸ Guides
-     *  is on, and in either case none on a hidden tag. */
+    /** Every guide, annotation and section plane on screen: the guides
+     *  while View ▸ Guides is on, and in either case none on a hidden tag. */
     function shownGuidesAndAnnotations(): SelItem[] {
       const out: SelItem[] = []
       if (sceneRenderer.guidesGroup.visible) {
         for (const id of wasmScene.guide_ids()) out.push({ kind: 'guide', id })
       }
       for (const id of shownAnnotationIds(wasmScene)) out.push({ kind: 'annotation', id })
+      for (const p of sectionManager.all) if (p.id !== undefined) out.push({ kind: 'section', id: BigInt(p.id) })
       return out
     }
 
@@ -3845,6 +3860,7 @@ export default function Viewport({
         const selected = new Set([
           ...selectedGuidesRef.current.map((id) => selKey({ kind: 'guide', id })),
           ...selectedAnnotationsRef.current.map((id) => selKey({ kind: 'annotation', id })),
+          ...selectedSectionsRef.current.map((id) => selKey({ kind: 'section', id })),
         ])
         refs.push(...shownGuidesAndAnnotations().filter((s) => !selected.has(selKey(s))))
       }
@@ -4224,6 +4240,12 @@ export default function Viewport({
         scheduleRender()
         return
       }
+      const section = pickSectionPlane(ray, snap)
+      if (section !== null) {
+        onSelectSectionRef.current?.(section, selectModeRef.current)
+        scheduleRender()
+        return
+      }
       toolController.activeTool.onPointerDown(snap, ray)
     }
 
@@ -4273,6 +4295,8 @@ export default function Viewport({
       const snap = selectClickSnap(ray)
       const guide = selectClickGuide(ndcX, ndcY, ray, snap)
       if (guide !== null) return { item: { kind: 'guide', id: guide }, viaEdge: false }
+      const section = pickSectionPlane(ray, snap)
+      if (section !== null) return { item: { kind: 'section', id: section }, viaEdge: false }
       const ref = resolveSelectableRef(snap, ray, selectionDeps())
       if (ref === null) return null
       const solid = ref.kind === 'object' || ref.kind === 'group' || ref.kind === 'instance'
@@ -4740,7 +4764,7 @@ export default function Viewport({
             if (hit !== null) {
               if (hit.item.kind === 'annotation') annotation = hit.item.id
               else if (hit.item.kind === 'guide') guide = hit.item.id
-              else node = hit.item
+              else if (hit.item.kind !== 'section') node = hit.item
             }
           } else {
             if (spec.guides) guide = pickGuideTarget(at)
@@ -6304,8 +6328,40 @@ export default function Viewport({
       }
     }
 
-    function runDelete(nodes: NodeRef[], guides: readonly bigint[] = [], annotations: readonly bigint[] = [], options?: { cut?: boolean }): void {
-      if (nodes.length === 0 && guides.length === 0 && annotations.length === 0) return
+    function runDelete(nodes: NodeRef[], guides: readonly bigint[] = [], annotations: readonly bigint[] = [], options?: { cut?: boolean; sections?: readonly bigint[] }): void {
+      const sections = options?.sections ?? []
+      if (nodes.length === 0 && guides.length === 0 && annotations.length === 0 && sections.length === 0) return
+      // Section planes go with the rest of the delete, in the same Undo
+      // step; a lone one is its own kernel step, "Delete section plane".
+      if (sections.length > 0) {
+        const others = nodes.length + guides.length + annotations.length
+        const removeSections = (): void => {
+          for (const id of sections) wasmScene.remove_section_plane(Number(id))
+        }
+        try {
+          if (others === 0 && sections.length === 1) {
+            disarmActivePostCommitWindow()
+            removeSections()
+          } else {
+            const label = deleteStepLabel([
+              ...nodes,
+              ...guides.map((id) => ({ kind: 'guide' as const, id })),
+              ...annotations.map((id) => ({ kind: 'annotation' as const, id })),
+              ...sections.map((id) => ({ kind: 'section' as const, id })),
+            ])
+            inHistoryBracket(wasmScene, label, () => {
+              if (others > 0) runDeleteSteps(nodes, guides, annotations, options?.cut === true)
+              removeSections()
+            })
+          }
+        } catch (err) {
+          handleToast(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined)
+        }
+        onDocumentChangedRef.current?.()
+        onSectionChangedRef.current?.()
+        scheduleRender()
+        return
+      }
       // A lone guide or annotation deletes through its own call, whose Undo
       // step is named by its kind ("Delete guide", "Delete dimension"),
       // whichever command or tool sent it.
@@ -8188,6 +8244,17 @@ export default function Viewport({
       cameraTween = { raf: requestAnimationFrame(step), onDone }
     }
 
+    function sectionWidgetRimPoint(id: number): [number, number, number] | null {
+      const w = sceneRenderer.sectionWidgets().find((x) => x.plane.id === id)
+      if (w === undefined) return null
+      const basis = facePlaneBasis(w.plane.normal)
+      if (basis === null) return null
+      const cu = w.coverage.offsetU + w.coverage.halfU * (1 - WIDGET_RIM_FRACTION / 2)
+      const cv = w.coverage.offsetV
+      const o = w.plane.origin
+      return [0, 1, 2].map((k) => o[k] + basis.u[k] * cu + basis.v[k] * cv) as [number, number, number]
+    }
+
     /** Show the kernel's section planes — see the ViewportApi doc. */
     function setSectionPlanes(planes: readonly SectionPlane[], currentId: number | null): void {
       sectionManager.setAll(planes, currentId)
@@ -8649,6 +8716,43 @@ export default function Viewport({
       scheduleRender()
     }
 
+    /** Turn the section plane `id` on or off (a double click on its
+     *  widget): written through the kernel like the menu's toggle. */
+    function toggleSectionPlaneById(id: bigint): void {
+      const plane = sectionManager.all.find((p) => p.id === Number(id))
+      if (plane === undefined) return
+      onSectionChangedRef.current?.({ kind: 'active', plane: { ...plane, origin: [...plane.origin], normal: [...plane.normal], active: !plane.active } })
+      scheduleRender()
+    }
+
+    /**
+     * The section plane a Select click along `ray` takes, or null. The
+     * click must land inside a plane's widget, the nearest one when several
+     * overlap. Near the widget's rim it takes the plane over a solid behind
+     * it; on the pane's inside only when nothing selectable is under the
+     * cursor, so a click through the glass still reaches the model.
+     */
+    function pickSectionPlane(ray: Ray, snap: Snap | null): bigint | null {
+      if (readOnlyRef.current) return null
+      let best: { id: number; t: number; rim: boolean } | null = null
+      for (const { plane, coverage } of sceneRenderer.sectionWidgets()) {
+        if (plane.id === undefined) continue
+        const t = widgetHitDistance(ray, plane, coverage)
+        if (t === null || (best !== null && t >= best.t)) continue
+        best = { id: plane.id, t, rim: widgetRimHit(ray, plane, coverage) }
+      }
+      if (best === null) return null
+      const node = resolveSelectableRef(snap, ray, selectionDeps())
+      if (node === null) return BigInt(best.id)
+      if (!best.rim) return null
+      // A solid surface in front of the rim keeps the click.
+      if (snap !== null) {
+        const d = Math.hypot(snap.x - ray.origin[0], snap.y - ray.origin[1], snap.z - ray.origin[2])
+        if (d < best.t - 1e-6) return null
+      }
+      return BigInt(best.id)
+    }
+
     function getSectionState(): { origin: [number, number, number]; normal: [number, number, number]; active: boolean } | null {
       const p = sectionManager.current
       return p === null ? null : { origin: [...p.origin], normal: [...p.normal], active: p.active }
@@ -8858,7 +8962,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -8920,7 +9024,7 @@ export default function Viewport({
         onSelectManyRef.current?.([], 'replace')
         scheduleRender()
       },
-      deleteItems: (nodes, guides, annotations) => { runDelete(nodes, guides, annotations) },
+      deleteItems: (nodes, guides, annotations, sections) => { runDelete(nodes, guides, annotations, { sections }) },
       acquireTransformTargets,
       setToolCursor: (name, badge) => { renderer.domElement.style.cursor = cursorFor(name, badge) },
       isActiveTool: (tool) => toolController.activeTool === tool,
@@ -12219,6 +12323,16 @@ export default function Viewport({
           _openAnnotationEditorFor(annotationId)
           return
         }
+        // A double click on a section plane turns its cut on or off.
+        const { snap: planeSnap } = snapService.resolve(
+          ray, el.clientHeight, apertureBasis(),
+          undefined, undefined, undefined, undefined, undefined, undefined, undefined, true,
+        )
+        const section = pickSectionPlane(ray, excludeAxisSnapForSelect(planeSnap))
+        if (section !== null) {
+          toggleSectionPlaneById(section)
+          return
+        }
       }
 
       // A double-click on a piece of a drawn circle, arc, or polygon that other
@@ -14069,6 +14183,12 @@ export default function Viewport({
     }
     scheduleRenderRef.current()
   }, [selectedGuides])
+
+  // Reflect the selected section planes into their widgets' color.
+  useEffect(() => {
+    sceneRendererRef.current?.setSelectedSectionPlanes(selectedSections)
+    scheduleRenderRef.current()
+  }, [selectedSections])
 
   // Reflect the selected annotations into the renderer highlight
   // (docs/design/dimensions-text.md).

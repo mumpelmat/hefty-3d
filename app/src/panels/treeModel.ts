@@ -47,6 +47,13 @@ export interface AnnotationRef {
   id: bigint
 }
 
+/** A selected section plane (the kernel's section-plane id,
+ *  docs/dev/design/section-planes.md). */
+export interface SectionRef {
+  kind: 'section'
+  id: bigint
+}
+
 /**
  * One entry of the app's selection. The selection is a single ordered list
  * in pick order (index 0 is the primary) that mixes nodes, guides and
@@ -55,11 +62,12 @@ export interface AnnotationRef {
  * held beside it, so "click a guide, then Shift-click a box" keeps the guide
  * as the primary.
  */
-export type SelItem = NodeRef | GuideRef | AnnotationRef
+export type SelItem = NodeRef | GuideRef | AnnotationRef | SectionRef
 
-/** Whether a selection entry is a document node (not a guide or annotation). */
+/** Whether a selection entry is a document node (not a guide, an
+ *  annotation or a section plane). */
 export function isNodeItem(s: SelItem): s is NodeRef {
-  return s.kind !== 'guide' && s.kind !== 'annotation'
+  return s.kind !== 'guide' && s.kind !== 'annotation' && s.kind !== 'section'
 }
 
 /** Stable string key for a selection entry; a node's is its `nodeKey`. */
@@ -80,6 +88,11 @@ export function selectionGuides(sel: readonly SelItem[]): bigint[] {
 /** The selection's annotations, in pick order. */
 export function selectionAnnotations(sel: readonly SelItem[]): bigint[] {
   return sel.flatMap((s) => (s.kind === 'annotation' ? [s.id] : []))
+}
+
+/** The selection's section planes, in pick order. */
+export function selectionSections(sel: readonly SelItem[]): bigint[] {
+  return sel.flatMap((s) => (s.kind === 'section' ? [s.id] : []))
 }
 
 /**
@@ -825,9 +838,26 @@ export interface SelectionLivenessView {
   guide_ids?(): ArrayLike<bigint>
   /** The shown annotations. */
   shown_annotation_ids?(): ArrayLike<bigint>
+  /** The section planes, as `{id, …}` JSON (section-planes.md). */
+  section_planes_json?(): string
   plane_units_json?(ctx: string): string
   pick_plane_unit?(ctx: string, ray: Float64Array, tolerance: number): string
   history_generation?(): bigint
+}
+
+/** The ids of the document's section planes; none when the listing is
+ *  missing or unreadable. */
+function sectionPlaneIds(scene: SelectionLivenessView): Set<bigint> {
+  try {
+    const list = JSON.parse(scene.section_planes_json?.() ?? '[]') as unknown
+    if (!Array.isArray(list)) return new Set()
+    return new Set(list.flatMap((p: unknown) => {
+      const id = (p as { id?: unknown } | null)?.id
+      return typeof id === 'number' && Number.isInteger(id) ? [BigInt(id)] : []
+    }))
+  } catch {
+    return new Set()
+  }
 }
 
 /**
@@ -862,6 +892,7 @@ export function pruneDeadSelection<T extends SelItem>(
   let sketches: Set<bigint> | null = null
   let guides: Set<bigint> | null = null
   let annotations: Set<bigint> | null = null
+  let sections: Set<bigint> | null = null
   const sketchSet = (): Set<bigint> =>
     (sketches ??= new Set([...Array.from(scene.sketch_ids()), ...scopedSketches]))
 
@@ -871,6 +902,8 @@ export function pruneDeadSelection<T extends SelItem>(
         return (guides ??= new Set(Array.from(scene.guide_ids?.() ?? []))).has(n.id)
       case 'annotation':
         return (annotations ??= new Set(Array.from(scene.shown_annotation_ids?.() ?? []))).has(n.id)
+      case 'section':
+        return (sections ??= sectionPlaneIds(scene)).has(n.id)
       case 'object':
         return (objects ??= new Set([...Array.from(scene.object_ids()), ...scopedObjects])).has(n.id)
       case 'group':

@@ -673,6 +673,10 @@ msgid "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 msgstr "{n, plural, one {# Seite} other {# Seiten ({cols} × {rows})}}"
 
 #: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# section plane} other {# section planes}}"
+msgstr "{n, plural, one {# Schnittebene} other {# Schnittebenen}}"
+
+#: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# sketch} other {# sketches}}"
 msgstr "{n, plural, one {# Skizze} other {# Skizzen}}"
 
@@ -716,6 +720,10 @@ msgstr "{n, plural, one {# Element löschen} other {# Elemente löschen}}"
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # object} other {Delete # objects}}"
 msgstr "{n, plural, one {# Objekt löschen} other {# Objekte löschen}}"
+
+#: src/viewport/deleteLabel.ts
+msgid "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
+msgstr "{n, plural, one {# Schnittebene löschen} other {# Schnittebenen löschen}}"
 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # sketch} other {Delete # sketches}}"
@@ -1607,6 +1615,10 @@ msgstr "Die nächste Szene in der Liste aktivieren."
 #: src/palette/registry.ts
 msgid "Activate the previous Scene in the list."
 msgstr "Die vorherige Szene in der Liste aktivieren."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Active"
+msgstr "Aktiv"
 
 #: src/palette/registry.ts
 msgid "active cut"
@@ -6091,6 +6103,10 @@ msgstr ""
 msgid "icons only"
 msgstr "nur Symbole"
 
+#: src/panels/SectionPlaneInfo.tsx
+msgid "ID"
+msgstr "ID"
+
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
 msgstr "Leerlauf"
@@ -7642,6 +7658,7 @@ msgstr "N-Eck"
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 #: src/settings/view.ts
 msgid "Name"
 msgstr "Name"
@@ -10636,6 +10653,7 @@ msgid "section plane"
 msgstr "Schnittebene"
 
 #: src/i18n/historyLabels.ts
+#: src/panels/SectionPlaneInfo.tsx
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Schnittebene"
@@ -10648,6 +10666,10 @@ msgstr "Schnittebene"
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "Bei Schnittebene lässt sich gerade kein Wert eingeben."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Section plane name"
+msgstr "Name der Schnittebene"
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -13607,6 +13629,7 @@ msgstr "Wo die roten Markierungen sind, liegen zwei Flächen übereinander; lös
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 msgid "Type"
 msgstr "Typ"
 

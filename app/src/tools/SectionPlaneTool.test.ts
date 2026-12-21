@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import * as THREE from 'three'
-import { SectionPlaneTool, OFFSET_DRAG_THRESHOLD_M } from './SectionPlaneTool'
+import { SectionPlaneTool, OFFSET_DRAG_THRESHOLD_M, widgetHitDistance, widgetRimHit } from './SectionPlaneTool'
 import type { Snap } from './types'
 import type { Scene as WasmScene } from '../wasm/loader'
 import type { Ray } from '../viewport/math'
@@ -666,5 +666,25 @@ describe('SectionPlaneTool — retype window, round 2 (R1 R3 R4)', () => {
     tool.onKey(key('3'))
     tool.onKey(key('Enter'))
     expect(onOffsetCommit).not.toHaveBeenCalled()
+  })
+})
+
+describe('section widget hit tests (a Select click on a plane)', () => {
+  // A horizontal plane at z = 1 whose widget spans ±2 in u and v.
+  const plane: SectionPlane = { origin: [0, 0, 1], normal: [0, 0, 1], active: true }
+  const coverage: SectionWidgetCoverage = { halfU: 2, halfV: 2, offsetU: 0, offsetV: 0 }
+  const down = (x: number, y: number): Ray => ({ origin: [x, y, 5], direction: [0, 0, -1] })
+
+  it('hits inside the rectangle at the plane, and nowhere else', () => {
+    expect(widgetHitDistance(down(0, 0), plane, coverage)).toBeCloseTo(4)
+    expect(widgetHitDistance(down(3, 0), plane, coverage)).toBeNull()
+  })
+
+  it('takes the rim only near an edge: 8% of the smaller half-extent', () => {
+    expect(widgetRimHit(down(0, 0), plane, coverage)).toBe(false)
+    // u is one of the in-plane axes; a point just inside either edge pair is on the rim.
+    expect(widgetRimHit(down(1.9, 1.9), plane, coverage)).toBe(true)
+    expect(widgetRimHit(down(1.5, 1.5), plane, coverage)).toBe(false)
+    expect(widgetRimHit(down(2.5, 0), plane, coverage)).toBe(false)
   })
 })

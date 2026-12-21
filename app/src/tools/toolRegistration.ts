@@ -87,7 +87,7 @@ export interface ToolContext {
   clearSelection(): void
   /** Delete nodes, guides, and annotations the way Edit ▸ Delete does, in
    *  one undo step. */
-  deleteItems(nodes: NodeRef[], guides: readonly bigint[], annotations: readonly bigint[]): void
+  deleteItems(nodes: NodeRef[], guides: readonly bigint[], annotations: readonly bigint[], sections?: readonly bigint[]): void
   /** Select what is under the cursor so a gesture can start on it. */
   acquireTransformTargets(ray: Ray): NodeRef[] | null
 

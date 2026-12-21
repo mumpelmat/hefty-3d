@@ -20,6 +20,10 @@ describe('uiSelectionJson', () => {
     ])
   })
 
+  it('leaves section planes out: the Hew API names none yet', () => {
+    expect(JSON.parse(uiSelectionJson([{ kind: 'section', id: 2n }, { kind: 'object', id: 4n }]))).toEqual([{ kind: 'object', id: '4' }])
+  })
+
   it('leaves the drafting kinds out', () => {
     expect(
       uiSelectionJson(

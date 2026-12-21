@@ -5950,6 +5950,8 @@ export class SceneRenderer {
     const { u, v } = basis
     const coverage = this._coverageFromBasis(plane.origin, u, v)
     const { halfU, halfV, offsetU, offsetV } = coverage
+    // A selected plane is drawn in the selection color.
+    const color = plane.id !== undefined && this.selectedSectionIds.has(plane.id) ? EDGE_COLOR_SELECTED : SECTION_WIDGET_COLOR
     // Representative scale for the dash pattern and arrow, which have no
     // natural notion of separate U/V sizes — the smaller half-extent keeps
     // both readable even when the rectangle is far from square.
@@ -5980,7 +5982,7 @@ export class SceneRenderer {
     const fillGeo = new THREE.BufferGeometry()
     fillGeo.setAttribute('position', new THREE.BufferAttribute(fillPts, 3))
     const fillMat = new THREE.MeshBasicMaterial({
-      color: SECTION_WIDGET_COLOR,
+      color,
       transparent: true,
       opacity: plane.active ? SECTION_WIDGET_FILL_OPACITY_ACTIVE : SECTION_WIDGET_FILL_OPACITY_INACTIVE,
       side: THREE.DoubleSide,
@@ -6002,10 +6004,10 @@ export class SceneRenderer {
     outlineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(outlinePts), 3))
     let outline: THREE.LineSegments
     if (plane.active) {
-      outline = new THREE.LineSegments(outlineGeo, new THREE.LineBasicMaterial({ color: SECTION_WIDGET_COLOR }))
+      outline = new THREE.LineSegments(outlineGeo, new THREE.LineBasicMaterial({ color }))
     } else {
       const dashMat = new THREE.LineDashedMaterial({
-        color: SECTION_WIDGET_COLOR,
+        color,
         dashSize: Math.max(minHalf * 0.08, 0.02),
         gapSize: Math.max(minHalf * 0.05, 0.015),
         transparent: true,
@@ -6041,7 +6043,7 @@ export class SceneRenderer {
     const arrowGeo = new THREE.BufferGeometry()
     arrowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arrowSegs), 3))
     const arrowMat = new THREE.LineBasicMaterial({
-      color: SECTION_WIDGET_COLOR,
+      color,
       transparent: !plane.active,
       opacity: plane.active ? 1 : SECTION_WIDGET_OUTLINE_OPACITY_INACTIVE,
     })
@@ -6057,6 +6059,7 @@ export class SceneRenderer {
     // `debugSectionWidgetCorners()` — test/E2E only, so a plain stash on
     // userData rather than a dedicated field.
     group.userData.localCorners = worldCorners
+    group.userData.sectionId = plane.id
     return { group, coverage }
   }
 
@@ -6100,6 +6103,32 @@ export class SceneRenderer {
       }
     })
     return best
+  }
+
+  /** The section planes drawn in the selection color (by kernel id). */
+  private selectedSectionIds = new Set<number>()
+
+  /** Draw the selected section planes in the selection color. */
+  setSelectedSectionPlanes(ids: readonly bigint[]): void {
+    const next = new Set(ids.map(Number))
+    if (next.size === this.selectedSectionIds.size && [...next].every((id) => this.selectedSectionIds.has(id))) return
+    this.selectedSectionIds = next
+    this._rebuildSectionWidget(this.currentSectionPlane)
+    this._rebuildOtherSectionWidgets()
+  }
+
+  /** Every drawn section widget, the edited plane's first, with the
+   *  rectangle it covers: what a Select click on a plane tests. */
+  sectionWidgets(): { plane: SectionPlane; coverage: SectionWidgetCoverage }[] {
+    const out: { plane: SectionPlane; coverage: SectionWidgetCoverage }[] = []
+    const current = this.currentSectionPlane
+    const coverage = this.sectionWidgetCoverageCache
+    if (current !== null && coverage !== null) out.push({ plane: current, coverage })
+    this.otherSectionPlanes.forEach((plane, i) => {
+      const w = this.otherSectionWidgets[i]
+      if (w !== null && w !== undefined) out.push({ plane, coverage: w.coverage })
+    })
+    return out
   }
 
   /** How many other planes have a widget drawn. Test/E2E only. */

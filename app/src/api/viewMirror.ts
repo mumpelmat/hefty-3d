@@ -22,6 +22,8 @@ export function uiSelectionJson(selection: readonly SelItem[]): string {
   const entries: { kind: string; id: string }[] = []
   for (const s of selection) {
     if (isNodeItem(s) && isDraftKind(s.kind)) continue
+    // The Hew API names no section planes yet (section-planes.md, phase 4).
+    if (s.kind === 'section') continue
     entries.push({ kind: s.kind, id: s.id.toString() })
   }
   return JSON.stringify(entries)

@@ -91,6 +91,8 @@ import { MIN_SEGMENTS_PER_TURN } from '../tools/arcMath'
 import { isComposingKey } from '../input/keyboard'
 import { SmoothSection } from './SmoothSection'
 import { selectionCountLine } from './selectionCounts'
+import { SectionPlaneInfo } from './SectionPlaneInfo'
+import { readSectionPlanes } from '../scenes/scenesModel'
 import { linkedCountLabel } from '../linkedCopyCopy'
 import { topLevelCopies } from '../linkedCopies'
 
@@ -171,6 +173,15 @@ interface Props {
    * read-only entry, and alongside anything else it is counted.
    */
   selectedGuides?: readonly bigint[]
+  /**
+   * The selected section planes. A lone one shows its name (editable), id
+   * and whether it cuts; alongside anything else it is counted.
+   */
+  selectedSections?: readonly bigint[]
+  /** Rename a section plane (Object Info's Name field). */
+  onSectionRename?: (id: number, name: string) => void
+  /** Turn a section plane's cut on or off (Object Info's Active box). */
+  onSectionActive?: (id: number, active: boolean) => void
   /**
    * The open session frames (outermost first, with the labels captured when
    * they opened) and the innermost frame's live direct members. An open frame
@@ -289,7 +300,7 @@ const ADD_TAG_BUTTON_STYLE: React.CSSProperties = {
   flexShrink: 0,
 }
 
-export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onGeometryChanged, onTagsChanged, onSelectMany, onSelectTag, onSelectMaterial, onToast, onShowHealth, selectedAnnotations = NO_IDS, selectedGuides = NO_IDS, sessionStack, sessionMembers = null, onLockChanged }: Props) {
+export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onGeometryChanged, onTagsChanged, onSelectMany, onSelectTag, onSelectMaterial, onToast, onShowHealth, selectedAnnotations = NO_IDS, selectedGuides = NO_IDS, selectedSections = NO_IDS, onSectionRename, onSectionActive, sessionStack, sessionMembers = null, onLockChanged }: Props) {
   const { t } = useLingui()
   const busyReason = useBusyReason()
   const busy = busyReason !== undefined
@@ -299,7 +310,7 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
   // Guides and annotations held beside the nodes. Any of them makes a
   // selection of more than one entry the multi view, counted per kind, whose
   // sections act on the nodes only.
-  const others = selectedGuides.length + selectedAnnotations.length
+  const others = selectedGuides.length + selectedAnnotations.length + selectedSections.length
   const selectedAnnotation = selectedIds.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 1 ? selectedAnnotations[0] : null
   const selectedGuide = selectedIds.length === 0 && selectedAnnotations.length === 0 && selectedGuides.length === 1 ? selectedGuides[0] : null
   const countLine = useMemo(
@@ -307,8 +318,9 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
       ...selectedIds,
       ...selectedGuides.map((id) => ({ kind: 'guide' as const, id })),
       ...selectedAnnotations.map((id) => ({ kind: 'annotation' as const, id })),
+      ...selectedSections.map((id) => ({ kind: 'section' as const, id })),
     ])),
-    [others, selectedIds, selectedGuides, selectedAnnotations],
+    [others, selectedIds, selectedGuides, selectedAnnotations, selectedSections],
   )
   // --------------------------------------------------------------------------
   // Derive the node info from the scene whenever docRev or selectedIds changes.
@@ -1114,9 +1126,29 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, selectedIds, selectedAnnotation, selectedGuide, docRev, t])
 
+  // A lone selected section plane.
+  const sectionInfo = useMemo(() => {
+    if (selectedSections.length !== 1 || others !== 1 || selectedIds.length !== 0) return null
+    const id = Number(selectedSections[0])
+    return readSectionPlanes(scene as unknown as { section_planes_json(): string }).find((p) => p.id === id) ?? null
+    // docRev: a rename or a toggle changes the plane without changing the selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, selectedIds, selectedSections, others, docRev])
+
   // --------------------------------------------------------------------------
   // Render
   // --------------------------------------------------------------------------
+
+  if (sectionInfo !== null) {
+    return (
+      <SectionPlaneInfo
+        plane={sectionInfo}
+        busyReason={busyReason}
+        onRename={(id, name) => onSectionRename?.(id, name)}
+        onSetActive={(id, active) => onSectionActive?.(id, active)}
+      />
+    )
+  }
 
   if (annotationInfo !== null) {
     return (

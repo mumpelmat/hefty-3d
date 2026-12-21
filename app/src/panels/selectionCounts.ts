@@ -3,10 +3,10 @@ import { isNodeItem, type SelItem } from './treeModel'
 
 /** The noun a selection entry is counted by. A drawn unit on a plane counts
  *  as a sketch, as the transform labels count it. */
-export type SelNoun = 'object' | 'group' | 'instance' | 'sketch' | 'guide' | 'annotation'
+export type SelNoun = 'object' | 'group' | 'instance' | 'sketch' | 'guide' | 'annotation' | 'section'
 
 /** The order a per-kind count lists its nouns in. */
-const NOUN_ORDER: readonly SelNoun[] = ['object', 'group', 'instance', 'sketch', 'guide', 'annotation']
+const NOUN_ORDER: readonly SelNoun[] = ['object', 'group', 'instance', 'sketch', 'guide', 'annotation', 'section']
 
 export function selNoun(s: SelItem): SelNoun {
   if (!isNodeItem(s)) return s.kind
@@ -35,6 +35,8 @@ function nounCount(noun: SelNoun, n: number): string {
       return plural(n, { one: '# guide', other: '# guides' })
     case 'annotation':
       return plural(n, { one: '# annotation', other: '# annotations' })
+    case 'section':
+      return plural(n, { one: '# section plane', other: '# section planes' })
   }
 }
 

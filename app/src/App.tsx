@@ -903,6 +903,8 @@ export default function App() {
     /** Selected dimension/leader-text annotations, in pick order
      * (docs/design/dimensions-text.md). */
     annotations: selectedAnnotations,
+    /** Selected section planes, in pick order (section-planes.md). */
+    sections: selectedSections,
   } = useSelectionViews(selection)
   // Stable ref to the Scene for undo/redo button state queries
   const sceneRef = useRef<Scene | null>(null)
@@ -919,6 +921,8 @@ export default function App() {
   selectedGuidesLive.current = selectedGuides
   const selectedAnnotationsLive = useRef<bigint[]>([])
   selectedAnnotationsLive.current = selectedAnnotations
+  const selectedSectionsLive = useRef<bigint[]>([])
+  selectedSectionsLive.current = selectedSections
   /** Session-only hidden node set (keyed by nodeKey). Cleared on load/new. */
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(new Set())
   /** Whether Paste/Paste In Place have something to work with — gates the
@@ -2878,6 +2882,42 @@ export default function App() {
     [syncSectionPlanes, handleDocumentChanged],
   )
 
+  /** Lift a section-plane pick from the viewport, as `handleSelectGuide`
+   * does for a guide. A plane picked alone also becomes the one the
+   * Section Plane tool and View ▸ Section Cut act on. */
+  const handleSelectSection = useCallback((id: bigint | null, mode: SelectMode = 'replace') => {
+    setSelection((cur) => {
+      if (id !== null) return nextSelection<SelItem>(cur, { kind: 'section', id }, mode)
+      const kept = cur.filter((s) => s.kind !== 'section')
+      return kept.length === cur.length ? cur : kept
+    })
+    if (id !== null && mode === 'replace') syncSectionPlanes(Number(id))
+  }, [syncSectionPlanes])
+
+  /** Object Info's edits of a selected section plane: one undo step each,
+   *  then the kernel's planes are shown again. */
+  const handleSectionRename = useCallback((id: number, name: string) => {
+    const scene = sceneRef.current
+    if (scene === null) return
+    try {
+      scene.rename_section_plane(id, name)
+    } catch (err) {
+      handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined)
+    }
+    handleDocumentChanged()
+  }, [handleDocumentChanged])
+  const handleSectionActive = useCallback((id: number, active: boolean) => {
+    const scene = sceneRef.current
+    if (scene === null) return
+    try {
+      scene.set_section_plane_active(id, active)
+    } catch (err) {
+      handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined)
+    }
+    handleDocumentChanged()
+    scenesRef.current.refreshDrift()
+  }, [handleDocumentChanged])
+
   // Semantic test harness `window.__hew_test`, installed only in
   // debug/test builds (dev server, or a build with VITE_HEW_TEST=1 for the
   // Playwright E2E build). Live values are read through refs so the harness
@@ -2980,6 +3020,7 @@ export default function App() {
       getSelection: () => selectedIdsRef.current,
       getSelectedGuides: () => selectedGuidesLive.current,
       getSelectedAnnotations: () => selectedAnnotationsLive.current,
+      getSelectedSections: () => selectedSectionsLive.current,
       setSelectedObjects: (ids) =>
         setSelection(ids.map((id) => ({ kind: 'object' as const, id }))),
       setSelection: (items) => setSelection(items),
@@ -7954,8 +7995,8 @@ export default function App() {
     const go = scene === null || selectedIds.length === 0
       ? selectedIds
       : (leaveBehind(scene, selectedIds, handleToast, { descendants: true, deleting: true }) ?? [])
-    if (go.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 0) return
-    viewportApi.current?.runDelete(go, selectedGuides, selectedAnnotations)
+    if (go.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 0 && selectedSections.length === 0) return
+    viewportApi.current?.runDelete(go, selectedGuides, selectedAnnotations, { sections: selectedSections })
     setSelection(selectedIds.filter((n) => !go.some((c) => nodeEq(c, n))))
     setDocRev((r) => r + 1)
   }
@@ -10862,6 +10903,8 @@ export default function App() {
             selectedGuides={selectedGuides}
             onSelectAnnotation={handleSelectAnnotation}
             selectedAnnotations={selectedAnnotations}
+            onSelectSection={handleSelectSection}
+            selectedSections={selectedSections}
             onOpenAnnotationEditor={handleOpenAnnotationEditor}
             onEnterContext={handleEnterContext}
             onExitContext={handleExitContext}
@@ -11120,7 +11163,7 @@ export default function App() {
           <div style={{ display: 'contents' }} onPointerOver={() => setInferenceInfo(null)}>
             <ContextualDock
               selectedIds={selectedIds}
-              others={selectedGuides.length + selectedAnnotations.length}
+              others={selectedGuides.length + selectedAnnotations.length + selectedSections.length}
               hidden={cameraDragging}
               activeToolId={toolActionId(activeTool)}
               hoveringSketchRegion={hoveringSketchRegion}
@@ -11383,6 +11426,9 @@ export default function App() {
               selectedIds={selectedIds}
               selectedAnnotations={selectedAnnotations}
               selectedGuides={selectedGuides}
+              selectedSections={selectedSections}
+              onSectionRename={handleSectionRename}
+              onSectionActive={handleSectionActive}
               // Segments rebuilds a circle's chords, so it needs the repaint
               // path like every other tray panel that edits geometry; names
               // change nothing drawn and skip the re-tessellation.

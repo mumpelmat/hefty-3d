@@ -393,3 +393,62 @@ test('toggling via View ▸ Section Cut flips the cut, the checkbox, and the wid
   await page.keyboard.press('Escape') // close the menu before the shot
   await page.screenshot({ path: 'test-results/section-view-menu-toggle.png' })
 })
+
+// ---------------------------------------------------------------------------
+// Several planes: each cuts, Select takes one by its rim, Object Info edits
+// it, a double click turns it on and off, Delete removes it.
+// ---------------------------------------------------------------------------
+test('several planes cut at once; Select, Object Info, double click and Delete act on one', async ({ page }) => {
+  const ctx = await setup(page)
+  const box = await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 2))
+  const [a, b] = await page.evaluate(() => {
+    const h = window.__hew_test!
+    h.selectObjects([])
+    return [h.addSectionPlane([1, 1, 1.5], [0, 0, 1], true), h.addSectionPlane([1.5, 1, 1], [1, 0, 0], true)]
+  })
+  // Both cut: the box carries two clip planes.
+  await expect
+    .poll(() => page.evaluate((id) => window.__hew_test!.getSectionRenderInfo('object', id).nodeClipCount, box))
+    .toBe(2)
+
+  // A Select click on the second plane's rim takes it.
+  const rim = await page.evaluate((id) => window.__hew_test!.sectionWidgetRimPoint(id), b)
+  expect(rim).not.toBeNull()
+  await clickWorld(page, ctx, rim![0], rim![1], rim![2])
+  await expect.poll(() => page.evaluate(() => window.__hew_test!.getSelectedSections())).toEqual([String(b)])
+
+  // Object Info names it and turns its cut off.
+  const name = page.getByLabel('Section plane name')
+  await expect(name).toHaveValue('Section Plane 2')
+  await name.fill('Side cut')
+  await name.press('Enter')
+  await expect
+    .poll(() => page.evaluate((id) => window.__hew_test!.getSectionPlanes().find((p) => p.id === id)?.name, b))
+    .toBe('Side cut')
+  await page.getByTestId('section-plane-info').getByRole('checkbox').uncheck()
+  await expect
+    .poll(() => page.evaluate((id) => window.__hew_test!.getSectionRenderInfo('object', id).nodeClipCount, box))
+    .toBe(1)
+
+  // A double click on its rim turns it back on.
+  const p = px(ctx, rim![0], rim![1], rim![2])
+  await page.mouse.dblclick(p.x, p.y)
+  await expect
+    .poll(() => page.evaluate((id) => window.__hew_test!.getSectionPlanes().find((q) => q.id === id)?.active, b))
+    .toBe(true)
+
+  // Delete removes only the selected plane; the other still cuts.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('Delete')
+  await expect.poll(() => page.evaluate(() => window.__hew_test!.getSectionPlanes().map((q) => q.id))).toEqual([a])
+  await expect
+    .poll(() => page.evaluate((id) => window.__hew_test!.getSectionRenderInfo('object', id).nodeClipCount, box))
+    .toBe(1)
+  expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(1)
+
+  // One undo brings the plane back with its name.
+  await page.evaluate(() => window.__hew_test!.undo())
+  await expect
+    .poll(() => page.evaluate(() => window.__hew_test!.getSectionPlanes().map((q) => q.name)))
+    .toEqual(['Section Plane 1', 'Side cut'])
+})

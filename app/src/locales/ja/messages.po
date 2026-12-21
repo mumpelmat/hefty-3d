@@ -696,6 +696,10 @@ msgid "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 msgstr ""
 
 #: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# section plane} other {# section planes}}"
+msgstr ""
+
+#: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# sketch} other {# sketches}}"
 msgstr ""
 
@@ -738,6 +742,10 @@ msgstr ""
 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # object} other {Delete # objects}}"
+msgstr ""
+
+#: src/viewport/deleteLabel.ts
+msgid "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
 msgstr ""
 
 #: src/viewport/deleteLabel.ts
@@ -1637,6 +1645,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Activate the previous Scene in the list."
+msgstr ""
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Active"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -6169,6 +6181,10 @@ msgstr ""
 msgid "icons only"
 msgstr ""
 
+#: src/panels/SectionPlaneInfo.tsx
+msgid "ID"
+msgstr ""
+
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
 msgstr ""
@@ -7732,6 +7748,7 @@ msgstr ""
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 #: src/settings/view.ts
 msgid "Name"
 msgstr ""
@@ -10778,6 +10795,7 @@ msgid "section plane"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
+#: src/panels/SectionPlaneInfo.tsx
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr ""
@@ -10790,6 +10808,10 @@ msgstr ""
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "Section Plane には、今入力できる値がありません。"
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Section plane name"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -13832,6 +13854,7 @@ msgstr ""
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 msgid "Type"
 msgstr ""
 

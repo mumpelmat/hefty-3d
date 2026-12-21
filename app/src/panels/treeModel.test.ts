@@ -31,6 +31,7 @@ import {
   placementLabel,
   selKey,
   isNodeItem,
+  selectionSections,
   selectionNodes,
   selectionGuides,
   selectionAnnotations,
@@ -943,6 +944,14 @@ describe('pruneDeadSelection — drop handles the document no longer holds', () 
     const v = view({ objects: [1n], groups: [2n], instances: [3n], sketches: [4n] })
     const sel = [obj(1n), obj(9n), grp(2n), grp(8n), inst(3n), inst(7n), sk(4n), sk(6n)]
     expect(pruneDeadSelection(v, sel)).toEqual([obj(1n), grp(2n), inst(3n), sk(4n)])
+  })
+
+  it('keeps a section plane while the document has it', () => {
+    const v = { ...view({ objects: [1n] }), section_planes_json: () => JSON.stringify([{ id: 4, name: 'A', origin: [0, 0, 0], normal: [0, 0, 1], active: true }]) }
+    const sel: SelItem[] = [obj(1n), { kind: 'section', id: 4n }, { kind: 'section', id: 5n }]
+    expect(pruneDeadSelection(v, sel)).toEqual([obj(1n), { kind: 'section', id: 4n }])
+    expect(isNodeItem({ kind: 'section', id: 4n })).toBe(false)
+    expect(selectionSections(sel)).toEqual([4n, 5n])
   })
 
   it('returns the SAME array when nothing died (no render churn)', () => {

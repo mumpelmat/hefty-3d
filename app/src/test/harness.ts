@@ -60,6 +60,7 @@ import {
 import { addDraftLoop, addDraftSegment, runDraft } from '../tools/draftCommit'
 import * as inputRecorder from '../recording/inputRecorder'
 import { buildSessionRecording } from '../recording/sessionRecording'
+import { readSectionPlanes } from '../scenes/scenesModel'
 import { arcFromChord, arcPolylineOnPlane } from '../tools/arcMath'
 import { facePlaneBasis, type V3 } from '../viewport/geoHelpers'
 import {
@@ -113,6 +114,8 @@ export interface HarnessDeps {
   getSelectedGuides?: () => bigint[]
   /** The selected annotations (dimensions / leader texts), in pick order. */
   getSelectedAnnotations?: () => bigint[]
+  /** The selected section planes, in pick order. */
+  getSelectedSections?: () => bigint[]
   /** Replace the selection with these object handles. */
   setSelectedObjects: (ids: bigint[]) => void
   /** Replace the selection with arbitrary entries (nodes, guides, annotations). */
@@ -336,6 +339,15 @@ export interface HewTestHarness {
   /** Every selected guide / annotation id as a decimal string, in pick order. */
   getSelectedGuides(): string[]
   getSelectedAnnotations(): string[]
+  /** Every selected section plane id as a decimal string, in pick order. */
+  getSelectedSections(): string[]
+  /** The document's section planes, as the kernel lists them. */
+  getSectionPlanes(): { id: number; name: string; origin: Vec3; normal: Vec3; active: boolean }[]
+  /** Add a section plane through the kernel (one undo step); returns its id. */
+  addSectionPlane(origin: Vec3, normal: Vec3, active: boolean): number
+  /** A world point on the rim of plane `id`'s widget (a Select click there
+   *  takes the plane), or null. */
+  sectionWidgetRimPoint(id: number): Vec3 | null
   /** Render mode (View ▸ X-ray / Wireframe), through `ViewportApi.setRenderMode`. */
   setRenderMode(mode: 'shaded' | 'xray' | 'wireframe'): void
   /** Set or clear the document's section plane (the first active one, else
@@ -2016,6 +2028,23 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     getSelectedAnnotation: () => deps.getSelectedAnnotations?.()[0]?.toString() ?? null,
     getSelectedGuides: () => (deps.getSelectedGuides?.() ?? []).map(String),
     getSelectedAnnotations: () => (deps.getSelectedAnnotations?.() ?? []).map(String),
+    getSelectedSections: () => (deps.getSelectedSections?.() ?? []).map(String),
+    getSectionPlanes: () => {
+      const scene = deps.getScene()
+      return scene === null ? [] : readSectionPlanes(scene)
+    },
+    addSectionPlane: (origin, normal, active) => {
+      const scene = deps.getScene()
+      if (scene === null) throw new Error('__hew_test: no document')
+      const id = scene.add_section_plane(undefined, origin[0], origin[1], origin[2], normal[0], normal[1], normal[2], active)
+      deps.reconcile()
+      return id
+    },
+    sectionWidgetRimPoint: (id) => {
+      const api = deps.getViewportApi()
+      if (api === null) throw new Error('__hew_test: viewport not ready')
+      return api.sectionWidgetRimPoint(id)
+    },
     setRenderMode: (mode) => {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')

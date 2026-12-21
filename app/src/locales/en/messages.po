@@ -696,6 +696,10 @@ msgid "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 msgstr "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 
 #: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# section plane} other {# section planes}}"
+msgstr "{n, plural, one {# section plane} other {# section planes}}"
+
+#: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# sketch} other {# sketches}}"
 msgstr "{n, plural, one {# sketch} other {# sketches}}"
 
@@ -739,6 +743,10 @@ msgstr "{n, plural, one {Delete # item} other {Delete # items}}"
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # object} other {Delete # objects}}"
 msgstr "{n, plural, one {Delete # object} other {Delete # objects}}"
+
+#: src/viewport/deleteLabel.ts
+msgid "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
+msgstr "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # sketch} other {Delete # sketches}}"
@@ -1638,6 +1646,10 @@ msgstr "Activate the next Scene in the list."
 #: src/palette/registry.ts
 msgid "Activate the previous Scene in the list."
 msgstr "Activate the previous Scene in the list."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Active"
+msgstr "Active"
 
 #: src/palette/registry.ts
 msgid "active cut"
@@ -6175,6 +6187,10 @@ msgstr "How to publish a source"
 msgid "icons only"
 msgstr "icons only"
 
+#: src/panels/SectionPlaneInfo.tsx
+msgid "ID"
+msgstr "ID"
+
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
 msgstr "idle"
@@ -7738,6 +7754,7 @@ msgstr "n-gon"
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 #: src/settings/view.ts
 msgid "Name"
 msgstr "Name"
@@ -10784,6 +10801,7 @@ msgid "section plane"
 msgstr "section plane"
 
 #: src/i18n/historyLabels.ts
+#: src/panels/SectionPlaneInfo.tsx
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Section plane"
@@ -10796,6 +10814,10 @@ msgstr "Section Plane"
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "Section Plane has no value to type right now."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Section plane name"
+msgstr "Section plane name"
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -13844,6 +13866,7 @@ msgstr "Two faces lie on top of each other where the red marks are; erase one of
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 msgid "Type"
 msgstr "Type"
 

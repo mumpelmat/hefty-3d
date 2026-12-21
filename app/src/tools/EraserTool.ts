@@ -122,7 +122,7 @@ export interface EraserHost {
   clearSelection(): void
   /** Erase exactly as the Delete key does, in one undo step that the delete
    *  names ("Delete guide", "Delete 3 items"); it refreshes itself. */
-  runDelete(nodes: NodeRef[], guides: bigint[], annotations: bigint[]): void
+  runDelete(nodes: NodeRef[], guides: bigint[], annotations: bigint[], sections?: bigint[]): void
   /** Crease changes were committed; refresh these objects. */
   onCreaseCommit(touched: TouchedIds): void
 }
@@ -554,13 +554,16 @@ export class EraserTool implements Tool {
       let nodes = items.filter(isNodeItem)
       const guides = items.flatMap((i) => (i.kind === 'guide' ? [i.id] : []))
       const annotations = items.flatMap((i) => (i.kind === 'annotation' ? [i.id] : []))
+      const sections = items.flatMap((i) => (i.kind === 'section' ? [i.id] : []))
       // Locked things are left behind, with one toast saying so, as Delete
-      // does; guides and annotations carry no lock and always go.
+      // does; guides, annotations and section planes carry no lock and
+      // always go.
       if (nodes.length > 0) nodes = leaveBehind(this.wasmScene, nodes, this.onToast, { descendants: true, deleting: true }) ?? []
-      if (nodes.length + guides.length + annotations.length === 0) return
+      if (nodes.length + guides.length + annotations.length + sections.length === 0) return
       // The delete names its own Undo step, as the Delete key's does.
       try {
-        this.host.runDelete(nodes, guides, annotations)
+        if (sections.length > 0) this.host.runDelete(nodes, guides, annotations, sections)
+        else this.host.runDelete(nodes, guides, annotations)
       } catch (err) {
         this._toast(err)
       }

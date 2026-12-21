@@ -28,6 +28,8 @@ export function deleteStepLabel(items: readonly SelItem[]): string {
       return plural(n, { one: 'Delete # guide', other: 'Delete # guides' })
     case 'annotation':
       return plural(n, { one: 'Delete # annotation', other: 'Delete # annotations' })
+    case 'section':
+      return plural(n, { one: 'Delete # section plane', other: 'Delete # section planes' })
     default:
       return plural(n, { one: 'Delete # item', other: 'Delete # items' })
   }

@@ -16,6 +16,12 @@ describe('selectionCountLine', () => {
     expect(selectionCountLine(sel)).toBe('1 object · 1 group · 2 guides · 1 annotation')
   })
 
+  it('counts section planes last, by their own noun', () => {
+    const sel: SelItem[] = [{ kind: 'section', id: 2n }, { kind: 'object', id: 1n }, { kind: 'section', id: 3n }]
+    expect(selNoun(sel[0])).toBe('section')
+    expect(selectionCountLine(sel)).toBe('1 object · 2 section planes')
+  })
+
   it('counts drawn units and whole sketches together as sketches', () => {
     expect(selNoun(edge)).toBe('sketch')
     expect(selectionCountLine([edge, { kind: 'sketch', id: 3n }, { kind: 'instance', id: 4n }])).toBe('1 instance · 2 sketches')

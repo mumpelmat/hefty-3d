@@ -16,6 +16,7 @@ describe('deleteStepLabel', () => {
     expect(deleteStepLabel([inst(1n), inst(2n)])).toBe('Delete 2 instances')
     expect(deleteStepLabel([guide(1n), guide(2n)])).toBe('Delete 2 guides')
     expect(deleteStepLabel([dim(1n), dim(2n)])).toBe('Delete 2 annotations')
+    expect(deleteStepLabel([{ kind: 'section', id: 1n }, { kind: 'section', id: 2n }])).toBe('Delete 2 section planes')
   })
 
   it('counts drawn units and sketches as sketches', () => {

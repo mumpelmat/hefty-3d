@@ -2339,6 +2339,31 @@ describe('SceneRenderer — section plane (DESIGN §3/§4)', () => {
     expect(renderer.debugOtherSectionWidgetCount()).toBe(0)
   })
 
+  it('lists every drawn widget for a Select pick and draws selected planes in the selection color', () => {
+    const scene = makeScene({ objects: { '1': true } })
+    const renderer = new SceneRenderer(new THREE.Scene(), scene)
+    renderer.refresh()
+    const a = { id: 1, origin: [0.5, 0, 0] as [number, number, number], normal: [1, 0, 0] as [number, number, number], active: true }
+    const b = { id: 2, origin: [0, 0.5, 0] as [number, number, number], normal: [0, 1, 0] as [number, number, number], active: false }
+    renderer.setSectionPlane(a)
+    renderer.setOtherSectionPlanes([b])
+    expect(renderer.sectionWidgets().map((w) => w.plane.id)).toEqual([1, 2])
+    const outlineHex = (id: number): number => {
+      let hex = -1
+      renderer.sectionGroup.traverse((child) => {
+        if (child.name !== 'SectionWidget' || child.userData.sectionId !== id) return
+        hex = ((child.children[1] as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHex()
+      })
+      return hex
+    }
+    expect(outlineHex(2)).not.toBe(EDGE_COLOR_SELECTED)
+    renderer.setSelectedSectionPlanes([2n])
+    expect(outlineHex(2)).toBe(EDGE_COLOR_SELECTED)
+    expect(outlineHex(1)).not.toBe(EDGE_COLOR_SELECTED)
+    renderer.setSelectedSectionPlanes([])
+    expect(outlineHex(2)).not.toBe(EDGE_COLOR_SELECTED)
+  })
+
   it('with no section, solid materials carry no clipping plane', () => {
     const scene = makeScene({ objects: { '1': true } })
     const renderer = new SceneRenderer(new THREE.Scene(), scene)

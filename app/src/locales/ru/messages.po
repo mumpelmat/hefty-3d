@@ -656,6 +656,10 @@ msgid "{n, plural, one {# page} other {# pages ({cols} × {rows})}}"
 msgstr "{n, plural, one {# страница} few {# страницы ({cols} × {rows})} many {# страниц ({cols} × {rows})} other {# страницы ({cols} × {rows})}}"
 
 #: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# section plane} other {# section planes}}"
+msgstr ""
+
+#: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# sketch} other {# sketches}}"
 msgstr "{n, plural, one {# эскиз} few {# эскиза} many {# эскизов} other {# эскиза}}"
 
@@ -699,6 +703,10 @@ msgstr "{n, plural, one {Удалить # элемент} few {Удалить # 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # object} other {Delete # objects}}"
 msgstr "{n, plural, one {Удалить объект: #} few {Удалить объекта: #} many {Удалить объектов: #} other {Удалить объекта: #}}"
+
+#: src/viewport/deleteLabel.ts
+msgid "{n, plural, one {Delete # section plane} other {Delete # section planes}}"
+msgstr ""
 
 #: src/viewport/deleteLabel.ts
 msgid "{n, plural, one {Delete # sketch} other {Delete # sketches}}"
@@ -1586,6 +1594,10 @@ msgstr "Активировать следующую сцену в списке."
 #: src/palette/registry.ts
 msgid "Activate the previous Scene in the list."
 msgstr "Активировать предыдущую сцену в списке."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Active"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "active cut"
@@ -5981,6 +5993,10 @@ msgstr "Как опубликовать источник"
 msgid "icons only"
 msgstr "только значки"
 
+#: src/panels/SectionPlaneInfo.tsx
+msgid "ID"
+msgstr ""
+
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
 msgstr "простой"
@@ -7523,6 +7539,7 @@ msgstr "n-угольник"
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 #: src/settings/view.ts
 msgid "Name"
 msgstr "Имя"
@@ -10496,6 +10513,7 @@ msgid "section plane"
 msgstr "плоскость сечения"
 
 #: src/i18n/historyLabels.ts
+#: src/panels/SectionPlaneInfo.tsx
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Плоскость сечения"
@@ -10508,6 +10526,10 @@ msgstr "Плоскость сечения"
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "Для инструмента «Плоскость сечения» сейчас нечего вводить."
+
+#: src/panels/SectionPlaneInfo.tsx
+msgid "Section plane name"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -13430,6 +13452,7 @@ msgstr "Две грани лежат друг на друге там, где к�
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/SectionPlaneInfo.tsx
 msgid "Type"
 msgstr "Тип"
 
