@@ -2847,9 +2847,17 @@ msgstr "Klicken, um vom Kreuzungspunkt aus zu messen."
 msgid "Click to measure from where the edge meets the face."
 msgstr "Klicken, um von der Stelle aus zu messen, an der die Kante auf die Fläche trifft."
 
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this corner — the faces around it fold."
+msgstr "Klicken Sie, um diese Ecke aufzunehmen – die Flächen daneben falten sich."
+
 #: src/tools/EditVertexTool.ts
 msgid "Click to pick up this corner of the solid."
 msgstr "Klicken Sie, um diese Ecke des Körpers aufzunehmen."
+
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this edge — the faces around it fold."
+msgstr "Klicken Sie, um diese Kante aufzunehmen – die Flächen daneben falten sich."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click to pick up this edge of the solid."
@@ -2923,9 +2931,17 @@ msgstr "Klicken Sie auf das, was Sie spiegeln möchten."
 msgid "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to {next}."
 msgstr "Klicken Sie, wo die Kopie landen soll – geben Sie einen genauen Abstand ein, Pfeiltasten sperren eine Achse, {COPY_MODIFIER_LABEL} drücken: {next}."
 
+#: src/tools/MoveTool.ts
+msgid "Click where the corner goes — type an exact distance, arrow keys lock an axis."
+msgstr "Klicken Sie, wohin die Ecke soll – geben Sie einen genauen Abstand ein, Pfeiltasten sperren eine Achse."
+
 #: src/tools/EditVertexTool.ts
 msgid "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
 msgstr "Klicken Sie, wohin die Ecke soll – die Flächen daneben falten sich. Pfeiltasten sperren eine Achse."
+
+#: src/tools/MoveTool.ts
+msgid "Click where the edge goes — type an exact distance, arrow keys lock an axis."
+msgstr "Klicken Sie, wohin die Kante soll – geben Sie einen genauen Abstand ein, Pfeiltasten sperren eine Achse."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."

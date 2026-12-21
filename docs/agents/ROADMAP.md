@@ -719,7 +719,12 @@ below.
   on the touched faces drop (`Document::move_solid_vertices` and its
   preview, `crates/kernel/src/solid_move.rs`; wasm `is_solid_corner`,
   `move_solid_vertices(_preview)`; bus `hew.solid.move_vertices`).
-  Edit Vertex sits on the tool rail (Modify) and in the drawing's dock
+  Move does the same inside an object open for editing (double-click
+  it): a click on that object's own corner or edge reshapes it, with
+  Move's typed distance and axis locks; outside the object Move takes the
+  whole object from a corner, as before (`app/src/tools/solidCornerDrag.ts`,
+  shared by both tools). Edit Vertex stays in the Tools menu and the
+  command palette
 - Tool ghosts keep their contours: Push/Pull's prism draws its base
   loop, top loop and a side edge at each real corner (a curve's facets get
   none) over shaded faces, and the pushed object's own edges are redrawn
@@ -1957,11 +1962,6 @@ below.
 
 ### Near-term
 
-- **Move solid corners and edges with Move.** Edit Vertex drags a
-  solid's corners and edges (shipped, Modeling); Move keeps taking the
-  whole object from a corner, which is how a box is placed corner to
-  corner. Offering the reshape in Move too needs a way to tell the two
-  apart (a modifier, or the object already being open for editing)
 - **Back-side paint.** A Paint modifier that paints a face's back, so
   Reverse Faces has visible paint to swap on Hew's own surfaces
 

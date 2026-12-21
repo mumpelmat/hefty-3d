@@ -165,7 +165,7 @@ describe('ContextualDock', () => {
     expect(screen.getByText('Push/Pull')).toBeInTheDocument()
     expect(screen.getByText('Follow Me')).toBeInTheDocument()
     expect(screen.getByText('Move')).toBeInTheDocument()
-    expect(screen.getByText('Edit Vertex')).toBeInTheDocument()
+    expect(screen.getByText('Rotate')).toBeInTheDocument()
     expect(screen.queryByText('Scale')).not.toBeInTheDocument()
     expect(screen.getByText('Erase')).toBeInTheDocument()
   })
@@ -380,14 +380,14 @@ describe('ContextualDock', () => {
 
   // --- Hover-preview disables everything except Push/Pull ------------------
 
-  it('hover-preview: Push/Pull, Revolve, Loft and Edit Vertex are enabled where offered; the other sketch verbs render disabled', () => {
+  it('hover-preview: Push/Pull, Revolve, and Loft are enabled where offered; the other sketch verbs render disabled', () => {
     render(
       <ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion />,
     )
-    for (const label of ['Push/Pull', 'Revolve', 'Loft', 'Edit Vertex'].filter((l) => toolAllowed(l))) {
+    for (const label of ['Push/Pull', 'Revolve', 'Loft'].filter((l) => toolAllowed(l))) {
       expect(screen.getByRole('button', { name: label })).not.toBeDisabled()
     }
-    for (const label of ['Follow Me', 'Move', 'Erase']) {
+    for (const label of ['Follow Me', 'Move', 'Rotate', 'Erase']) {
       const btn = screen.getByRole('button', { name: label })
       expect(btn).toBeDisabled()
       expect(btn).toHaveAttribute('aria-disabled', 'true')
@@ -417,7 +417,7 @@ describe('ContextualDock', () => {
 
   it('a real sketch SELECTION keeps every sketch verb enabled', () => {
     render(<ContextualDock selectedIds={[sketch(1n)]} onRun={vi.fn()} />)
-    for (const label of ['Push/Pull', 'Revolve', 'Loft', 'Follow Me', 'Move', 'Edit Vertex', 'Erase'].filter((l) => toolAllowed(l))) {
+    for (const label of ['Push/Pull', 'Revolve', 'Loft', 'Follow Me', 'Move', 'Rotate', 'Erase'].filter((l) => toolAllowed(l))) {
       const btn = screen.getByRole('button', { name: label })
       expect(btn).not.toBeDisabled()
       expect(btn).toHaveAttribute('aria-disabled', 'false')

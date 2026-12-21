@@ -34,7 +34,7 @@ export interface ToolSpec {
   /** Tool-rail group. Undefined = no permanent rail slot (still reachable
    * via the Tools/Camera menus, and — once lands — the command
    * palette); matches `03_tool_rail.md`'s curated Draw/Modify/Inspect set,
-   * which omits Protractor/Slice/the camera tools. */
+   * which omits Protractor/Slice/Edit Vertex/the camera tools. */
   group?: ToolGroup
   /** The command id that selects this tool — the `menuActionRef` payload
    *  and the keymap's id for it (`keymap/defaults.ts`). */
@@ -62,9 +62,6 @@ export const ALL_TOOL_SPECS: readonly ToolSpec[] = [
   { name: 'Fillet', label: msg`Fillet`, group: 'Modify', actionId: 'tool-fillet' },
   { name: 'Loft', label: msg`Loft`, group: 'Modify', actionId: 'tool-loft' },
   { name: 'Move', label: msg({ context: 'tool', message: 'Move' }), group: 'Modify', actionId: 'tool-move' },
-  // Edit Vertex: drags one point of a drawing or a corner of a solid; on the
-  // rail beside Move (the maintainer's call). No key: SketchUp has none.
-  { name: 'Edit Vertex', label: msg`Edit Vertex`, group: 'Modify', actionId: 'tool-edit-vertex' },
   { name: 'Rotate', label: msg({ context: 'tool', message: 'Rotate' }), group: 'Modify', actionId: 'tool-rotate' },
   { name: 'Scale', label: msg({ context: 'tool', message: 'Scale' }), group: 'Modify', actionId: 'tool-scale' },
   // Flip: SketchUp has no Flip tool key (Flip Along lives on the context
@@ -88,9 +85,10 @@ export const ALL_TOOL_SPECS: readonly ToolSpec[] = [
   // ---- Menu/palette-only (no rail slot; see ToolSpec.group doc above) ----
   { name: 'Protractor', label: msg`Protractor`, actionId: 'tool-protractor' },
   { name: 'Slice', label: msg({ context: 'tool', message: 'Slice' }), actionId: 'tool-slice' },
+  { name: 'Edit Vertex', label: msg`Edit Vertex`, actionId: 'tool-edit-vertex' },
   { name: 'Drawing Axes', label: msg`Drawing Axes`, actionId: 'tool-axes' },
   // Text: leader-text annotations (docs/design/dimensions-text.md) — menu/
-  // palette-only, like Protractor/Slice above.
+  // palette-only, like Protractor/Slice/Edit Vertex above.
   { name: 'Text', label: msg({ context: 'tool', message: 'Text' }), actionId: 'tool-text' },
   // Position Texture: reached via the contextual dock on a textured face
   // (paint-tool design §3), not the rail.

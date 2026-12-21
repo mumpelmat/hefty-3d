@@ -2900,8 +2900,16 @@ msgstr ""
 msgid "Click to measure from where the edge meets the face."
 msgstr ""
 
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this corner — the faces around it fold."
+msgstr ""
+
 #: src/tools/EditVertexTool.ts
 msgid "Click to pick up this corner of the solid."
+msgstr ""
+
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this edge — the faces around it fold."
 msgstr ""
 
 #: src/tools/EditVertexTool.ts
@@ -2980,8 +2988,16 @@ msgstr ""
 #~ msgid "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to move instead."
 #~ msgstr ""
 
+#: src/tools/MoveTool.ts
+msgid "Click where the corner goes — type an exact distance, arrow keys lock an axis."
+msgstr ""
+
 #: src/tools/EditVertexTool.ts
 msgid "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
+msgstr ""
+
+#: src/tools/MoveTool.ts
+msgid "Click where the edge goes — type an exact distance, arrow keys lock an axis."
 msgstr ""
 
 #: src/tools/EditVertexTool.ts

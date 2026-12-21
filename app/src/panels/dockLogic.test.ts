@@ -151,13 +151,12 @@ describe('dockVerbsFor', () => {
     ).not.toContain('save-to-library')
   })
 
-  it('sketch: primary Push/Pull, then Revolve, Loft, Follow Me, Move, Edit Vertex, Erase', () => {
+  it('sketch: primary Push/Pull, then Revolve, Loft, Follow Me, Move, Rotate, Erase', () => {
     const verbs = dockVerbsFor('sketch')
     expect(verbs.map((v) => v.id)).toEqual(offered([
-      'tool-pushpull', 'tool-revolve', 'tool-loft', 'tool-follow-me', 'tool-move', 'tool-edit-vertex', 'edit-delete',
+      'tool-pushpull', 'tool-revolve', 'tool-loft', 'tool-follow-me', 'tool-move', 'tool-rotate', 'edit-delete',
     ]))
     expect(verbs.map((v) => v.id)).not.toContain('tool-scale')
-    expect(verbs.map((v) => v.id)).not.toContain('tool-rotate')
   })
 
   it('sketch verbs reuse the exact same ids as the other rows (menuActionRef/activeToolId compatibility)', () => {
@@ -186,11 +185,11 @@ describe('dockVerbsFor', () => {
 })
 
 describe('isDockVerbEnabled', () => {
-  it('hover-preview (sketch not selected): only Push/Pull, Revolve, Loft and Edit Vertex are enabled', () => {
-    // Each starts by clicking a shape or a point, so a click-through works;
-    // Follow Me needs a path first, and Move/Erase need a selection.
+  it('hover-preview (sketch not selected): only Push/Pull, Revolve, and Loft are enabled', () => {
+    // Each of the three starts by clicking a shape, so a click-through works;
+    // Follow Me needs a path first, and Move/Rotate/Erase need a selection.
     const enabled = dockVerbsFor('sketch').filter((v) => isDockVerbEnabled(v, true))
-    expect(enabled.map((v) => v.id)).toEqual(offered(['tool-pushpull', 'tool-revolve', 'tool-loft', 'tool-edit-vertex']))
+    expect(enabled.map((v) => v.id)).toEqual(offered(['tool-pushpull', 'tool-revolve', 'tool-loft']))
   })
 
   it('with a real selection every verb is enabled, in every context', () => {

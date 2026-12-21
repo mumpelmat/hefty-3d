@@ -2900,9 +2900,17 @@ msgstr "Click to measure from the crossing."
 msgid "Click to measure from where the edge meets the face."
 msgstr "Click to measure from where the edge meets the face."
 
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this corner — the faces around it fold."
+msgstr "Click to pick up this corner — the faces around it fold."
+
 #: src/tools/EditVertexTool.ts
 msgid "Click to pick up this corner of the solid."
 msgstr "Click to pick up this corner of the solid."
+
+#: src/tools/MoveTool.ts
+msgid "Click to pick up this edge — the faces around it fold."
+msgstr "Click to pick up this edge — the faces around it fold."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click to pick up this edge of the solid."
@@ -2980,9 +2988,17 @@ msgstr "Click where the copy lands — type an exact distance, arrow keys lock a
 #~ msgid "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to move instead."
 #~ msgstr "Click where the copy lands — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to move instead."
 
+#: src/tools/MoveTool.ts
+msgid "Click where the corner goes — type an exact distance, arrow keys lock an axis."
+msgstr "Click where the corner goes — type an exact distance, arrow keys lock an axis."
+
 #: src/tools/EditVertexTool.ts
 msgid "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
 msgstr "Click where the corner should go — the faces around it fold. Arrow keys lock an axis."
+
+#: src/tools/MoveTool.ts
+msgid "Click where the edge goes — type an exact distance, arrow keys lock an axis."
+msgstr "Click where the edge goes — type an exact distance, arrow keys lock an axis."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."

@@ -137,6 +137,14 @@ import {
   pickDrawingVertex,
   type VertexGrab,
 } from './vertexDrag'
+import {
+  blockedLine,
+  commitSolidMove,
+  grabSolid,
+  previewSolidMove,
+  tintBlocked,
+  type SolidGrab,
+} from './solidCornerDrag'
 
 /** A move or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the moved ones, or their copies); both become the selection. */
@@ -171,6 +179,11 @@ type Stage =
        *  is empty and `guide` null): Move's click landed on a point of the
        *  drawing, so only that point moves and its lines follow. */
       vertex: VertexGrab | null
+      /** The corner or edge of the object open for editing being dragged
+       *  instead of nodes (then `nodes` is empty and `guide` null): inside
+       *  an object, Move reshapes it by its own corners and edges, the
+       *  faces around them folding (solidCornerDrag.ts). */
+      solid: SolidGrab | null
     }
 
 /**
@@ -208,8 +221,9 @@ export class MoveTool implements Tool {
    * but the guide already selected. */
   clickAcquire(): ClickAcquire | null {
     if (this.stage.kind !== 'idle' || this.selection.length > 0 || this.carriedGuides.length > 0) return null
-    // A hovered drawing point is what the click takes: no shape highlight.
-    if (this.hoverVertex !== null) return null
+    // A hovered drawing point, or a corner or edge of the object open for
+    // editing, is what the click takes: no shape highlight.
+    if (this.hoverVertex !== null || this.hoverSolid !== null) return null
     const guides = this.guides.canAcquire
     const nodes = this.guides.selected === null && this.acquireSelection !== null
     return guides || nodes ? { guides, nodes } : null
@@ -228,6 +242,11 @@ export class MoveTool implements Tool {
       }
       if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
         if (this.hoverVertex !== null) return t`Click to pick up this point — its lines follow.`
+        if (this.hoverSolid !== null) {
+          return this.hoverSolid.kind === 'corner'
+            ? t`Click to pick up this corner — the faces around it fold.`
+            : t`Click to pick up this edge — the faces around it fold.`
+        }
         return t`Click the object you want to move.`
       }
       const kind = this._copyKindLabel()
@@ -235,6 +254,12 @@ export class MoveTool implements Tool {
       return this.copyState === 'off'
         ? t`Click a base point to start the move.`
         : t`${kind} is on — click a base point to start the copy. Tap ${COPY_MODIFIER_LABEL} to ${next}.`
+    }
+    if (this.stage.solid !== null) {
+      if (this.solidBlocked !== null) return kernelErrorMessage(this.solidBlocked, '')
+      return this.stage.solid.kind === 'corner'
+        ? t`Click where the corner goes — type an exact distance, arrow keys lock an axis.`
+        : t`Click where the edge goes — type an exact distance, arrow keys lock an axis.`
     }
     const next = this._cycleNextLabel()
     return this.copyState === 'off'
@@ -409,6 +434,14 @@ export class MoveTool implements Tool {
   private hoverVertex: { ctx: string; base: [number, number, number] } | null = null
   /** The incident-edge ghost of a point being dragged. */
   private vertexGhost: THREE.LineSegments | null = null
+  /** The corner or edge of the object open for editing that a click would
+   *  pick up. */
+  private hoverSolid: SolidGrab | null = null
+  /** The kernel's preview of a solid being reshaped, the red line to the
+   *  cursor while the destination is refused, and the refusal's code. */
+  private solidGhost: THREE.Object3D | null = null
+  private solidRay: THREE.LineSegments | null = null
+  private solidBlocked: string | null = null
 
   /** Whether a click right now may pick up a drawing point: nothing is
    *  selected or carried, no guide is targeted, and Move is not copying (a
@@ -431,6 +464,16 @@ export class MoveTool implements Tool {
     if (hit === null) return null
     const d = Math.hypot(hit.base[0] - snap.x, hit.base[1] - snap.y, hit.base[2] - snap.z)
     return d < 1e-5 ? hit : null
+  }
+
+  /** The corner or edge a click with `snap` would pick up to reshape: only
+   *  inside an object open for editing (double-click into it), and only that
+   *  object's own corners and edges. Outside, a corner click stays the base
+   *  point that moves the whole object. */
+  private _solidUnder(snap: Snap | null): SolidGrab | null {
+    if (this._editContext.kind !== 'object' || !this._mayGrabVertex()) return null
+    const grab = grabSolid(this.wasmScene, snap)
+    return grab !== null && grab.object === this._editContext.id ? grab : null
   }
 
   /** The current editing context (component-edit-parity.md phase A1). When
@@ -826,10 +869,11 @@ export class MoveTool implements Tool {
   onPointerMove(snap: Snap | null, ray: Ray): void {
     if (this.stage.kind === 'idle') {
       this.hoverVertex = this._vertexUnder(snap, ray)
+      this.hoverSolid = this.hoverVertex === null ? this._solidUnder(snap) : null
       return
     }
     if (snap === null) return
-    const { base, previewMesh, vertex } = this.stage
+    const { base, previewMesh, vertex, solid } = this.stage
 
     const dest: [number, number, number] = [snap.x, snap.y, snap.z]
     this.stage.dest = dest
@@ -837,6 +881,11 @@ export class MoveTool implements Tool {
 
     if (vertex !== null) {
       this._showVertexGhost(vertex, dest)
+      this._reportMeasurement(base, dest)
+      return
+    }
+    if (solid !== null) {
+      this._showSolidGhost(solid, dest)
       this._reportMeasurement(base, dest)
       return
     }
@@ -883,12 +932,25 @@ export class MoveTool implements Tool {
           this.hoverVertex = null
           this.arrayHot = null
           this.arrayTyped = ''
-          this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab }
+          this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab, solid: null }
           this._setLink(grab.base, grab.base)
           this._showVertexGhost(grab, grab.base)
           this._updateGuideLine()
           return
         }
+      }
+      // Inside an object open for editing, a click on one of its own corners
+      // or edges picks that up: the object is reshaped, not moved.
+      const solid = guide === null ? this._solidUnder(snap) : null
+      if (solid !== null) {
+        this.hoverSolid = null
+        this.arrayHot = null
+        this.arrayTyped = ''
+        this.solidBlocked = null
+        this.stage = { kind: 'base', nodes: [], guide: null, guides: [], base: solid.base, previewMesh: null, dest: [...solid.base], vertex: null, solid }
+        this._setLink(solid.base, solid.base)
+        this._updateGuideLine()
+        return
       }
       if (nodes.length === 0 && guide === null && carried.length === 0 && this.acquireSelection !== null) {
         // Empty selection: auto-select whatever the click landed on and
@@ -934,7 +996,7 @@ export class MoveTool implements Tool {
         this.preview.add(previewMesh)
       }
 
-      this.stage = { kind: 'base', nodes, guide, guides: carried, base, previewMesh, dest: [...base], vertex: null }
+      this.stage = { kind: 'base', nodes, guide, guides: carried, base, previewMesh, dest: [...base], vertex: null, solid: null }
       this._setLink(base, base)
       this._updateGuideLine()
     } else if (this.stage.kind === 'base') {
@@ -967,6 +1029,10 @@ export class MoveTool implements Tool {
 
       if (this.stage.vertex !== null) {
         this._commitVertexAndReset(this.stage.vertex, tx, ty, tz)
+        return
+      }
+      if (this.stage.solid !== null) {
+        this._commitSolidAndReset(this.stage.solid, tx, ty, tz)
         return
       }
       this._commitAndReset(nodes, guide, guides, tx, ty, tz)
@@ -1172,6 +1238,10 @@ export class MoveTool implements Tool {
       this._commitVertexAndReset(this.stage.vertex, tx, ty, tz)
       return
     }
+    if (this.stage.solid !== null) {
+      this._commitSolidAndReset(this.stage.solid, tx, ty, tz)
+      return
+    }
     this._commitAndReset(nodes, guide, guides, tx, ty, tz)
   }
 
@@ -1196,6 +1266,51 @@ export class MoveTool implements Tool {
     this.vertexCommit?.()
   }
 
+  /** Reshape the object by moving `grab` by (tx, ty, tz), in one undo step.
+   *  A destination the kernel refuses (the solid would pass through itself)
+   *  is shown red and the gesture stays live: nothing is committed and
+   *  nothing is toasted (ledger `solid_move_self_intersects`, prevented). */
+  private _commitSolidAndReset(grab: SolidGrab, tx: number, ty: number, tz: number): void {
+    const dest: [number, number, number] = [grab.base[0] + tx, grab.base[1] + ty, grab.base[2] + tz]
+    this._showSolidGhost(grab, dest)
+    if (this.solidBlocked !== null) return
+    this._resetToIdle()
+    try {
+      commitSolidMove(this.wasmScene, grab, dest)
+    } catch (err) {
+      // The preview accepted this destination, so this is the rare case of
+      // the kernel disagreeing: say why; the document is as it was.
+      const code = parseKernelErrorCode(err)
+      const rawMsg = err instanceof Error ? err.message : String(err)
+      this.onToast(kernelErrorMessage(code ?? 'Unknown', rawMsg), code ?? undefined)
+      return
+    }
+    this.vertexCommit?.()
+  }
+
+  /** Rebuild the reshaped object's ghost for `cursor` from the kernel's dry
+   *  run; on a refusal the last valid ghost turns red and a red line runs
+   *  to the cursor. */
+  private _showSolidGhost(grab: SolidGrab, cursor: [number, number, number]): void {
+    const verdict = previewSolidMove(this.wasmScene, grab, cursor)
+    this.solidBlocked = verdict.blocked
+    if (this.solidRay !== null) {
+      disposeVertexGhost(this.solidRay)
+      this.solidRay = null
+    }
+    if (verdict.ghost !== null) {
+      if (this.solidGhost !== null) {
+        clearPreviewObject(this.solidGhost)
+      }
+      this.solidGhost = verdict.ghost
+      this.preview.add(verdict.ghost)
+      return
+    }
+    if (this.solidGhost !== null) tintBlocked(this.solidGhost)
+    this.solidRay = blockedLine(grab.base, cursor)
+    this.preview.add(this.solidRay)
+  }
+
   /** Redraw the dragged point's incident-edge ghost at `cursor`. */
   private _showVertexGhost(grab: VertexGrab, cursor: [number, number, number]): void {
     if (this.vertexGhost !== null) disposeVertexGhost(this.vertexGhost)
@@ -1214,6 +1329,9 @@ export class MoveTool implements Tool {
     this.arrayTyped = ''
     clearPreview(this.preview)
     this.vertexGhost = null // clearPreview disposed it
+    this.solidGhost = null  // and these
+    this.solidRay = null
+    this.solidBlocked = null
     this.guideLine = null   // clearPreview removed it
     this.link = null        // and disposed this one
     this.onMeasurementCb('')
@@ -1867,4 +1985,17 @@ export class MoveTool implements Tool {
     this.preview.add(line)
     this.guideLine = line
   }
+}
+
+/** Free one ghost's geometry and materials and take it out of the scene. */
+function clearPreviewObject(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+      o.geometry.dispose()
+      const m = o.material as THREE.Material | THREE.Material[]
+      if (Array.isArray(m)) m.forEach((x) => x.dispose())
+      else m.dispose()
+    }
+  })
+  root.parent?.remove(root)
 }

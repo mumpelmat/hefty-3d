@@ -177,9 +177,9 @@ const MULTI_VERBS: DockVerb[] = [
 /** A free-standing (not-yet-extruded) sketch's row: Push/Pull primary (it's
  * the verb that turns the sketch into a real Object), then the other verbs
  * that turn a drawing into a solid — Revolve and Loft — and Follow Me, the
- * one SketchUp users expect. Move and Edit Vertex follow (Move takes the
- * whole sketch, Edit Vertex one of its points); Rotate and Scale stay one
- * key away, which keeps the row within the dock's cap. Erase is last. Same verb ids as
+ * one SketchUp users expect. Move/Rotate follow (MoveTool/RotateTool both
+ * already handle `NodeRef.kind === 'sketch'` — "sketches are first-class
+ * interactable"); Scale stays one key away. Erase is last. Same verb ids as
  * the other rows so `menuActionRef` dispatch and `activeToolId` highlighting
  * need no special-casing for this context. */
 const SKETCH_VERBS: DockVerb[] = [
@@ -188,7 +188,7 @@ const SKETCH_VERBS: DockVerb[] = [
   toolVerb('tool-loft'),
   toolVerb('tool-follow-me'),
   toolVerb('tool-move'),
-  toolVerb('tool-edit-vertex'),
+  toolVerb('tool-rotate'),
   { id: 'edit-delete', label: msg`Erase` },
 ]
 
@@ -197,21 +197,13 @@ const SKETCH_VERBS: DockVerb[] = [
  * context. When the dock shows the sketch row only because the cursor is
  * HOVERING a sketch region (nothing is selected — `hoverPreviewOnly`), the
  * verbs that genuinely act on the hovered region from a click-through are
- * Push/Pull, Revolve, Loft (each starts by clicking a shape) and Edit
- * Vertex (it starts by clicking a point); Follow Me
+ * Push/Pull, Revolve, and Loft (each starts by clicking a shape); Follow Me
  * needs a path first, and Move/Rotate/Erase need the sketch to actually be
  * selected, so they render disabled in the preview. With a real selection
  * (hoverPreviewOnly = false) every verb is enabled.
  */
 export function isDockVerbEnabled(verb: DockVerb, hoverPreviewOnly: boolean): boolean {
-  return (
-    !hoverPreviewOnly ||
-    verb.id === 'tool-pushpull' ||
-    verb.id === 'tool-revolve' ||
-    verb.id === 'tool-loft' ||
-    // Edit Vertex picks the point under the click; nothing needs selecting.
-    verb.id === 'tool-edit-vertex'
-  )
+  return !hoverPreviewOnly || verb.id === 'tool-pushpull' || verb.id === 'tool-revolve' || verb.id === 'tool-loft'
 }
 
 /**

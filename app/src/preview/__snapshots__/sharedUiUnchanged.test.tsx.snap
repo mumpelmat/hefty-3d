@@ -234,12 +234,12 @@ exports[`with no contributed props > the contextual dock with a hovered region 1
 </span>
 <span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Move</span>
 </button>
-<button type="button" data-dock-verb="tool-edit-vertex" aria-pressed="false" aria-disabled="false" title="Edit Vertex" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px var(--space-6, 13px); min-width: 60px; border: 1px solid transparent; border-radius: var(--radius-panel-item, 11px); background: none; color: var(--text-secondary); opacity: 1; cursor: pointer; font-family: var(--font-family-ui);">
+<button type="button" data-dock-verb="tool-rotate" aria-pressed="false" aria-disabled="true" disabled="" title="Rotate" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px var(--space-6, 13px); min-width: 60px; border: 1px solid transparent; border-radius: var(--radius-panel-item, 11px); background: none; color: var(--text-secondary); opacity: 0.4; pointer-events: none; cursor: default; font-family: var(--font-family-ui);">
 <span aria-hidden="true" style="width: 21px; height: 21px; display: block; overflow: hidden; flex-shrink: 0;">
 <svg fill="currentColor" width="21" height="21" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
 </svg>
 </span>
-<span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Edit Vertex</span>
+<span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Rotate</span>
 </button>
 <button type="button" data-dock-verb="edit-delete" aria-pressed="false" aria-disabled="true" disabled="" title="Erase" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px var(--space-6, 13px); min-width: 60px; border: 1px solid transparent; border-radius: var(--radius-panel-item, 11px); background: none; color: var(--text-secondary); opacity: 0.4; pointer-events: none; cursor: default; font-family: var(--font-family-ui);">
 <span aria-hidden="true" style="width: 21px; height: 21px; display: block; overflow: hidden; flex-shrink: 0;">
@@ -1358,13 +1358,6 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Move</span>
 <span class="hew-ltr" style="font-family: var(--font-family-mono); font-size: var(--font-size-kbd); font-weight: 600; line-height: 1; padding: 1.5px 5px; border-radius: var(--radius-kbd); white-space: nowrap; color: var(--kbd-text); background: var(--kbd-bg); border: 1px solid var(--kbd-border);">M</span>
 </button>
-<button type="button" role="radio" aria-checked="false" aria-label="Edit Vertex" title="Edit Vertex" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
-<span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
-</svg>
-</span>
-<span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Edit Vertex</span>
-</button>
 <button type="button" role="radio" aria-checked="false" aria-label="Rotate" title="Rotate (Q)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
 <svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
@@ -1522,12 +1515,6 @@ exports[`with no contributed props > the tool rail (narrow=true) 1`] = `
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Move" title="Move (M)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
-<span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
-</svg>
-</span>
-</button>
-<button type="button" role="radio" aria-checked="false" aria-label="Edit Vertex" title="Edit Vertex" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
 <svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
 </svg>
