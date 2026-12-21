@@ -61,9 +61,9 @@ mod save_panel;
 // The "Open on Phone" relay client + the server setting it is bound to
 // (Settings ▸ Advanced ▸ Server) — see its module doc for why the requests
 // live in Rust rather than behind an HTTP plugin scope.
-mod follow;
 mod assistant;
 mod claude_desktop;
+mod follow;
 mod relay_client;
 mod remote_fetch;
 mod report_client;

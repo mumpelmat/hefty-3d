@@ -18,7 +18,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 use tauri::Manager;
 
 /// The entry's name under `mcpServers`.

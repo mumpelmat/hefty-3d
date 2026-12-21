@@ -15,8 +15,11 @@ use kernel::WatertightState;
 use kernel::math::{Point3, Vec3};
 
 fn points_of(flat: &[f64]) -> Vec<Point3> {
-    flat.chunks_exact(3)
-        .map(|c| Point3::new(c[0], c[1], c[2]))
+    // `as_chunks` leaves a trailing partial triple in its remainder.
+    flat.as_chunks::<3>()
+        .0
+        .iter()
+        .map(|&[x, y, z]| Point3::new(x, y, z))
         .collect()
 }
 

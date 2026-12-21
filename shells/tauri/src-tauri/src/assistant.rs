@@ -92,7 +92,12 @@ fn path_allowed(path: &str) -> bool {
 /// The request headers passed on: what the provider's API reads to
 /// understand the request. The key header, cookies, and any header naming
 /// another host never pass.
-const PASSED_REQUEST_HEADERS: [&str; 4] = ["content-type", "accept", "anthropic-version", "anthropic-beta"];
+const PASSED_REQUEST_HEADERS: [&str; 4] = [
+    "content-type",
+    "accept",
+    "anthropic-version",
+    "anthropic-beta",
+];
 
 fn passed_headers(headers: &[(String, String)]) -> Vec<(String, String)> {
     headers
@@ -104,7 +109,12 @@ fn passed_headers(headers: &[(String, String)]) -> Vec<(String, String)> {
 
 /// The response headers handed back: what the client needs to read the
 /// body, retry, and report a request id.
-const RETURNED_RESPONSE_HEADERS: [&str; 4] = ["content-type", "request-id", "retry-after", "x-should-retry"];
+const RETURNED_RESPONSE_HEADERS: [&str; 4] = [
+    "content-type",
+    "request-id",
+    "retry-after",
+    "x-should-retry",
+];
 
 /// A key as the providers issue them: printable ASCII, no whitespace.
 fn key_plausible(key: &str) -> bool {
@@ -238,7 +248,10 @@ mod tests {
 
     #[test]
     fn only_the_known_provider_has_an_origin() {
-        assert_eq!(provider("anthropic").map(|p| p.origin), Some("https://api.anthropic.com"));
+        assert_eq!(
+            provider("anthropic").map(|p| p.origin),
+            Some("https://api.anthropic.com")
+        );
         assert!(provider("openai").is_none());
         assert!(provider("").is_none());
     }
@@ -262,11 +275,17 @@ mod tests {
         let sent = vec![
             ("Content-Type".to_string(), "application/json".to_string()),
             ("anthropic-version".to_string(), "2023-06-01".to_string()),
-            ("anthropic-beta".to_string(), "server-side-fallback-2026-07-01".to_string()),
+            (
+                "anthropic-beta".to_string(),
+                "server-side-fallback-2026-07-01".to_string(),
+            ),
             ("X-Api-Key".to_string(), "sk-from-the-webview".to_string()),
             ("authorization".to_string(), "Bearer x".to_string()),
             ("cookie".to_string(), "a=b".to_string()),
-            ("anthropic-dangerous-direct-browser-access".to_string(), "true".to_string()),
+            (
+                "anthropic-dangerous-direct-browser-access".to_string(),
+                "true".to_string(),
+            ),
             ("x-stainless-os".to_string(), "MacOS".to_string()),
         ];
         let passed = passed_headers(&sent);
@@ -275,7 +294,10 @@ mod tests {
             vec![
                 ("content-type".to_string(), "application/json".to_string()),
                 ("anthropic-version".to_string(), "2023-06-01".to_string()),
-                ("anthropic-beta".to_string(), "server-side-fallback-2026-07-01".to_string()),
+                (
+                    "anthropic-beta".to_string(),
+                    "server-side-fallback-2026-07-01".to_string()
+                ),
             ]
         );
     }
@@ -303,7 +325,10 @@ mod tests {
 
     #[test]
     fn errors_serialize_as_codes() {
-        assert_eq!(serde_json::to_string(&AssistantError::NoKey).unwrap(), r#"{"error":"no_key"}"#);
+        assert_eq!(
+            serde_json::to_string(&AssistantError::NoKey).unwrap(),
+            r#"{"error":"no_key"}"#
+        );
         assert_eq!(
             serde_json::to_string(&AssistantError::UnknownProvider).unwrap(),
             r#"{"error":"unknown_provider"}"#
