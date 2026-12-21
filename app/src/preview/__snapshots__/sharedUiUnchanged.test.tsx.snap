@@ -31,7 +31,7 @@ exports[`with no contributed props > the Shop document menu (landscape) 1`] = `
 </div>
 <div data-testid="shop-document-panel" style="position: absolute; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: calc(env(safe-area-inset-left, 0px) + 16px); width: 288px; background: var(--surface-card); border-radius: var(--radius-hud); box-shadow: rgba(27, 26, 23, 0.5) 0px 18px 48px -14px; border: 1px solid var(--shop-hairline-2); z-index: 51; overflow: hidden auto; max-height: 316px;">
 <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--shop-hairline-2);">
-<svg width="16" height="16" aria-hidden="true" viewBox="-50 -50 100 100" fill="none" stroke="var(--shop-accent)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<svg width="16" height="16" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
 </svg>
 <span style="font-family: var(--font-family-ui); font-size: 15px; font-weight: 700; color: var(--shop-text); overflow-wrap: break-word; word-break: break-word;">A.hew</span>
 </div>
@@ -78,7 +78,7 @@ exports[`with no contributed props > the Shop document menu (portrait) 1`] = `
 </div>
 <div data-testid="shop-document-panel" style="position: absolute; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: 12px; width: 288px; background: var(--surface-card); border-radius: var(--radius-hud); box-shadow: rgba(27, 26, 23, 0.5) 0px 18px 48px -14px; border: 1px solid var(--shop-hairline-2); z-index: 51; overflow: hidden;">
 <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--shop-hairline-2);">
-<svg width="16" height="16" aria-hidden="true" viewBox="-50 -50 100 100" fill="none" stroke="var(--shop-accent)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<svg width="16" height="16" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
 </svg>
 <span style="font-family: var(--font-family-ui); font-size: 15px; font-weight: 700; color: var(--shop-text); overflow-wrap: break-word; word-break: break-word;">A.hew</span>
 </div>

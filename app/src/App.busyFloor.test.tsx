@@ -471,6 +471,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'open-settings':
     case 'report-bug':
     case 'sent-reports':
+    case 'open-about':
     case 'open-palette': return opensDialog()
     case 'open-guide': return calls('window.open')
     case 'model-health': {
