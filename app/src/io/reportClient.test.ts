@@ -95,12 +95,12 @@ afterEach(() => {
 })
 
 describe('canSend', () => {
-  it('is false on desktop: Hefty sends no report to the Hew intake service', async () => {
+  it('is false on desktop: Hefty sends no report to the Hefty intake service', async () => {
     const m = await loadTauriModule()
     expect(m.canSend()).toBe(false)
   })
 
-  it('is false on the web at every origin, the Hew app origins included', async () => {
+  it('is false on the web at every origin, the Hefty app origins included', async () => {
     const m = await loadWebModule()
     for (const url of [
       'http://localhost/',

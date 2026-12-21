@@ -597,9 +597,9 @@ describe('buildReportBundle', () => {
       expect(Uint8Array.from(atob(bundle.failedFile.bytes), (ch) => ch.charCodeAt(0))).toEqual(big)
     })
 
-    it('says Hew stopped mid-open when the attempt never reported an error', async () => {
+    it('says Hefty stopped mid-open when the attempt never reported an error', async () => {
       const result = await buildReportBundle({ ...baseOpts, failedOpen: { ...failed, error: null }, flags: ALL_ON })
-      expect(result.rows.failedFile.preview).toContain('Hew stopped while opening it.')
+      expect(result.rows.failedFile.preview).toContain('Hefty stopped while opening it.')
       expect((await saved({ ...baseOpts, failedOpen: { ...failed, error: null }, flags: ALL_ON })).failedFile.error).toBeNull()
     })
 

@@ -2293,7 +2293,7 @@ describe('App — unified Open dialog', () => {
     expect(held.name).toBe('Big.hew')
     expect(held.error).toMatch(/ran out of memory opening it; kernel memory 4095\.9 MB/)
     // The crash screen gets the explanation; the capture reads like the hook's.
-    expect(getKernelStop()?.headline).toBe('This model is too large for Hew to open')
+    expect(getKernelStop()?.headline).toBe('This model is too large for Hefty to open')
     expect(getKernelStop()?.detail).toMatch(/opening Big\.hew \(1\.0 KB\)/)
     // The command-line route converts a .skp; a .hew has nothing to convert.
     expect(getKernelStop()?.route).toBeUndefined()
@@ -2333,7 +2333,7 @@ describe('App — unified Open dialog', () => {
 
     // The web build shows this too, so the copy says where hew-cli comes from.
     const route = getKernelStop()?.route
-    expect(route?.text).toMatch(/hew-cli, a command-line program that comes with the Hew desktop app/)
+    expect(route?.text).toMatch(/hew-cli, a command-line program that comes with the Hefty desktop app/)
     expect(route?.text).toContain('https://github.com/hew3d/hew/blob/main/docs/API_GUIDE.md#install-hew-cli')
     expect(route?.command).toBe(`hew-cli dispatch hew.doc.save '{"path":"Theater.hew"}' --file 'Theater.SKP'`)
     // The command names the file, so nothing asks the user to edit it.
@@ -2368,8 +2368,8 @@ describe('App — unified Open dialog', () => {
       vi.mocked(kernelMemoryBytes).mockReturnValue(null)
     }
 
-    expect(getFailedOpen()!.error).toMatch(/Hew stopped while opening it \(memory access out of bounds; kernel memory 512\.0 MB\)/)
-    expect(getKernelStop()?.headline).toBe('Hew stopped while opening the file')
+    expect(getFailedOpen()!.error).toMatch(/Hefty stopped while opening it \(memory access out of bounds; kernel memory 512\.0 MB\)/)
+    expect(getKernelStop()?.headline).toBe('Hefty stopped while opening the file')
     expect(getPanicCapture()?.message).toMatch(/^Kernel trap opening Odd\.hew \(16 B\): memory access out of bounds/)
     delete (globalThis as { __hewLastPanic?: unknown }).__hewLastPanic
     clearKernelStop()
@@ -2927,13 +2927,13 @@ describe('App — unified Open dialog', () => {
           expect(vi.mocked(fakeFileHost.save).mock.calls[0][1]).toMatchObject({ format: 'skp2023' })
         })
 
-        it('a file whose year Hew cannot name saves by content, as skp', async () => {
+        it('a file whose year Hefty cannot name saves by content, as skp', async () => {
           withContainer('skp')
           await openAndSave()
           expect(scene.save_skp).toHaveBeenCalledWith('skp', expect.any(String), false)
         })
 
-        it('an empty container answer is still a SketchUp file, never a Hew one', async () => {
+        it('an empty container answer is still a SketchUp file, never a Hefty one', async () => {
           withContainer('')
           await openAndSave()
           expect(scene.save_skp).toHaveBeenCalledWith('skp', expect.any(String), false)
@@ -4557,10 +4557,10 @@ describe('App — welcome screen', () => {
   it('opens on a bare launch and closes into the blank document', async () => {
     setShowWelcome(true)
     await renderAndLoad()
-    const dialog = await screen.findByRole('dialog', { name: /welcome to hew/i })
+    const dialog = await screen.findByRole('dialog', { name: /welcome to hefty/i })
     expect(dialog).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /start modeling/i }))
-    expect(screen.queryByRole('dialog', { name: /welcome to hew/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
   })
 
   it('yields to the crash-recovery prompt (recovery wins the startup handoff)', async () => {
@@ -4570,7 +4570,7 @@ describe('App — welcome screen', () => {
     ]
     await renderAndLoad()
     await screen.findByRole('dialog', { name: /recover unsaved document/i })
-    expect(screen.queryByRole('dialog', { name: /welcome to hew/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -4621,7 +4621,7 @@ describe('App — welcome screen', () => {
       recoveryState.claim.mockResolvedValue(claimed(1))
       mockScene.load = vi.fn(() => { throw new Error('damaged') })
       await recover()
-      expect(await screen.findByText(/Hew kept the autosaved copy/)).toBeInTheDocument()
+      expect(await screen.findByText(/Hefty kept the autosaved copy/)).toBeInTheDocument()
       expect(recoveryState.adopt).not.toHaveBeenCalled()
       expect(recoveryState.clear).not.toHaveBeenCalled()
     })
@@ -4644,7 +4644,7 @@ describe('App — welcome screen', () => {
     await renderAndLoad()
     await screen.findByRole('dialog', { name: /recover unsaved document/i })
     fireEvent.click(screen.getByRole('button', { name: /^discard$/i }))
-    await screen.findByRole('dialog', { name: /welcome to hew/i })
+    await screen.findByRole('dialog', { name: /welcome to hefty/i })
   })
 
   it('opens after the recovery prompt is dismissed with Escape (KB-39)', async () => {
@@ -4659,7 +4659,7 @@ describe('App — welcome screen', () => {
     // the key press cannot land in that gap.
     await act(async () => {})
     fireEvent.keyDown(document, { key: 'Escape' })
-    await screen.findByRole('dialog', { name: /welcome to hew/i })
+    await screen.findByRole('dialog', { name: /welcome to hefty/i })
   })
 
   it('answers Escape from the moment it appears', async () => {
@@ -4678,14 +4678,14 @@ describe('App — welcome screen', () => {
     await renderAndLoad()
     await pressed
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: /welcome to hew/i })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument(),
     )
   })
 
   it('swallows app shortcuts while open — no tool switch, no palette stacked underneath', async () => {
     setShowWelcome(true)
     await renderAndLoad()
-    await screen.findByRole('dialog', { name: /welcome to hew/i })
+    await screen.findByRole('dialog', { name: /welcome to hefty/i })
 
     // Bare-letter tool shortcut and the Ctrl+K palette must both be inert
     // behind the modal (its overlay blocks the pointer but not the keyboard).
@@ -4695,7 +4695,7 @@ describe('App — welcome screen', () => {
 
     // Escape still dismisses the welcome screen itself…
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: /welcome to hew/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
 
     // …and the earlier 'r' never reached the tool registry.
     fireEvent.click(screen.getByRole('button', { name: /^draw$/i }))
@@ -4706,7 +4706,7 @@ describe('App — welcome screen', () => {
   it('Select All does nothing while open (the native key equivalent runs before the page)', async () => {
     setShowWelcome(true)
     await renderAndLoad()
-    await screen.findByRole('dialog', { name: /welcome to hew/i })
+    await screen.findByRole('dialog', { name: /welcome to hefty/i })
     const selectAll = vi.fn()
     const calls = vi.mocked(Viewport).mock.calls
     const { apiRef } = calls[calls.length - 1][0] as { apiRef?: { current: { selectAll: () => void } | null } }
@@ -5640,7 +5640,7 @@ describe('App — the native save panel chooses the format', () => {
     expect(fakeFileHost.saveAs).not.toHaveBeenCalled()
     // Bound to the file it wrote (the mock's saved mark never clears the
     // dirty dot; documentSession.test.ts covers that).
-    await waitFor(() => expect(document.title).toMatch(/m\.skp — Hew$/))
+    await waitFor(() => expect(document.title).toMatch(/m\.skp — Hefty$/))
   })
 
   it('keeps an edit made during Save As dirty at the same undo depth and retains recovery', async () => {
@@ -5659,7 +5659,7 @@ describe('App — the native save panel chooses the format', () => {
     act(() => harness.addNodeTag('object', '1', ['after-capture']))
     finishWrite({ name: 'm.hew', format: 'hew', handle: '/tmp/m.hew' })
 
-    await waitFor(() => expect(document.title).toMatch(/m\.hew — Hew$/))
+    await waitFor(() => expect(document.title).toMatch(/m\.hew — Hefty$/))
     expect(document.title.startsWith('•')).toBe(true)
     expect(mockScene.mark_saved).not.toHaveBeenCalled()
     expect(recoveryState.clear).not.toHaveBeenCalled()
@@ -5812,7 +5812,7 @@ describe('App — the native save panel chooses the format', () => {
         save.finish()
         expect(await save.result).toEqual({ ok: true })
       })
-      await waitFor(() => expect(document.title).toBe('live.hew — Hew'))
+      await waitFor(() => expect(document.title).toBe('live.hew — Hefty'))
     }
     /** From here on the document reads off its saved mark. */
     const leaveSavedMark = () => { mockScene.at_saved_mark = () => false }
@@ -6065,14 +6065,14 @@ describe('App — the native save panel chooses the format', () => {
       })
       undoToMark()
 
-      expect(document.title).toBe('• live.hew — Hew')
+      expect(document.title).toBe('• live.hew — Hefty')
       // The next save that lands whole clears the reason.
       const again = await pendingSave()
       await act(async () => {
         again.finish()
         expect(await again.result).toEqual({ ok: true })
       })
-      expect(document.title).toBe('live.hew — Hew')
+      expect(document.title).toBe('live.hew — Hefty')
     })
 
     it('stays unsaved after a stale Library write-through, even at the old saved mark', async () => {
@@ -6112,7 +6112,7 @@ describe('App — the native save panel chooses the format', () => {
       await act(async () => { finishWrite(LIVE_REF) })
       undoToMark()
 
-      expect(document.title).toBe('• live.hew — Hew')
+      expect(document.title).toBe('• live.hew — Hefty')
     })
 
     it('does not answer ok when an edit lands after the mark but before the save returns', async () => {
@@ -6285,7 +6285,7 @@ describe('App — the native save panel chooses the format', () => {
         await act(async () => { opened = liveBridge.runOp!('open', { path: '/tmp/newer.hew' }) })
         const result = await opened
         expect(result).toMatchObject({ ok: false, refusal: 'load_failed' })
-        expect((result as { message: string }).message).toContain('This file needs Hew 9.9.0 or later. Update Hew and try again.')
+        expect((result as { message: string }).message).toContain('This file needs Hew 9.9.0 or later. Update Hefty and try again.')
       } finally {
         mockScene.load = defaultLoad
       }
@@ -6470,7 +6470,7 @@ describe('App — the native save panel chooses the format', () => {
       expect(saveSkp()).toHaveBeenCalledWith('skp2023', expect.any(String), false)
     })
 
-    it('compat with Hew or an older version is refused as before', async () => {
+    it('compat with Hefty or an older version is refused as before', async () => {
       expect(await save({ path: '/tmp/c.skp', format: 'skp2017', compat: true })).toMatchObject({ ok: false, refusal: 'format_mismatch' })
       expect(saveSkp()).not.toHaveBeenCalled()
     })
@@ -7499,7 +7499,7 @@ describe('App — the plugin host’s windows and toasts', () => {
     elsewhere.remove()
   })
 
-  it('a plugin’s toast carries the plugin’s name, and its words are not read as Hew’s', async () => {
+  it('a plugin’s toast carries the plugin’s name, and its words are not read as Hefty’s', async () => {
     const host = await started()
     act(() => host.toast(...hostToast('kernel panic: unreachable', { from: 'Wombat List', kind: 'info' })))
     const toast = screen.getByTestId('toast')
@@ -7677,8 +7677,8 @@ describe('App — the measurement box and the viewport are told', () => {
 // ---------------------------------------------------------------------------
 
 describe('App — Library insert of an item the kernel will not open (D41)', () => {
-  const TOO_MANY = "This file's nested components repeat past a million parts, which is more than Hew can open."
-  const TOO_DEEP = 'This file nests components more than 64 levels deep, which is more than Hew can open.'
+  const TOO_MANY = "This file's nested components repeat past a million parts, which is more than Hefty can open."
+  const TOO_DEEP = 'This file nests components more than 64 levels deep, which is more than Hefty can open.'
 
   it.each([
     ['TooManyPlacements', 'TooManyPlacements: the document expands beyond 1000000 placements', TOO_MANY],

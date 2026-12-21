@@ -140,14 +140,14 @@ export function RecoveryDialog({ listings, onRecover, onDiscard, onDismiss }: Re
           {single ? (
             <>
               <Trans>
-                Hew found an autosaved version of <strong style={NAME_STYLE}>{firstName}</strong> from {firstTime}{' '}
+                Hefty found an autosaved version of <strong style={NAME_STYLE}>{firstName}</strong> from {firstTime}{' '}
                 that wasn&apos;t saved before the app closed.
               </Trans>
             </>
           ) : (
             <>
               <Trans>
-                Hew found autosaved versions of these documents that weren&apos;t saved before the app closed.
+                Hefty found autosaved versions of these documents that weren&apos;t saved before the app closed.
                 Recover opens each one in its own window.
               </Trans>
               <ul style={LIST_STYLE}>

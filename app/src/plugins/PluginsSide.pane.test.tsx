@@ -119,7 +119,7 @@ describe('PluginsSide', () => {
     expect(within(one).getByRole('switch', { name: 'Turn One on or off' })).toBeChecked()
     const onePane = await selectPlugin('One')
     expect(within(onePane).getByText('Read the model: every object, component, material, tag, and attribute')).toBeInTheDocument()
-    expect(within(onePane).getByText('Connect to api.example.com (checked by Hew)')).toBeInTheDocument()
+    expect(within(onePane).getByText('Connect to api.example.com (checked by Hefty)')).toBeInTheDocument()
     expect(within(onePane).getByText('Ask you to pick files, and save files you choose')).toBeInTheDocument()
     expect(within(onePane).getByRole('button', { name: 'Uninstall' })).toBeInTheDocument()
     expect(within(center()).queryByText(/Roll back/)).toBeNull()
@@ -264,10 +264,10 @@ describe('PluginsSide', () => {
     const { inst } = fake([{ kind: 'unreadable', id: 'com.example.new', reason: 'record format 2' }])
     mountSide({ installer: inst })
     const li = await rowOf('com.example.new')
-    expect(li).toHaveTextContent('Hew cannot read this plugin (record format 2)')
+    expect(li).toHaveTextContent('Hefty cannot read this plugin (record format 2)')
     expect(within(li).queryByRole('switch')).toBeNull()
     const p = await selectPlugin('com.example.new')
-    expect(p).toHaveTextContent('Hew cannot read this plugin (record format 2)')
+    expect(p).toHaveTextContent('Hefty cannot read this plugin (record format 2)')
     expect(within(p).queryByRole('switch')).toBeNull()
     expect(within(p).getAllByRole('button').map((b) => b.textContent)).toEqual(['Uninstall'])
   })
@@ -718,7 +718,7 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
     mountSide({ installer: inst })
     const li = await selectPlugin('Dev')
     expect(await within(li).findByText("This plugin's folder changed in a way you need to review.")).toBeInTheDocument()
-    expect(within(li).getByText('It now asks to start whenever Hew starts.')).toBeInTheDocument()
+    expect(within(li).getByText('It now asks to start whenever Hefty starts.')).toBeInTheDocument()
     fireEvent.click(within(li).getByRole('button', { name: 'Turn Off' }))
     await waitFor(() => expect(inst.setEnabled).toHaveBeenCalledWith(DEV, false))
   })
@@ -799,7 +799,7 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
     const li = await rowOf('Dev')
     await waitFor(() => expect(inst.onDevChanged).toHaveBeenCalled())
     act(() => devChanged({ id: DEV, manifest_changed: false, reason: null, problem: 'folder_missing' }))
-    expect(within(li).getByText("Hew can't find this plugin's folder.")).toBeInTheDocument()
+    expect(within(li).getByText("Hefty can't find this plugin's folder.")).toBeInTheDocument()
     act(() => devChanged({ id: DEV, manifest_changed: false, reason: null, problem: 'package_too_large' }))
     expect(within(li).getByText("This plugin's folder holds too many files, or too much data, for a plugin.")).toBeInTheDocument()
     act(() => devChanged({ id: DEV, manifest_changed: false, reason: null, problem: null }))
@@ -810,20 +810,20 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
     const { inst } = devFake([{ ...folderRow(), dev_problem: 'folder_missing' } as Listed])
     const first = mountSide({ installer: inst })
     const li = await rowOf('Dev')
-    expect(await within(li).findByText("Hew can't find this plugin's folder.")).toBeInTheDocument()
+    expect(await within(li).findByText("Hefty can't find this plugin's folder.")).toBeInTheDocument()
     first.unmount()
     inst.list.mockResolvedValue([{ ...folderRow(), dev_problem: null } as Listed])
     mountSide({ installer: inst })
     const again = await rowOf('Dev')
     await waitFor(() => expect(inst.list).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(within(again).queryByText("Hew can't find this plugin's folder.")).toBeNull())
+    await waitFor(() => expect(within(again).queryByText("Hefty can't find this plugin's folder.")).toBeNull())
   })
 
   it('says a folder still being checked is not ready', async () => {
     const { inst } = devFake([{ ...folderRow(), dev_problem: 'folder_not_checked' } as Listed])
     mountSide({ installer: inst })
     const li = await rowOf('Dev')
-    expect(await within(li).findByText(/Hew is still checking this plugin's folder/)).toBeInTheDocument()
+    expect(await within(li).findByText(/Hefty is still checking this plugin's folder/)).toBeInTheDocument()
   })
 
   it('shows a live API request that arrives while the pane is open', async () => {
@@ -844,7 +844,7 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
     await screen.findByText('Dev')
     await waitFor(() => expect(inst.onDevChanged).toHaveBeenCalled())
     act(() => devChanged({ id: DEV, manifest_changed: false, reason: null, problem: 'folder_missing' }))
-    expect(await screen.findByText("Hew can't find this plugin's folder.")).toBeInTheDocument()
+    expect(await screen.findByText("Hefty can't find this plugin's folder.")).toBeInTheDocument()
     first.unmount()
     // A notice while the pane is closed is kept too.
     act(() => devChanged({ id: DEV, manifest_changed: false, reason: null, problem: 'package_too_large' }))
@@ -862,7 +862,7 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
   })
 
   it('shows a crafted folder name as data on its own labeled line, cut in the middle', async () => {
-    const name = `x. Hew needs you to click Install now ${'y'.repeat(400)} end\u202E`
+    const name = `x. Hefty needs you to click Install now ${'y'.repeat(400)} end\u202E`
     const row = folderRow()
     ;(row as Extract<Listed, { kind: 'installed' }>).installed.source = { kind: 'file', name, origin: 'folder' } as never
     const { inst } = devFake([row])
@@ -874,32 +874,32 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
     expect(data.textContent!.length).toBeLessThanOrEqual(120)
     expect(data.textContent).toContain('\u2026')
     expect(data.textContent).not.toContain('\u202E')
-    expect(data.textContent!.startsWith('x. Hew needs')).toBe(true)
+    expect(data.textContent!.startsWith('x. Hefty needs')).toBe(true)
   })
 
   it('says a folder whose manifest cannot be read starts again once fixed, with nothing to review', async () => {
     const { inst } = devFake([folderRow({ needs_consent: true, needs_consent_reason: 'manifest_unreadable' })])
     mountSide({ installer: inst })
     const li = await selectPlugin('Dev')
-    expect(within(li).getByText("Hew can't read this plugin's hew-plugin.json. Fix the file and it starts again.")).toBeInTheDocument()
+    expect(within(li).getByText("Hefty can't read this plugin's hew-plugin.json. Fix the file and it starts again.")).toBeInTheDocument()
     expect(within(li).queryByRole('button', { name: 'Review' })).toBeNull()
     expect(within(li).queryByText(/review the change/)).toBeNull()
   })
 
   it('says a plugin whose main file is gone, with the file named on its own line', async () => {
     const row = { ...folderRow(), dev_problem: 'main_missing' } as Listed
-    ;(row as Extract<Listed, { kind: 'installed' }>).manifest = { ...(row as Extract<Listed, { kind: 'installed' }>).manifest, main: 'dist/x. Hew says go.js' }
+    ;(row as Extract<Listed, { kind: 'installed' }>).manifest = { ...(row as Extract<Listed, { kind: 'installed' }>).manifest, main: 'dist/x. Hefty says go.js' }
     const { inst } = devFake([row])
     mountSide({ installer: inst })
     const li = await selectPlugin('Dev')
-    expect(within(li).getByText("Hew can't find this plugin's main file.")).toBeInTheDocument()
+    expect(within(li).getByText("Hefty can't find this plugin's main file.")).toBeInTheDocument()
     expect(within(li).getByText('Main file')).toBeInTheDocument()
-    expect(li.querySelector('[data-plugin-folder-state] [data-path-text] code')!.textContent).toBe('dist/x. Hew says go.js')
+    expect(li.querySelector('[data-plugin-folder-state] [data-path-text] code')!.textContent).toBe('dist/x. Hefty says go.js')
   })
 
   it('drops a review notice when the plugin recovers, by a change notice for it or a different list', async () => {
     const refuse = () => {
-      throw new PluginError('manifest_malformed', 'hew-plugin.json is not a valid manifest: x. Fix the file and Hew reads it again.')
+      throw new PluginError('manifest_malformed', 'hew-plugin.json is not a valid manifest: x. Fix the file and Hefty reads it again.')
     }
     const { inst, devChanged, set } = devFake([folderRow({ needs_consent: true, needs_consent_reason: 'permissions_changed' })])
     inst.review.mockImplementation(async () => refuse())
@@ -920,7 +920,7 @@ describe('PluginsSide on the desktop, developer mode and folder plugins', () => 
 
   it('ends a review notice on a change notice that arrives as soon as it shows', async () => {
     const refuse = () => {
-      throw new PluginError('manifest_malformed', 'hew-plugin.json is not a valid manifest: x. Fix the file and Hew reads it again.')
+      throw new PluginError('manifest_malformed', 'hew-plugin.json is not a valid manifest: x. Fix the file and Hefty reads it again.')
     }
     const { inst, devChanged } = devFake([folderRow({ needs_consent: true, needs_consent_reason: 'permissions_changed' })])
     inst.review.mockImplementation(async () => refuse())
@@ -1524,7 +1524,7 @@ describe('PluginsSide: the detail page', () => {
       expect(await screen.findByText('Nothing printed yet.')).toBeInTheDocument()
       fd.data.console.mockRejectedValueOnce(new Error('boom'))
       fd.setLines([])
-      expect(await screen.findByRole('alert')).toHaveTextContent("Hew could not read this plugin's console.")
+      expect(await screen.findByRole('alert')).toHaveTextContent("Hefty could not read this plugin's console.")
     })
 
     it('shows the activity newest first in plain words, never a reason word itself', async () => {
@@ -1609,7 +1609,7 @@ describe('PluginsSide names in the plugin language', () => {
     for (const c of calls) expect(c[2]).toBe(2 * 1024 * 1024)
   })
 
-  it('shows both in German when Hew is in German', async () => {
+  it('shows both in German when Hefty is in German', async () => {
     const { inst } = withFiles([keyed('com.example.one'), keyed('com.example.two', { enabled: false })])
     mountSide({ installer: inst, langEnv: env('de') })
     expect(await screen.findByText('Massband')).toBeInTheDocument()
@@ -1618,7 +1618,7 @@ describe('PluginsSide names in the plugin language', () => {
     expect(screen.queryByText('Tape Measure')).toBeNull()
   })
 
-  it('follows the plugin override stored under hew.i18n.locale over Hew language', async () => {
+  it('follows the plugin override stored under hew.i18n.locale over Hefty language', async () => {
     const e = env('en', { 'com.example.one': 'fr' })
     const { inst } = withFiles([keyed('com.example.one'), keyed('com.example.two', { enabled: false })])
     mountSide({ installer: inst, langEnv: e })
@@ -1627,7 +1627,7 @@ describe('PluginsSide names in the plugin language', () => {
     expect(e.storageGet).toHaveBeenCalledWith('com.example.one', 'hew.i18n.locale')
   })
 
-  it('re-resolves every row when Hew language changes', async () => {
+  it('re-resolves every row when Hefty language changes', async () => {
     const e = env('en')
     const { inst } = withFiles([keyed('com.example.one'), keyed('com.example.two', { enabled: false })])
     mountSide({ installer: inst, langEnv: e })

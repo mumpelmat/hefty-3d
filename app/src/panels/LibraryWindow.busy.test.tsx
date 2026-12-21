@@ -63,7 +63,7 @@ vi.mock('../library/sourcesDeps', () => ({ defaultSourcesBinding: () => undefine
 vi.mock('../io/libraryStore', () => ({
   libraryStore: () => ({
     available: () => true,
-    folderInfo: async () => ({ path: '~/Hew Library' }),
+    folderInfo: async () => ({ path: '~/Hefty Library' }),
     chooseFolder: async () => null,
     list: async () => Array.from(fx.files, ([fileName, b]) => ({ fileName, size: b.length, mtimeMs: 1_700_000_000_000 })),
     read: async (name: string) => fx.files.get(name) as Uint8Array,

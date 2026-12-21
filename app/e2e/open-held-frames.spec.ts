@@ -51,5 +51,5 @@ test('a frame held during an open that lands leaves the new document marked unsa
   // The frame ran on the opened document: it has one more undo step than the
   // fresh open. Its unsaved mark is on the title.
   await expect.poll(() => page.evaluate(() => window.__hew_test!.canUndo())).toBe(true)
-  await expect(page).toHaveTitle(/^• box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^• box\.skp — Hefty$/)
 })

@@ -151,7 +151,7 @@ fn a_gone_version_is_kept_with_status_gone() {
     let list = parse_fixture("list-valid.json");
     let gone = version(plugin(&list, "com.example.cutlist"), "1.0.0");
     assert_eq!(gone.status, Status::Gone);
-    assert_eq!(gone.hew_range, None, "an absent hewRange means every Hew");
+    assert_eq!(gone.hew_range, None, "an absent hewRange means every Hefty");
     assert_eq!(gone.seen, "2026-11-01T08:00:00Z");
 }
 

@@ -117,14 +117,14 @@ test('opening a .skp the reader refuses late from the recents shelf keeps the ea
   // The shelf is on the Welcome screen of a fresh launch. The earlier
   // document is made behind it, as the harness can (the shelf is reachable
   // from nowhere else on the web).
-  const welcome = page.getByRole('dialog', { name: /welcome to hew/i })
+  const welcome = page.getByRole('dialog', { name: /welcome to hefty/i })
   await expect(welcome).toBeVisible()
   await page.evaluate(() => {
     const h = window.__hew_test!
     h.drawBox([0, 0, 0], [1, 1, 0], 1)
     h.drawBox([4, 0, 0], [5, 1, 0], 1)
   })
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
   await autosaved(page)
   const before = await snapshot(page)
   const stored = await recoverySnapshot(page)

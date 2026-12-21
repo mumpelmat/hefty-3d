@@ -181,12 +181,12 @@ export function ImportReportDialog({ report, opened = false, onClose, onMakeSoli
             data-import-incomplete
           >
             <Trans>
-              Hew couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or
+              Hefty couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or
               copied, a fresh copy may open whole.
             </Trans>
             {opened && (
               <div style={{ marginTop: '6px' }}>
-                <Trans>Hew won’t save over the original file. Save will ask where to put this document.</Trans>
+                <Trans>Hefty won’t save over the original file. Save will ask where to put this document.</Trans>
               </div>
             )}
           </div>

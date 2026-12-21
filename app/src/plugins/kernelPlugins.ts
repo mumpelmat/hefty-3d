@@ -26,7 +26,7 @@ export async function pluginWasm(): Promise<PluginWasm> {
   const mod = kernelModule as unknown as Record<string, unknown>
   for (const name of NAMES) {
     if (typeof mod[name] !== 'function') {
-      throw new Error('This build of Hew cannot read plugin packages.')
+      throw new Error('This build of Hefty cannot read plugin packages.')
     }
   }
   return mod as unknown as PluginWasm

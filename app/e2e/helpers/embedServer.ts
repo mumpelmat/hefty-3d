@@ -50,7 +50,7 @@ function route(req: IncomingMessage, res: ServerResponse): void {
   if (path === '/models/raised.hew') {
     return send(res, 200, 'application/octet-stream', Buffer.from(raiseFormatVersion(new Uint8Array(PARTS_BYTES))))
   }
-  if (path === '/models/text.txt') return send(res, 200, 'text/plain', 'Not a Hew file at all.\n')
+  if (path === '/models/text.txt') return send(res, 200, 'text/plain', 'Not a Hefty file at all.\n')
   if (path === '/models/flaky.hew') {
     const seen = (flakyHits.get(path) ?? 0) + 1
     flakyHits.set(path, seen)

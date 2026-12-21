@@ -170,7 +170,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "Part of the path is too short to follow. Redraw the path without tiny segments."
         }
         "ProfileNotPerpendicular" => {
-            "Hew tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
+            "Hefty tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
         }
         "PathDetachedFromProfile" => {
             "The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner."
@@ -237,7 +237,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "A shape on a face can only move within the face's plane. Slide, turn, or scale it on the face, or delete it and draw it again where you want it."
         }
         "DrawingKeepsTags" => {
-            "In this component, Hew can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
+            "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
         }
         "NestedNotFlat" => {
             "Something inside this shape has already been pushed or pulled, so the shape cannot move. Undo that push/pull or flatten it first."
@@ -264,7 +264,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "One of these objects has a face that isn't flat enough to cut. Some imported models have them. Try the cut on a different part of the object, or export the model again from the program it came from with its faces as triangles."
         }
         "ArrangementFailed" => {
-            "Hew couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
+            "Hefty couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
         }
         "ResultTooThin" => {
             "The cut passes so close to a corner or edge that it would leave a piece too thin to keep. Move one of the objects a tiny bit (a hundredth of a millimeter is enough) and try again."
@@ -306,7 +306,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
         }
         "ComponentDepthExceeded" => {
-            "That would nest components deeper than Hew supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
+            "That would nest components deeper than Hefty supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
         }
         "ComponentExpansionExceeded" => {
             "That would multiply past a million rendered component parts. Reduce how many copies the nested components repeat — explode or thin out a level — and try again."
@@ -321,7 +321,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "GroupCycle" => {
             "A group can't be moved into itself or into one of its own members. Pick a different group, or move it out to the top level."
         }
-        "TooManyOccurrences" => "This model has more placed parts than Hew can list at once.",
+        "TooManyOccurrences" => "This model has more placed parts than Hefty can list at once.",
         "InvalidFrame" => {
             "That frame is not a valid right-handed set of axes. Give three unit-length, mutually perpendicular directions."
         }
@@ -382,14 +382,14 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "This is a flat panel, not an open shape. Keep it as a panel, or add thickness to make it solid."
         }
         "NonManifoldRim" => {
-            "The edges around this opening branch off in more than one direction, so Hew can't tell where a face goes. Fix those edges by hand first."
+            "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
         }
         "CapsOverlap" => {
             "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
         }
         "RemovesEverything" => "That would delete every face. Delete the object instead.",
         "Invalid" => {
-            "Hew couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
+            "Hefty couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
         }
         "NotAFlatSheet" => {
             "Only flat panels can get a thickness this way. Close the openings of this shape instead."
@@ -399,7 +399,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "Two faces in this panel meet without sharing an edge, so a thickness would leave a crack inside. Draw a line where they meet, then try again."
         }
         "RejoinNotPossible" => {
-            "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hew can't rejoin yet. Use Rejoin to close each piece instead."
+            "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hefty can't rejoin yet. Use Rejoin to close each piece instead."
         }
         "ExplodeSessionOpen" => {
             "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
@@ -420,7 +420,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "NestedComponentInContext" => {
             "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
         }
-        "EnterRefused" => "Hew couldn't open that for editing.",
+        "EnterRefused" => "Hefty couldn't open that for editing.",
         "NothingToUndo" => "Nothing to undo.",
         "NothingToRedo" => "Nothing to redo.",
         "InverseFailed" => {
@@ -442,7 +442,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "A connected tool left a drawing step unfinished at the end of its batch, so the whole batch was discarded and the model was left unchanged."
         }
         "CompoundTokenMismatch" => {
-            "Hew lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
+            "Hefty lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
         }
         "DocumentBusy" => {
             "A plugin is still working on this model. Wait for it to finish, or cancel it from the notice at the top of the window."
@@ -463,16 +463,16 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "InvalidGeoReference" => {
             "That geo-location has a number that isn't finite or a unit size that isn't above zero, so it wasn't set. Fix the value and try again."
         }
-        "NotAContainer" => "This file isn't a Hew document. Pick a .hew file saved by Hew.",
+        "NotAContainer" => "This file isn't a Hew document. Pick a .hew file saved by Hefty.",
         "Incomplete" => {
             "This Hew document looks incomplete or damaged. It may not have finished downloading or copying, so get a fresh copy and open that."
         }
         "UnsupportedVersion" => {
-            "This file needs a newer version of Hew than this one. Update Hew and try again."
+            "This file needs a newer version of Hefty than this one. Update Hefty and try again."
         }
-        "NewerNode" => "This needs Hew {since} or later to change. Update Hew to edit it.",
+        "NewerNode" => "This needs Hew {since} or later to change. Update Hefty to edit it.",
         "NewerNodeViaSharedShape" => {
-            "This shape is also used by something from Hew {since}. Update Hew to change it."
+            "This shape is also used by something from Hew {since}. Update Hefty to change it."
         }
         "HistoryBracketOpen" => "Finish what you're doing first, then try again.",
         "MalformedManifest" => "This file is damaged and can't be opened.",
@@ -480,10 +480,10 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "MissingAsset" => "This file is missing some of its data and can't be opened.",
         "Geometry" => "This file's geometry data is damaged and can't be opened.",
         "TooManyPlacements" => {
-            "This file's nested components repeat past a million parts, which is more than Hew can open."
+            "This file's nested components repeat past a million parts, which is more than Hefty can open."
         }
         "NestingTooDeep" => {
-            "This file nests components more than 64 levels deep, which is more than Hew can open."
+            "This file nests components more than 64 levels deep, which is more than Hefty can open."
         }
         "DegenerateVector" => {
             "That direction is too short to work with. Pick points further apart."
@@ -501,55 +501,55 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "That dimension or label doesn't have a usable placement — its two points are on top of each other, or the circle it measures has no size. Drag to points with more room between them, or a bigger circle, and try again."
         }
         "MismatchedAnnotationKind" => {
-            "Hew tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
+            "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
         }
         "BadNodeKind" => {
-            "Hew's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadPoint" => {
-            "Hew's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
         }
         "BadVec" => {
-            "Hew's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
         }
         "BadVector" => {
-            "Hew's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
         }
         "BadProjection" => {
-            "Hew's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadCamera" => {
-            "Hew's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
         }
         "BadPose" => {
-            "Hew's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
         }
         "BadViewStyle" => {
-            "Hew's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
         }
         "BadDisplay" => {
-            "Hew's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
         }
         "BadPlane" => {
-            "Hew's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
         }
         "BadRadialKind" => {
-            "Hew's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadAffine" => {
-            "Hew's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
         }
         "BadOp" => {
-            "Hew's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadNodeList" => {
-            "Hew's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
         }
         "BadLibraryMeta" => {
-            "Hew's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
         }
         "BadLibrary" => {
-            "Hew's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
         }
         "UnknownLibraryItem" => {
             "That part's Library item is no longer in the Library, so it can't be updated."
@@ -558,28 +558,28 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "The Library item couldn't be read, so the part wasn't updated. The Library file may be damaged."
         }
         "BadSelection" => {
-            "Hew's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
         }
         "BadCount" => {
-            "Hew's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
         }
         "BadFlip" => {
-            "Hew's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
         }
         "BadAnchor" => {
-            "Hew's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
         }
         "BadAxis" => {
-            "Hew's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadFormat" => {
-            "Hew's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
         }
         "BadImagePlacement" => {
-            "Hew's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
         }
         "ImageUnreadable" => {
-            "Hew can't read that picture. Save it as a PNG or JPEG and place it again."
+            "Hefty can't read that picture. Save it as a PNG or JPEG and place it again."
         }
         "ImageTooLarge" => {
             "That picture is larger than 64 megapixels. Save a smaller copy of it and place that instead."
@@ -594,7 +594,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "A plugin could not connect because its permissions were unreadable. Reinstall the plugin, or use Report Bug if this keeps happening."
         }
         "REGISTER" => {
-            "A plugin's commands could not be added: its manifest declares a command Hew cannot accept. Update or reinstall the plugin."
+            "A plugin's commands could not be added: its manifest declares a command Hefty cannot accept. Update or reinstall the plugin."
         }
         "FORWARD" => {
             "A plugin command's answer could not be delivered. If this keeps happening, use Report Bug."
@@ -649,7 +649,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "A fillet that runs into this one can't be rebuilt after that change. Change or remove that fillet first."
         }
         "BadSpec" => {
-            "Hew's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
+            "Hefty's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
         }
         "TwistNeedsOpenPath" => "Twist and end scale need an open path.",
         "SelfIntersecting" => "The result would pass through itself.",

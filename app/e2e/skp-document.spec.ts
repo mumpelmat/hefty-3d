@@ -206,7 +206,7 @@ async function drawAndPush(page: Page): Promise<void> {
 for (const [label, path, expected] of [
   ['2013 container', BOX_2013, 'skp2013'],
   ['2017 container', BOX_2017, 'skp2017'],
-  ['2023 container (written by Hew)', BOX_2023, 'skp2023'],
+  ['2023 container (written by Hefty)', BOX_2023, 'skp2023'],
   ['2026 container', BOX_2026, 'skp2026'],
 ] as const) {
   test(`open ${label}: titled box.skp and clean; edit, Ctrl+S writes the same container back; reopen has the edit`, async ({ page }) => {
@@ -215,16 +215,16 @@ for (const [label, path, expected] of [
     expect(await containerOf(page, bytes)).toBe(expected)
 
     await openViaMenu(page, 'box.skp', bytes)
-    await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+    await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
     const before = await objectCount(page)
     expect(before).toBeGreaterThan(0)
 
     await drawAndPush(page)
     await expect.poll(() => objectCount(page)).toBe(before + 1)
-    await expect(page).toHaveTitle(/^• box\.skp — Hew$/)
+    await expect(page).toHaveTitle(/^• box\.skp — Hefty$/)
 
     await page.keyboard.press('ControlOrMeta+s')
-    await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+    await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
     const files = await written(page)
     expect(files).toHaveLength(1)
     const saved = files[0]!
@@ -235,7 +235,7 @@ for (const [label, path, expected] of [
 
     // Reopen the written bytes: the edit survived.
     await openViaMenu(page, 'box.skp', saved.bytes)
-    await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+    await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
     expect(await objectCount(page)).toBe(before + 1)
 
     // A second save is still the same container, still through a handle.
@@ -317,7 +317,7 @@ test('Save As: the format dialog defaults to the document format; each choice wr
 
   // SketchUp 2023
   await choose('skp', 'As2023.skp', 'skp2023')
-  await expect(page).toHaveTitle(/^As2023\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^As2023\.skp — Hefty$/)
   let files = await written(page)
   expect(files).toHaveLength(1)
   expect(await containerOf(page, files[0]!.bytes)).toBe('skp2023')
@@ -327,21 +327,21 @@ test('Save As: the format dialog defaults to the document format; each choice wr
 
   // SketchUp 2017
   await choose('skp', 'As2017.skp', 'skp2017')
-  await expect(page).toHaveTitle(/^As2017\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^As2017\.skp — Hefty$/)
   files = await written(page)
   expect(files).toHaveLength(2)
   expect(await containerOf(page, files[1]!.bytes)).toBe('skp2017')
 
   // SketchUp 8 (a stream release, the oldest the dialog lists after 3)
   await choose('skp', 'As8.skp', 'skp8')
-  await expect(page).toHaveTitle(/^As8\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^As8\.skp — Hefty$/)
   files = await written(page)
   expect(files).toHaveLength(3)
   expect(await containerOf(page, files[2]!.bytes)).toBe('skp8')
 
   // Hew document
   await choose('hew', 'As.hew')
-  await expect(page).toHaveTitle(/^As\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^As\.hew — Hefty$/)
   files = await written(page)
   expect(files).toHaveLength(4)
   expect(isHew(files[3]!.bytes)).toBe(true)
@@ -358,7 +358,7 @@ test('Save As: the format dialog defaults to the document format; each choice wr
   expect(isHew(last.bytes)).toBe(true)
 })
 
-test('Save As of a new document defaults to Hew and writes .hew', async ({ page }) => {
+test('Save As of a new document defaults to Hefty and writes .hew', async ({ page }) => {
   await boot(page)
   await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1))
   await page.evaluate(() => { window.__skp!.saveName = 'Fresh.hew' })
@@ -372,7 +372,7 @@ test('Save As of a new document defaults to Hew and writes .hew', async ({ page 
   await dialog.getByRole('radio', { name: /Hew document/ }).check()
   await page.keyboard.press('Enter')
   await expect(dialog).toHaveCount(0)
-  await expect(page).toHaveTitle(/^Fresh\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^Fresh\.hew — Hefty$/)
   const files = await written(page)
   expect(files).toHaveLength(1)
   expect(isHew(files[0]!.bytes)).toBe(true)
@@ -403,7 +403,7 @@ test('Export writes every SketchUp flavor as a copy and leaves the document boun
   const calls = await page.evaluate(() => window.__skp!.saveCalls)
   expect(calls.map((c) => c.suggestedName)).toEqual(Array(SKP_VERSION_FORMATS.length).fill('box.skp'))
   // An export is a copy: still bound to box.skp, still clean.
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
 })
 
 test('the one-time loss notice: shown once per document, "Save a .hew copy" does not rebind, later saves are silent', async ({ page }) => {
@@ -422,7 +422,7 @@ test('the one-time loss notice: shown once per document, "Save a .hew copy" does
   await page.keyboard.press('ControlOrMeta+s')
   await expect(notice).toBeVisible()
   await expect(notice).toContainText(/curved surfaces/i)
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
 
   // "Save a .hew copy": the Save As picker in .hew format; the document stays bound.
   await page.evaluate(() => { window.__skp!.saveName = 'Copy.hew' })
@@ -431,14 +431,14 @@ test('the one-time loss notice: shown once per document, "Save a .hew copy" does
   const copy = (await written(page)).find((f) => f.name === 'Copy.hew')!
   expect(isHew(copy.bytes)).toBe(true)
   expect((await page.evaluate(() => window.__skp!.saveCalls)).at(-1)!.extensions).toEqual(['.hew'])
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
 
   // The notice closes once the copy is written. Later saves are silent:
   // edit, save again — it never comes back for this document.
   await expect(notice).toHaveCount(0)
   await page.evaluate(() => window.__hew_test!.drawBox([30, 30, 0], [31, 31, 0], 1))
   await page.keyboard.press('ControlOrMeta+s')
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   await expect(notice).toHaveCount(0)
 
   // Safety: every write that reached the opened file's handle is SketchUp.
@@ -478,7 +478,7 @@ test('a .skp open lands on the web recents shelf and reopens through the open-sk
   await page.reload()
   await page.waitForFunction(() => window.__hew_test?.isReady() === true, null, { timeout: 20_000 })
 
-  const welcome = page.getByRole('dialog', { name: /welcome to hew/i })
+  const welcome = page.getByRole('dialog', { name: /welcome to hefty/i })
   await expect(welcome).toBeVisible()
   await welcome.getByText('box.skp').first().click()
   const report = page.getByRole('dialog', { name: /open report/i })
@@ -486,7 +486,7 @@ test('a .skp open lands on the web recents shelf and reopens through the open-sk
   await report.getByRole('button', { name: 'OK' }).click()
 
   // A document bound to the file (title, clean), not an import-shaped copy.
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   expect(await objectCount(page)).toBeGreaterThan(0)
 })
 

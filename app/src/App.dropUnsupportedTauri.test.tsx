@@ -299,7 +299,7 @@ async function renderAndLoad() {
 }
 
 
-const TOAST = 'Hew cannot open this kind of file.'
+const TOAST = 'Hefty cannot open this kind of file.'
 type DragHandler = (e: { payload: { type: string; paths?: string[]; position?: { x: number; y: number } } }) => void
 const surface = () => screen.getByTestId('viewport-stub').parentElement as HTMLElement
 const cue = () => surface().getAttribute('data-drop-cue')

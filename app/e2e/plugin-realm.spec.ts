@@ -120,7 +120,7 @@ test.describe('the realm', () => {
     const sheet = page.getByRole('dialog', { name: 'Install Hello?' })
     await expect(sheet).toBeVisible()
     await expect(sheet.getByText('Read the model: every object, component, material, tag, and attribute')).toBeVisible()
-    await expect(sheet.getByText('Unsigned. Hew cannot tell who made this.')).toBeVisible()
+    await expect(sheet.getByText('Unsigned. Hefty cannot tell who made this.')).toBeVisible()
     await page.keyboard.press('Enter')
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: 'Install' }).click()
@@ -160,7 +160,7 @@ test.describe('the realm', () => {
     await waitForState(page, hello.id, 'enabled')
     // Storage outlives the realm: the count goes on.
     const second = await call(page, methodOf(hello, 'greet'), {})
-    expect(second.result).toEqual({ greeting: 'Hello, Hew!', objects: 1, times: 2 })
+    expect(second.result).toEqual({ greeting: 'Hello, Hefty!', objects: 1, times: 2 })
 
     // A reload keeps the plugin and its storage.
     await reload(page)

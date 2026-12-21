@@ -254,7 +254,7 @@ function dropFiles(files: File[], at = { clientX: 120, clientY: 80 }) {
 
 
 
-const TOAST = 'Hew cannot open this kind of file.'
+const TOAST = 'Hefty cannot open this kind of file.'
 const bytes = new Uint8Array([1, 2, 3])
 const toasts = () => screen.queryAllByText(TOAST)
 const logged = () => LogStore.getEntries().map((e) => e.message)

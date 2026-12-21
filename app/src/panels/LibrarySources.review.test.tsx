@@ -43,7 +43,7 @@ if (typeof URL.revokeObjectURL !== 'function') URL.revokeObjectURL = () => {}
 vi.mock('../io/libraryStore', () => ({
   libraryStore: () => ({
     available: () => true,
-    folderInfo: async () => ({ path: '~/Hew Library' }),
+    folderInfo: async () => ({ path: '~/Hefty Library' }),
     chooseFolder: async () => null,
     list: () => fx.store.list(),
     read: (f: string) => fx.store.read(f),
@@ -358,7 +358,7 @@ describe('needsCheck: a source with no cached listing and the setting off', () =
     await uncached()
     await openDialog(bindingFor(env))
     await gotoSource()
-    expect(await screen.findByTestId('source-not-checked')).toHaveTextContent('Hew has not read this source yet. Press Refresh to check it.')
+    expect(await screen.findByTestId('source-not-checked')).toHaveTextContent('Hefty has not read this source yet. Press Refresh to check it.')
     expect(screen.getByTestId('source-refresh')).toBeEnabled()
     expect(screen.queryByTestId('source-empty')).not.toBeInTheDocument()
   })

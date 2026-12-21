@@ -336,7 +336,7 @@ export function AssistantPanel({
         </div>
         <div style={FAINT}>
           {keys.external ? (
-            <Trans>Hew keeps the key for this session only and never shows it again.</Trans>
+            <Trans>Hefty keeps the key for this session only and never shows it again.</Trans>
           ) : (
             <Trans>The key stays in this tab only and is gone when you reload.</Trans>
           )}{' '}

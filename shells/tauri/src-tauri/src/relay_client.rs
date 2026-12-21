@@ -479,12 +479,15 @@ pub async fn relay_identity(
         .await
         .map_err(|e| RelayError::transport(&e))?;
     let body: IdentityBody = serde_json::from_str(&text).map_err(|_| {
-        RelayError::new(RelayErrorKind::NotARelay, "reachable, but not a Hew relay")
+        RelayError::new(
+            RelayErrorKind::NotARelay,
+            "reachable, but not a Hefty relay",
+        )
     })?;
     if body.service != "hew-relay" {
         return Err(RelayError::new(
             RelayErrorKind::NotARelay,
-            "reachable, but not a Hew relay",
+            "reachable, but not a Hefty relay",
         ));
     }
 

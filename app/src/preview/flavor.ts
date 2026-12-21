@@ -13,7 +13,7 @@
 export function kernelFlavorProblem(appPreview: boolean, kernelPreview: boolean | undefined): string | null {
   if (kernelPreview === undefined || kernelPreview === appPreview) return null
   return appPreview
-    ? 'This preview build of Hew loaded a production kernel module. Rebuild the WASM package with HEW_PREVIEW=1.'
-    : 'This production build of Hew loaded a preview kernel module. Rebuild the WASM package without HEW_PREVIEW.'
+    ? 'This preview build of Hefty loaded a production kernel module. Rebuild the WASM package with HEW_PREVIEW=1.'
+    : 'This production build of Hefty loaded a preview kernel module. Rebuild the WASM package without HEW_PREVIEW.'
 }
 /* oxlint-enable lingui/no-unlocalized-strings */

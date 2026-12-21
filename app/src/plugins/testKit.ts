@@ -57,7 +57,7 @@ export function indexStoredZip(bytes: Uint8Array): ListedFile[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let eocd = bytes.length - 22
   while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) eocd--
-  if (eocd < 0) throw 'INSTALL_PACKAGE_UNREADABLE: This file is not a plugin package Hew can read (no end of archive).'
+  if (eocd < 0) throw 'INSTALL_PACKAGE_UNREADABLE: This file is not a plugin package Hefty can read (no end of archive).'
   const count = view.getUint16(eocd + 10, true)
   let at = view.getUint32(eocd + 16, true)
   const out: ListedFile[] = []

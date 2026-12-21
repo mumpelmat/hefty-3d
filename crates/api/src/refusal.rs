@@ -399,9 +399,9 @@ mod tests {
             assert!(r.explanation.contains("9.9"), "{}", r.explanation);
             assert!(!r.explanation.contains("{since}"), "{}", r.explanation);
             let sentence = if via {
-                "This shape is also used by something from Hew 9.9. Update Hew to change it."
+                "This shape is also used by something from Hew 9.9. Update Hefty to change it."
             } else {
-                "This needs Hew 9.9 or later to change. Update Hew to edit it."
+                "This needs Hew 9.9 or later to change. Update Hefty to edit it."
             };
             assert_eq!(r.explanation, sentence);
         }

@@ -153,7 +153,7 @@ export function runBatch(
         break
       }
       const index = reply.error.data?.failed_index
-      const fallback = (): string => t`Hew couldn't make that change.`
+      const fallback = (): string => t`Hefty couldn't make that change.`
       if (typeof index !== 'number' || index < 0 || index >= remaining.length) {
         throw new Error(reply.error.data?.explanation ?? reply.error.message ?? fallback())
       }

@@ -659,7 +659,7 @@ describe('the SDK runtime, files and the clipboard', () => {
     expect(await done).toEqual({ cancelled: true })
   })
 
-  it('rejects every wrapper with a HewRefusal of the refusal Hew answered', async () => {
+  it('rejects every wrapper with a HewRefusal of the refusal Hefty answered', async () => {
     const t = start()
     for (const run of [
       () => t.hew.files.saveTarget({ suggested_name: 'a', formats: ['csv'] }),

@@ -386,9 +386,9 @@ describe('the empty states', () => {
 
   it('shows the list\'s status line and Retry beneath when its check failed', async () => {
     const f = fake([], { view: indexView({ state: 'none', fetchedAt: undefined }) })
-    f.inst.indexRefresh.mockRejectedValue(new PluginError('index_unreachable', 'Hew could not reach the plugin list.'))
+    f.inst.indexRefresh.mockRejectedValue(new PluginError('index_unreachable', 'Hefty could not reach the plugin list.'))
     mountSide({ installer: f.inst })
-    expect(await within(center()).findByText('Hew could not reach the plugin list.')).toBeInTheDocument()
+    expect(await within(center()).findByText('Hefty could not reach the plugin list.')).toBeInTheDocument()
     expect(within(center()).getByText('No plugins are installed.')).toBeInTheDocument()
     fireEvent.click(within(center()).getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(f.inst.indexRefresh).toHaveBeenCalledTimes(2))

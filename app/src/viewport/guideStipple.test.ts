@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { applyGuideStipple, GUIDE_DEFAULT_STIPPLE, stippleOn, stippleShaders } from './guideStipple'
 
 describe('guideStipple', () => {
-  it('the default mask is the short dashes Hew has always drawn', () => {
+  it('the default mask is the short dashes Hefty has always drawn', () => {
     expect(GUIDE_DEFAULT_STIPPLE).toBe(0x3333)
   })
 

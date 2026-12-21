@@ -29,7 +29,7 @@ const HEW_FILE_TYPES: FilePickerAcceptType[] = [
   {
     // Getter: resolved in the active locale when the picker opens, not at module load.
     get description() {
-      return t`Hew model`
+      return t`Hefty model`
     },
     accept: { 'application/octet-stream': ['.hew'] },
   },

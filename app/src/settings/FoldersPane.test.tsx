@@ -46,7 +46,7 @@ function unavailableStore(): LibraryStore {
 function availableStore(overrides: Partial<LibraryStore> = {}): LibraryStore {
   return {
     available: () => true,
-    folderInfo: () => Promise.resolve({ path: '/Users/kurt/Hew Library' }),
+    folderInfo: () => Promise.resolve({ path: '/Users/kurt/Hefty Library' }),
     chooseFolder: () => Promise.resolve('/Users/kurt/New Library'),
     list: () => Promise.resolve([]),
     read: () => Promise.resolve(new Uint8Array()),
@@ -124,7 +124,7 @@ describe('FoldersPane', () => {
     const useBrowserStorage = vi.fn().mockResolvedValue(undefined)
     vi.mocked(libraryStore).mockReturnValue(
       availableStore({
-        folderInfo: () => Promise.resolve({ path: 'Hew Library' }),
+        folderInfo: () => Promise.resolve({ path: 'Hefty Library' }),
         webStorage: () => Promise.resolve({ mode: 'folder', needsReconnect: false }),
         useBrowserStorage,
       }),
@@ -158,7 +158,7 @@ describe('FoldersPane', () => {
 
     const input = screen.getByLabelText('Library folder:') as HTMLInputElement
     await waitFor(() => {
-      expect(input.value).toBe('/Users/kurt/Hew Library')
+      expect(input.value).toBe('/Users/kurt/Hefty Library')
     })
     expect(input).toHaveAttribute('readonly')
     expect(input).not.toBeDisabled()
@@ -194,7 +194,7 @@ describe('FoldersPane', () => {
   it('the setting says what off means: no checking by itself, still checks when a panel or the Save popover opens', () => {
     vi.mocked(libraryStore).mockReturnValue(availableStore())
     render(<FoldersPane />)
-    expect(screen.getByText(/With this off, Hew stops checking by itself/)).toHaveTextContent(
+    expect(screen.getByText(/With this off, Hefty stops checking by itself/)).toHaveTextContent(
       /still checks when you open the Components panel or the Library, or save a part to the Library/,
     )
   })

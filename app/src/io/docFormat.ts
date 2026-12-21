@@ -157,7 +157,7 @@ export function formatDescription(format: DocFormat): string {
     const release = skpVersionLabel(format)
     return t`SketchUp ${release} model`
   }
-  return t`Hew model`
+  return t`Hefty model`
 }
 
 export interface SaveFormatChoice {
@@ -177,7 +177,7 @@ export const SAVE_FORMAT_CHOICES: readonly SaveFormatChoice[] = [
       return t`Hew document (.hew)`
     },
     get hint() {
-      return t`Keeps everything Hew stores.`
+      return t`Keeps everything Hefty stores.`
     },
   },
   {

@@ -834,8 +834,8 @@ describe('MenuBar', () => {
       <MenuBar
         {...defaultProps}
         windowList={[
-          { label: 'main', title: 'Bench — Hew', focused: true },
-          { label: 'w2', title: 'Table — Hew', focused: false },
+          { label: 'main', title: 'Bench — Hefty', focused: true },
+          { label: 'w2', title: 'Table — Hefty', focused: false },
         ]}
         onFocusWindow={onFocusWindow}
         onToggleLibrary={vi.fn()}
@@ -888,11 +888,11 @@ describe('MenuBar', () => {
     expect(screen.queryByLabelText('Search commands and help')).toBeNull()
   })
 
-  it('calls onOpenGuide when Help > Hew Help is mousedown-clicked', () => {
+  it('calls onOpenGuide when Help > Hefty Help is mousedown-clicked', () => {
     const onOpenGuide = vi.fn()
     render(<MenuBar {...defaultProps} onOpenGuide={onOpenGuide} />)
     fireEvent.click(screen.getByRole('button', { name: /^help$/i }))
-    fireEvent.mouseDown(screen.getByText('Hew Help'))
+    fireEvent.mouseDown(screen.getByText('Hefty Help'))
     expect(onOpenGuide).toHaveBeenCalledOnce()
   })
 

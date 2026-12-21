@@ -316,7 +316,7 @@ function UpdatesSection() {
       <div style={sectionHeaderStyle}>{t`Updates`}</div>
       <SettingsCard
         title={t`Automatically download and install updates`}
-        description={t`When a new version is out, Hew downloads it on its own and then asks before restarting. A version you skipped is never installed.`}
+        description={t`When a new version is out, Hefty downloads it on its own and then asks before restarting. A version you skipped is never installed.`}
       >
         <ToggleSwitch
           checked={autoUpdate.enabled}
@@ -349,7 +349,7 @@ function ServerSection() {
         <div style={sectionHeaderStyle}>{t`Server`}</div>
         <SettingsCard
           title={t`Open on Phone server`}
-          description={t`In the browser, Hew talks to the server it was loaded from — there is nothing to configure here.`}
+          description={t`In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here.`}
         >
           <span style={{ ...libraryPathInputStyle, flex: 'none' }} data-testid="settings-server-readonly">
             {typeof window !== 'undefined' ? window.location.origin : ''}
@@ -363,7 +363,7 @@ function ServerSection() {
       <div style={sectionHeaderStyle}>{t`Server`}</div>
       <SettingsCard
         title={t`Open on Phone server`}
-        description={t`Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hew web app with the relay under /relay/ (see the self-hosting guide).`}
+        description={t`Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide).`}
         htmlFor="fluent-server-mode"
       >
         <select
@@ -432,7 +432,7 @@ function ServerSection() {
             : form.test.kind === 'fail'
               ? form.test.message
               : selfHosted
-                ? t`Checks that the address serves a Hew relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone.`
+                ? t`Checks that the address serves a Hefty relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone.`
                 : t`No server is set. Choose Self-hosted and enter the server's address.`
         }
       >
@@ -625,7 +625,7 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           <div style={sectionHeaderStyle}>{t`Language`}</div>
           <SettingsCard
             title={t`Language`}
-            description={t`System default follows your OS language, when Hew is available in it.`}
+            description={t`System default follows your OS language, when Hefty is available in it.`}
             htmlFor="fluent-language"
           >
             <select
@@ -668,14 +668,14 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
 
           <SettingsCard
             title={t`Check the Library for newer parts`}
-            description={t`When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update. With this off, Hew stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library.`}
+            description={t`When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library.`}
           >
             <ToggleSwitch checked={checkLibraryUpdates} onChange={setCheckLibraryUpdates} ariaLabel={t`Check the Library for newer parts`} />
           </SettingsCard>
 
           <SettingsCard
             title={t`Check sources for new and changed items`}
-            description={t`When you open the Library, Hew looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hew checks only when you press Refresh on a source.`}
+            description={t`When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source.`}
           >
             <ToggleSwitch checked={checkSources} onChange={setCheckSources} ariaLabel={t`Check sources for new and changed items`} />
           </SettingsCard>

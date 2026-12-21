@@ -908,7 +908,7 @@ test('scanner: decoding a valid handoff in-app closes the sheet and loads the mo
   await expect(page.getByText('Bench')).toBeVisible()
 })
 
-test('scanner: an unrecognized QR shows a "not a Hew code" hint and keeps scanning', async ({ page }) => {
+test('scanner: an unrecognized QR shows a "not a Hefty code" hint and keeps scanning', async ({ page }) => {
   await installFakeCamera(page)
   await page.addInitScript(() => localStorage.setItem('hew.settings.lengthUnit', 'm'))
   await page.addInitScript((key) => localStorage.setItem(key, '1'), HINT_TEST_SUPPRESS_KEY)
@@ -1354,7 +1354,7 @@ test.describe('Tape Measure loupe', () => {
   const CLOSE_FACE_CAMERA: CameraParams = {
     position: { x: 0.5, y: -1, z: 2.5 },
     target: { x: 0.5, y: 0.5, z: 1 },
-    up: { x: 0, y: 0, z: 1 }, // Hew world-up is +Z, same as PINNED_CAMERA
+    up: { x: 0, y: 0, z: 1 }, // Hefty world-up is +Z, same as PINNED_CAMERA
     fovDeg: 50,
     near: 0.1,
     far: 1000,

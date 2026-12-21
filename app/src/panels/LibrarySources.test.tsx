@@ -44,7 +44,7 @@ if (typeof URL.revokeObjectURL !== 'function') URL.revokeObjectURL = () => {}
 vi.mock('../io/libraryStore', () => ({
   libraryStore: () => ({
     available: () => true,
-    folderInfo: async () => ({ path: '~/Hew Library' }),
+    folderInfo: async () => ({ path: '~/Hefty Library' }),
     chooseFolder: async () => null,
     list: () => fx.store.list(),
     read: (f: string) => fx.store.read(f),
@@ -311,7 +311,7 @@ describe('Sources block and the requests the dialog may make', () => {
     expect(within(hinges).getByTestId('source-warning-mark')).toHaveAttribute('aria-label', 'The Hew catalog removed this source: Copied from another maker.')
     expect(within(hinges).queryByTestId('source-followed-mark')).not.toBeInTheDocument()
     expect(within(slides).getByTestId('source-followed-mark')).toHaveAttribute('aria-label', 'Following')
-    expect(within(slides).getByTestId('source-warning-mark')).toHaveAttribute('aria-label', 'Hew could not reach this source the last time it checked.')
+    expect(within(slides).getByTestId('source-warning-mark')).toHaveAttribute('aria-label', 'Hefty could not reach this source the last time it checked.')
   })
 })
 
@@ -365,7 +365,7 @@ describe('Catalog view', () => {
     await openDialog(bindingFor(env))
     fireEvent.click(await screen.findByTestId('library-browse-catalog'))
     const err = await screen.findByTestId('library-catalog-error')
-    expect(err).toHaveTextContent(/Hew could not read this site from the browser/)
+    expect(err).toHaveTextContent(/Hefty could not read this site from the browser/)
     expect(screen.queryByTestId('library-catalog-empty')).not.toBeInTheDocument()
     expect(screen.queryAllByTestId('library-catalog-row')).toHaveLength(0)
     fireEvent.click(screen.getByTestId('library-source-row'))
@@ -417,7 +417,7 @@ describe('Add a source', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
   }
 
-  it('5: an unlisted source shows its facts, "No license stated" and that Hew has not checked it', async () => {
+  it('5: an unlisted source shows its facts, "No license stated" and that Hefty has not checked it', async () => {
     env.server.publishCatalog({ sources: [] })
     env.server.publish('web:https://shop.example.test/parts/hew.json', { name: 'Shop parts', header: { author: 'Cy', description: 'Odds and ends' }, items: parts(3) })
     await openAdd()
@@ -428,7 +428,7 @@ describe('Add a source', () => {
     expect(facts).toHaveTextContent('shop.example.test')
     expect(facts).toHaveTextContent('No license stated')
     expect(facts).toHaveTextContent('3 items')
-    expect(screen.getByTestId('add-source-unlisted')).toHaveTextContent('This source is not in the Hew catalog. Hew has not checked it.')
+    expect(screen.getByTestId('add-source-unlisted')).toHaveTextContent('This source is not in the Hew catalog. Hefty has not checked it.')
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(screen.queryByTestId('add-source-dialog')).not.toBeInTheDocument())
     expect(sourceRows()).toHaveLength(1)
@@ -463,12 +463,12 @@ describe('Add a source', () => {
     await waitFor(() => expect(sourceRows()).toHaveLength(2))
   })
 
-  it('7: an address with no source behind it says there is no Hew source there', async () => {
+  it('7: an address with no source behind it says there is no Hefty source there', async () => {
     env.server.publishCatalog({ sources: [] })
     env.server.put('https://nothing.example.test/hew.json', new TextEncoder().encode('<html>'))
     await openAdd()
     await lookUp('https://nothing.example.test/hew.json')
-    expect(await screen.findByTestId('add-source-error')).toHaveTextContent('This address does not have a Hew source.')
+    expect(await screen.findByTestId('add-source-error')).toHaveTextContent('This address does not have a Hefty source.')
     expect(sourceRows()).toHaveLength(0)
   })
 
@@ -484,7 +484,7 @@ describe('Add a source', () => {
     env.server.publish(SRC, { name: 'Future', header: { hew: 2 } as never, items: [] })
     await openAdd()
     await lookUp(SRC)
-    expect(await screen.findByTestId('add-source-error')).toHaveTextContent('This source needs a newer version of Hew.')
+    expect(await screen.findByTestId('add-source-error')).toHaveTextContent('This source needs a newer version of Hefty.')
   })
 
   it('18: on the web a host that cannot be read names both causes and the desktop app', async () => {
@@ -492,7 +492,7 @@ describe('Add a source', () => {
     await openAdd()
     await lookUp(SRC)
     expect(await screen.findByTestId('add-source-error')).toHaveTextContent(
-      'Hew could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.',
+      'Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.',
     )
   })
 
@@ -711,13 +711,13 @@ describe('Source view', () => {
     void base
   })
 
-  it('12: an item whose bytes do not match shows "changed while Hew was reading it" and the Library is unchanged', async () => {
+  it('12: an item whose bytes do not match shows "changed while Hefty was reading it" and the Library is unchanged', async () => {
     await env.addSource(SRC, { name: 'Hinges', items: [{ id: uuid(1), name: 'Part 1', servedBytes: enc.encode('not the item') }] })
     await openDialog(bindingFor(env))
     await gotoSource()
     fireEvent.click(sourceTile('Part 1'))
     fireEvent.click(within(await screen.findByTestId('source-item-detail')).getByRole('button', { name: 'Add to my Library' }))
-    expect(await screen.findByTestId('source-message')).toHaveTextContent('This item changed while Hew was reading it. Try again in a few minutes.')
+    expect(await screen.findByTestId('source-message')).toHaveTextContent('This item changed while Hefty was reading it. Try again in a few minutes.')
     expect(env.store.items.size).toBe(0)
   })
 
@@ -727,7 +727,7 @@ describe('Source view', () => {
     await gotoSource()
     fireEvent.click(sourceTile('Part 1'))
     fireEvent.click(within(await screen.findByTestId('source-item-detail')).getByRole('button', { name: 'Add to my Library' }))
-    expect(await screen.findByTestId('source-message')).toHaveTextContent('The source lists this item incorrectly. Hew did not add it.')
+    expect(await screen.findByTestId('source-message')).toHaveTextContent('The source lists this item incorrectly. Hefty did not add it.')
     expect(env.store.items.size).toBe(0)
   })
 
@@ -749,7 +749,7 @@ describe('Source view', () => {
     await gotoSource()
     env.server.fail((u) => u.includes('example.test') && !u.includes('catalog'), 'network')
     fireEvent.click(screen.getByTestId('source-refresh'))
-    expect(await screen.findByTestId('source-message')).toHaveTextContent(/Hew could not read this site from the browser/)
+    expect(await screen.findByTestId('source-message')).toHaveTextContent(/Hefty could not read this site from the browser/)
     await waitFor(() => expect(screen.getByTestId('source-unreachable')).toBeInTheDocument())
     expect(within(sourceGrid()).getByText('Part 1')).toBeInTheDocument()
     expect(screen.getByTestId('source-checked')).toHaveTextContent(/^Checked /)

@@ -926,7 +926,7 @@ export function describeReport(
         failedOpen === null
           ? t`No file failed to open.`
           : `${failedOpen.name} · ${failedOpen.label} · ${displayBytes(failedOpen.bytes.byteLength)}\n${
-              failedOpen.error ?? t`Hew stopped while opening it.`
+              failedOpen.error ?? t`Hefty stopped while opening it.`
             }`,
     },
     model: {

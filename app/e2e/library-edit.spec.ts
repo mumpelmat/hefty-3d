@@ -109,12 +109,12 @@ test('Edit opens the Library item in place and Save updates it', async ({ page }
   await tile.click()
   await page.getByTestId('library-edit').click()
   await expect(page.getByText('Editing "Leg" from the Library. Saving updates the Library.')).toBeVisible()
-  await expect(page).toHaveTitle('Leg (Library item) — Hew')
+  await expect(page).toHaveTitle('Leg (Library item) — Hefty')
 
   await pullTop(page)
   await save(page)
   await expect(page.getByText('Updated "Leg" in the Library')).toBeVisible({ timeout: 10_000 })
-  await expect(page).toHaveTitle('Leg (Library item) — Hew')
+  await expect(page).toHaveTitle('Leg (Library item) — Hefty')
 
   await page.keyboard.press('Shift+L')
   const after = page.locator('[data-filename]').filter({ hasText: 'Leg' }).first()
@@ -132,7 +132,7 @@ test('another document hears about the saved edit without a reload', async ({ pa
   await page.getByTestId('library-edit').click()
   const editor = await opened
   await editor.bringToFront()
-  await expect(editor).toHaveTitle('Leg (Library item) — Hew', { timeout: 15_000 })
+  await expect(editor).toHaveTitle('Leg (Library item) — Hefty', { timeout: 15_000 })
   await pullTop(editor)
   await save(editor)
   await expect(editor.getByText('Updated "Leg" in the Library')).toBeVisible({ timeout: 10_000 })
@@ -152,7 +152,7 @@ test('a rename and a keyword made in the Library while editing survive the save'
   await page.getByTestId('library-edit').click()
   const editor = await opened
   await editor.bringToFront()
-  await expect(editor).toHaveTitle('Leg (Library item) — Hew', { timeout: 15_000 })
+  await expect(editor).toHaveTitle('Leg (Library item) — Hefty', { timeout: 15_000 })
 
   // Meanwhile, in the model's tab, the Library renames the item and adds a keyword.
   await page.bringToFront()
@@ -172,7 +172,7 @@ test('a rename and a keyword made in the Library while editing survive the save'
   await save(editor)
   // The toast and the title name the item as the Library has it now.
   await expect(editor.getByText('Updated "Oak leg" in the Library')).toBeVisible({ timeout: 10_000 })
-  await expect(editor).toHaveTitle('Oak leg (Library item) — Hew')
+  await expect(editor).toHaveTitle('Oak leg (Library item) — Hefty')
 
   await page.bringToFront()
   await page.keyboard.press('Escape')
@@ -195,7 +195,7 @@ test('Edit from a tab that holds work opens a new tab and leaves the model alone
   const opened = context.waitForEvent('page')
   await page.getByTestId('library-edit').click()
   const tab = await opened
-  await expect(tab).toHaveTitle('Leg (Library item) — Hew', { timeout: 15_000 })
+  await expect(tab).toHaveTitle('Leg (Library item) — Hefty', { timeout: 15_000 })
   expect(await page.evaluate(() => window.__hew_test!.getModelStateHash())).toBe(hash)
   expect(new URL(tab.url()).searchParams.has('libraryEdit')).toBe(false)
 })
@@ -212,7 +212,7 @@ test('a second tab on an item that is already open for editing says so and loads
   const first = await context.newPage()
   await first.bringToFront()
   await first.goto(`/?libraryEdit=${encodeURIComponent(fileName)}`)
-  await expect(first).toHaveTitle('Leg (Library item) — Hew', { timeout: 15_000 })
+  await expect(first).toHaveTitle('Leg (Library item) — Hefty', { timeout: 15_000 })
 
   const second = await context.newPage()
   await second.bringToFront()
@@ -229,7 +229,7 @@ test('saving an edit whose item was deleted asks first and writes nothing on can
   const opened = context.waitForEvent('page')
   await page.getByTestId('library-edit').click()
   const editor = await opened
-  await expect(editor).toHaveTitle('Leg (Library item) — Hew', { timeout: 15_000 })
+  await expect(editor).toHaveTitle('Leg (Library item) — Hefty', { timeout: 15_000 })
 
   // Delete the item from the model's tab, with real clicks.
   await page.bringToFront()

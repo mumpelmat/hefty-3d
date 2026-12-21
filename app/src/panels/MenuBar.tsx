@@ -431,7 +431,7 @@ function baseName(path: string): string {
  *  this stops matching and the raw title shows instead (see the matching
  *  strip in the shell's own native Window-menu tail, main.rs). */
 function windowMenuLabel(title: string): string {
-  return title.replace(/ — Hew$/, '')
+  return title.replace(/ — Hefty$/, '')
 }
 
 // `02_app_shell.md`'s Windows/Linux menu-bar spec: 33px height, surface/bar.
@@ -2045,7 +2045,7 @@ export function MenuBar({
             )}
             {onOpenGuide !== undefined && (
               <>
-                <MenuItem label={t`Hew Help`} command="open-guide" shortcut={sc('open-guide')} onClick={withClose(onOpenGuide)} />
+                <MenuItem label={t`Hefty Help`} command="open-guide" shortcut={sc('open-guide')} onClick={withClose(onOpenGuide)} />
                 <div style={SEPARATOR_STYLE} />
               </>
             )}

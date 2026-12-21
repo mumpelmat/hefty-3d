@@ -33,7 +33,7 @@ export function optionalLock(l: InstalledListed, devMode: boolean | null, host: 
   if (needsConsent(l.installed)) return "This plugin's folder changed. Review the change in the plugin list before changing what it may ask for."
   if (blockOf(l.installed) !== null) return 'The Hew plugin list blocked this plugin, so what it may ask for cannot change.'
   const run = runView(l, host)?.kind
-  if (run === 'held_back') return 'Hew is holding this plugin back, so what it may ask for cannot change right now.'
+  if (run === 'held_back') return 'Hefty is holding this plugin back, so what it may ask for cannot change right now.'
   return null
 }
 

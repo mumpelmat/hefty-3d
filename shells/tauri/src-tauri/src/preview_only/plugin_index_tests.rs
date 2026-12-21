@@ -592,7 +592,7 @@ fn a_failed_refresh_with_a_cached_list_says_why_and_marks_it_stale() {
         (
             RemoteFetchError::Network,
             "network",
-            "Hew could not reach the server.",
+            "Hefty could not reach the server.",
         ),
         (
             RemoteFetchError::RateLimited,

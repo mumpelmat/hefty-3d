@@ -61,7 +61,7 @@ export function LanguagePane() {
       </SettingsRow>
 
       <SettingsNote>
-        {t`System default follows your OS language, when Hew is available in it.`}
+        {t`System default follows your OS language, when Hefty is available in it.`}
       </SettingsNote>
     </SettingsForm>
   )

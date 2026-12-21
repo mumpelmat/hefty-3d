@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 describe('recordKernelStop', () => {
-  const copy = { headline: 'This model is too large for Hew to open', detail: 'Hew ran out of memory opening Big.skp (137.0 MB).' }
+  const copy = { headline: 'This model is too large for Hefty to open', detail: 'Hefty ran out of memory opening Big.skp (137.0 MB).' }
 
   it('writes the capture the panic hook would, keeps the copy, and fires the panic event', () => {
     const fired = vi.fn()

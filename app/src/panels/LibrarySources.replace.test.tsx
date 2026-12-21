@@ -44,7 +44,7 @@ if (typeof URL.revokeObjectURL !== 'function') URL.revokeObjectURL = () => {}
 vi.mock('../io/libraryStore', () => ({
   libraryStore: () => ({
     available: () => true,
-    folderInfo: async () => ({ path: '~/Hew Library' }),
+    folderInfo: async () => ({ path: '~/Hefty Library' }),
     chooseFolder: async () => null,
     list: () => fx.store.list(),
     read: (f: string) => fx.store.read(f),

@@ -468,7 +468,7 @@ fn refuse_if_gesture_armed(ctx: &Ctx) -> Result<(), CmdError> {
     if ctx.host.gesture_armed() {
         return Err(CmdError::Refusal(Refusal::api(
             "gesture_in_progress",
-            "A tool gesture is in progress in the Hew window. Wait for it to finish, then try again.",
+            "A tool gesture is in progress in the Hefty window. Wait for it to finish, then try again.",
         )));
     }
     Ok(())

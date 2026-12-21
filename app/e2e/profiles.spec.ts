@@ -146,7 +146,7 @@ test('profiles: a closed shape says what to select first; a drawing that is not 
   await page.evaluate((s) => window.__hew_test!.selectNodes([{ kind: 'sketch', id: s }]), chain.sketch)
   await moreShapes(page).click()
   await page.getByRole('menuitem', { name: 'Save profile…' }).click()
-  await expect(page.getByText(/isn't a profile Hew can use\. Draw one open line or arc that runs from one side to the other without doubling back\./)).toBeVisible()
+  await expect(page.getByText(/isn't a profile Hefty can use\. Draw one open line or arc that runs from one side to the other without doubling back\./)).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'Save profile' })).toHaveCount(0)
 
   // The same drawing as a whole document, File > Save to Library…: the
@@ -174,7 +174,7 @@ test('profiles: a closed shape says what to select first; a drawing that is not 
   await shot(page, info, 'profiles-bad-chain-dialog')
   await prompt.getByRole('button', { name: 'Save', exact: true }).click()
   await shot(page, info, 'profiles-bad-chain')
-  await expect(page.getByText(/isn't a profile Hew can use/)).toBeVisible()
+  await expect(page.getByText(/isn't a profile Hefty can use/)).toBeVisible()
   // Nothing was written: the Library holds the same profiles as before.
   expect(await profileCount()).toBe(before)
 })

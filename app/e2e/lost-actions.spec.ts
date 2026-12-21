@@ -339,7 +339,7 @@ test('row 09: Settings opens from the shortcut and the guide opens from Help', a
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden()
   const popup = page.waitForEvent('popup', { timeout: 10_000 }).catch(() => null)
   await openMenu(page, 'Help')
-  await page.getByText('Hew Help', { exact: true }).click()
+  await page.getByText('Hefty Help', { exact: true }).click()
   expect(await popup).not.toBeNull()
   await releaseHold(page)
 })

@@ -496,7 +496,7 @@ interface HarnessOpts {
 function harness(opts: HarnessOpts = {}): Harness {
   const scene = fakeScene()
   if (opts.documentId !== undefined && opts.documentId !== null) scene.docId = opts.documentId
-  let main: Main = opts.main ?? ((hew) => hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hew'}!` })))
+  let main: Main = opts.main ?? ((hew) => hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hefty'}!` })))
   let onChanged: (() => void) | null = null
   let onStorage: ((id: string, keys: string[], scope: 'plugin' | 'document', documentId: string | null) => void) | null = null
   let onDev: ((change: DevChange) => void) | null = null
@@ -777,7 +777,7 @@ function plugin() {
     const record = (command: string, params: unknown) => runs.push({ command, params })
     hew.commands.handle('greet', (p) => {
       record('greet', p)
-      return { greeting: `Hello, ${(p as { name?: string }).name ?? 'Hew'}!` }
+      return { greeting: `Hello, ${(p as { name?: string }).name ?? 'Hefty'}!` }
     })
     hew.commands.handle('peek', (p) => {
       record('peek', p)
@@ -976,7 +976,7 @@ describe('the plugin host, callCommand (D1 to D6)', () => {
       expect(methodsDispatched(h)).not.toContain(`${ID}.greet`)
       expect(h.toasts).toEqual([])
       h.scene.compounds.pop()
-      expect(await callIt('greet')).toEqual({ ok: true, value: { greeting: 'Hello, Hew!' } })
+      expect(await callIt('greet')).toEqual({ ok: true, value: { greeting: 'Hello, Hefty!' } })
     })
 
     it('is not a stop: the plugin stays as it was and nothing is reported as a failure', async () => {
@@ -1065,7 +1065,7 @@ describe('the plugin host, callCommand (D1 to D6)', () => {
     it('starts one that is enabled and never ran, and answers after it ran the command', async () => {
       await start()
       expect(h.host.states()[ID]).toBe('enabled')
-      expect(await callIt('greet')).toEqual({ ok: true, value: { greeting: 'Hello, Hew!' } })
+      expect(await callIt('greet')).toEqual({ ok: true, value: { greeting: 'Hello, Hefty!' } })
       expect(h.realms).toHaveLength(1)
       expect(h.host.states()[ID]).toBe('activated')
     })

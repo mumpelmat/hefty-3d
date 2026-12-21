@@ -322,7 +322,7 @@ export function ShopApp() {
   // Shop Mode has no MenuBar or WelcomeScreen, so on the beta build the tab
   // title is the only place that says beta. Non-beta builds never write it.
   useEffect(() => {
-    if (isBetaBuild()) document.title = t`Hew Beta`
+    if (isBetaBuild()) document.title = t`Hefty Beta`
   }, [t])
 
   const [scene, setScene] = useState<Scene | null>(null)
@@ -1504,8 +1504,8 @@ export function ShopApp() {
     } catch (err: unknown) {
       if (err instanceof UnsupportedFileError) {
         // The ledger code goes to the log, as the app's coded toasts do.
-        LogStore.log.warn('tool', '[UnsupportedFileType] Hew cannot open this kind of file.')
-        showToast(t`Hew cannot open this kind of file.`)
+        LogStore.log.warn('tool', '[UnsupportedFileType] Hefty cannot open this kind of file.')
+        showToast(t`Hefty cannot open this kind of file.`)
         return
       }
       const errorText = friendlyErrorText(err)
@@ -2496,7 +2496,7 @@ export function ShopApp() {
             wrapper's own `pointerEvents:'none'` keeps the gap between them
             from stealing viewport taps/drags; the two children opt back into
             `pointerEvents:'auto'`. Rendered regardless of `hasDocument`
-            (unlike the old top bar's "Hew — Shop Mode" placeholder text,
+            (unlike the old top bar's "Hefty — Shop Mode" placeholder text,
             this shows "Shop Mode" too) — the pill/`DocumentMenu` pair is the
             ONLY way to reach "Use full editor" before a document is even
             open, and the empty state's own charcoal background means it

@@ -1743,7 +1743,7 @@ export class FollowMeTool implements Tool {
             code === 'DegenerateContact'
               ? t`The profile only touches the solid at an edge or corner — left as a separate object.`
               : code === 'ArrangementFailed'
-                ? t`Hew couldn't join the sweep to the solid where they meet — left as a separate object.`
+                ? t`Hefty couldn't join the sweep to the solid where they meet — left as a separate object.`
                 : code === 'ResultTooThin'
                   ? t`Joining the sweep to the solid would leave a piece too thin to keep — left as a separate object.`
                   : t`The solid has a face that isn't flat enough to join the sweep to — left as a separate object.`,

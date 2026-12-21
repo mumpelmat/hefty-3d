@@ -579,7 +579,7 @@ test('a file saved by a newer Hew shows the newer-version text in the Library vi
   await expect(root).toHaveAttribute('data-state', 'error', { timeout: 20_000 })
   await expect(root).toHaveAttribute('data-error', 'newer')
   await expect(root.getByRole('alert')).toHaveText(
-    'This file needs a newer version of Hew than this one. Update Hew and try again.',
+    'This file needs a newer version of Hefty than this one. Update Hefty and try again.',
   )
 })
 

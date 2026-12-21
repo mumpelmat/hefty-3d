@@ -326,7 +326,7 @@ function checkedId(id: string): string {
         `"${id}" begins with a name Windows reserves for devices (the part before the first dot, such as con, aux, nul, com1 or lpt1), so Windows cannot use it as a folder name. Start the id with another label, like "com.example.myplugin".`,
       )
     }
-    throw new PluginError('invalid_id', `"${id}" is not a plugin id Hew accepts.`)
+    throw new PluginError('invalid_id', `"${id}" is not a plugin id Hefty accepts.`)
   }
   return id
 }
@@ -340,7 +340,7 @@ function checkedRel(rel: string): string[] {
     /^[\x20-\x7e]+$/.test(rel) &&
     !/[\\:]/.test(rel) &&
     segments.every((s) => s !== '' && s !== '.' && s !== '..')
-  if (!ok) throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hew accepts.`)
+  if (!ok) throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hefty accepts.`)
   return segments
 }
 
@@ -379,7 +379,7 @@ function notInstalled(id: string): PluginError {
 function unreadableError(id: string, reason: string): PluginError {
   return new PluginError(
     'installed_unreadable',
-    `Hew cannot read the record of "${id}" (${reason}). A newer Hew may have written it; it is left as it is.`,
+    `Hefty cannot read the record of "${id}" (${reason}). A newer Hew may have written it; it is left as it is.`,
   )
 }
 
@@ -598,7 +598,7 @@ export function rollbackFingerprint(current: Installed, previous: Installed): st
 }
 
 function pluginChanged(): PluginError {
-  return new PluginError('plugin_changed', 'The plugin changed while Hew was asking. Try again.')
+  return new PluginError('plugin_changed', 'The plugin changed while Hefty was asking. Try again.')
 }
 
 function recordBytes(record: Installed): Uint8Array {
@@ -710,7 +710,7 @@ export function folderNameOk(name: string): boolean {
 function folderRefused(path: string): PluginError {
   return new PluginError(
     'package_path_invalid',
-    `The folder holds "${cleanText(path, 200)}", which is not a file name Hew accepts in a plugin. Use plain letters, digits, dots, dashes and underscores.`,
+    `The folder holds "${cleanText(path, 200)}", which is not a file name Hefty accepts in a plugin. Use plain letters, digits, dots, dashes and underscores.`,
   )
 }
 
@@ -762,7 +762,7 @@ export async function packFolder(dir: FileSystemDirectoryHandle): Promise<Uint8A
   let read = 0
   for (const f of files) {
     const changed = (): PluginError =>
-      new PluginError('package_unreadable', `"${cleanText(f.path, 200)}" changed while Hew was reading the folder. Try again.`)
+      new PluginError('package_unreadable', `"${cleanText(f.path, 200)}" changed while Hefty was reading the folder. Try again.`)
     const file = await f.handle.getFile()
     // The size is checked before any byte is read: a file that grew since it
     // was measured is refused unread.
@@ -1174,7 +1174,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
         log(`Removed the saved data of "${id}", which is not installed.`)
       } catch {
         finished = false
-        log(`Hew could not clear everything "${id}" left behind; it will try again.`)
+        log(`Hefty could not clear everything "${id}" left behind; it will try again.`)
       }
     }
     swept = finished
@@ -1227,7 +1227,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
     for (const f of parsed.files) {
       const end = f.offset + f.size
       if (!Number.isSafeInteger(f.offset) || !Number.isSafeInteger(f.size) || f.offset < 0 || f.size < 0 || end > bytes.length) {
-        throw new PluginError('package_unreadable', `This file is not a plugin package Hew can read (${f.path} is out of range).`)
+        throw new PluginError('package_unreadable', `This file is not a plugin package Hefty can read (${f.path} is out of range).`)
       }
       files.set(f.path, bytes.slice(f.offset, end))
     }
@@ -1242,7 +1242,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
       throw toPluginError(e)
     }
     if (!sameJson(manifest, parsed.manifest)) {
-      throw new PluginError('package_unreadable', 'This file is not a plugin package Hew can read (its manifest is not the one it lists).')
+      throw new PluginError('package_unreadable', 'This file is not a plugin package Hefty can read (its manifest is not the one it lists).')
     }
     if (from.kind === 'index' && (manifest.id !== from.id || manifest.version !== from.version)) {
       throw entryMismatch()
@@ -1326,7 +1326,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
         if (cached === null) throw notOnList()
         const wasm = await deps.wasm()
         if (wasm.plugin_list_stage === undefined) {
-          throw new PluginError('unsupported', 'This build of Hew cannot read the plugin list.')
+          throw new PluginError('unsupported', 'This build of Hefty cannot read the plugin list.')
         }
         const installed = JSON.stringify(installedStates(await listNow()))
         return JSON.parse(wasm.plugin_list_stage(cached.text, installed, hewVersion(), id, version)) as StageTarget
@@ -1633,7 +1633,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
         const { installed, manifest } = await installedNow(id)
         const wasm = await deps.wasm()
         if (typeof wasm.plugin_grant_lines !== 'function') {
-          throw new PluginError('unsupported', 'This build of Hew cannot say what a permission would allow.')
+          throw new PluginError('unsupported', 'This build of Hefty cannot say what a permission would allow.')
         }
         let parsed: unknown
         try {
@@ -1659,7 +1659,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
         let at = (await subdir(plugins, id, false)) as FileSystemDirectoryHandle
         for (const s of [FILES, ...segments.slice(0, -1)]) {
           const next = await subdir(at, s, false)
-          if (next === null) throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hew accepts.`)
+          if (next === null) throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hefty accepts.`)
           at = next
         }
         const name = segments[segments.length - 1]
@@ -1668,7 +1668,7 @@ export function makeWebPluginStore(deps: WebPluginDeps): WebPluginStore {
           if (maxBytes !== undefined) size = (await (await at.getFileHandle(name)).getFile()).size
           if (maxBytes === undefined || size <= maxBytes) return await readFileIn(at, name)
         } catch {
-          throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hew accepts.`)
+          throw new PluginError('package_path_invalid', `The package holds "${rel}", which is not a file name Hefty accepts.`)
         }
         throw new PluginError('package_too_large', `"${rel}" is larger than ${maxBytes} bytes.`)
       }),
@@ -1723,11 +1723,11 @@ function makeStorage(ctx: StorageCtx): WebPluginStorage {
    *  here could never be read back there. */
   const checkedValue = (value: string): void => {
     if (typeof value !== 'string' || loneSurrogate(value)) {
-      throw new PluginError('storage_value_invalid', 'A saved value must be text Hew can store: no unpaired surrogate characters.')
+      throw new PluginError('storage_value_invalid', 'A saved value must be text Hefty can store: no unpaired surrogate characters.')
     }
   }
   const checkedDoc = (doc: string): void => {
-    if (!validDocumentId(doc)) throw new PluginError('document_id_invalid', 'That is not a document id Hew uses.')
+    if (!validDocumentId(doc)) throw new PluginError('document_id_invalid', 'That is not a document id Hefty uses.')
   }
   const treeQuota = (): PluginError =>
     new PluginError(
@@ -1737,9 +1737,9 @@ function makeStorage(ctx: StorageCtx): WebPluginStorage {
   const quota = (): PluginError =>
     new PluginError('storage_quota', `This plugin's saved data would pass ${MAX_STORAGE_BYTES >> 20} MB, the most a plugin may keep.`)
   const ioFailed = (): PluginError =>
-    new PluginError('io', "Hew could not write this plugin's saved data. The disk or browser storage may be full or unavailable.")
+    new PluginError('io', "Hefty could not write this plugin's saved data. The disk or browser storage may be full or unavailable.")
   const unreadable = (): PluginError =>
-    new PluginError('storage_unreadable', "Hew cannot read this plugin's saved data; it is left as it is.")
+    new PluginError('storage_unreadable', "Hefty cannot read this plugin's saved data; it is left as it is.")
 
   /** `plugins/<id>`, only when it holds a record: no call creates it. */
   async function folderOf(id: string): Promise<FileSystemDirectoryHandle> {

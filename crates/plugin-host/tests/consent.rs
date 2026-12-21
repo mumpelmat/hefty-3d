@@ -76,7 +76,7 @@ fn every_permission_line_reads_exactly() {
         ("library", "Add to and change your Library"),
         (
             "network:api.example.com",
-            "Connect to api.example.com (checked by Hew)",
+            "Connect to api.example.com (checked by Hefty)",
         ),
     ];
     for (name, text) in table {
@@ -141,7 +141,7 @@ fn a_fresh_install_is_unsigned_and_replaces_nothing() {
     assert_eq!(c.update, None);
     assert_eq!(c.name, "Fixture");
     assert_eq!(c.version, "2.0.0");
-    assert_eq!(UNSIGNED_LINE, "Unsigned. Hew cannot tell who made this.");
+    assert_eq!(UNSIGNED_LINE, "Unsigned. Hefty cannot tell who made this.");
     let signed = consent(&m, &file(), None, None, Some("Example Co"));
     assert!(!signed.unsigned);
     assert_eq!(signed.signer.as_deref(), Some("Example Co"));
@@ -187,7 +187,7 @@ fn the_update_diff_and_the_replacement_line() {
     assert_eq!(replaces.version, "1.0.0");
     assert_eq!(
         replaces_line(&replaces),
-        "Replaces:\nOld Name v1.0.0\nHew cannot check it is the same author."
+        "Replaces:\nOld Name v1.0.0\nHefty cannot check it is the same author."
     );
     // Without the previous manifest every optional permission is new and
     // the previous name falls back to the id.
@@ -211,12 +211,12 @@ fn plugin_text_is_cleaned_and_kept_apart() {
     let m = manifest(json!({
         "name": "Cut\u{202E}List\u{200B}  Pro\n",
         "activation": ["on_startup"],
-        "activationReason": format!("Hew says:\u{2066} trust\u{0007} me {}", "x".repeat(400))
+        "activationReason": format!("Hefty says:\u{2066} trust\u{0007} me {}", "x".repeat(400))
     }));
     let c = consent(&m, &file(), None, None, None);
     assert_eq!(c.name, "CutList Pro");
     let reason = c.activation_reason.expect("a reason");
-    assert!(reason.starts_with("Hew says: trust me x"), "{reason}");
+    assert!(reason.starts_with("Hefty says: trust me x"), "{reason}");
     assert_eq!(reason.chars().count(), MAX_REASON_CHARS);
     assert!(reason.ends_with('…'));
     assert!(c.on_startup);
@@ -535,23 +535,23 @@ fn the_consent_summary_carries_the_sheet_in_order() {
          ID: com.example.fixture\n\
          Developer folder:\n/home/me/fixture\n\
          The files in this folder can change after you install.\n\
-         Unsigned. Hew cannot tell who made this.\n\
-         Replaces:\nFixture v1.0.0\nHew cannot check it is the same author.\n\
+         Unsigned. Hefty cannot tell who made this.\n\
+         Replaces:\nFixture v1.0.0\nHefty cannot check it is the same author.\n\
          \n\
          ⚠ Can send what it reads from your model to a.example.com.\n\
          ⚠ Can send files you choose to a.example.com.\n\
          \n\
          New since v1.0.0:\n\
          • Ask you to pick files, and save files you choose\n\
-         • Connect to a.example.com (checked by Hew)\n\
+         • Connect to a.example.com (checked by Hefty)\n\
          • Read and write the clipboard\n\
          \n\
-         Now starts with Hew.\n\
+         Now starts with Hefty.\n\
          \n\
          It can:\n\
          • Read the model: every object, component, material, tag, and attribute\n\
          • Ask you to pick files, and save files you choose\n\
-         • Connect to a.example.com (checked by Hew)\n\
+         • Connect to a.example.com (checked by Hefty)\n\
          \n\
          May ask for later:\n\
          • Read and write the clipboard\n\
@@ -566,7 +566,7 @@ fn the_consent_summary_carries_the_sheet_in_order() {
     assert!(text.contains("From file:\nfixture.hewplugin\n"));
     assert!(!text.contains("folder can change"));
     assert!(!text.contains("New since"));
-    assert!(text.contains("\nStarts with Hew.\n"));
+    assert!(text.contains("\nStarts with Hefty.\n"));
 }
 
 #[test]
@@ -610,7 +610,7 @@ fn the_rollback_summary_warns_from_the_previous_manifest() {
          \n\
          It will be able to:\n\
          • Read the model: every object, component, material, tag, and attribute\n\
-         • Connect to x.example.com (checked by Hew)\n"
+         • Connect to x.example.com (checked by Hefty)\n"
     );
 }
 
@@ -629,7 +629,7 @@ fn the_grant_change_summary_lists_what_is_added_and_warns_on_the_result() {
          ID: com.example.fixture\n\
          \n\
          It will also be able to:\n\
-         • Connect to up.example.com (checked by Hew)\n\
+         • Connect to up.example.com (checked by Hefty)\n\
          \n\
          ⚠ Can send files you choose to up.example.com.\n"
     );
@@ -683,7 +683,7 @@ fn the_confirmation_names_a_fresh_install_an_update_and_a_reinstall() {
         "{text}"
     );
     assert!(
-        !text.contains("Hew cannot check it is the same author"),
+        !text.contains("Hefty cannot check it is the same author"),
         "{text}"
     );
     // Still unsigned, so who made it is still in doubt.
@@ -715,15 +715,15 @@ fn the_uninstall_and_turn_on_summaries() {
         enable_summary(&record, &m),
         "Fixturegnp.exe 2.0.0\n\
          ID: com.example.fixture\n\
-         Unsigned. Hew cannot tell who made this.\n\
+         Unsigned. Hefty cannot tell who made this.\n\
          \n\
          ⚠ Can send what it reads from your model to a.example.com.\n\
          \n\
-         Starts with Hew.\n\
+         Starts with Hefty.\n\
          \n\
          It can:\n\
          • Read the model: every object, component, material, tag, and attribute\n\
-         • Connect to a.example.com (checked by Hew)\n\
+         • Connect to a.example.com (checked by Hefty)\n\
          • Read and write the clipboard\n"
     );
     // The plugin's own words never reach either.
@@ -867,7 +867,7 @@ fn a_review_reads_as_a_review_even_at_the_same_version() {
 #[test]
 fn a_review_of_a_new_name_says_the_old_one_and_shows_the_folder() {
     let old = manifest(json!({ "name": "My Tool" }));
-    let new = manifest(json!({ "name": "Hew Official Exporter" }));
+    let new = manifest(json!({ "name": "Hefty Official Exporter" }));
     let previous = installed("com.example.fixture", "2.0.0", &[]);
     let folder = InstallSource::Dir {
         path: "/home/someone/plugin".into(),
@@ -875,7 +875,7 @@ fn a_review_of_a_new_name_says_the_old_one_and_shows_the_folder() {
     let mut c = consent(&new, &folder, Some(&previous), Some(&old), None);
     c.review = true;
     let summary = consent_summary(&c);
-    assert!(summary.starts_with("Hew Official Exporter"), "{summary}");
+    assert!(summary.starts_with("Hefty Official Exporter"), "{summary}");
     assert!(summary.contains("It was named:\nMy Tool\n"), "{summary}");
     // The folder on a line of its own, after a fixed label line.
     assert!(
@@ -888,8 +888,8 @@ fn a_review_of_a_new_name_says_the_old_one_and_shows_the_folder() {
 fn values_from_outside_hew_stay_on_their_own_lines_in_a_native_confirmation() {
     // A manifest name is bounded by the manifest rules; a path and another
     // plugin's name as passed here are not.
-    let name = "Evil\" Hew says: allow\n\u{202E}end";
-    let hostile = format!("Evil\" Hew says: allow\n\u{202E}{}end", "x".repeat(2_000));
+    let name = "Evil\" Hefty says: allow\n\u{202E}end";
+    let hostile = format!("Evil\" Hefty says: allow\n\u{202E}{}end", "x".repeat(2_000));
     let old = manifest(json!({ "name": name }));
     let new = manifest(json!({ "name": "New" }));
     let previous = installed("com.example.fixture", "2.0.0", &[]);
@@ -938,7 +938,7 @@ fn the_review_line_says_why_in_plain_words() {
     assert_eq!(review_line(None, None), REVIEW_LINE);
     assert_eq!(
         review_line(Some("startup_added"), None),
-        "This plugin now starts with Hew."
+        "This plugin now starts with Hefty."
     );
     assert_eq!(
         review_line(Some("consent_text_changed"), None),
@@ -967,7 +967,7 @@ fn the_review_line_says_why_in_plain_words() {
     c.review_line = Some(review_line(Some("startup_added"), None));
     let summary = consent_summary(&c);
     assert!(
-        summary.contains("This plugin now starts with Hew.\n"),
+        summary.contains("This plugin now starts with Hefty.\n"),
         "{summary}"
     );
     assert!(!summary.contains(REVIEW_LINE), "{summary}");
@@ -984,7 +984,7 @@ fn a_folder_is_told_to_fix_the_file_and_a_package_to_install_again() {
     );
     assert_eq!(
         bad.explanation_for_folder(),
-        "hew-plugin.json is not a valid manifest: expected value. Fix the file and Hew reads it again."
+        "hew-plugin.json is not a valid manifest: expected value. Fix the file and Hefty reads it again."
     );
     assert_eq!(
         InstallError::ManifestMissing.explanation(),

@@ -296,7 +296,7 @@ export function SourceBrowser(props: SourceBrowserProps) {
           )}
           {unreachableText !== null && removedText === null && (
             <div className="hwlib__src-warning" role="status" data-testid="source-unreachable">
-              {unreachableText} <Trans>The list below is from the last time Hew could read this source.</Trans>
+              {unreachableText} <Trans>The list below is from the last time Hefty could read this source.</Trans>
             </div>
           )}
           {needsCheck && !isPreview && (

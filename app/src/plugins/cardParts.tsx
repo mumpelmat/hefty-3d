@@ -183,7 +183,7 @@ export function Uninstall({ rows, installer, id, label }: { rows: Rows; installe
 }
 
 /** What is said of an install Hew cannot read. */
-export const unreadableLine = (reason: string): string => `Hew cannot read this plugin (${cleanText(reason, 200)}). It is left as it is. You can remove it.`
+export const unreadableLine = (reason: string): string => `Hefty cannot read this plugin (${cleanText(reason, 200)}). It is left as it is. You can remove it.`
 
 /** An install Hew cannot read, which can only be removed. */
 export function UnreadableCard({ rows, installer, id, reason }: { rows: Rows; installer: PluginInstaller; id: string; reason: string }) {

@@ -182,7 +182,7 @@ export function buildViewProjection(cam: CameraParams, aspect: number): Mat4 {
 export const PINNED_CAMERA = {
   position: { x: 8, y: 6, z: 8 } as Vec3,
   target: { x: 0, y: 0, z: 0 } as Vec3,
-  up: { x: 0, y: 0, z: 1 } as Vec3, // Hew world-up is +Z (camera commit 1ae7772)
+  up: { x: 0, y: 0, z: 1 } as Vec3, // Hefty world-up is +Z (camera commit 1ae7772)
   fovDeg: 50,
   near: 0.1,
   far: 1000,

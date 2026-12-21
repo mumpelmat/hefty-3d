@@ -51,7 +51,7 @@ function viewerStrings(): ViewerStrings {
     back: t({ context: 'viewer button', comment: 'Button in the 3D viewer: leave the group or component; its name follows', message: 'Back' }),
     retry: t`Try again`,
     errorFetch: t`This model couldn't be loaded.`,
-    errorNotHew: t`This isn't a Hew file.`,
+    errorNotHew: t`This isn't a Hefty file.`,
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- a kernel error code, not copy
     errorNewer: friendlyErrorText(new Error('UnsupportedVersion: newer file')),
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- a kernel error code, not copy

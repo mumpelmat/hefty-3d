@@ -60,7 +60,7 @@ fn the_view_has_this_shape() {
                     "permissions": [{ "name": "model.read", "text": READ }],
                     "optional": [{
                         "name": "network:a.example.com",
-                        "text": "Connect to a.example.com (checked by Hew)"
+                        "text": "Connect to a.example.com (checked by Hefty)"
                     }],
                     "warnings": ["Can send what it reads from your model to a.example.com."]
                 },

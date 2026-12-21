@@ -53,7 +53,7 @@ const files = vi.hoisted(() => new Map<string, Uint8Array>())
 vi.mock('../io/libraryStore', () => ({
   libraryStore: () => ({
     available: () => true,
-    folderInfo: async () => ({ path: '~/Hew Library' }),
+    folderInfo: async () => ({ path: '~/Hefty Library' }),
     chooseFolder: async () => null,
     list: async () => Array.from(files, ([fileName, bytes]) => ({ fileName, size: bytes.length, mtimeMs: 1 })),
     read: async (f: string) => files.get(f)!,

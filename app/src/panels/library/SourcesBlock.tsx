@@ -41,7 +41,7 @@ export function SourcesBlock({ off, catalogEnabled, statuses, active, onOpenCata
                     ? t`The Hew catalog removed this source: ${removedReason}`
                     : t`The Hew catalog removed this source.`
                   : s.unreachable
-                    ? t`Hew could not reach this source the last time it checked.`
+                    ? t`Hefty could not reach this source the last time it checked.`
                     : null
               return (
                 <button

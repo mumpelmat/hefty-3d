@@ -2311,7 +2311,7 @@ const LIBRARY_CSS = `
 }
 /* Sidebar placement (the 'window' variant, finding #2): a fixed 250px
    search box doesn't fit the 168px-wide sidebar — it fills the sidebar's
-   own width instead, like Hew's own tool-rail search field. */
+   own width instead, like Hefty's own tool-rail search field. */
 .hwlib__sidebar-search {
   padding: 0 0 8px;
 }

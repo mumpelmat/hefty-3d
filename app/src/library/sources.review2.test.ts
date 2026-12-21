@@ -85,8 +85,8 @@ describe('F2: a resolve answer with no usable commit is an error, not an unpinne
     expect(env.store.entryFor(SRC)).toBeUndefined()
   })
 
-  it('reads as an address with no Hew source', () => {
-    expect(sourceErrorMessage('resolve_invalid', { host: 'codeberg.org' })).toBe('This address does not have a Hew source.')
+  it('reads as an address with no Hefty source', () => {
+    expect(sourceErrorMessage('resolve_invalid', { host: 'codeberg.org' })).toBe('This address does not have a Hefty source.')
   })
 })
 

@@ -138,7 +138,7 @@ describe('PrintSheet', () => {
     renderSheet({}, api)
     fireEvent.click(screen.getByRole('button', { name: 'Scaled' }))
     const line = await screen.findByTestId('print-sheet-over-ceiling')
-    expect(line).toHaveTextContent(/This needs [\d,]+ pages\. The most Hew can print at once is 1,000\. Pick a smaller scale\./)
+    expect(line).toHaveTextContent(/This needs [\d,]+ pages\. The most Hefty can print at once is 1,000\. Pick a smaller scale\./)
     expect(screen.getByRole('button', { name: 'Print…' })).toBeDisabled()
   })
 

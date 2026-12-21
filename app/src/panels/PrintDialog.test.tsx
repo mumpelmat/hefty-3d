@@ -530,7 +530,7 @@ describe('PrintDialog', () => {
     const oneToOne = Array.from(scaleSelect.options).findIndex((o) => o.textContent?.startsWith('1:1 ') || o.textContent === '1:1')
     fireEvent.change(scaleSelect, { target: { value: String(oneToOne) } })
     const line = await screen.findByTestId('print-over-ceiling')
-    expect(line).toHaveTextContent(/This needs [\d,]+ pages\. The most Hew can print at once is 1,000\. Pick a smaller scale\./)
+    expect(line).toHaveTextContent(/This needs [\d,]+ pages\. The most Hefty can print at once is 1,000\. Pick a smaller scale\./)
     expect(screen.getByTestId('print-confirm')).toBeDisabled()
     expect(screen.getByTestId('print-save-pdf')).toBeDisabled()
     expect(screen.queryAllByTestId('print-preview-page')).toHaveLength(0)

@@ -231,7 +231,7 @@ export async function saveAsViaMenu(page: Page, name: string): Promise<void> {
   await dialog.waitFor({ state: 'visible' })
   await page.keyboard.press('Enter')
   await dialog.waitFor({ state: 'hidden' })
-  await page.waitForFunction((n) => document.title.endsWith(`${n} — Hew`) && !document.title.startsWith('•'), name, { timeout: 15_000 })
+  await page.waitForFunction((n) => document.title.endsWith(`${n} — Hefty`) && !document.title.startsWith('•'), name, { timeout: 15_000 })
 }
 
 /** File > Open… of a file the store holds. */
@@ -239,7 +239,7 @@ export async function openViaMenu(page: Page, name: string): Promise<void> {
   await nextOpen(page, name)
   await (await fileMenu(page)).click()
   await page.getByText('Open…', { exact: true }).click()
-  await page.waitForFunction((n) => document.title.includes(`${n} — Hew`), name, { timeout: 15_000 })
+  await page.waitForFunction((n) => document.title.includes(`${n} — Hefty`), name, { timeout: 15_000 })
 }
 
 /** File > New: a blank, unsaved model. */

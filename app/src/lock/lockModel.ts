@@ -149,8 +149,8 @@ export function newerSinceFor(scene: LockScene, node: NodeRef): string | null {
 export function newerNeedsMessage(since: string | null): string {
   const label = sinceLabel(since)
   return label === null
-    ? t`This needs a newer Hew to change. Update Hew to edit it.`
-    : t`This needs Hew ${label} or later to change. Update Hew to edit it.`
+    ? t`This needs a newer Hew to change. Update Hefty to edit it.`
+    : t`This needs Hew ${label} or later to change. Update Hefty to edit it.`
 }
 
 /** "From Hew 9.9. Read-only in this version." (Object Info) */

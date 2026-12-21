@@ -153,8 +153,8 @@ export function libraryItemTitle(libraryItemName: string): string {
 export function deriveTitle(state: DocSessionState, libraryItemName?: string): string {
   // A window editing a Library item says so: Save there changes the Library.
   const name = libraryItemName !== undefined ? libraryItemTitle(libraryItemName) : documentName(state)
-  if (isBetaBuild()) return state.dirty ? t`• ${name} — Hew Beta` : t`${name} — Hew Beta`
-  return state.dirty ? t`• ${name} — Hew` : t`${name} — Hew`
+  if (isBetaBuild()) return state.dirty ? t`• ${name} — Hefty Beta` : t`${name} — Hefty Beta`
+  return state.dirty ? t`• ${name} — Hefty` : t`${name} — Hefty`
 }
 
 /**

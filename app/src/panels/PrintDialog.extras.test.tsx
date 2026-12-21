@@ -181,7 +181,7 @@ describe('rows and the "Drawing pages" box', () => {
 })
 
 describe('D15 the waiting reason', () => {
-  it('a pending set disables Print and Save PDF and says what it waits for under the buttons; Hew\'s own pages still preview', () => {
+  it('a pending set disables Print and Save PDF and says what it waits for under the buttons; Hefty\'s own pages still preview', () => {
     const extras = fakeExtras({ rows: [extraRow({ status: 'Getting pages…', spinner: true })], blocking: 'Waiting for Labels from Part Labels', drawingPagesBox: 'on' })
     renderDialog(extras)
     expect(blocked()).toHaveTextContent('Waiting for Labels from Part Labels')

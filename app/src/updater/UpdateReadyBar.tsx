@@ -109,9 +109,9 @@ export function UpdateReadyBar() {
     <div style={BAR_STYLE} role="status" data-testid="update-ready-bar">
       <span style={{ flex: 1 }}>
         {ready.installed ? (
-          <Trans>Hew {version} is installed and will open the next time you start Hew.</Trans>
+          <Trans>Hefty {version} is installed and will open the next time you start Hefty.</Trans>
         ) : (
-          <Trans>Hew {version} is ready to install. Hew will close and reopen.</Trans>
+          <Trans>Hefty {version} is ready to install. Hefty will close and reopen.</Trans>
         )}
       </span>
       <button

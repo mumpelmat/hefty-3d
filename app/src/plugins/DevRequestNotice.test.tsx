@@ -110,12 +110,12 @@ describe('DevRequestNotice', () => {
     await waitFor(() => expect(screen.queryByRole('region')).toBeNull())
   })
 
-  it('keeps the card and says so when Hew could not dismiss it', async () => {
+  it('keeps the card and says so when Hefty could not dismiss it', async () => {
     const f = fake(asked('/home/me/asked'))
     f.inst.dismissDevRequest.mockRejectedValueOnce(new Error('io: no'))
     render(<DevRequestNotice installer={f.inst} placement="window" />)
     fireEvent.click(within(await screen.findByRole('region')).getByRole('button', { name: 'Dismiss' }))
-    expect(await screen.findByRole('status')).toHaveTextContent("Hew couldn't dismiss the request.")
+    expect(await screen.findByRole('status')).toHaveTextContent("Hefty couldn't dismiss the request.")
     expect(shownPath(screen.getByRole('region'))).toBe('/home/me/asked')
   })
 

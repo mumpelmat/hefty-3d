@@ -2247,7 +2247,7 @@ function edgesMaterial(root: THREE.Group, name: string): THREE.LineBasicMaterial
 describe('SceneRenderer — section plane (DESIGN §3/§4)', () => {
   const PLANE = { origin: [0, 0, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number], active: true }
 
-  it('draws the cut profile in the document style\'s color and width, Hew\'s own without one', () => {
+  it('draws the cut profile in the document style\'s color and width, Hefty\'s own without one', () => {
     const scene = makeScene({ objects: { '1': true } })
     const renderer = new SceneRenderer(new THREE.Scene(), scene)
     renderer.refresh()

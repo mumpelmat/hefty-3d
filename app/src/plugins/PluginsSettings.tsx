@@ -26,7 +26,7 @@ import { DECLINED, NOTICES } from './pluginRows'
 import { buttonStyle } from './styles'
 import type { Listed, PluginInstaller } from './types'
 
-const CHECK_LABEL = 'Check the plugin list when Hew starts and when you open Plugins'
+const CHECK_LABEL = 'Check the plugin list when Hefty starts and when you open Plugins'
 
 const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
 

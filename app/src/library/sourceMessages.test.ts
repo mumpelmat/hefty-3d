@@ -33,14 +33,14 @@ describe('sourceErrorMessage (design 6.6)', () => {
 
   it('network: the web build names both causes and the desktop app', () => {
     expect(sourceErrorMessage('network', { web: true })).toBe(
-      'Hew could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.',
+      'Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.',
     )
   })
 
   it('network on the desktop, and timeout, name the host', () => {
-    expect(sourceErrorMessage('network', { host: 'example.org' })).toBe('Hew could not reach example.org. Check your connection and try again.')
-    expect(sourceErrorMessage('timeout', { host: 'example.org', web: true })).toBe('Hew could not reach example.org. Check your connection and try again.')
-    expect(sourceErrorMessage('timeout')).toBe('Hew could not reach this site. Check your connection and try again.')
+    expect(sourceErrorMessage('network', { host: 'example.org' })).toBe('Hefty could not reach example.org. Check your connection and try again.')
+    expect(sourceErrorMessage('timeout', { host: 'example.org', web: true })).toBe('Hefty could not reach example.org. Check your connection and try again.')
+    expect(sourceErrorMessage('timeout')).toBe('Hefty could not reach this site. Check your connection and try again.')
   })
 
   it('an offline browser says the Library still works', () => {
@@ -51,12 +51,12 @@ describe('sourceErrorMessage (design 6.6)', () => {
   it('the fixed sentences of 6.6', () => {
     expect(sourceErrorMessage('not_https')).toBe('Sources must use https.')
     expect(sourceErrorMessage('rate_limited', { host: 'api.example.org' })).toBe('api.example.org is limiting requests right now. Try again later.')
-    expect(sourceErrorMessage('index_too_new')).toBe('This source needs a newer version of Hew.')
+    expect(sourceErrorMessage('index_too_new')).toBe('This source needs a newer version of Hefty.')
     for (const c of ['index_invalid', 'index_too_large', 'ref_invalid'] as const) {
-      expect(sourceErrorMessage(c)).toBe('This address does not have a Hew source.')
+      expect(sourceErrorMessage(c)).toBe('This address does not have a Hefty source.')
     }
-    expect(sourceErrorMessage('hash_mismatch')).toBe('This item changed while Hew was reading it. Try again in a few minutes.')
-    expect(sourceErrorMessage('listing_incorrect')).toBe('The source lists this item incorrectly. Hew did not add it.')
+    expect(sourceErrorMessage('hash_mismatch')).toBe('This item changed while Hefty was reading it. Try again in a few minutes.')
+    expect(sourceErrorMessage('listing_incorrect')).toBe('The source lists this item incorrectly. Hefty did not add it.')
     expect(sourceErrorMessage('name_clash')).toBe('An item with the same file name is already in your Library.')
     expect(sourceErrorMessage('open_for_editing')).toBe('Open for editing. Close it and update again.')
   })
@@ -74,13 +74,13 @@ describe('sourceErrorMessage (design 6.6)', () => {
   })
 
   it('no candidate parsed: a dead address and a wrong address read differently', () => {
-    expect(sourceErrorMessage('no_source', { causes: ['index_invalid', 'index_invalid', 'network'] })).toBe('This address does not have a Hew source.')
+    expect(sourceErrorMessage('no_source', { causes: ['index_invalid', 'index_invalid', 'network'] })).toBe('This address does not have a Hefty source.')
     expect(sourceErrorMessage('no_source', { causes: ['network', 'network', 'network'], web: true })).toContain('from the browser')
-    expect(sourceErrorMessage('no_source', { causes: ['network', 'index_too_new'] })).toBe('This source needs a newer version of Hew.')
+    expect(sourceErrorMessage('no_source', { causes: ['network', 'index_too_new'] })).toBe('This source needs a newer version of Hefty.')
   })
 
   it('an HTTP 404 means there is no source there; other statuses say the site answered with an error', () => {
-    expect(sourceErrorMessage('http_status', { status: 404, host: 'example.org' })).toBe('This address does not have a Hew source.')
+    expect(sourceErrorMessage('http_status', { status: 404, host: 'example.org' })).toBe('This address does not have a Hefty source.')
     expect(sourceErrorMessage('http_status', { status: 503, host: 'example.org' })).toBe('example.org answered with an error (503). Try again later.')
   })
 })

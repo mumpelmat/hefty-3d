@@ -312,7 +312,7 @@ export function TextDialog({ onPlace, onCancel }: TextDialogProps) {
   const { t } = useLingui()
   const busyReason = useBusyReason()
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- sample text placed into the model (the product name), not interface copy
-  const [text, setText] = useState('Hew')
+  const [text, setText] = useState('Hefty')
   const [heightText, setHeightText] = useState(() => formatLengthIn(DEFAULT_HEIGHT_M, getLengthUnit(), 'exact'))
   const [depthText, setDepthText] = useState(() => formatLengthIn(DEFAULT_DEPTH_M, getLengthUnit(), 'exact'))
   const [error, setError] = useState<string | null>(null)

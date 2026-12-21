@@ -587,7 +587,7 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
         return t`Needs your help`
       case 'fixed': {
         const v = r.statusVersion ?? ''
-        return v === '' ? t`Fixed` : t`Fixed in Hew ${v}`
+        return v === '' ? t`Fixed` : t`Fixed in Hefty ${v}`
       }
       case 'closed':
         return t`Closed`
@@ -609,11 +609,11 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
               {t`Check for Updates…`}
             </button>
           ) : (
-            <span>{t`Update Hew through your package manager.`}</span>
+            <span>{t`Update Hefty through your package manager.`}</span>
           )
         ) : (
           <button type="button" style={SECONDARY_BUTTON_STYLE} data-testid="sent-report-reload" onClick={() => window.location.reload()}>
-            {t`Reload Hew`}
+            {t`Reload Hefty`}
           </button>
         )}
       </div>
@@ -631,7 +631,7 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
           : t`Sent ${date} from Hew ${version}. No reply yet.`
         break
       case 'need-info':
-        line = t`Hew’s developer asked for something. See below.`
+        line = t`Hefty’s developer asked for something. See below.`
         break
       case 'fixed':
         line = t`Sent ${date} from Hew ${version}.`
@@ -642,7 +642,7 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
         break
       }
       case 'gone':
-        line = t`This report is no longer available from the service. Hew has stopped checking it.`
+        line = t`This report is no longer available from the service. Hefty has stopped checking it.`
         break
     }
     return (
@@ -673,7 +673,7 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
         data-author={m.author}
         style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '100%', display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}
       >
-        <span style={SMALL_STYLE}>{mine ? t`You` : t`Hew’s developer`} · {dateOf(m.at)}</span>
+        <span style={SMALL_STYLE}>{mine ? t`You` : t`Hefty’s developer`} · {dateOf(m.at)}</span>
         <div style={BUBBLE_STYLE}>{mine ? body : <Linkified text={body} />}</div>
       </div>
     )
@@ -838,7 +838,7 @@ export function SentReportsDialog({ onClose, initialId = null, onCheckForUpdates
                   {confirmForget && (
                     <div role="alertdialog" aria-label={t`Forget this report?`} data-testid="sent-report-forget-confirm" style={{ ...ERROR_STYLE, color: 'inherit' }}>
                       <div>
-                        {t`Forget this report? Hew stops checking for replies and the thread is removed from the service. The report itself stays with Hew’s developer.`}
+                        {t`Forget this report? Hefty stops checking for replies and the thread is removed from the service. The report itself stays with Hefty’s developer.`}
                       </div>
                       <div style={ROW_STYLE}>
                         <button type="button" style={SECONDARY_BUTTON_STYLE} data-testid="sent-report-forget-cancel" disabled={busy} onClick={() => setConfirmForget(false)}>

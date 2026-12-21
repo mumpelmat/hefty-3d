@@ -51,13 +51,13 @@ import {
 export function channelSentence(channel: InstallChannel): string {
   switch (channel) {
     case 'flatpak':
-      return t`This copy of Hew was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:`
+      return t`This copy of Hefty was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:`
     case 'pacman':
-      return t`This copy of Hew was installed with pacman, so pacman updates it. To update, run this in a terminal:`
+      return t`This copy of Hefty was installed with pacman, so pacman updates it. To update, run this in a terminal:`
     case 'gentoo':
-      return t`This copy of Hew was installed with Portage, so Portage updates it. To update, run this in a terminal:`
+      return t`This copy of Hefty was installed with Portage, so Portage updates it. To update, run this in a terminal:`
     default:
-      return t`This copy of Hew can’t update itself. Update it the same way you installed it, or get the new version from the Download page.`
+      return t`This copy of Hefty can’t update itself. Update it the same way you installed it, or get the new version from the Download page.`
   }
 }
 
@@ -284,20 +284,20 @@ export function UpdateWindow() {
   const running = step.kind === 'downloading' || step.kind === 'installing'
   const showNotes = step.kind === 'offer' || step.kind === 'failed' || readOnly
   const heading = readOnly
-    ? tr`What’s new in Hew ${version}`
+    ? tr`What’s new in Hefty ${version}`
     : step.kind === 'restart' && !step.ready
-      ? tr`Hew ${version} is installed`
-      : tr`A new version of Hew is available!`
+      ? tr`Hefty ${version} is installed`
+      : tr`A new version of Hefty is available!`
 
   let message: string
   if (step.kind === 'restart') {
     message = step.ready
-      ? tr`Hew ${version} is ready to install. Hew will close to finish installing.`
-      : tr`Hew ${version} is installed. Restart now to use it?`
+      ? tr`Hefty ${version} is ready to install. Hefty will close to finish installing.`
+      : tr`Hefty ${version} is installed. Restart now to use it?`
   } else if (tellOnly) {
-    message = tr`Hew ${version} is available — you have ${currentVersion}.`
+    message = tr`Hefty ${version} is available — you have ${currentVersion}.`
   } else {
-    message = tr`Hew ${version} is now available. You have ${currentVersion}. Would you like to update now?`
+    message = tr`Hefty ${version} is now available. You have ${currentVersion}. Would you like to update now?`
   }
 
   const percent =
@@ -355,7 +355,7 @@ export function UpdateWindow() {
               <ReleaseNotes markdown={info.notes} />
             ) : (
               <span style={MUTED}>
-                <Trans>Release notes are on the Hew releases page.</Trans>
+                <Trans>Release notes are on the Hefty releases page.</Trans>
               </span>
             )}
           </div>
@@ -382,7 +382,7 @@ export function UpdateWindow() {
 
       {step.kind === 'downloading' && (
         <div data-testid="update-progress">
-          <div style={{ marginBottom: '4px' }}>{tr`Downloading Hew ${version}…`}</div>
+          <div style={{ marginBottom: '4px' }}>{tr`Downloading Hefty ${version}…`}</div>
           <progress
             style={{ width: '100%' }}
             max={percent === null ? undefined : 100}
@@ -393,7 +393,7 @@ export function UpdateWindow() {
       )}
       {step.kind === 'installing' && (
         <div data-testid="update-installing">
-          {step.closesApp ? tr`Hew will close to finish installing.` : tr`Installing Hew ${version}…`}
+          {step.closesApp ? tr`Hefty will close to finish installing.` : tr`Installing Hefty ${version}…`}
         </div>
       )}
 
@@ -403,8 +403,8 @@ export function UpdateWindow() {
       {step.kind === 'restart' && step.cancelled === true && (
         <div style={MUTED} data-testid="update-restart-cancelled">
           {step.ready
-            ? tr`Install cancelled. Hew ${version} is downloaded and ready when you are.`
-            : tr`Restart cancelled. Hew ${version} will open the next time you start Hew.`}
+            ? tr`Install cancelled. Hefty ${version} is downloaded and ready when you are.`
+            : tr`Restart cancelled. Hefty ${version} will open the next time you start Hefty.`}
         </div>
       )}
 

@@ -510,7 +510,7 @@ mod tests {
         super::platform::show(
             None,
             "Install this plugin?",
-            "Fixture 1.0.0\nUnsigned. Hew cannot tell who made this.",
+            "Fixture 1.0.0\nUnsigned. Hefty cannot tell who made this.",
             "Install",
             tx,
         );

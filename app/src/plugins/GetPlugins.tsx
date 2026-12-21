@@ -15,8 +15,8 @@ import { blockedLine } from './pluginText'
 import { buttonStyle } from './styles'
 import type { IndexPlugin, IndexView, PluginInstaller } from './types'
 
-export const CHECK_SWITCH_LABEL = 'Check the plugin list when Hew starts and when you open this page'
-export const OFF_LINE = 'This copy of Hew does not reach the plugin list. Install from a file.'
+export const CHECK_SWITCH_LABEL = 'Check the plugin list when Hefty starts and when you open this page'
+export const OFF_LINE = 'This copy of Hefty does not reach the plugin list. Install from a file.'
 
 const noteStyle: CSSProperties = { fontSize: '11px', lineHeight: 1.5, color: 'var(--text-faint, #888)', maxWidth: '36em' }
 const listStyle: CSSProperties = { margin: '4px 0 0', paddingInlineStart: '18px', lineHeight: 1.5 }
@@ -52,7 +52,7 @@ export function ListNotes({ view, fetching, error }: { view: IndexView; fetching
         error !== null && !fetching && <div role="status">{error}</div>
       )}
       {none && fetching && <div style={noteStyle}>Loading...</div>}
-      {none && !fetching && error === null && <div style={noteStyle}>Hew has not checked the plugin list yet.</div>}
+      {none && !fetching && error === null && <div style={noteStyle}>Hefty has not checked the plugin list yet.</div>}
     </>
   )
 }

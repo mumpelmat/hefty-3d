@@ -32,13 +32,13 @@ export function noteKernelStop(what: string, err: unknown): boolean {
   LogStore.log.warn('app', `${what} stopped the kernel${memoryNote}${outOfMemory ? '; out of memory' : '; kernel trap'}`)
   if (outOfMemory) {
     recordKernelStop(`Out of memory during ${what}${memoryNote}`, {
-      headline: t`This model is too large for Hew to work on`,
-      detail: t`Hew ran out of memory partway through a repair. Hew can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened.`,
+      headline: t`This model is too large for Hefty to work on`,
+      detail: t`Hefty ran out of memory partway through a repair. Hefty can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened.`,
     })
   } else {
     recordKernelStop(`Kernel trap during ${what}: ${err.message}${memoryNote}`, {
-      headline: t`Hew stopped during a repair`,
-      detail: t`Hew stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened.`,
+      headline: t`Hefty stopped during a repair`,
+      detail: t`Hefty stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened.`,
     })
   }
   return true

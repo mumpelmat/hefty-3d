@@ -90,7 +90,7 @@ export async function requestGrant(inst: PluginInstaller, id: string, add: strin
   }
 
   if (sheetOpen) throw new PluginError('confirmation_open', 'Another confirmation is already open. Answer it first, then try again.')
-  if (cap.grantLines === undefined) throw new PluginError('unsupported', 'This build of Hew cannot say what a permission would allow.')
+  if (cap.grantLines === undefined) throw new PluginError('unsupported', 'This build of Hefty cannot say what a permission would allow.')
   const lines = await cap.grantLines(id, grant, optional)
   const consent: ConsentPayload = {
     id,

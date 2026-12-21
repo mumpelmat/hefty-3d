@@ -792,7 +792,7 @@ describe('producer: app TypeScript PluginError names', () => {
   // callers branch on. The name is minted in the app, so the gate must read it.
   it('reads a PluginError name on one line and across lines', () => {
     const source = `
-      throw new PluginError('invalid_id', \`"\${id}" is not a plugin id Hew accepts.\`)
+      throw new PluginError('invalid_id', \`"\${id}" is not a plugin id Hefty accepts.\`)
       return new PluginError(
         'locks_unavailable',
         'Another window is writing this plugin.',
@@ -1221,6 +1221,7 @@ describe('the repository: the report and relay error kinds are universe names', 
       'full',
       'tooLarge',
       'notARelay',
+      'noServer',
       'status',
     ])
   })

@@ -102,7 +102,7 @@ describe('refusals', () => {
   it('a hint on a read-only node says what it needs, with no buttons', () => {
     const s = scene()
     const hint = lockHintFor(s, o(1))
-    expect(hint?.message).toBe('This needs Hew 9.9 or later to change. Update Hew to edit it.')
+    expect(hint?.message).toBe('This needs Hew 9.9 or later to change. Update Hefty to edit it.')
     expect(isLockToastCode(hint?.code)).toBe(true)
     expect(lockToastSteps(s, hint?.code, [])).toBeUndefined()
     // The kernel's own refusal, too.
@@ -122,7 +122,7 @@ describe('refusals', () => {
   })
 
   it('says so without a release when the file names none', () => {
-    expect(newerNeedsMessage(null)).toBe('This needs a newer Hew to change. Update Hew to edit it.')
+    expect(newerNeedsMessage(null)).toBe('This needs a newer Hew to change. Update Hefty to edit it.')
   })
 })
 

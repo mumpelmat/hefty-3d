@@ -101,7 +101,7 @@ describe('furnitureToPdfItems: shape and image', () => {
     expect([a[0], b[0]].map((i) => (i.kind === 'rgb' ? i.data : -1))).toEqual([0, 0])
   })
 
-  it('maps plugin line, rect and text like Hew furniture, with no builtin flag', () => {
+  it('maps plugin line, rect and text like Hefty furniture, with no builtin flag', () => {
     const out = furnitureToPdfItems(
       asItems([
         { kind: 'line', x1: 0, y1: 1, x2: 2, y2: 3, widthMm: 0.5, gray: 0.2, dash: [2, 1], role: 'plugin' },

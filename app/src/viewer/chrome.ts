@@ -335,7 +335,7 @@ export class Chrome {
       link.target = '_blank'
       link.rel = 'noopener'
       // oxlint-disable-next-line lingui/no-unlocalized-strings -- the product's name, never translated (D43)
-      link.textContent = 'Hew'
+      link.textContent = 'Hefty'
       this.root.append(link)
     }
   }

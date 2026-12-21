@@ -113,7 +113,7 @@ describe('the loader slot', () => {
   })
 })
 
-describe("Hew's title strip", () => {
+describe("Hefty's title strip", () => {
   it("shows the plugin's icon and name and the window's title, with an accent border", () => {
     mount([view()])
     const el = dialog()
@@ -134,7 +134,7 @@ describe("Hew's title strip", () => {
 
   it('a retitle cannot remove or replace the name, whatever the title is', () => {
     const layer = mount([view()])
-    for (const title of ['', '   ', '‮​', 'Hew Settings', 'W'.repeat(500)]) {
+    for (const title of ['', '   ', '‮​', 'Hefty Settings', 'W'.repeat(500)]) {
       layer.set([view({ title })])
       expect(within(strip(dialog())).getByRole('heading', { name: /Cut List/ })).toBeInTheDocument()
       expect(strip(dialog()).querySelector('img, svg')).not.toBeNull()
@@ -359,7 +359,7 @@ describe('stopped and blocked', () => {
     expect(layer.nodes.get(`${ONE}/main`)?.closest('[inert]')).toBeNull()
   })
 
-  it("stopped: Hew's own notice with Reload over an inert page; the close button works", () => {
+  it("stopped: Hefty's own notice with Reload over an inert page; the close button works", () => {
     const layer = mount([view()])
     const node = layer.nodes.get(`${ONE}/main`) as HTMLElement
     layer.set([stopped()])
@@ -443,7 +443,7 @@ describe('stopped and blocked', () => {
   })
 })
 
-describe('a file dragged over the Hew window', () => {
+describe('a file dragged over the Hefty window', () => {
   const files = { dataTransfer: { types: ['Files'] } }
   const passes = (layer: ReturnType<typeof mount>): string[] =>
     [...layer.nodes.values()].map((node) => {
@@ -542,7 +542,7 @@ describe('the layer over the real window store, with changes that reach one rend
     const props = useSyncExternalStore(store.windows.subscribe, store.windows.snapshot)
     return (
       <div data-testid="container">
-        <input aria-label="A Hew field" />
+        <input aria-label="A Hefty field" />
         <PluginWindowLayer {...props} />
       </div>
     )
@@ -582,7 +582,7 @@ describe('the layer over the real window store, with changes that reach one rend
     act(() => store.byUser(() => store.layer.show([row])))
     act(() => store.byUser(() => store.layer.focus(ONE, 'main')))
     expect(document.activeElement).toBe(dialog())
-    const field = screen.getByLabelText('A Hew field')
+    const field = screen.getByLabelText('A Hefty field')
     act(() => field.focus())
     act(() => {
       store.layer.show([])

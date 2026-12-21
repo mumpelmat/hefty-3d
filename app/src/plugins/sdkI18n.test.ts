@@ -99,7 +99,7 @@ describe('hew.i18n in the background realm', () => {
     expect(hew.i18n.t('greeting')).toBe('Hallo')
   })
 
-  it("leaves hew.locale as Hew's own language", () => {
+  it("leaves hew.locale as Hefty's own language", () => {
     const { hew, receive } = realm()
     receive(GERMAN)
     expect(hew.locale).toBe('en')

@@ -6,7 +6,7 @@ describe('drawKindFor', () => {
     expect(drawKindFor(true, false)).toBe('plain')
     expect(drawKindFor(true, true)).toBe('plain')
   })
-  it('drawing made in Hew keeps its ink', () => {
+  it('drawing made in Hefty keeps its ink', () => {
     expect(drawKindFor(false, true)).toBe('attached')
     expect(drawKindFor(false, false)).toBe('free')
   })

@@ -14,7 +14,7 @@ describe('logRefusal', () => {
   })
 
   it('writes the code alone when the screen does not know the plugin', () => {
-    logRefusal('plugin_list_invalid: Hew could not read the plugin list.')
+    logRefusal('plugin_list_invalid: Hefty could not read the plugin list.')
     expect(plugins().map((e) => e.message)).toEqual(['[plugin_list_invalid]'])
   })
 

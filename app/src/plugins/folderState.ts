@@ -10,21 +10,21 @@ import { needsConsent, type Listed } from './types'
 /** Why a folder plugin waits for a review, in plain words, beyond the line
  *  that says it does. */
 const REVIEW_REASONS: Readonly<Record<string, string>> = {
-  startup_added: 'It now asks to start whenever Hew starts.',
+  startup_added: 'It now asks to start whenever Hefty starts.',
   id_changed: 'Its hew-plugin.json now names a different plugin.',
   requirements_unmet: "It now needs a Hew version or other plugins that aren't here.",
-  consent_text_changed: 'Its name, or the reason it gives for starting with Hew, changed.',
-  authority_changed: 'What its commands may do, or what it adds to Hew, changed.',
+  consent_text_changed: 'Its name, or the reason it gives for starting with Hefty, changed.',
+  authority_changed: 'What its commands may do, or what it adds to Hefty, changed.',
   command_name_taken: "One of its commands now has the same name as another plugin's command. Rename it in hew-plugin.json.",
 }
 
 /** Why a folder cannot be watched, from `plugins-dev-changed`. */
 const FOLDER_PROBLEMS: Readonly<Record<string, string>> = {
-  folder_missing: "Hew can't find this plugin's folder.",
-  package_path_invalid: "Hew can't read this plugin's folder: a name in it isn't allowed, or it holds a link.",
+  folder_missing: "Hefty can't find this plugin's folder.",
+  package_path_invalid: "Hefty can't read this plugin's folder: a name in it isn't allowed, or it holds a link.",
   package_too_large: "This plugin's folder holds too many files, or too much data, for a plugin.",
-  main_missing: "Hew can't find this plugin's main file.",
-  folder_not_checked: "Hew is still checking this plugin's folder. It starts once the check is done. If this stays, the folder may be on a drive that isn't answering.",
+  main_missing: "Hefty can't find this plugin's main file.",
+  folder_not_checked: "Hefty is still checking this plugin's folder. It starts once the check is done. If this stays, the folder may be on a drive that isn't answering.",
 }
 
 /** What a folder plugin's row says about it, if anything. */
@@ -38,7 +38,7 @@ export function folderState(
   if (needsConsent(l.installed)) {
     // Nothing to review while the file cannot be read: fixing it is enough.
     if (l.installed.needs_consent_reason === 'manifest_unreadable') {
-      return { lines: ["Hew can't read this plugin's hew-plugin.json. Fix the file and it starts again."], review: false }
+      return { lines: ["Hefty can't read this plugin's hew-plugin.json. Fix the file and it starts again."], review: false }
     }
     const why = typeof l.installed.needs_consent_reason === 'string' ? REVIEW_REASONS[l.installed.needs_consent_reason] : undefined
     const reason = l.installed.needs_consent_reason
@@ -52,7 +52,7 @@ export function folderState(
     return { lines: [FOLDER_PROBLEMS.main_missing], review: false, data: { label: 'Main file', value: l.manifest.main } }
   }
   if (problem !== undefined) {
-    return { lines: [FOLDER_PROBLEMS[problem] ?? "Hew can't watch this plugin's folder right now."], review: false }
+    return { lines: [FOLDER_PROBLEMS[problem] ?? "Hefty can't watch this plugin's folder right now."], review: false }
   }
   return null
 }

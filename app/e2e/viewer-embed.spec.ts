@@ -270,12 +270,12 @@ test('two elements share one wasm request; removing one leaves the other working
   expect(server().hits.get('/viewer/hew-viewer.wasm') ?? 0).toBe(1)
 })
 
-test('the "Hew" link shows lower right in both themes, Tab reaches it, and it opens hew3d.com in a new tab', async ({ page, context }) => {
-  await context.route('https://hew3d.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Hew</title>' }))
+test('the "Hefty" link shows lower right in both themes, Tab reaches it, and it opens hew3d.com in a new tab', async ({ page, context }) => {
+  await context.route('https://hew3d.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Hefty</title>' }))
   await open(page, '<hew-viewer src="/models/parts.hew" autoload style="width:640px"></hew-viewer>')
   const root = await ready(page)
   const link = host(page).locator('a.hewv-link')
-  await expect(link).toHaveText('Hew')
+  await expect(link).toHaveText('Hefty')
 
   for (const theme of ['light', 'dark'] as const) {
     await host(page).evaluate((el, t) => el.setAttribute('theme', t), theme)

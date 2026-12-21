@@ -569,7 +569,7 @@ interface HarnessOpts {
 function harness(opts: HarnessOpts = {}): Harness {
   const scene = fakeScene()
   if (opts.documentId !== undefined && opts.documentId !== null) scene.docId = opts.documentId
-  let main: Main = opts.main ?? ((hew) => hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hew'}!` })))
+  let main: Main = opts.main ?? ((hew) => hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hefty'}!` })))
   let onChanged: (() => void) | null = null
   let onStorage: ((id: string, keys: string[], scope: 'plugin' | 'document', documentId: string | null) => void) | null = null
   let onDev: ((change: DevChange) => void) | null = null
@@ -1259,7 +1259,7 @@ describe('the plugin host', () => {
     expect(h.grantCalls.at(-1)).toEqual([ID, 'doc_1', '["model.read"]'])
   })
 
-  it('starts a plugin with Hew only when it declares on_startup and the user allowed it', async () => {
+  it('starts a plugin with Hefty only when it declares on_startup and the user allowed it', async () => {
     const startup = manifest({ activation: ['on_startup', 'on_command'] })
     h = harness({ list: [{ kind: 'installed', installed: installed(), manifest: startup, previous_version: null }] })
     await h.host.sync()
@@ -1815,7 +1815,7 @@ describe('the plugin host, at the edges of a command', () => {
       await h.host.sync()
       const reply = call(h, `${ID}.greet`)
       await vi.advanceTimersByTimeAsync(3_000)
-      expect((await reply).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await reply).result).toEqual({ greeting: 'Hello, Hefty!' })
       expect(h.host.states()[ID]).toBe('activated')
     })
 
@@ -1837,7 +1837,7 @@ describe('the plugin host, at the edges of a command', () => {
       await vi.advanceTimersByTimeAsync(500)
       setPumpDocumentId('doc_7')
       await vi.advanceTimersByTimeAsync(200)
-      expect((await later).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await later).result).toEqual({ greeting: 'Hello, Hefty!' })
       expect(h.grantCalls).toEqual([[ID, 'doc_7', '["model.read","model.write"]']])
     })
   })
@@ -2218,7 +2218,7 @@ describe('the plugin host, a folder plugin', () => {
       h.changed()
       await vi.waitFor(() => expect(h.host.states()[ID]).toBe('activated'))
       expect(h.host.reasons()).toEqual({})
-      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     })
 
     it('stops a running plugin when developer mode goes off, its open forward answered unavailable', async () => {
@@ -2259,11 +2259,11 @@ describe('the plugin host, a folder plugin', () => {
       h.list = [{ kind: 'installed', installed: installed(), manifest: manifest(), previous_version: null }]
       h.changed()
       await vi.waitFor(() => expect(h.host.states()[ID]).toBe('enabled'))
-      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
       notCrashed(h)
     })
 
-    it("marked while running: stopped at once, and a review's acceptance starts it with Hew again", async () => {
+    it("marked while running: stopped at once, and a review's acceptance starts it with Hefty again", async () => {
       h = harness({ list: folder({ startup_allowed: true }, startup()), devMode: async () => true })
       await h.host.sync()
       await vi.waitFor(() => expect(h.host.states()[ID]).toBe('activated'))
@@ -2285,7 +2285,7 @@ describe('the plugin host, a folder plugin', () => {
 
     it('a start whose read is refused is blocked by name, not stopped, and the next call tries again', async () => {
       const refusals: [string, string][] = [
-        ['folder_missing: Hew cannot open the plugin\'s folder "/home/me/hello".', 'folder_missing'],
+        ['folder_missing: Hefty cannot open the plugin\'s folder "/home/me/hello".', 'folder_missing'],
         ['package_path_invalid: dist/background.js', 'main_missing'],
         ['developer_mode_off: Turn on developer mode.', 'needs_developer_mode'],
         ['dev_consent_pending: Review the change.', 'needs_review'],
@@ -2310,13 +2310,13 @@ describe('the plugin host, a folder plugin', () => {
         failing = false
         if (reason === 'folder_missing' || reason === 'main_missing') {
           // The folder is back: the next call starts it.
-          expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+          expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
         } else {
           // Held by what the store says until the store says otherwise.
           expect((await call(h, `${ID}.greet`)).error?.data?.refusal).toBe('plugin_unavailable')
           h.changed()
           await flush(60)
-          expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+          expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
         }
         h.host.dispose()
       }
@@ -2463,12 +2463,12 @@ describe('the plugin host, a folder plugin', () => {
       expect(h.scene.registered.get(ID)!.map((d) => d.id)).toEqual(['greet', 'wave'])
       await vi.waitFor(() => expect(h.host.states()[ID]).toBe('activated'))
       expect(h.scene.states.filter(([, s]) => s === 'unloaded')).toEqual([[ID, 'unloaded', 'reload']])
-      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
       expect(h.realms).toHaveLength(2)
       notCrashed(h)
     })
 
-    it('does not start a plugin that was not running and does not start with Hew, and starts one that does', async () => {
+    it('does not start a plugin that was not running and does not start with Hefty, and starts one that does', async () => {
       h = harness({ list: folder(), devMode: async () => true })
       await h.host.sync()
       h.devChanged(unchanged)
@@ -2618,7 +2618,7 @@ describe('the plugin host, a folder plugin', () => {
       h.devChanged(unchanged)
       await vi.waitFor(() => expect(h.host.states()[ID]).toBe('enabled'))
       expect(h.scene.registered.has(ID)).toBe(true)
-      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+      expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     })
   })
 })
@@ -2686,7 +2686,7 @@ describe('the plugin host, idle unload', () => {
   it('unloads a realm quiet for the idle time, keeps its commands, and starts it again on the next command', async () => {
     h = harness({ timings: quick })
     await h.host.sync()
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     expect(pluginConns(h)).toHaveLength(1)
     await vi.waitFor(() => expect(h.host.states()[ID]).toBe('enabled'))
     expect(sent(h, 0, 'unload')).toEqual([{ t: 'unload', reason: 'idle' }])
@@ -2733,7 +2733,7 @@ describe('the plugin host, idle unload', () => {
     clearInterval(timer)
   })
 
-  it('never unloads a plugin that starts with Hew', async () => {
+  it('never unloads a plugin that starts with Hefty', async () => {
     h = harness({ timings: quick, list: listed({ startup_allowed: true }, { activation: ['on_startup', 'on_command'] }) })
     await h.host.sync()
     await vi.waitFor(() => expect(h.host.states()[ID]).toBe('activated'))
@@ -2818,7 +2818,7 @@ describe('the plugin host, idle unload', () => {
     h = harness({
       timings: { ...quick, drainMs: 2_000 },
       main: (hew) => {
-        hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hew'}!` }))
+        hew.commands.handle('greet', (p) => ({ greeting: `Hello, ${(p as { name?: string }).name ?? 'Hefty'}!` }))
         hew.lifecycle.on('unload', () => release.promise)
       },
     })
@@ -3684,7 +3684,7 @@ describe('the plugin host, a permission taken back from a running plugin', () =>
     expect(sent(h, 0, 'grant')).toEqual([])
     expect(h.scene.api_connection_set_grant).not.toHaveBeenCalled()
     expect(h.toasts).toEqual([])
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     // A repeat notice restarts nothing.
     h.changed()
     await flush(60)
@@ -3758,7 +3758,7 @@ describe('the plugin host, a permission taken back from a running plugin', () =>
     expect(h.toasts).toEqual([])
   })
 
-  it('restarts one that starts with Hew once, not twice', async () => {
+  it('restarts one that starts with Hefty once, not twice', async () => {
     h = harness({ list: listed({ startup_allowed: true }, { activation: ['on_startup', 'on_command'] }) })
     await h.host.sync()
     await vi.waitFor(() => expect(h.host.states()[ID]).toBe('activated'))
@@ -3794,7 +3794,7 @@ describe('the plugin host, a grant change to a plugin that is not running', () =
   const startup = { activation: ['on_startup', 'on_command'] }
   const kinds: [string, Partial<Installed>, Partial<Record<string, unknown>>][] = [
     ['started by a command', {}, {}],
-    ['started with Hew', { startup_allowed: true }, startup],
+    ['started with Hefty', { startup_allowed: true }, startup],
     ['a folder', { source: { kind: 'dir', path: '/home/me/hello' } }, {}],
   ]
 
@@ -3859,7 +3859,7 @@ describe('the plugin host, a grant change to a plugin that is not running', () =
     h.devChanged({ id: ID, manifest_changed: false, reason: null, problem: null })
     await vi.waitFor(() => expect(h.host.states()[ID]).toBe('enabled'))
     expect(h.scene.registered.has(ID)).toBe(true)
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
   })
 
   it.each([
@@ -3872,7 +3872,7 @@ describe('the plugin host, a grant change to a plugin that is not running', () =
     await h.host.sync()
     await vi.waitFor(() => expect(h.host.states()[ID]).toBe('enabled'))
     expect(h.scene.registered.has(ID)).toBe(true)
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     expect(h.realms).toHaveLength(2)
   })
 
@@ -4028,7 +4028,7 @@ describe('the plugin host, starting a plugin on an event', () => {
     await vi.waitFor(() => expect(h.host.listening()).toEqual([ID]))
     emitAndPump(h, 'document_changed', 1)
     const reply = call(h, `${ID}.greet`)
-    expect((await reply).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await reply).result).toEqual({ greeting: 'Hello, Hefty!' })
     expect(h.realms).toHaveLength(1)
     expect(pluginConns(h)).toHaveLength(1)
   })
@@ -4919,11 +4919,11 @@ describe('the plugin host, reporting states and console', () => {
       },
     })
     await h.host.sync()
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
     h.realms[0].send({ t: 'console', level: 'info', args: ['x'], at: 0 })
     await new Promise((r) => setTimeout(r, 1_100))
     expect(h.host.states()[ID]).toBe('activated')
-    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hew!' })
+    expect((await call(h, `${ID}.greet`)).result).toEqual({ greeting: 'Hello, Hefty!' })
   })
 })
 
@@ -7435,7 +7435,7 @@ describe('the plugin host, surfaces', () => {
       expect(read).not.toHaveBeenCalled()
     })
 
-    it('drops Invert Selection and the special pastes in a text field only, as Hew’s own fields do', async () => {
+    it('drops Invert Selection and the special pastes in a text field only, as Hefty’s own fields do', async () => {
       const s = await inWindow(true)
       const read = clipboard()
       const ids = ['edit-invert-selection', 'edit-paste-independent', 'edit-paste-linked']
@@ -7493,7 +7493,7 @@ describe('the plugin host, surfaces', () => {
       s.send({ t: 'user_activation', kind: 'pointer' })
       s.focusIn('inert')
       expect(stolen()).toHaveLength(1)
-      expect(stolen()[0]).toMatch(/^warn: .*took the keyboard focus while Hew held it/)
+      expect(stolen()[0]).toMatch(/^warn: .*took the keyboard focus while Hefty held it/)
       await vi.advanceTimersByTimeAsync(FOCUS_GRACE_MS * 2)
       expect(s.restored).toBe(0)
       expect(stolen()).toHaveLength(1)
@@ -7557,7 +7557,7 @@ describe('the plugin host, surfaces', () => {
       expect(stolen()).toEqual([])
     })
 
-    it('keeps a focus Hew’s own code gave back to the window, as a closing sheet does', async () => {
+    it('keeps a focus Hefty’s own code gave back to the window, as a closing sheet does', async () => {
       const s = await focusable()
       s.focusIn('host')
       await vi.advanceTimersByTimeAsync(FOCUS_GRACE_MS * 2)
@@ -9022,7 +9022,7 @@ describe('the plugin host, what the window layer is told (P1-4, M8)', () => {
     await kit().settle()
     // Two, across the plugin's windows: it runs on.
     expect(h.host.states()[ID]).toBe('activated')
-    expect(h.logs.filter((l) => l.includes('took the keyboard focus while Hew held it'))).toHaveLength(2)
+    expect(h.logs.filter((l) => l.includes('took the keyboard focus while Hefty held it'))).toHaveLength(2)
     main.focused = false
     main.focusIn('typing')
     await kit().settle()
@@ -9073,7 +9073,7 @@ describe('the plugin host, what the window layer is told (P1-4, M8)', () => {
     for (const call of vi.mocked(tools.channel.remove).mock.calls) expect(call[0]).not.toBe(true)
   })
 
-  it('R50: focus taken past the gate while nothing of Hew’s held the keyboard is not counted', async () => {
+  it('R50: focus taken past the gate while nothing of Hefty’s held the keyboard is not counted', async () => {
     const h = await kit().begin()
     const main = await kit().openReady('main')
     for (let i = 0; i < 5; i++) {
@@ -9707,7 +9707,7 @@ describe('the plugin host, files and the clipboard (P3-3 to P3-7)', () => {
       expect(signal).toBeInstanceOf(AbortSignal)
     })
 
-    it("labels formats in Hew's language", async () => {
+    it("labels formats in Hefty's language", async () => {
       const t = await begin({ harness: {} })
       h.env.locale = () => 'de'
       await t.target(['tabbed'])
@@ -11099,7 +11099,7 @@ describe('the plugin host, languages (D31 to D40)', () => {
       expect(k.localeMessages()).toEqual([{ t: 'locale', chain: [], messages: {} }])
     })
 
-    it('has hew.i18n answer inside the plugin, with hew.locale still the string of Hew', async () => {
+    it('has hew.i18n answer inside the plugin, with hew.locale still the string of Hefty', async () => {
       k = langKit({ 'de.json': DE, 'en.json': EN }, { hew: 'de' })
       await k.start()
       const hew = await k.running()
@@ -11121,7 +11121,7 @@ describe('the plugin host, languages (D31 to D40)', () => {
     })
   })
 
-  describe('a change of Hew\'s language (D37, D39)', () => {
+  describe('a change of Hefty\'s language (D37, D39)', () => {
     it('rebuilds the chain, reads only the catalog it lacks, publishes, and tells the realm and each open window', async () => {
       k = langKit({ 'de.json': DE, 'en.json': EN, 'fr.json': FR }, { hew: 'de' })
       await k.start()
@@ -11232,7 +11232,7 @@ describe('the plugin host, languages (D31 to D40)', () => {
       expect(k.localeMessages().at(-1)?.chain).toEqual(['de', 'en'])
     })
 
-    it('deletes the key for null and goes back to Hew\'s language', async () => {
+    it('deletes the key for null and goes back to Hefty\'s language', async () => {
       k = langKit(FILES, { hew: 'en', stored: { 'hew.i18n.locale': 'de' } })
       const h = await k.start()
       const hew = await k.running()
@@ -11569,7 +11569,7 @@ describe('the plugin host and a blocked plugin (I46)', () => {
     expect(h.realms).toHaveLength(0)
   })
 
-  it('starts a plugin that starts with Hew once the block it started under lifts', async () => {
+  it('starts a plugin that starts with Hefty once the block it started under lifts', async () => {
     const h = await kit().begin({ list: [blockedRow(ID, BLOCK_REASON, STARTUP.inst, STARTUP.man)] })
     await kit().settle()
     expect(h.realms).toHaveLength(0)
@@ -11602,7 +11602,7 @@ describe('a block is announced once (I47)', () => {
   const kit = useUiKit()
   beforeEach(() => localStorage.clear())
 
-  const TOAST = `Hew turned off Hello. ${BLOCK_REASON}`
+  const TOAST = `Hefty turned off Hello. ${BLOCK_REASON}`
   const sync = async (h: Harness, list: Listed[]): Promise<void> => {
     h.list = list
     await h.host.sync()

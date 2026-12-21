@@ -88,7 +88,7 @@ export function AdvancedPane() {
         </SettingsRow>
         <SettingsNote>
           <Trans>
-            In the browser, Hew talks to the server it was loaded from — there is nothing to configure here.
+            In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here.
             The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced.
           </Trans>
         </SettingsNote>
@@ -208,7 +208,7 @@ export function AdvancedPane() {
 
       <SettingsNote>
         <Trans>
-          A self-hosted server must serve the Hew web app too — the QR code points your phone at it — with the relay
+          A self-hosted server must serve the Hefty web app too — the QR code points your phone at it — with the relay
           under <code>/relay/</code> (see the self-hosting guide). If it uses a certificate from your own authority,
           trust that authority on this computer and on the phone. Over plain <code>http://</code> the phone's in-app
           scanner can't open the camera; scan with the camera app instead.
@@ -232,7 +232,7 @@ export function AdvancedPane() {
           </SettingsRow>
           <SettingsNote>
             <Trans>
-              When a new version is out, Hew downloads it on its own and then asks before restarting. A version
+              When a new version is out, Hefty downloads it on its own and then asks before restarting. A version
               you skipped is never installed.
             </Trans>
           </SettingsNote>

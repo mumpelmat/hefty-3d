@@ -29,7 +29,7 @@ describe('pluginToast', () => {
     expect([...text].length).toBeLessThanOrEqual(200)
   })
 
-  it('Reload is one button, labelled by Hew, that reloads once however often it is run', () => {
+  it('Reload is one button, labelled by Hefty, that reloads once however often it is run', () => {
     const reload = vi.fn()
     const toast = pluginToast({ pluginName: 'Cut List', text: 'It stopped working.', kind: 'error', reload })
     expect(toast.actions?.map((a) => a.label)).toEqual(['Reload'])

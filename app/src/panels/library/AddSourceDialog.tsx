@@ -188,12 +188,12 @@ export function AddSourceDialog({ binding, catalogEnabled, onDone, onClose, onCh
             )}
             {found.listing === 'unlisted' && (
               <div className="hwlib__src-warning" data-testid="add-source-unlisted">
-                <Trans>This source is not in the Hew catalog. Hew has not checked it.</Trans>
+                <Trans>This source is not in the Hew catalog. Hefty has not checked it.</Trans>
               </div>
             )}
             {found.listing === 'unknown' && catalogEnabled && (
               <div className="hwlib__src-warning" data-testid="add-source-unknown">
-                <Trans>Hew could not check whether this source is in the Hew catalog.</Trans>
+                <Trans>Hefty could not check whether this source is in the Hew catalog.</Trans>
               </div>
             )}
           </>

@@ -688,7 +688,7 @@ export function ReportBugDialog({ scene, documentName, crash, onClose }: ReportB
         const bytes = await enqueueBuild(() => encodeReportFile(content, options))
         const name = `hew-bug-report-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
         const savedTo = await makeFileHost().exportBinary(bytes, name, {
-          description: t`Hew Bug Report`,
+          description: t`Hefty Bug Report`,
           ext: 'json',
           mime: 'application/json',
         })
@@ -878,7 +878,7 @@ export function ReportBugDialog({ scene, documentName, crash, onClose }: ReportB
                 below it explains the file-and-issue route instead. */}
             {sendAvailable && (
               <p style={DESTINATION_STYLE}>
-                {t`Sent privately to the Hew developer. Not posted publicly.`}{' '}
+                {t`Sent privately to the Hefty developer. Not posted publicly.`}{' '}
                 <button type="button" style={LINK_STYLE} onClick={() => openExternal(PRIVACY_URL)}>
                   {t`Learn more`}
                 </button>
@@ -914,7 +914,7 @@ export function ReportBugDialog({ scene, documentName, crash, onClose }: ReportB
                 {t`Let me know what happens with this report`}
               </span>
               <span style={{ ...HINT_STYLE, display: 'block' }}>
-                {t`Hew keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports.`}
+                {t`Hefty keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports.`}
               </span>
             </span>
           </label>

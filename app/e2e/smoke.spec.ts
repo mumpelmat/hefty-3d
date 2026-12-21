@@ -48,7 +48,7 @@ test('web build boots: app mounts, kernel loads, viewport canvas is live', async
   expect(box!.height).toBeGreaterThan(0)
 
   // The crash boundary (ErrorBoundary renders "Hew hit an error") is not shown.
-  await expect(page.getByText('Hew hit an error')).toHaveCount(0)
+  await expect(page.getByText('Hefty hit an error')).toHaveCount(0)
 
   // No unexpected console errors or uncaught exceptions during boot.
   expect(pageErrors, `uncaught page errors:\n${pageErrors.join('\n')}`).toEqual([])

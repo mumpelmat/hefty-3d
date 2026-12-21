@@ -27,7 +27,7 @@ function renderSection(b: ClaudeDesktopBridge, openExternal = vi.fn()) {
 }
 
 describe('ClaudeDesktopSection', () => {
-  it('connects, says to restart Claude Desktop, and can take Hew out again', async () => {
+  it('connects, says to restart Claude Desktop, and can take Hefty out again', async () => {
     const b = bridge(READY)
     renderSection(b)
     fireEvent.click(await screen.findByRole('button', { name: 'Connect Claude Desktop' }))

@@ -41,7 +41,7 @@ describe('starter materials', () => {
       const meta = summary.doc_attrs['hew.library']
       expect(meta.id).toBe(starterId(STARTER_MATERIALS[n].key))
       expect(meta.category).toBe('material')
-      expect(meta.collection).toBe('Hew basic materials')
+      expect(meta.collection).toBe('Hefty basic materials')
     }
   })
 

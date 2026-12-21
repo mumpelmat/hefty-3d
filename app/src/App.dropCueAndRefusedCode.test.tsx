@@ -287,7 +287,7 @@ async function renderAndLoad() {
   await waitFor(() => screen.getByTitle('Rectangle (R)'), { timeout: 2000 })
 }
 
-const TOAST = 'Hew cannot open this kind of file.'
+const TOAST = 'Hefty cannot open this kind of file.'
 type RefusedHandler = (e: { payload: { path: string; message: string; code?: string | null } }) => void
 const logged = () => LogStore.getEntries().map((e) => e.message)
 

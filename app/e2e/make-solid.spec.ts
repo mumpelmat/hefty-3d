@@ -77,7 +77,7 @@ test('an open STL: Make Solid… from the import report, step by step, solid, on
   // The overview: what Hew checked and what it recommends for an import.
   await expect(wizard(page)).toBeVisible()
   await expect(wizard(page).getByRole('heading', { name: 'Make this import solid' })).toBeVisible()
-  await expect(wizard(page)).toContainText('Hew checked the object in this import.')
+  await expect(wizard(page)).toContainText('Hefty checked the object in this import.')
   await expect(wizard(page)).toContainText('1 shape has openings: leave them open.')
   await wizard(page).getByRole('button', { name: 'Go step by step' }).click()
 

@@ -100,7 +100,7 @@ describe('markers', () => {
 
   it('every marker has its own words, and every state a label', () => {
     expect(new Set(['library_newer', 'edited_here', 'both_changed', 'different'].map((s) => markTooltip(s as 'library_newer'))).size).toBe(4)
-    expect(markTooltip('different')).toBe('This part differs from the Library, and Hew can’t tell which one is newer.')
+    expect(markTooltip('different')).toBe('This part differs from the Library, and Hefty can’t tell which one is newer.')
     expect(stateLabel('different')).toBe('Different from the Library')
     expect(stateLabel('library_newer')).toBe('Newer in the Library')
   })

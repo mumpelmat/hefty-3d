@@ -2023,7 +2023,7 @@ describe('ShopApp — beta tab title', () => {
     vi.stubGlobal('__HEW_BETA__', true)
     document.title = 'untouched'
     await renderAndLoad()
-    expect(document.title).toBe('Hew Beta')
+    expect(document.title).toBe('Hefty Beta')
   })
 
   it('does not write the document title in a normal build', async () => {
@@ -2421,11 +2421,11 @@ describe('ShopApp — a plugin’s toasts', () => {
       const first = vi.fn()
       const second = vi.fn()
       act(() => {
-        announce('Hew turned off Alpha.')?.(first)
-        announce('Hew turned off Beta.')?.(second)
+        announce('Hefty turned off Alpha.')?.(first)
+        announce('Hefty turned off Beta.')?.(second)
       })
-      expect(screen.getByText('Hew turned off Alpha.')).toBeInTheDocument()
-      expect(screen.queryByText('Hew turned off Beta.')).toBeNull()
+      expect(screen.getByText('Hefty turned off Alpha.')).toBeInTheDocument()
+      expect(screen.queryByText('Hefty turned off Beta.')).toBeNull()
       expect(first).toHaveBeenCalledTimes(1)
       expect(second).not.toHaveBeenCalled()
       // Something else Hew says goes in front; Alpha comes back after it.
@@ -2433,13 +2433,13 @@ describe('ShopApp — a plugin’s toasts', () => {
       expect(screen.getByText('Wombat List: Cut list saved')).toBeInTheDocument()
       act(() => vi.advanceTimersByTime(4000))
       act(() => vi.advanceTimersByTime(160))
-      expect(screen.getByText('Hew turned off Alpha.')).toBeInTheDocument()
+      expect(screen.getByText('Hefty turned off Alpha.')).toBeInTheDocument()
       act(() => vi.advanceTimersByTime(4000))
       act(() => vi.advanceTimersByTime(160))
-      expect(screen.getByText('Hew turned off Beta.')).toBeInTheDocument()
+      expect(screen.getByText('Hefty turned off Beta.')).toBeInTheDocument()
       expect(second).toHaveBeenCalledTimes(1)
       act(() => vi.advanceTimersByTime(4160))
-      expect(screen.queryByText('Hew turned off Beta.')).toBeNull()
+      expect(screen.queryByText('Hefty turned off Beta.')).toBeNull()
     } finally {
       vi.useRealTimers()
     }

@@ -270,7 +270,7 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual(['page'])
     })
 
-    it('a focus Hew’s own code gave the frame, as a closing sheet does, is the host’s', async () => {
+    it('a focus Hefty’s own code gave the frame, as a closing sheet does, is the host’s', async () => {
       const w = await watched()
       w.frame.focus()
       w.enter()
@@ -289,7 +289,7 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual(['tab'])
     })
 
-    it('a Tab that moved the focus between two of Hew’s controls does not explain the next entry', async () => {
+    it('a Tab that moved the focus between two of Hefty’s controls does not explain the next entry', async () => {
       const w = await watched()
       w.tab()
       w.b.focus()
@@ -297,7 +297,7 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual(['page'])
     })
 
-    it('a Tab whose move Hew prevented does not explain the next entry', async () => {
+    it('a Tab whose move Hefty prevented does not explain the next entry', async () => {
       const w = await watched()
       w.tab().preventDefault()
       w.steal()
@@ -355,7 +355,7 @@ describe('createSurfaceFrame', () => {
       expect(document.activeElement).toBe(w.a)
     })
 
-    it('leaves the element its focus when Hew itself loses the focus', async () => {
+    it('leaves the element its focus when Hefty itself loses the focus', async () => {
       const w = await watched()
       const blurred = vi.spyOn(w.a, 'blur')
       vi.spyOn(document, 'hasFocus').mockReturnValue(false)
@@ -365,7 +365,7 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual([])
     })
 
-    it('judges each entry again once it has put the focus back, with no window focus between (Hew in the background)', async () => {
+    it('judges each entry again once it has put the focus back, with no window focus between (Hefty in the background)', async () => {
       const w = await watched()
       w.steal()
       w.surface.restoreFocus()
@@ -406,14 +406,14 @@ describe('createSurfaceFrame', () => {
       vi.restoreAllMocks()
     })
 
-    it('starts inert, with Hew’s shield over it', async () => {
+    it('starts inert, with Hefty’s shield over it', async () => {
       const w = await ready()
       expect(w.inert()).toBe(true)
       expect(w.shield.style.display).not.toBe('none')
       expect(w.shield.parentElement).toBe(w.mount)
     })
 
-    it('opens while the pointer is over it, unless Hew’s field holds the keyboard', async () => {
+    it('opens while the pointer is over it, unless Hefty’s field holds the keyboard', async () => {
       const w = await ready()
       w.button.focus()
       w.pointer(w.shield)
@@ -426,7 +426,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(true)
     })
 
-    it('is inert while a Hew dialog owns the keyboard, whatever the pointer does', async () => {
+    it('is inert while a Hefty dialog owns the keyboard, whatever the pointer does', async () => {
       const w = await ready()
       const dialog = document.createElement('div')
       dialog.setAttribute('aria-modal', 'true')
@@ -438,7 +438,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(true)
     })
 
-    it('opens for Hew’s own move into it, which then holds it open', async () => {
+    it('opens for Hefty’s own move into it, which then holds it open', async () => {
       const w = await ready()
       w.field.focus()
       w.frame.focus()
@@ -468,7 +468,7 @@ describe('createSurfaceFrame', () => {
       expect(blurred).toHaveBeenCalled()
     })
 
-    it('a press on Hew’s own strip of the same window is not a press outside it', async () => {
+    it('a press on Hefty’s own strip of the same window is not a press outside it', async () => {
       const w = await ready()
       const win = document.createElement('div')
       win.setAttribute('data-plugin-window', 'com.example.x/main')
@@ -483,7 +483,7 @@ describe('createSurfaceFrame', () => {
       expect(blurred).toHaveBeenCalled()
     })
 
-    it('a Tab from anywhere but a Hew field opens it for that move only', async () => {
+    it('a Tab from anywhere but a Hefty field opens it for that move only', async () => {
       const w = await ready()
       w.button.focus()
       w.button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
@@ -506,7 +506,7 @@ describe('createSurfaceFrame', () => {
       expect(document.activeElement).toBe(w.field)
     })
 
-    it('a focus taken past the attribute from a Hew dialog is taken from typing too (R50)', async () => {
+    it('a focus taken past the attribute from a Hefty dialog is taken from typing too (R50)', async () => {
       vi.useFakeTimers()
       const w = await ready()
       const dialog = document.createElement('div')
@@ -545,7 +545,7 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual(['typing', 'typing'])
     })
 
-    it('a focus one frame hands straight to another while Hew’s field holds the keyboard is taken from typing too, and goes back to the field (F1)', async () => {
+    it('a focus one frame hands straight to another while Hefty’s field holds the keyboard is taken from typing too, and goes back to the field (F1)', async () => {
       vi.useFakeTimers()
       const w = await ready()
       const second = make()
@@ -587,7 +587,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(true)
     })
 
-    it('the pointer coming over the window while Hew’s field has the keyboard leaves it inert and its page told so (F1)', async () => {
+    it('the pointer coming over the window while Hefty’s field has the keyboard leaves it inert and its page told so (F1)', async () => {
       const w = await ready()
       w.field.focus()
       w.pointer(w.shield)
@@ -634,7 +634,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(false)
     })
 
-    it('the person’s press from the field into the window is Hew’s move, not taken from typing, and the window stays open (F1)', async () => {
+    it('the person’s press from the field into the window is Hefty’s move, not taken from typing, and the window stays open (F1)', async () => {
       vi.useFakeTimers()
       const w = await ready()
       w.field.focus()
@@ -647,7 +647,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(false)
     })
 
-    it('a Hew dialog that owns the keyboard, opening without taking the focus, takes it out of the frame (F3)', async () => {
+    it('a Hefty dialog that owns the keyboard, opening without taking the focus, takes it out of the frame (F3)', async () => {
       const w = await ready()
       w.button.focus()
       w.pointer(w.shield)
@@ -686,7 +686,7 @@ describe('createSurfaceFrame', () => {
       expect(w.inert()).toBe(false)
     })
 
-    it('a focus taken past the attribute from anything else of Hew’s is an inert entry, not counted (R48)', async () => {
+    it('a focus taken past the attribute from anything else of Hefty’s is an inert entry, not counted (R48)', async () => {
       vi.useFakeTimers()
       const w = await ready()
       w.button.focus()
@@ -732,7 +732,7 @@ describe('createSurfaceFrame', () => {
       expect(w.told).toEqual([{ t: 'input', open: true }])
     })
 
-    it('removed for taking the focus, gives it back to Hew’s field (R50)', async () => {
+    it('removed for taking the focus, gives it back to Hefty’s field (R50)', async () => {
       vi.useFakeTimers()
       const w = await ready()
       w.field.focus()

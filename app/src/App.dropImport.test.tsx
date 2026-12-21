@@ -285,7 +285,7 @@ describe('App — files dropped on the window', () => {
     await waitFor(() => expect(mockScene.load).toHaveBeenCalledTimes(1))
   })
 
-  it('a multi-file drop uses the first file Hew can use, not just files[0]', async () => {
+  it('a multi-file drop uses the first file Hefty can use, not just files[0]', async () => {
     await renderAndLoad()
     dropFiles([new File([bytes], 'photo.xyz'), new File([bytes], 'model.hew')])
     await waitFor(() => expect(mockScene.load).toHaveBeenCalledTimes(1))

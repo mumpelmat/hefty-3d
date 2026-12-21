@@ -24,7 +24,7 @@ describe("the plugin SDK's package files", () => {
     }
   })
 
-  it('have an index.js that stays a shim over the globals Hew defines', () => {
+  it('have an index.js that stays a shim over the globals Hefty defines', () => {
     const code = readFileSync(join(SDK, 'index.js'), 'utf8')
       .split('\n')
       .filter((line) => line.trim() !== '' && !line.startsWith('//'))

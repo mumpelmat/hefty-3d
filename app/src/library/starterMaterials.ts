@@ -39,7 +39,7 @@ interface StarterMaterial {
 }
 
 /** The collection the set lands in. */
-export const STARTER_COLLECTION = msg`Hew basic materials`
+export const STARTER_COLLECTION = msg`Hefty basic materials`
 
 export const STARTER_MATERIALS: readonly StarterMaterial[] = [
   { key: '01', name: msg`White`, color: [245, 245, 242] },

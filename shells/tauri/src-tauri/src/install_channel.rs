@@ -383,7 +383,7 @@ fn install_package_with(
     match status {
         Ok(status) => classify_pkexec_exit(status.code()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => PackageInstall::Failed(
-            "pkexec was not found, so Hew cannot ask for permission to install.".to_string(),
+            "pkexec was not found, so Hefty cannot ask for permission to install.".to_string(),
         ),
         Err(err) => failed("Could not start the installer", err),
     }

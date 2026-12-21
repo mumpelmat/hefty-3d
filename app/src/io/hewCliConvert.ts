@@ -51,9 +51,9 @@ export function hewCliConvertCommand(fileName: string, on: { isMac: boolean; isW
   const input = namesFile ? fileName : 'model.skp'
   const params = JSON.stringify({ path: `${input.replace(/\.skp$/i, '')}.hew` })
   const program = on.isWindows
-    ? String.raw`"%LOCALAPPDATA%\Hew\hew-cli.exe"`
+    ? String.raw`"%LOCALAPPDATA%\Hefty\hew-cli.exe"`
     : on.isMac
-      ? '/Applications/Hew.app/Contents/MacOS/hew-cli'
+      ? '/Applications/Hefty.app/Contents/MacOS/hew-cli'
       : 'hew-cli'
   const word = on.isWindows ? cmdWord : posixWord
   return { command: `${program} dispatch hew.doc.save ${word(params)} --file ${word(input)}`, namesFile }

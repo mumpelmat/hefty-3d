@@ -2916,10 +2916,10 @@ export function createPluginHost(
   function surfaceLink(p: Tracked, entry: OpenWindow, s: LiveSurface, text: string): void {
     const refused = (why: string): void => log('warn', `Plugin ${p.id} ${p.version}: a link in its window ${entry.id} was not opened: ${why}`)
     const sheets = env.sheets
-    if (sheets === undefined) return refused('Hew cannot open web pages here.')
+    if (sheets === undefined) return refused('Hefty cannot open web pages here.')
     const address = webAddress(text)
     if ('refusal' in address) return refused(URL_REFUSALS[address.refusal])
-    if (openSheets.has(`${p.id} url`)) return refused('Hew is already asking about a web page for this plugin.')
+    if (openSheets.has(`${p.id} url`)) return refused('Hefty is already asking about a web page for this plugin.')
     if (!takeActivation(p, s.realm)) return refused(NO_ACTIVATION_URL)
     showUrlSheet(p, s.realm, sheets, address.url, undefined, () => {})
   }
@@ -4022,7 +4022,7 @@ export function createPluginHost(
       const now = sched.now()
       if (now - s.inertWarnedAt < 1_000) return
       s.inertWarnedAt = now
-      log('warn', `Plugin ${p.id} ${p.version}: the window ${entry.id} took the keyboard focus while Hew held it, so Hew put it back`)
+      log('warn', `Plugin ${p.id} ${p.version}: the window ${entry.id} took the keyboard focus while Hefty held it, so Hefty put it back`)
       return
     }
     if (why !== 'page') return
@@ -4033,7 +4033,7 @@ export function createPluginHost(
       guardedHost(() => {
         if (s.closed || entry.surface !== s || s.lastPointer >= at - FOCUS_POINTER_MS || !s.channel.focused()) return
         s.channel.restoreFocus?.()
-        log('warn', `Plugin ${p.id} ${p.version}: the window ${entry.id} took the keyboard focus without a click or Tab in it, so Hew put it back`)
+        log('warn', `Plugin ${p.id} ${p.version}: the window ${entry.id} took the keyboard focus without a click or Tab in it, so Hefty put it back`)
       })
     }, FOCUS_GRACE_MS)
   }
@@ -4519,7 +4519,7 @@ export function createPluginHost(
       return refuse('no_user_activation', 'A plugin can ask for a permission only right after you act in it, for example by choosing one of its menu items.')
     }
     const decider = env.grants
-    if (decider === undefined) return refuse('request_declined', 'Hew cannot ask for permissions here.')
+    if (decider === undefined) return refuse('request_declined', 'Hefty cannot ask for permissions here.')
 
     requestOpen.add(p.id)
     realm.requests++
@@ -4586,9 +4586,9 @@ export function createPluginHost(
         // name it does not declare, nowhere to ask) is a no for now, with
         // no minute of refusals after it, since the person said nothing.
         if (toPluginError(e).refusal === 'confirmation_open') {
-          return refuse('request_pending', 'Hew is already asking the person something. Ask again once that is answered.')
+          return refuse('request_pending', 'Hefty is already asking the person something. Ask again once that is answered.')
         }
-        refuse('request_declined', 'Hew could not ask for these permissions.')
+        refuse('request_declined', 'Hefty could not ask for these permissions.')
       },
     )
   }
@@ -5347,7 +5347,7 @@ export function createPluginHost(
       announcing.add(key)
       const { id, installed, manifest } = row
       const reason = cleanText(blockOf(installed)?.reason ?? '', MAX_BLOCK_REASON_CHARS)
-      const said = `Hew turned off ${pluginName(id, manifest.name, langOf(id))}.`
+      const said = `Hefty turned off ${pluginName(id, manifest.name, langOf(id))}.`
       const mark = (): void => {
         announcing.delete(key)
         blockShown(key)

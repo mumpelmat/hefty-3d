@@ -57,7 +57,7 @@ describe('UpdateReadyBar', () => {
     await waitFor(() => expect(m.handlers.has('update-ready')).toBe(true))
     act(() => m.handlers.get('update-ready')?.(ready()))
     expect(screen.getByTestId('update-ready-bar')).toHaveTextContent(
-      'Hew 1.6.0 is installed and will open the next time you start Hew.',
+      'Hefty 1.6.0 is installed and will open the next time you start Hefty.',
     )
     expect(screen.getByTestId('update-ready-restart')).toHaveTextContent('Restart Now')
     fireEvent.click(screen.getByTestId('update-ready-restart'))
@@ -70,7 +70,7 @@ describe('UpdateReadyBar', () => {
     render(<UpdateReadyBar />)
     await waitFor(() => expect(m.handlers.has('update-ready')).toBe(true))
     act(() => m.handlers.get('update-ready')?.(ready({ installed: false, closesApp: true })))
-    expect(screen.getByTestId('update-ready-bar')).toHaveTextContent('Hew 1.6.0 is ready to install. Hew will close and reopen.')
+    expect(screen.getByTestId('update-ready-bar')).toHaveTextContent('Hefty 1.6.0 is ready to install. Hefty will close and reopen.')
     expect(screen.getByTestId('update-ready-restart')).toHaveTextContent('Install and Restart')
     expect(screen.getByTestId('update-ready-notes')).toHaveTextContent('What’s New')
   })
@@ -78,7 +78,7 @@ describe('UpdateReadyBar', () => {
   it('a window created after the event picks it up by polling', async () => {
     m.polled = ready({ version: '1.7.0' })
     render(<UpdateReadyBar />)
-    expect(await screen.findByTestId('update-ready-bar')).toHaveTextContent('Hew 1.7.0 is installed')
+    expect(await screen.findByTestId('update-ready-bar')).toHaveTextContent('Hefty 1.7.0 is installed')
   })
 
   it('Later hides it for this launch', async () => {
@@ -116,7 +116,7 @@ describe('UpdateReadyBar', () => {
     await waitFor(() => expect(button).toBeDisabled())
     await act(async () => answer({ status: 'cancelled' }))
     expect(button).toBeEnabled()
-    expect(screen.getByTestId('update-ready-bar')).toHaveTextContent('Hew 1.6.0 is ready to install. Hew will close and reopen.')
+    expect(screen.getByTestId('update-ready-bar')).toHaveTextContent('Hefty 1.6.0 is ready to install. Hefty will close and reopen.')
   })
 
   it('does nothing in a build without an updater', async () => {

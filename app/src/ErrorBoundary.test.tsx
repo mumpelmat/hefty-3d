@@ -29,15 +29,15 @@ describe('ErrorBoundary', () => {
     )
     act(() => {
       recordKernelStop('Out of memory opening Big.skp (137.0 MB); kernel memory 4095.9 MB', {
-        headline: 'This model is too large for Hew to open',
-        detail: 'Hew ran out of memory opening Big.skp (137.0 MB). Reload to keep working.',
+        headline: 'This model is too large for Hefty to open',
+        detail: 'Hefty ran out of memory opening Big.skp (137.0 MB). Reload to keep working.',
       })
     })
 
-    expect(screen.getByRole('heading', { name: 'This model is too large for Hew to open' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'This model is too large for Hefty to open' })).toBeInTheDocument()
     expect(screen.getByText(/ran out of memory opening Big\.skp/)).toBeInTheDocument()
     expect(screen.queryByText('still running')).not.toBeInTheDocument()
-    expect(screen.queryByText(/hew hit an error/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/hefty hit an error/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/render error/i)).not.toBeInTheDocument()
     // The underlying-error list names it a stop, not a panic.
     expect(screen.getByText(/kernel stopped — /)).toBeInTheDocument()
@@ -55,8 +55,8 @@ describe('ErrorBoundary', () => {
     )
     act(() => {
       recordKernelStop('Out of memory opening Big.skp', {
-        headline: 'This model is too large for Hew to open',
-        detail: 'Hew ran out of memory opening Big.skp.',
+        headline: 'This model is too large for Hefty to open',
+        detail: 'Hefty ran out of memory opening Big.skp.',
         route: { text: 'Run the command below.', command: `hew-cli dispatch hew.doc.save '{"path":"model.hew"}' --file "model.skp"` },
       })
     })
@@ -89,7 +89,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     )
 
-    expect(screen.getByRole('heading', { name: /hew hit an error/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /hefty hit an error/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument()
     // The fallback surfaces the underlying message and persists it for post-reload.
     expect(screen.getByText(/kaboom/)).toBeInTheDocument()
@@ -134,7 +134,7 @@ describe('ErrorBoundary', () => {
       window.dispatchEvent(new Event(KERNEL_PANIC_EVENT))
     })
 
-    expect(screen.getByRole('heading', { name: /hew hit an error/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /hefty hit an error/i })).toBeInTheDocument()
     expect(screen.queryByText('still running')).not.toBeInTheDocument()
     expect(screen.getByText(/UnknownVertex/)).toBeInTheDocument()
     expect(screen.queryByText(/render error/i)).not.toBeInTheDocument()
@@ -300,7 +300,7 @@ describe('ErrorBoundary', () => {
     it('shows the hint line', () => {
       renderBoom()
       expect(
-        screen.getByText(/report this crash sends the steps that led here privately to the hew developer/i),
+        screen.getByText(/report this crash sends the steps that led here privately to the hefty developer/i),
       ).toBeInTheDocument()
     })
 

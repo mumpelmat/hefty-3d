@@ -142,7 +142,7 @@ describe('SaveToLibraryPopover', () => {
       expect(onUpdate).toHaveBeenCalledTimes(1)
     })
 
-    it('asks first, in its own words, when Hew cannot tell which side is newer', () => {
+    it('asks first, in its own words, when Hefty cannot tell which side is newer', () => {
       const onUpdate = vi.fn()
       render(
         <SaveToLibraryPopover

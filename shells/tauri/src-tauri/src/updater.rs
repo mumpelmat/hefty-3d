@@ -637,7 +637,7 @@ pub async fn update_install(
         let mut slot = pending.0.lock().unwrap_or_else(|e| e.into_inner());
         let held = slot.as_mut().ok_or("no update is pending")?;
         if held.plan.mode == UpdateMode::NotifyOnly {
-            return Err("this copy of Hew is updated outside the app".into());
+            return Err("this copy of Hefty is updated outside the app".into());
         }
         if held.phase == Phase::Downloading || held.phase == Phase::Installed {
             return Err("the update is already being installed".into());
@@ -1342,7 +1342,7 @@ pub fn update_auto_set(
 ) -> Result<AutoInstall, String> {
     require_auto_window(&window)?;
     if !state::auto_install_supported(&install_channel::current_plan()) {
-        return Err("this copy of Hew cannot update itself automatically".into());
+        return Err("this copy of Hefty cannot update itself automatically".into());
     }
     save_state(&app, |s| s.auto_install = enabled);
     Ok(auto_value(&app))

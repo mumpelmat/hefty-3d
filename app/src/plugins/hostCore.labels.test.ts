@@ -236,7 +236,7 @@ describe('the labels of plugin commands at registration (Fable A2)', () => {
     expect(labelOf(k)).toEqual({ $t: 'cmd.greet' })
   })
 
-  it("is English with Hew in German: the person's chain does not include en, and en is still read", async () => {
+  it("is English with Hefty in German: the person's chain does not include en, and en is still read", async () => {
     k = await start(
       manifestOf([cmd('greet', { label: { $t: 'cmd.greet' } })], { default: 'de', catalogs: 'locales' }),
       { 'en.json': catalog({ 'cmd.greet': 'Say hello' }), 'de.json': catalog({ 'cmd.greet': 'Hallo sagen' }) },
@@ -246,7 +246,7 @@ describe('the labels of plugin commands at registration (Fable A2)', () => {
     expect(labelOf(k)).toBe('Say hello')
   })
 
-  it("is the default catalog's string with Hew in French and the default catalog not in the chain", async () => {
+  it("is the default catalog's string with Hefty in French and the default catalog not in the chain", async () => {
     k = await start(
       manifestOf([cmd('greet', { label: { $t: 'cmd.greet' } })], { default: 'de', catalogs: 'locales' }),
       { 'de.json': catalog({ 'cmd.greet': 'Hallo sagen' }), 'fr.json': catalog({ 'cmd.greet': 'Dire bonjour' }) },
@@ -331,7 +331,7 @@ describe('the labels of plugin commands at registration (Fable A2)', () => {
     expect(labelOf(k)).toEqual({ $t: 'cmd.greet' })
   })
 
-  it("reads the catalogs again when Hew's language changes while they are being read", async () => {
+  it("reads the catalogs again when Hefty's language changes while they are being read", async () => {
     let hew = 'en'
     k = await start(manifestOf([cmd('greet')]), { 'en.json': catalog({ a: 'A' }), 'de.json': catalog({ a: 'Ä' }) }, {
       locale: () => hew,

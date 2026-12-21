@@ -33,12 +33,12 @@ test('a draw dirties the title; undo back to the start cleans it', async ({ page
   await page.goto('/')
   await waitForHarness(page)
 
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 
   await page.evaluate(() => {
     window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1)
   })
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   // Undo the extrude, then the draw gesture — two undo entries for one box
   // (kernel: `saved_mark_specs.rs`'s `build_box`), back to the document's
@@ -46,7 +46,7 @@ test('a draw dirties the title; undo back to the start cleans it', async ({ page
   // needed for this half of the round trip.
   await page.evaluate(() => window.__hew_test!.undo())
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 })
 
 test('save cleans the title; undo dirties it again; redo cleans it back up', async ({ page }) => {
@@ -56,23 +56,23 @@ test('save cleans the title; undo dirties it again; redo cleans it back up', asy
   await page.evaluate(() => {
     window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1)
   })
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   // saveWithCameraState mirrors App's real save flow: it marks the
   // document's CURRENT undo depth as the saved mark and reconciles, so the
   // title should clean up exactly as it would after a real File ▸ Save.
   await page.evaluate(() => window.__hew_test!.saveWithCameraState())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 
   // Undo below the saved depth: dirty again (the "saved" file has the box,
   // the live document doesn't).
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   // Redo back to the saved depth: clean again — this is the headline Lane C
   // behavior (undo-to-clean), not just "save clears dirty".
   await page.evaluate(() => window.__hew_test!.redo())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 })
 
 // Session bookkeeping (Lane C follow-up, maintainer playtest): entering or
@@ -94,7 +94,7 @@ test('entering and leaving a group edit session never dirties the title or the C
     h.saveWithCameraState()
     return { box, group }
   })
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 
   // Expand the Changes tray section so its footer text is on screen.
   await page.getByRole('button', { name: 'Changes' }).click()
@@ -108,24 +108,24 @@ test('entering and leaving a group edit session never dirties the title or the C
   await expect(outlinerEditingChips(page)).toHaveCount(1)
 
   // Undoable bookkeeping, but not a change: no dirty dot, no reported changes.
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
   await expect(page.getByText('No changes since last save.')).toBeVisible()
 
   // A real edit inside the session dirties normally...
   await page.evaluate((id) => window.__hew_test!.addNodeTag('object', id, ['tag']), setup.box)
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
   await expect(page.getByText('1 change since last save.')).toBeVisible()
 
   // ...undoing it returns to clean, still inside the session.
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
   await expect(page.getByText('No changes since last save.')).toBeVisible()
 
   // Exiting the session (Escape) is itself more bookkeeping — still clean.
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)
   await expect(outlinerEditingChips(page)).toHaveCount(0)
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
   await expect(page.getByText('No changes since last save.')).toBeVisible()
 })
 
@@ -137,7 +137,7 @@ test('a further edit past the saved mark dirties again, and stays dirty across a
     window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1)
   })
   await page.evaluate(() => window.__hew_test!.saveWithCameraState())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 
   // A second box, drawn AFTER the save: dirty, and — because this is a
   // brand-new action — it discards any redo branch (none here) and moves
@@ -145,15 +145,15 @@ test('a further edit past the saved mark dirties again, and stays dirty across a
   await page.evaluate(() => {
     window.__hew_test!.drawBox([2, 0, 0], [3, 1, 0], 1)
   })
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   await page.evaluate(() => window.__hew_test!.undo())
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 
   await page.evaluate(() => window.__hew_test!.redo())
   await page.evaluate(() => window.__hew_test!.redo())
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })
 
 // Registry writes (palette materials, tags, Scenes) push no kernel undo
@@ -168,7 +168,7 @@ async function openSavedDocument(page: Page): Promise<void> {
     window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1)
     window.__hew_test!.saveWithCameraState()
   })
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 }
 
 async function revealMaterialsTray(page: Page): Promise<void> {
@@ -190,7 +190,7 @@ async function addColorFromPalette(page: Page, name: string): Promise<void> {
 test('the palette\'s "Add color" dirties a saved document', async ({ page }) => {
   await openSavedDocument(page)
   await addColorFromPalette(page, 'Plum')
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })
 
 test('the palette\'s "Add texture" dirties a saved document', async ({ page }) => {
@@ -206,7 +206,7 @@ test('the palette\'s "Add texture" dirties a saved document', async ({ page }) =
     ),
   })
   await page.getByRole('button', { name: '+ Add texture' }).click()
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })
 
 for (const [method, params] of [
@@ -222,7 +222,7 @@ for (const [method, params] of [
       [method, method === 'hew.scenes.add' ? { name: 'Front', properties: { camera: false } } : params] as const,
     )
     expect(reply).not.toHaveProperty('error')
-    await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+    await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
   })
 }
 
@@ -245,7 +245,7 @@ test('adding a Library material from the command palette dirties the document, a
   // A fresh document, which does not hold the material yet.
   await openSavedDocument(page)
   await addFromCommandPalette()
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   // Already in the palette: nothing is added, so nothing becomes unsaved.
   await openSavedDocument(page)
@@ -253,9 +253,9 @@ test('adding a Library material from the command palette dirties the document, a
     window.__hew_test!.addMaterial('Heather', 0xaa, 0x33, 0x66, 255)
     window.__hew_test!.saveWithCameraState()
   })
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
   await addFromCommandPalette()
-  await expect(page).toHaveTitle(/^Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 })
 
 test('a live Library save that links a part, and a transaction that adds a material, stay unsaved', async ({ page }) => {
@@ -274,7 +274,7 @@ test('a live Library save that links a part, and a transaction that adds a mater
   )
   expect(reply).not.toHaveProperty('error')
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 
   await openSavedDocument(page)
   const saved = await page.evaluate(() => {
@@ -284,5 +284,5 @@ test('a live Library save that links a part, and a transaction that adds a mater
     return h.apiDispatch({ method: 'hew.library.save', params: { name: 'Box', selection: [id] } })
   })
   expect(saved).not.toHaveProperty('error')
-  await expect(page).toHaveTitle(/^• Untitled — Hew$/)
+  await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })

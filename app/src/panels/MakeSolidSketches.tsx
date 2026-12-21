@@ -148,7 +148,7 @@ export function declineSentences(d: Decline): string[] {
     case 'self_touching':
       return [t`The shape touches itself, so it can't be a solid. Pull the touching parts apart.`]
     default:
-      return [t`Hew couldn't make a solid from this shape.`]
+      return [t`Hefty couldn't make a solid from this shape.`]
   }
 }
 
@@ -294,7 +294,7 @@ export function MakeSolidSketches({ scene, sketchIds, docRev = 0, docGeneration 
         </button>
       </div>
       <div style={BODY_STYLE}>
-        <p>{t`Hew will turn the closed shapes you selected into solids.`}</p>
+        <p>{t`Hefty will turn the closed shapes you selected into solids.`}</p>
         {decline !== null &&
           declineSentences(decline).map((s) => (
             <p key={s} data-make-solid-decline style={{ color: 'var(--text-primary)' }}>

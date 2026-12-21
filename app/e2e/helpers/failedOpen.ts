@@ -251,9 +251,9 @@ export async function earlierDocument(page: Page, opts?: { waitForAutosave?: boo
   await expect(report).toBeVisible({ timeout: 20_000 })
   await report.getByRole('button', { name: 'OK' }).click()
   await expect(report).toHaveCount(0)
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   await page.evaluate(() => window.__hew_test!.drawBox([40, 40, 0], [41, 41, 0], 1))
-  await expect(page).toHaveTitle(/^• box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^• box\.skp — Hefty$/)
   if (opts?.waitForAutosave !== false) await autosaved(page)
   return snapshot(page)
 }

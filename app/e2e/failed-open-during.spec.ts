@@ -115,7 +115,7 @@ test('a save started before the open writes the earlier document, which stays sa
 
   // The document the person has is that saved document: its name, its
   // content, and now no unsaved mark; no save toast of any kind.
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   const after = await snapshot(page)
   expect(after.objectIds).toEqual(before.objectIds)
   expect(after.modelHash).toBe(before.modelHash)
@@ -182,6 +182,6 @@ test('a good .skp opened over the earlier document still replaces it', async ({ 
   const report = page.getByRole('dialog', { name: /open report/i })
   await expect(report).toBeVisible({ timeout: 20_000 })
   await report.getByRole('button', { name: 'OK' }).click()
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(1)
 })

@@ -218,7 +218,7 @@ export function runLines(view: RunView): string[] {
     case 'asleep':
       return ['Not running right now. It starts again when it is needed.']
     case 'held_back':
-      return ['Hew is not running this plugin right now.']
+      return ['Hefty is not running this plugin right now.']
     case 'blocked':
       return [view.line]
     case 'stopped': {
@@ -250,7 +250,7 @@ export function activityText(entry: ActivityEntry): string {
     case 'crashed':
       return why === null ? 'Stopped' : `Stopped: ${why}`
     case 'blocked':
-      return 'Held back by Hew'
+      return 'Held back by Hefty'
     case 'idle':
       return 'Went to sleep after sitting idle'
     case 'unloaded':

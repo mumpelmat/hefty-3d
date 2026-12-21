@@ -269,12 +269,15 @@ fn fetch_error(e: RemoteFetchError) -> String {
         RemoteFetchError::HttpStatus { code } => {
             refusal("http_status", &format!("The server answered {code}."))
         }
-        RemoteFetchError::Network => refusal("network", "Hew could not reach the server."),
+        RemoteFetchError::Network => refusal("network", "Hefty could not reach the server."),
     }
 }
 
 fn list_invalid() -> String {
-    refusal("plugin_list_invalid", "Hew could not read the plugin list.")
+    refusal(
+        "plugin_list_invalid",
+        "Hefty could not read the plugin list.",
+    )
 }
 
 fn not_on_list() -> String {

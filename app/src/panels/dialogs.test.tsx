@@ -46,7 +46,7 @@ import { requiresPreview } from '../test/requiresPreview'
 const mockInvoke = vi.hoisted(() => vi.fn())
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mockInvoke }))
 const mockServerSetting = vi.hoisted(() => ({
-  current: { mode: 'cloud', origin: 'https://app.hew3d.com', uploadKey: '' } as {
+  current: { mode: 'cloud', origin: '', uploadKey: '' } as {
     mode: 'cloud' | 'self-hosted'
     origin: string
     uploadKey: string
@@ -352,13 +352,13 @@ describe('ImportReportDialog', () => {
     expect(screen.getByText(/^Opened 5 objects\./)).toBeInTheDocument()
   })
 
-  it('says out loud when Hew could not read the whole file, and only then', () => {
+  it('says out loud when Hefty could not read the whole file, and only then', () => {
     const { unmount } = render(<ImportReportDialog report={baseReport} opened onClose={vi.fn()} />)
     expect(screen.queryByText(/couldn’t read all of this file/)).not.toBeInTheDocument()
     unmount()
     render(<ImportReportDialog report={{ ...baseReport, incomplete: true }} opened onClose={vi.fn()} />)
     expect(screen.getByText(/couldn’t read all of this file/)).toHaveTextContent(
-      'Hew couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole.',
+      'Hefty couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole.',
     )
     expect(readableText(document.body)).not.toMatch(BANNED_RE)
   })
@@ -955,10 +955,11 @@ describe('PhoneShareDialog', () => {
   const sampleDoc = { bytes: new Uint8Array([1, 2, 3]), name: 'Bench.hew' }
   const sampleToken = 'a'.repeat(22)
   const sampleQrSvg = '<svg>qr</svg>'
-  const CLOUD = { mode: 'cloud' as const, origin: 'https://app.hew3d.com', uploadKey: '' }
+  const CLOUD = { mode: 'cloud' as const, origin: '', uploadKey: '' }
+  const SHARE = { mode: 'self-hosted' as const, origin: 'https://share.example.org', uploadKey: '' }
   const SELF = { mode: 'self-hosted' as const, origin: 'https://hew.example.org', uploadKey: 'k' }
   const identity = (over: Partial<Record<string, unknown>> = {}) => ({
-    origin: 'https://app.hew3d.com',
+    origin: 'https://share.example.org',
     service: 'hew-relay',
     contract: 1,
     maxBytes: 32 * 1024 * 1024,
@@ -1029,13 +1030,14 @@ describe('PhoneShareDialog', () => {
     expect(callsTo('relay_identity')).toHaveLength(1)
   })
 
-  it('asks the shell to render a QR for a #recv= URL on the app origin, carrying the token', async () => {
+  it('asks the shell to render a QR for a #recv= URL on the server origin, carrying the token', async () => {
+    mockServerSetting.current = SHARE
     mockRelay()
     render(<PhoneShareDialog getDocument={() => sampleDoc} onClose={vi.fn()} />)
     await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith('qr_svg', expect.anything()))
 
     const { text } = callsTo('qr_svg')[0][1] as { text: string }
-    expect(text.startsWith(`https://app.hew3d.com/#recv=${sampleToken}.`)).toBe(true)
+    expect(text.startsWith(`https://share.example.org/#recv=${sampleToken}.`)).toBe(true)
     // The name segment is last and urlencoded — "Bench.hew" survives intact
     // (as %2E-free literal dots, per shareCrypto.ts's fragment grammar).
     expect(text.endsWith('.Bench.hew')).toBe(true)
@@ -1050,7 +1052,7 @@ describe('PhoneShareDialog', () => {
     expect(screen.getByTestId('phone-share-server')).toHaveTextContent('hew.example.org')
   })
 
-  it('shows no server line for the Hew cloud', async () => {
+  it('shows no server line in cloud mode', async () => {
     mockRelay()
     render(<PhoneShareDialog getDocument={() => sampleDoc} onClose={vi.fn()} />)
     await screen.findByLabelText(/handoff url/i)
@@ -1064,10 +1066,11 @@ describe('PhoneShareDialog', () => {
   })
 
   it('renders the QR image and the URL as selectable text once ready', async () => {
+    mockServerSetting.current = SHARE
     mockRelay()
     render(<PhoneShareDialog getDocument={() => sampleDoc} onClose={vi.fn()} />)
     const url = await screen.findByLabelText<HTMLInputElement>(/handoff url/i)
-    expect(url.value).toContain('https://app.hew3d.com/#recv=')
+    expect(url.value).toContain('https://share.example.org/#recv=')
     const img = screen.getByAltText(/qr code/i)
     expect(img.getAttribute('src')).toContain('data:image/svg+xml')
     expect(decodeURIComponent(img.getAttribute('src') ?? '')).toContain(sampleQrSvg)
@@ -1137,7 +1140,7 @@ describe('PhoneShareDialog', () => {
     mockServerSetting.current = SELF
     mockRelay({ relay_put: () => Promise.reject(relayError('notARelay')) })
     render(<PhoneShareDialog getDocument={() => sampleDoc} onClose={vi.fn()} />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(/isn’t serving a hew relay/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/isn’t serving a hefty relay/i)
   })
 
   it('shows a clear message on a 413 (document too large)', async () => {

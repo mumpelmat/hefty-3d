@@ -16,7 +16,7 @@ import { SKP_VERSION_FORMATS } from './docFormat'
 import { requiresPreview } from '../test/requiresPreview'
 
 describe('the native save panel\'s formats', () => {
-  it('Save As lists Hew and one SketchUp entry with a Version list and no checkbox', () => {
+  it('Save As lists Hefty and one SketchUp entry with a Version list and no checkbox', () => {
     const formats = savePanelFormats()
     expect(formats.map((f) => [f.id, f.extension])).toEqual([
       ['hew', 'hew'],

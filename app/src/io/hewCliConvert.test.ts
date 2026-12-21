@@ -70,13 +70,13 @@ describe('hewCliConvertCommand', () => {
 
   it('names the copy inside the app bundle on macOS, where it is not on PATH', () => {
     expect(hewCliConvertCommand("Kurt's shed.skp", MAC).command).toBe(
-      String.raw`/Applications/Hew.app/Contents/MacOS/hew-cli dispatch hew.doc.save '{"path":"Kurt'\''s shed.hew"}' --file 'Kurt'\''s shed.skp'`,
+      String.raw`/Applications/Hefty.app/Contents/MacOS/hew-cli dispatch hew.doc.save '{"path":"Kurt'\''s shed.hew"}' --file 'Kurt'\''s shed.skp'`,
     )
   })
 
   it('quotes for Command Prompt and names the default per-user install on Windows', () => {
     expect(hewCliConvertCommand('Café 東京 (v2)_final-1.SKP', WINDOWS)).toEqual({
-      command: String.raw`"%LOCALAPPDATA%\Hew\hew-cli.exe" dispatch hew.doc.save "{""path"":""Café 東京 (v2)_final-1.hew""}" --file "Café 東京 (v2)_final-1.SKP"`,
+      command: String.raw`"%LOCALAPPDATA%\Hefty\hew-cli.exe" dispatch hew.doc.save "{""path"":""Café 東京 (v2)_final-1.hew""}" --file "Café 東京 (v2)_final-1.SKP"`,
       namesFile: true,
     })
   })
@@ -104,7 +104,7 @@ describe('hewCliConvertCommand', () => {
     'two\nlines.skp',
   ])('falls back to a placeholder on Windows for %j', (name) => {
     expect(hewCliConvertCommand(name, WINDOWS)).toEqual({
-      command: String.raw`"%LOCALAPPDATA%\Hew\hew-cli.exe" dispatch hew.doc.save "{""path"":""model.hew""}" --file "model.skp"`,
+      command: String.raw`"%LOCALAPPDATA%\Hefty\hew-cli.exe" dispatch hew.doc.save "{""path"":""model.hew""}" --file "model.skp"`,
       namesFile: false,
     })
   })
@@ -123,7 +123,7 @@ describe('hewCliConvertCommand', () => {
     '-leading dash.skp',
   ])('names the file on Windows, where %j is literal inside double quotes', (name) => {
     expect(hewCliConvertCommand(name, WINDOWS)).toEqual({
-      command: String.raw`"%LOCALAPPDATA%\Hew\hew-cli.exe" dispatch hew.doc.save "{""path"":""${name.slice(0, -4)}.hew""}" --file "${name}"`,
+      command: String.raw`"%LOCALAPPDATA%\Hefty\hew-cli.exe" dispatch hew.doc.save "{""path"":""${name.slice(0, -4)}.hew""}" --file "${name}"`,
       namesFile: true,
     })
   })

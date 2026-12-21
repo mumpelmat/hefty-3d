@@ -7,5 +7,5 @@ import { MAX_PRINT_PAGES } from './layout'
 export function overCeilingText(pagesNeeded: number): string {
   const needed = formatNumber(pagesNeeded, { maxFractionDigits: 0 })
   const most = formatNumber(MAX_PRINT_PAGES, { maxFractionDigits: 0 })
-  return t`This needs ${needed} pages. The most Hew can print at once is ${most}. Pick a smaller scale.`
+  return t`This needs ${needed} pages. The most Hefty can print at once is ${most}. Pick a smaller scale.`
 }

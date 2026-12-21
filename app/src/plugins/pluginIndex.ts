@@ -170,7 +170,7 @@ export function fetchRefusal(e: unknown): PluginError {
   if (!(e instanceof RemoteFetchError)) return toPluginError(e)
   const text: Record<RemoteFetchError['code'], string> = {
     offline: 'You are offline.',
-    network: 'Hew could not reach the server.',
+    network: 'Hefty could not reach the server.',
     timeout: 'The server took too long to answer.',
     rate_limited: 'The server is limiting requests. Try again later.',
     http_status: e.status === undefined ? 'The server answered with an error.' : `The server answered ${e.status}.`,
@@ -243,7 +243,7 @@ export function makePluginIndex(deps: PluginIndexDeps): PluginIndex {
   const kernelView = async (text: string, installed: unknown[]): Promise<IndexView> => {
     const wasm = await deps.wasm()
     if (wasm.plugin_list_view === undefined) {
-      throw new PluginError('unsupported', 'This build of Hew cannot read the plugin list.')
+      throw new PluginError('unsupported', 'This build of Hefty cannot read the plugin list.')
     }
     try {
       return JSON.parse(wasm.plugin_list_view(text, JSON.stringify(installed), hewVersion())) as IndexView
@@ -298,7 +298,7 @@ export function makePluginIndex(deps: PluginIndexDeps): PluginIndex {
   /** Fetches the list and caches it. A failure leaves the cache; a list
    *  that could not be reached also marks it stale. */
   async function fetchList(): Promise<void> {
-    const invalid = (): PluginError => new PluginError('plugin_list_invalid', 'Hew could not read the plugin list.')
+    const invalid = (): PluginError => new PluginError('plugin_list_invalid', 'Hefty could not read the plugin list.')
     let bytes: Uint8Array
     try {
       bytes = await fetcher.fetchBytes(url, MAX_LIST_BYTES)

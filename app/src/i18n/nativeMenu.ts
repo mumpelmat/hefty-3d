@@ -27,7 +27,7 @@ import type { MessageDescriptor } from '@lingui/core'
 
 export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   // Submenu titles
-  'submenu:app': msg`Hew`,
+  'submenu:app': msg`Hefty`,
   'submenu:open-recent': msg`Open Recent`,
   'submenu:file': msg`File`,
   'submenu:edit': msg`Edit`,
@@ -45,12 +45,12 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'submenu:help': msg`Help`,
 
   // macOS app menu (Tauri predefined items)
-  'predefined:about': msg`About Hew`,
+  'predefined:about': msg`About Hefty`,
   'predefined:services': msg`Services`,
-  'predefined:hide': msg`Hide Hew`,
+  'predefined:hide': msg`Hide Hefty`,
   'predefined:hide-others': msg`Hide Others`,
   'predefined:show-all': msg`Show All`,
-  'predefined:quit': msg`Quit Hew`,
+  'predefined:quit': msg`Quit Hefty`,
   'predefined:minimize': msg`Minimize`,
   'predefined:maximize': msg`Zoom`,
 
@@ -218,7 +218,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'win-debug-log': msg`Debug Log`,
 
   // Help
-  'help-guide': msg`Hew Help`,
+  'help-guide': msg`Hefty Help`,
   'help-report-bug': msg`Report Bug…`,
   'help-sent-reports': msg`Sent Reports…`,
   'help-sent-reports-new': msg`Sent Reports ({n} new)…`,
@@ -234,9 +234,9 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'updater:title': msg`Update`,
   'updater:window-title': msg`Software Update`,
   'updater:in-progress-title': msg`Update in progress`,
-  'updater:in-progress-body': msg`Hew is already checking for updates.`,
+  'updater:in-progress-body': msg`Hefty is already checking for updates.`,
   'updater:up-to-date-title': msg`You’re up to date`,
-  'updater:up-to-date-body': msg`Hew is running the latest version.`,
+  'updater:up-to-date-body': msg`Hefty is running the latest version.`,
   'updater:start-failed-body': msg`Could not start the updater.\n\n{error}`,
   'updater:check-failed-body': msg`Could not check for updates.\n\n{error}`,
 }

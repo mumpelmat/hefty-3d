@@ -144,7 +144,7 @@ impl InstallError {
     pub fn explanation_for_folder(&self) -> String {
         match self {
             InstallError::Manifest(ManifestError::Json(text)) => format!(
-                "hew-plugin.json is not a valid manifest: {text}. Fix the file and Hew reads it again."
+                "hew-plugin.json is not a valid manifest: {text}. Fix the file and Hefty reads it again."
             ),
             InstallError::ManifestMissing => {
                 "This folder has no hew-plugin.json at its top level.".to_string()
@@ -158,7 +158,7 @@ impl InstallError {
         match self {
             InstallError::Manifest(e) => e.explanation(),
             InstallError::PackageNotStoreOnly => {
-                "This package is compressed. Hew installs packages made with no compression (zip -0)."
+                "This package is compressed. Hefty installs packages made with no compression (zip -0)."
                     .to_string()
             }
             InstallError::PackageTooLarge => format!(
@@ -168,10 +168,10 @@ impl InstallError {
                 crate::MAX_PACKAGE_BYTES >> 20
             ),
             InstallError::PackagePathInvalid(path) => format!(
-                "The package holds \"{path}\", which is not a file name Hew accepts. Use plain relative names that work on every system, with no links."
+                "The package holds \"{path}\", which is not a file name Hefty accepts. Use plain relative names that work on every system, with no links."
             ),
             InstallError::PackageUnreadable(why) => format!(
-                "This file is not a plugin package Hew can read ({why})."
+                "This file is not a plugin package Hefty can read ({why})."
             ),
             InstallError::ManifestMissing => {
                 "The package has no hew-plugin.json at its top level.".to_string()
@@ -183,7 +183,7 @@ impl InstallError {
                 "\"{id}\" is kept for plugins Hew publishes, so it cannot be installed from a file or folder."
             ),
             InstallError::HewVersionUnsupported { required, running } => format!(
-                "This plugin needs Hew {required}, and this is Hew {running}."
+                "This plugin needs Hew {required}, and this is Hefty {running}."
             ),
             InstallError::DependencyMissing(ids) => format!(
                 "This needs other plugins first, or other plugins still need it: {}.",
@@ -212,7 +212,7 @@ impl InstallError {
                 crate::MAX_PERMISSIONS
             ),
             InstallError::InstalledUnreadable { id, reason } => format!(
-                "Hew cannot read the record of \"{id}\" ({reason}). A newer Hew may have written it; it is left as it is."
+                "Hefty cannot read the record of \"{id}\" ({reason}). A newer Hew may have written it; it is left as it is."
             ),
             InstallError::StorageQuota => format!(
                 "This plugin's saved data would pass {} MB, the most a plugin may keep.",
@@ -223,17 +223,17 @@ impl InstallError {
                 MAX_PLUGIN_DATA_BYTES >> 20
             ),
             InstallError::DocumentIdInvalid => {
-                "That is not a document id Hew uses.".to_string()
+                "That is not a document id Hefty uses.".to_string()
             }
             InstallError::StorageKeyInvalid => format!(
                 "A storage key must be 1 to {} bytes long.",
                 MAX_STORAGE_KEY_BYTES
             ),
             InstallError::StorageUnreadable => {
-                "Hew cannot read this plugin's saved data; it is left as it is.".to_string()
+                "Hefty cannot read this plugin's saved data; it is left as it is.".to_string()
             }
             InstallError::FolderMissing(path) => format!(
-                "Hew cannot open the plugin's folder \"{}\". It may have been moved or deleted.",
+                "Hefty cannot open the plugin's folder \"{}\". It may have been moved or deleted.",
                 crate::clean_text(path, 512)
             ),
             InstallError::DeveloperModeOff => {

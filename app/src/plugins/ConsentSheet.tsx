@@ -40,7 +40,7 @@ import { useSheetZ } from '../panels/sheetZ'
 
 /** The fixed line for a package no one has signed. Kept in step with
  *  `UNSIGNED_LINE` in `crates/plugin-host`. */
-export const UNSIGNED_LINE = 'Unsigned. Hew cannot tell who made this.'
+export const UNSIGNED_LINE = 'Unsigned. Hefty cannot tell who made this.'
 
 /** The review's line in place of the replaces line. Kept in step with
  *  `REVIEW_LINE` in `crates/plugin-host`. */
@@ -312,7 +312,7 @@ export function ConsentSheet({ consent, onInstall, onCancel, busy = false, error
             </div>
             {source.kind === 'index' && checks && (
               <div data-consent="start-check" style={{ color: 'var(--text-faint, #888)', fontSize: '12px' }}>
-                Hew checks the plugin list when it starts. You can turn that off in Settings &gt; Plugins.
+                Hefty checks the plugin list when it starts. You can turn that off in Settings &gt; Plugins.
               </div>
             )}
             {copied && source.name !== '' && <PathText label="Folder name" value={source.name} />}
@@ -345,7 +345,7 @@ export function ConsentSheet({ consent, onInstall, onCancel, busy = false, error
               <div data-consent="replaces" style={{ marginTop: '4px', color: 'var(--text-primary, #eee)' }}>
                 {again
                   ? `Replaces the installed ${consent.replaces.name} v${consent.replaces.version} with this copy.`
-                  : `Replaces ${consent.replaces.name} v${consent.replaces.version}. Hew cannot check it is the same author.`}
+                  : `Replaces ${consent.replaces.name} v${consent.replaces.version}. Hefty cannot check it is the same author.`}
               </div>
             )}
           </div>
@@ -374,8 +374,8 @@ export function ConsentSheet({ consent, onInstall, onCancel, busy = false, error
 
           {consent.on_startup && (
             <div style={{ marginTop: '10px' }}>
-              <strong style={{ color: 'var(--text-primary, #eee)' }}>Starts with Hew</strong>
-              <span> It asks to run whenever Hew starts.</span>
+              <strong style={{ color: 'var(--text-primary, #eee)' }}>Starts with Hefty</strong>
+              <span> It asks to run whenever Hefty starts.</span>
             </div>
           )}
 
@@ -398,7 +398,7 @@ export function ConsentSheet({ consent, onInstall, onCancel, busy = false, error
                       <Lines lines={update.new_optional} highlight />
                     </>
                   )}
-                  {update.startup_newly && <div>It now asks to start whenever Hew starts.</div>}
+                  {update.startup_newly && <div>It now asks to start whenever Hefty starts.</div>}
                 </>
               )}
             </Section>

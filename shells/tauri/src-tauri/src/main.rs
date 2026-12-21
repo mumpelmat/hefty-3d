@@ -1324,7 +1324,7 @@ async fn create_document_window(
     const CASCADE: f64 = 28.0;
     let builder =
         tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("index.html".into()))
-            .title("Hew")
+            .title("Hefty")
             .focused(focus);
     let builder = match window {
         Some(window) => {
@@ -6454,7 +6454,7 @@ fn main() {
             emit_to_active(app, "menu-action", action);
         })
         .build(tauri::generate_context!())
-        .expect("error while building Hew desktop")
+        .expect("error while building Hefty desktop")
         .run(|app, event| {
             // An update restart closes the document windows one by one; the
             // last one closing must not end the app before the restart or

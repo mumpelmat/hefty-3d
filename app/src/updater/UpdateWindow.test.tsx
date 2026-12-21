@@ -98,9 +98,9 @@ beforeEach(() => {
 describe('UpdateWindow: self-install row (Mac app, Windows installer, AppImage)', () => {
   it('shows the offer, notes, link, checkbox and the three buttons', async () => {
     await open(info())
-    expect(screen.getByTestId('update-heading')).toHaveTextContent('A new version of Hew is available!')
+    expect(screen.getByTestId('update-heading')).toHaveTextContent('A new version of Hefty is available!')
     expect(screen.getByTestId('update-message')).toHaveTextContent(
-      'Hew 1.6.0 is now available. You have 1.5.0. Would you like to update now?',
+      'Hefty 1.6.0 is now available. You have 1.5.0. Would you like to update now?',
     )
     expect(screen.getByTestId('update-notes')).toHaveTextContent('Lock: keep an object fixed.')
     expect(screen.getByText('Release notes')).toBeInTheDocument()
@@ -139,15 +139,15 @@ describe('UpdateWindow: self-install row (Mac app, Windows installer, AppImage)'
     await waitFor(() => expect(m.calls).toEqual(['remind']))
   })
 
-  it('empty or missing notes read "Release notes are on the Hew releases page." with the link', async () => {
+  it('empty or missing notes read "Release notes are on the Hefty releases page." with the link', async () => {
     await open(info({ notes: null }))
-    expect(screen.getByTestId('update-notes')).toHaveTextContent('Release notes are on the Hew releases page.')
+    expect(screen.getByTestId('update-notes')).toHaveTextContent('Release notes are on the Hefty releases page.')
     expect(screen.getByTestId('update-all-notes')).toBeInTheDocument()
   })
 
   it('blank notes get the same fallback', async () => {
     await open(info({ notes: '  \n ' }))
-    expect(screen.getByTestId('update-notes')).toHaveTextContent('Release notes are on the Hew releases page.')
+    expect(screen.getByTestId('update-notes')).toHaveTextContent('Release notes are on the Hefty releases page.')
   })
 })
 
@@ -157,14 +157,14 @@ describe('UpdateWindow: install, progress and restart', () => {
     m.install = () => new Promise((res) => (finish = res as (r: InstallResult) => void))
     await open(info())
     fireEvent.click(screen.getByTestId('update-install'))
-    expect(await screen.findByText('Downloading Hew 1.6.0…')).toBeInTheDocument()
+    expect(await screen.findByText('Downloading Hefty 1.6.0…')).toBeInTheDocument()
     expect(screen.queryByTestId('update-install')).toBeNull()
     fire('update-progress', { phase: 'downloading', version: '1.6.0', downloaded: 20, total: 40 })
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '50')
     fire('update-progress', { phase: 'installing', version: '1.6.0', closesApp: false })
-    expect(screen.getByTestId('update-installing')).toHaveTextContent('Installing Hew 1.6.0…')
+    expect(screen.getByTestId('update-installing')).toHaveTextContent('Installing Hefty 1.6.0…')
     await act(async () => finish({ status: 'installed', version: '1.6.0', error: null, closesApp: false }))
-    expect(screen.getByTestId('update-message')).toHaveTextContent('Hew 1.6.0 is installed. Restart now to use it?')
+    expect(screen.getByTestId('update-message')).toHaveTextContent('Hefty 1.6.0 is installed. Restart now to use it?')
     // Restart waits on the shell (closing the documents) with Later
     // disabled; a Cancel in a save prompt brings Later back.
     let answer: (r: unknown) => void = () => {}
@@ -187,17 +187,17 @@ describe('UpdateWindow: install, progress and restart', () => {
     expect(screen.getByRole('progressbar')).not.toHaveAttribute('value')
   })
 
-  it('on Windows the installing step says Hew will close', async () => {
+  it('on Windows the installing step says Hefty will close', async () => {
     m.install = () => new Promise(() => {})
     await open(info({}, { channel: 'windowsInstaller', closesApp: true }))
     fireEvent.click(screen.getByTestId('update-install'))
     fire('update-progress', { phase: 'installing', version: '1.6.0', closesApp: true })
-    expect(screen.getByTestId('update-installing')).toHaveTextContent('Hew will close to finish installing.')
+    expect(screen.getByTestId('update-installing')).toHaveTextContent('Hefty will close to finish installing.')
   })
 
   it('opens on the restart step when already installed', async () => {
     await open(info({ phase: 'installed' }))
-    expect(screen.getByTestId('update-heading')).toHaveTextContent('Hew 1.6.0 is installed')
+    expect(screen.getByTestId('update-heading')).toHaveTextContent('Hefty 1.6.0 is installed')
     expect(screen.getByTestId('update-restart')).toHaveTextContent('Restart Now')
     expect(screen.queryByTestId('update-install')).toBeNull()
   })
@@ -205,19 +205,19 @@ describe('UpdateWindow: install, progress and restart', () => {
   it('opens on the install step when downloaded but not installed (Windows)', async () => {
     await open(info({ phase: 'ready' }, { channel: 'windowsInstaller', closesApp: true }))
     expect(screen.getByTestId('update-message')).toHaveTextContent(
-      'Hew 1.6.0 is ready to install. Hew will close to finish installing.',
+      'Hefty 1.6.0 is ready to install. Hefty will close to finish installing.',
     )
     expect(screen.getByTestId('update-restart')).toHaveTextContent('Install and Restart')
     expect(screen.getByTestId('update-later')).toHaveTextContent('Later')
   })
 
-  it('on Windows, Install Update stops at the ready step: nothing closes Hew yet', async () => {
+  it('on Windows, Install Update stops at the ready step: nothing closes Hefty yet', async () => {
     m.install = async () => ({ status: 'ready', version: '1.6.0', error: null, closesApp: true })
     await open(info({}, { channel: 'windowsInstaller', closesApp: true }))
     fireEvent.click(screen.getByTestId('update-install'))
     expect(await screen.findByTestId('update-restart')).toHaveTextContent('Install and Restart')
     expect(screen.getByTestId('update-message')).toHaveTextContent(
-      'Hew 1.6.0 is ready to install. Hew will close to finish installing.',
+      'Hefty 1.6.0 is ready to install. Hefty will close to finish installing.',
     )
     expect(m.calls).toEqual([])
   })
@@ -268,7 +268,7 @@ describe('UpdateWindow: restarting closes the documents first', () => {
     const message = screen.getByTestId('update-message').textContent
     fireEvent.click(screen.getByTestId('update-restart'))
     expect(await screen.findByTestId('update-restart-cancelled')).toHaveTextContent(
-      'Restart cancelled. Hew 1.6.0 will open the next time you start Hew.',
+      'Restart cancelled. Hefty 1.6.0 will open the next time you start Hefty.',
     )
     expect(screen.getByTestId('update-message').textContent).toBe(message)
     expect(screen.queryByTestId('update-restart-pending')).toBeNull()
@@ -282,10 +282,10 @@ describe('UpdateWindow: restarting closes the documents first', () => {
     await open(info({ phase: 'ready' }, { channel: 'windowsInstaller', closesApp: true }))
     fireEvent.click(screen.getByTestId('update-restart'))
     expect(await screen.findByTestId('update-restart-cancelled')).toHaveTextContent(
-      'Install cancelled. Hew 1.6.0 is downloaded and ready when you are.',
+      'Install cancelled. Hefty 1.6.0 is downloaded and ready when you are.',
     )
     expect(screen.getByTestId('update-message')).toHaveTextContent(
-      'Hew 1.6.0 is ready to install. Hew will close to finish installing.',
+      'Hefty 1.6.0 is ready to install. Hefty will close to finish installing.',
     )
     expect(screen.getByTestId('update-restart')).toBeEnabled()
     expect(screen.getByTestId('update-restart')).toHaveTextContent('Install and Restart')
@@ -305,7 +305,7 @@ describe('UpdateWindow: restarting closes the documents first', () => {
     await open(info({ phase: 'ready' }, { channel: 'windowsInstaller', closesApp: true }))
     fireEvent.click(screen.getByTestId('update-restart'))
     fire('update-progress', { phase: 'installing', version: '1.6.0', closesApp: true })
-    expect(screen.getByTestId('update-installing')).toHaveTextContent('Hew will close to finish installing.')
+    expect(screen.getByTestId('update-installing')).toHaveTextContent('Hefty will close to finish installing.')
     fire('update-result', { status: 'failed', version: '1.6.0', error: 'bad package', closesApp: true })
     expect(screen.getByTestId('update-error')).toHaveTextContent('bad package')
     expect(screen.getByTestId('update-download')).toBeInTheDocument()
@@ -363,9 +363,9 @@ describe('UpdateWindow: elevated row (.deb, .rpm)', () => {
 describe('UpdateWindow: tell-only row (Flatpak, pacman, Gentoo, other)', () => {
   it('Flatpak: sentence, command with Copy, Update Help, never Install', async () => {
     await open(info({ autoSupported: false }, { mode: 'notifyOnly', channel: 'flatpak', command: 'flatpak update com.hew3d.Hew' }))
-    expect(screen.getByTestId('update-message')).toHaveTextContent('Hew 1.6.0 is available — you have 1.5.0.')
+    expect(screen.getByTestId('update-message')).toHaveTextContent('Hefty 1.6.0 is available — you have 1.5.0.')
     expect(screen.getByTestId('update-channel')).toHaveTextContent(
-      'This copy of Hew was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:',
+      'This copy of Hefty was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:',
     )
     expect(screen.getByTestId('update-command')).toHaveTextContent('flatpak update com.hew3d.Hew')
     expect(screen.queryByTestId('update-install')).toBeNull()
@@ -401,7 +401,7 @@ describe('UpdateWindow: tell-only row (Flatpak, pacman, Gentoo, other)', () => {
 
   it('other managed copies have no command and no Copy button', async () => {
     await open(info({}, { mode: 'notifyOnly', channel: 'otherManaged', command: null }))
-    expect(screen.getByTestId('update-channel')).toHaveTextContent('This copy of Hew can’t update itself.')
+    expect(screen.getByTestId('update-channel')).toHaveTextContent('This copy of Hefty can’t update itself.')
     expect(screen.queryByTestId('update-copy')).toBeNull()
     expect(screen.getByTestId('update-help')).toBeInTheDocument()
   })
@@ -410,7 +410,7 @@ describe('UpdateWindow: tell-only row (Flatpak, pacman, Gentoo, other)', () => {
 describe('UpdateWindow: read-only What’s New', () => {
   it('shows the notes and Close only', async () => {
     await open(info({ readOnly: true, phase: 'installed' }))
-    expect(screen.getByTestId('update-heading')).toHaveTextContent('What’s new in Hew 1.6.0')
+    expect(screen.getByTestId('update-heading')).toHaveTextContent('What’s new in Hefty 1.6.0')
     expect(screen.getByTestId('update-notes')).toHaveTextContent('Lock: keep an object fixed.')
     for (const id of ['update-skip', 'update-remind', 'update-install', 'update-restart', 'update-auto', 'update-help']) {
       expect(screen.queryByTestId(id)).toBeNull()
@@ -433,7 +433,7 @@ describe('UpdateWindow: a newer check replaces the offer', () => {
     await open(info())
     m.info = info({ version: '1.7.0' })
     fire('update-changed')
-    await waitFor(() => expect(screen.getByTestId('update-message')).toHaveTextContent('Hew 1.7.0 is now available'))
+    await waitFor(() => expect(screen.getByTestId('update-message')).toHaveTextContent('Hefty 1.7.0 is now available'))
   })
 })
 

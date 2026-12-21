@@ -139,7 +139,7 @@ function parsed(text: string): FakeList {
     value = null
   }
   const v = value as ({ hew?: unknown } & FakeList) | null
-  if (v === null || v.hew !== 1 || !Array.isArray(v.plugins)) throw 'plugin_list_invalid: Hew could not read the plugin list.'
+  if (v === null || v.hew !== 1 || !Array.isArray(v.plugins)) throw 'plugin_list_invalid: Hefty could not read the plugin list.'
   return v
 }
 

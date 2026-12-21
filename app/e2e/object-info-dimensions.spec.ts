@@ -74,7 +74,7 @@ test('extrude → select → undo keeps the app mounted and drops the Bounding B
   // The app survived: no ErrorBoundary, the panel chrome is still mounted, the
   // harness is still live, and the Bounding Box row is gone (the selection now
   // resolves to no mesh).
-  await expect(page.getByText('Hew hit an error')).toHaveCount(0)
+  await expect(page.getByText('Hefty hit an error')).toHaveCount(0)
   await expect(page.getByText('Object Info')).toBeVisible()
   await expect(page.getByText('Bounding Box', { exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => window.__hew_test!.isReady())).toBe(true)

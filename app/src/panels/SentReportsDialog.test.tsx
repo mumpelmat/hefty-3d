@@ -165,14 +165,14 @@ describe('SentReportsDialog — status headers', () => {
   })
 
   it('Needs your help', async () => {
-    expect(await header(report('HEW-AAAA-0001', { status: 'need-info' }))).toHaveTextContent('Hew’s developer asked for something. See below.')
+    expect(await header(report('HEW-AAAA-0001', { status: 'need-info' }))).toHaveTextContent('Hefty’s developer asked for something. See below.')
   })
 
-  it('Fixed with a newer version: web gets Reload Hew', async () => {
+  it('Fixed with a newer version: web gets Reload Hefty', async () => {
     const h = await header(report('HEW-AAAA-0001', { status: 'fixed', statusVersion: '1.3.2' }))
-    expect(h).toHaveTextContent('Fixed in Hew 1.3.2')
+    expect(h).toHaveTextContent('Fixed in Hefty 1.3.2')
     expect(h).toHaveTextContent('You’re on 0.0.0.')
-    expect(screen.getByTestId('sent-report-reload')).toHaveTextContent('Reload Hew')
+    expect(screen.getByTestId('sent-report-reload')).toHaveTextContent('Reload Hefty')
   })
 
   it('Fixed on desktop with the updater offers Check for Updates…', async () => {
@@ -186,7 +186,7 @@ describe('SentReportsDialog — status headers', () => {
   it('Fixed on desktop without the updater points at the package manager', async () => {
     mockIsTauri.value = true
     const h = await header(report('HEW-AAAA-0001', { status: 'fixed', statusVersion: '1.3.2' }))
-    expect(h).toHaveTextContent('Update Hew through your package manager')
+    expect(h).toHaveTextContent('Update Hefty through your package manager')
     expect(screen.queryByTestId('sent-report-check-updates')).not.toBeInTheDocument()
   })
 

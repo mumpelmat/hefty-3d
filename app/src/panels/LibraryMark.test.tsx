@@ -29,7 +29,7 @@ describe('LibraryMark', () => {
     rerender(<LibraryMark link={link('both_changed')} />)
     expect(screen.getByTestId('library-mark')).toHaveAttribute('title', 'This part changed here and in the Library.')
     rerender(<LibraryMark link={link('different')} />)
-    expect(screen.getByTestId('library-mark')).toHaveAttribute('title', 'This part differs from the Library, and Hew can’t tell which one is newer.')
+    expect(screen.getByTestId('library-mark')).toHaveAttribute('title', 'This part differs from the Library, and Hefty can’t tell which one is newer.')
     expect(screen.getByTestId('library-mark')).toHaveTextContent('≠')
   })
 

@@ -21,8 +21,8 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const SWITCH = 'Check the plugin list when Hew starts and when you open this page'
-const OFF_LINE = 'This copy of Hew does not reach the plugin list. Install from a file.'
+const SWITCH = 'Check the plugin list when Hefty starts and when you open this page'
+const OFF_LINE = 'This copy of Hefty does not reach the plugin list. Install from a file.'
 const BLOCKED_LINE = /The Hew plugin list blocked this plugin: It deletes models\./
 const OLD = () => Date.now() - 11 * MINUTE
 const ALPHA = 'com.example.alpha'
@@ -237,7 +237,7 @@ describe('listed plugin rows (I49)', () => {
   })
 
   const disabled: [string, IndexOffer, RegExp][] = [
-    ['NeedsHew with a range', offer('needsHew', { needsHew: '>=9.0.0' }), /Needs Hew >=9\.0\.0\. This is Hew \S+\./],
+    ['NeedsHew with a range', offer('needsHew', { needsHew: '>=9.0.0' }), /Needs Hew >=9\.0\.0\. This is Hefty \S+\./],
     ['NeedsHew without a range', offer('needsHew'), /Needs a newer Hew\./],
     [
       'NeedsPlugin',
@@ -250,7 +250,7 @@ describe('listed plugin rows (I49)', () => {
       }),
       /Needs Base, Core\. Install that first\./,
     ],
-    ['Unreadable', offer('unreadable'), /Hew cannot read the installed copy\. Remove it first\./],
+    ['Unreadable', offer('unreadable'), /Hefty cannot read the installed copy\. Remove it first\./],
   ]
 
   it.each(disabled)('%s: Install is disabled and a line says why', async (name, theOffer, line) => {
@@ -359,7 +359,7 @@ describe('section states (I49)', () => {
     const f = fake({ view: indexView({ fetchedAt, plugins: [alpha()] }) })
     f.inst.indexRefresh.mockImplementation(async () => {
       f.setView(indexView({ fetchedAt, stale: true, plugins: [alpha()] }))
-      throw new PluginError('network', 'Hew could not reach the server.')
+      throw new PluginError('network', 'Hefty could not reach the server.')
     })
     open(f.inst)
     const region = await section()
@@ -370,10 +370,10 @@ describe('section states (I49)', () => {
 
   it('fetch failed, no cache: the reason and Retry, and file install still works', async () => {
     const f = fake({ view: none() })
-    f.inst.indexRefresh.mockRejectedValueOnce(new PluginError('network', 'Hew could not reach the server.'))
+    f.inst.indexRefresh.mockRejectedValueOnce(new PluginError('network', 'Hefty could not reach the server.'))
     open(f.inst)
     const region = await section()
-    expect(await within(region).findByText('Hew could not reach the server.')).toBeInTheDocument()
+    expect(await within(region).findByText('Hefty could not reach the server.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Install from file' })).toBeEnabled()
     f.inst.indexRefresh.mockImplementation(async () => {
       const next = indexView({ plugins: [alpha()] })
@@ -382,16 +382,16 @@ describe('section states (I49)', () => {
     })
     fireEvent.click(within(region).getByRole('button', { name: 'Retry' }))
     await listedRow(ALPHA)
-    expect(within(region).queryByText('Hew could not reach the server.')).toBeNull()
+    expect(within(region).queryByText('Hefty could not reach the server.')).toBeNull()
   })
 
   it('a list that does not read is said, and the cached rows remain', async () => {
     const { inst } = fake({ view: indexView({ plugins: [alpha()] }) })
-    inst.indexRefresh.mockRejectedValue(new PluginError('plugin_list_invalid', 'Hew could not read the plugin list.'))
+    inst.indexRefresh.mockRejectedValue(new PluginError('plugin_list_invalid', 'Hefty could not read the plugin list.'))
     open(inst)
     await listedRow(ALPHA)
     fireEvent.click(within(await section()).getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByText('Hew could not read the plugin list.')).toBeInTheDocument()
+    expect(await screen.findByText('Hefty could not read the plugin list.')).toBeInTheDocument()
     expect(await listedRow(ALPHA)).toBeInTheDocument()
   })
 
@@ -772,9 +772,9 @@ describe('Install from file (I55)', () => {
 
   it('shows what stageFile refuses as its text', async () => {
     const inst = await ready(true)
-    inst.stageFile.mockRejectedValue(new PluginError('install_package_unreadable', 'Hew cannot read this plugin package.'))
+    inst.stageFile.mockRejectedValue(new PluginError('install_package_unreadable', 'Hefty cannot read this plugin package.'))
     const file = pick('notes.txt')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Hew cannot read this plugin package.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hefty cannot read this plugin package.')
     expect(inst.stageFile).toHaveBeenCalledWith(file)
   })
 })
@@ -918,7 +918,7 @@ describe('a version the list no longer has (I31)', () => {
   it('a failed fetch disables the row', async () => {
     const f = mount({ view: listAt('1.2.0') })
     f.inst.stageIndex.mockRejectedValue(notOnList())
-    f.inst.indexRefresh.mockRejectedValue(new PluginError('network', 'Hew could not reach the server.'))
+    f.inst.indexRefresh.mockRejectedValue(new PluginError('network', 'Hefty could not reach the server.'))
     fireEvent.click(await installButton())
     await settled(f)
     await expectRowGone()

@@ -45,44 +45,44 @@ describe('documentSession', () => {
       vi.unstubAllGlobals()
     })
 
-    it('names the app "Hew Beta" only in a beta build', () => {
+    it('names the app "Hefty Beta" only in a beta build', () => {
       vi.stubGlobal('__HEW_BETA__', true)
-      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hew Beta')
+      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hefty Beta')
       vi.stubGlobal('__HEW_BETA__', false)
-      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hew')
+      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hefty')
     })
 
-    it('leaves a document name containing "Hew" alone in a beta build', () => {
+    it('leaves a document name containing "Hefty" alone in a beta build', () => {
       vi.stubGlobal('__HEW_BETA__', true)
-      const state: DocSessionState = { currentRef: mockRef('Hew chair.hew'), dirty: true, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
-      expect(deriveTitle(state)).toBe('• Hew chair.hew — Hew Beta')
+      const state: DocSessionState = { currentRef: mockRef('Hefty chair.hew'), dirty: true, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
+      expect(deriveTitle(state)).toBe('• Hefty chair.hew — Hefty Beta')
     })
 
     it('names a Library item being edited, clean or dirty, in either build', () => {
       const clean: DocSessionState = { currentRef: mockRef('leg-1a2b3c.hew'), dirty: false, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
-      expect(deriveTitle(clean, 'Leg')).toBe('Leg (Library item) — Hew')
-      expect(deriveTitle({ ...clean, dirty: true }, 'Leg')).toBe('• Leg (Library item) — Hew')
+      expect(deriveTitle(clean, 'Leg')).toBe('Leg (Library item) — Hefty')
+      expect(deriveTitle({ ...clean, dirty: true }, 'Leg')).toBe('• Leg (Library item) — Hefty')
       vi.stubGlobal('__HEW_BETA__', true)
-      expect(deriveTitle(clean, 'Leg')).toBe('Leg (Library item) — Hew Beta')
+      expect(deriveTitle(clean, 'Leg')).toBe('Leg (Library item) — Hefty Beta')
     })
 
     it('shows "Untitled" when no ref', () => {
-      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hew')
+      expect(deriveTitle(INITIAL_SESSION)).toBe('Untitled — Hefty')
     })
 
     it('shows filename when ref present', () => {
       const state: DocSessionState = { currentRef: mockRef('model.hew'), dirty: false, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
-      expect(deriveTitle(state)).toBe('model.hew — Hew')
+      expect(deriveTitle(state)).toBe('model.hew — Hefty')
     })
 
     it('prepends "• " when dirty', () => {
       const state: DocSessionState = { currentRef: null, dirty: true, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
-      expect(deriveTitle(state)).toBe('• Untitled — Hew')
+      expect(deriveTitle(state)).toBe('• Untitled — Hefty')
     })
 
     it('dirty + named ref', () => {
       const state: DocSessionState = { currentRef: mockRef('my-model.hew'), dirty: true, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
-      expect(deriveTitle(state)).toBe('• my-model.hew — Hew')
+      expect(deriveTitle(state)).toBe('• my-model.hew — Hefty')
     })
   })
 
@@ -91,7 +91,7 @@ describe('documentSession', () => {
       expect(documentName(INITIAL_SESSION)).toBe('Untitled')
     })
 
-    it('shows the ref name, no dirty mark or " — Hew" suffix', () => {
+    it('shows the ref name, no dirty mark or " — Hefty" suffix', () => {
       const state: DocSessionState = { currentRef: mockRef('model.hew'), dirty: true, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS }
       expect(documentName(state)).toBe('model.hew')
     })
@@ -316,12 +316,12 @@ describe('documentSession', () => {
 
     it('title uses importedName when currentRef is null', () => {
       const next = afterImport('Guest House Countertops.dae', NOW)
-      expect(deriveTitle(next)).toBe('• Guest House Countertops — Hew')
+      expect(deriveTitle(next)).toBe('• Guest House Countertops — Hefty')
     })
 
     it('falls back to "Untitled" when no ref and no importedName', () => {
       // Ensures INITIAL_SESSION / afterOpen(null, now) still works correctly
-      expect(deriveTitle({ currentRef: null, dirty: false, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS })).toBe('Untitled — Hew')
+      expect(deriveTitle({ currentRef: null, dirty: false, lastEditAt: null, lastSavedAt: null, nonUndoableReasons: NO_REASONS })).toBe('Untitled — Hefty')
     })
 
     it('stamps an Imported non-undoable reason (safety net for a zero-content import)', () => {
@@ -412,7 +412,7 @@ describe('afterOpen with a document format', () => {
   })
 
   it('titles the document with the .skp file name', () => {
-    expect(deriveTitle(afterOpen(skpRef('skp2017'), NOW))).toBe('Model.skp — Hew')
+    expect(deriveTitle(afterOpen(skpRef('skp2017'), NOW))).toBe('Model.skp — Hefty')
     expect(documentName(afterOpen(skpRef('skp2017'), NOW))).toBe('Model.skp')
   })
 

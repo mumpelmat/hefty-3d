@@ -17,7 +17,7 @@ const LABEL = 'Check sources for new and changed items'
 function store(): LibraryStore {
   return {
     available: () => true,
-    folderInfo: () => Promise.resolve({ path: '/tmp/Hew Library' }),
+    folderInfo: () => Promise.resolve({ path: '/tmp/Hefty Library' }),
     chooseFolder: () => Promise.resolve(null),
     list: () => Promise.resolve([]),
     read: () => Promise.reject(new Error('none')),
@@ -94,7 +94,7 @@ describe('Settings ▸ Folders', () => {
 
   it('says what off means: checks only on Refresh', () => {
     render(<FoldersPane />)
-    expect(screen.getByText(/Turn this off and Hew checks only when you press Refresh/)).toBeInTheDocument()
+    expect(screen.getByText(/Turn this off and Hefty checks only when you press Refresh/)).toBeInTheDocument()
   })
 })
 

@@ -170,7 +170,7 @@ describe('binding a real folder', () => {
     await preStore.write('kept.hew', bytes(2))
     await preStore.writeThumbnail('abcdef1234', bytes(7))
 
-    const folder = new FakeDir('Hew Library')
+    const folder = new FakeDir('Hefty Library')
     // The target already owns a different chair — it must win.
     const comp = await folder.getDirectoryHandle('Components', { create: true })
     comp.files.set('chair.hew', { bytes: bytes(9, 9), mtime: 5 })
@@ -181,10 +181,10 @@ describe('binding a real folder', () => {
       pickDirectory: async () => folder as unknown as FileSystemDirectoryHandle,
     })
     const label = await store.chooseFolder()
-    expect(label).toBe('Hew Library')
+    expect(label).toBe('Hefty Library')
 
     expect(await store.webStorage!()).toEqual({ mode: 'folder', needsReconnect: false })
-    expect(await store.folderInfo()).toEqual({ path: 'Hew Library' })
+    expect(await store.folderInfo()).toEqual({ path: 'Hefty Library' })
     const names = (await store.list()).map((e) => e.fileName).sort()
     expect(names).toEqual(['Components/chair.hew', 'kept.hew'])
     // Existing target file untouched; missing one copied; thumbnail copied.

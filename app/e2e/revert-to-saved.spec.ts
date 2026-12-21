@@ -39,19 +39,19 @@ test('Revert to Saved puts the saved file back, clean, with no undo or redo', as
   await file.click()
   await page.getByText('Open…', { exact: true }).click()
   await page.waitForFunction(() => (window.__hew_test?.getObjectCount() ?? 0) > 0, null, { timeout: 15_000 })
-  await expect(page).toHaveTitle(/^wall-clock\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^wall-clock\.hew — Hefty$/)
   const savedCount = await page.evaluate(() => window.__hew_test!.getObjectCount())
 
   // Real edits: one more object, a tag on it, then undo the tag, so both
   // stacks have something on them when the revert comes.
   const box = await page.evaluate(() => window.__hew_test!.drawBox([40, 40, 0], [41, 41, 0], 1))
-  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hefty$/)
   expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(savedCount + 1)
   await page.evaluate((id) => window.__hew_test!.addNodeTag('object', id, ['x']), box)
   await page.evaluate(() => window.__hew_test!.undo())
   expect(await page.evaluate(() => window.__hew_test!.canUndo())).toBe(true)
   expect(await page.evaluate(() => window.__hew_test!.canRedo())).toBe(true)
-  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hefty$/)
 
   // Cancel is the default button: Enter on the dialog changes nothing.
   await file.click()
@@ -61,14 +61,14 @@ test('Revert to Saved puts the saved file back, clean, with no undo or redo', as
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^• wall-clock\.hew — Hefty$/)
 
   await file.click()
   await page.getByText('Revert to Saved', { exact: true }).click()
   await dialog.getByRole('button', { name: 'Revert' }).click()
 
   await expect(page.getByText('Reverted to the saved file.')).toBeVisible()
-  await expect(page).toHaveTitle(/^wall-clock\.hew — Hew$/)
+  await expect(page).toHaveTitle(/^wall-clock\.hew — Hefty$/)
   expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(savedCount)
   expect(await page.evaluate(() => window.__hew_test!.canUndo())).toBe(false)
   expect(await page.evaluate(() => window.__hew_test!.canRedo())).toBe(false)
@@ -103,20 +103,20 @@ test('reverting a SketchUp file keeps the camera and does not reopen the report'
   const report = page.getByRole('dialog', { name: /open report/i })
   await expect(report).toBeVisible({ timeout: 20_000 })
   await report.getByRole('button', { name: 'OK' }).click()
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
 
   // A camera the open's zoom-to-fit would never pick, then an edit.
   const pose = { position: [30, -40, 25] as [number, number, number], target: [0, 0, 0] as [number, number, number], fovDeg: 45 }
   await page.evaluate((p) => window.__hew_test!.setCamera(p), pose)
   const before = await page.evaluate(() => window.__hew_test!.getCamera())
   await page.evaluate(() => window.__hew_test!.drawBox([40, 40, 0], [41, 41, 0], 1))
-  await expect(page).toHaveTitle(/^• box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^• box\.skp — Hefty$/)
 
   await file.click()
   await page.getByText('Revert to Saved', { exact: true }).click()
   await page.getByRole('dialog', { name: 'Revert to Saved?' }).getByRole('button', { name: 'Revert' }).click()
   await expect(page.getByText('Reverted to the saved file.')).toBeVisible({ timeout: 20_000 })
-  await expect(page).toHaveTitle(/^box\.skp — Hew$/)
+  await expect(page).toHaveTitle(/^box\.skp — Hefty$/)
   await expect(report).toHaveCount(0)
   const after = await page.evaluate(() => window.__hew_test!.getCamera())
   for (let i = 0; i < 3; i++) {

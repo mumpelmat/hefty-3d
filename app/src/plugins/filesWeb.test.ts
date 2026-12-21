@@ -323,7 +323,7 @@ describe('a plugin handing a PDF to the person on the web', () => {
       expect(open).not.toHaveBeenCalled()
     })
 
-    it('hands the browser a PDF type that cannot be rendered on Hew\'s own origin', async () => {
+    it('hands the browser a PDF type that cannot be rendered on Hefty\'s own origin', async () => {
       const blobs: Blob[] = []
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
       URL.createObjectURL = vi.fn((b: Blob) => {

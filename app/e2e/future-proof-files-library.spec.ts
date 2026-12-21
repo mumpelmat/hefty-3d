@@ -78,7 +78,7 @@ test('step 26: a Library item saved from tied.hew is a normal tile, and inserted
   const reloaded = page.locator(`[data-filename="${fileName}"]`)
   await expect(reloaded).toBeVisible({ timeout: 10_000 })
   await expect(reloaded.locator('[data-lock-state="newer"]')).toHaveCount(0)
-  await expect(reloaded).not.toContainText(/Hew/)
+  await expect(reloaded).not.toContainText(/Hefty/)
 
   // Insert it into the model: the placement follows a click on the canvas.
   const dialog = page.getByRole('dialog', { name: 'Library' })

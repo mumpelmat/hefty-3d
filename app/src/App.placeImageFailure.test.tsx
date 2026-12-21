@@ -257,7 +257,7 @@ function dropFile(file: File, at = { clientX: 120, clientY: 80 }) {
 }
 
 
-const NEW_TOAST = 'Hew couldn’t use “huge.png” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again.'
+const NEW_TOAST = 'Hefty couldn’t use “huge.png” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again.'
 
 describe('App — Place Image failure (W2)', () => {
   it('a downscale failure on a picked picture shows the new toast naming the file, with no raw browser text, and logs the raw text', async () => {

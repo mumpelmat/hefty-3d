@@ -32,8 +32,8 @@ const BLOCKED: Record<BlockReason, string> = {
   blocked: blockedLine(''),
   needs_developer_mode: 'This plugin runs from a folder. To run it, turn on developer mode in Settings > Plugins.',
   needs_review: "This plugin's folder changed. Review the change in Library > Plugins.",
-  folder_missing: "Hew can't find this plugin's folder.",
-  main_missing: "Hew can't find this plugin's main file.",
+  folder_missing: "Hefty can't find this plugin's folder.",
+  main_missing: "Hefty can't find this plugin's main file.",
 }
 
 /** The plugin's icon, from a `data:` URL and into an `<img>` alone; a
@@ -135,7 +135,7 @@ export function PluginWindow({ view, zIndex, passDrops, onRaise, onClose, onRelo
       <StoppedNotice reloading={state.reloading} notice={state.notice} onReload={() => onReload(plugin)} />
     ) : state.kind === 'blocked' ? (
       <div data-plugin-window-overlay="" role="status" style={noticeStyle}>
-        {state.line ?? BLOCKED[state.reason] ?? "Hew can't run this plugin right now."}
+        {state.line ?? BLOCKED[state.reason] ?? "Hefty can't run this plugin right now."}
       </div>
     ) : null
 

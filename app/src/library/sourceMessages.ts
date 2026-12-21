@@ -35,7 +35,7 @@ export interface SourceErrorContext {
 const NETWORK_LIKE: ReadonlySet<SourceErrorCode> = new Set<SourceErrorCode>(['network', 'timeout', 'offline'])
 
 function couldNotReach(host: string | null | undefined): string {
-  return host ? t`Hew could not reach ${host}. Check your connection and try again.` : t`Hew could not reach this site. Check your connection and try again.`
+  return host ? t`Hefty could not reach ${host}. Check your connection and try again.` : t`Hefty could not reach this site. Check your connection and try again.`
 }
 
 /** The sentence for one condition. */
@@ -46,7 +46,7 @@ export function sourceErrorMessage(code: SourceErrorCode, ctx: SourceErrorContex
     case 'network':
       if (ctx.offline === true) return t`You are offline. Your Library still works.`
       return ctx.web === true
-        ? t`Hew could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.`
+        ? t`Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way.`
         : couldNotReach(ctx.host)
     case 'timeout':
       return ctx.offline === true ? t`You are offline. Your Library still works.` : couldNotReach(ctx.host)
@@ -58,10 +58,10 @@ export function sourceErrorMessage(code: SourceErrorCode, ctx: SourceErrorContex
     }
     case 'too_many_redirects': {
       const host = ctx.host
-      return host ? t`${host} keeps sending Hew somewhere else. Check the address and try again.` : t`This address keeps sending Hew somewhere else. Check the address and try again.`
+      return host ? t`${host} keeps sending Hefty somewhere else. Check the address and try again.` : t`This address keeps sending Hefty somewhere else. Check the address and try again.`
     }
     case 'http_status': {
-      if (ctx.status === 404 || ctx.status === 410) return t`This address does not have a Hew source.`
+      if (ctx.status === 404 || ctx.status === 410) return t`This address does not have a Hefty source.`
       const status = ctx.status
       const host = ctx.host
       // An entry stored before the status was kept has none: no number then.
@@ -69,29 +69,29 @@ export function sourceErrorMessage(code: SourceErrorCode, ctx: SourceErrorContex
       return host ? t`${host} answered with an error (${status}). Try again later.` : t`The site answered with an error (${status}). Try again later.`
     }
     case 'too_large':
-      return t`This is bigger than Hew allows for a source.`
+      return t`This is bigger than Hefty allows for a source.`
     case 'index_too_new':
-      return t`This source needs a newer version of Hew.`
+      return t`This source needs a newer version of Hefty.`
     case 'no_source': {
       const causes = ctx.causes ?? []
-      if (causes.includes('index_too_new')) return t`This source needs a newer version of Hew.`
+      if (causes.includes('index_too_new')) return t`This source needs a newer version of Hefty.`
       if (causes.length > 0 && causes.every((c) => NETWORK_LIKE.has(c))) return sourceErrorMessage(causes[0], ctx)
-      return t`This address does not have a Hew source.`
+      return t`This address does not have a Hefty source.`
     }
     case 'ref_invalid':
     case 'resolve_invalid':
     case 'index_invalid':
     case 'index_too_large':
-      return t`This address does not have a Hew source.`
+      return t`This address does not have a Hefty source.`
     case 'catalog_invalid':
-      return t`Hew could not read the catalog right now.`
+      return t`Hefty could not read the catalog right now.`
     case 'catalog_disabled':
       return t`The catalog is not available.`
     case 'hash_mismatch':
-      return t`This item changed while Hew was reading it. Try again in a few minutes.`
+      return t`This item changed while Hefty was reading it. Try again in a few minutes.`
     case 'listing_incorrect':
     case 'file_invalid':
-      return t`The source lists this item incorrectly. Hew did not add it.`
+      return t`The source lists this item incorrectly. Hefty did not add it.`
     case 'name_clash':
       return t`An item with the same file name is already in your Library.`
     case 'open_for_editing':
@@ -115,17 +115,17 @@ export function sourceErrorMessage(code: SourceErrorCode, ctx: SourceErrorContex
     case 'unknown_source':
       return t`This source is not in your list.`
     case 'not_checked':
-      return t`Hew has not read this source yet. Press Refresh to check it.`
+      return t`Hefty has not read this source yet. Press Refresh to check it.`
     case 'item_not_found':
     case 'not_found':
-      return t`Hew could not find this item.`
+      return t`Hefty could not find this item.`
     case 'not_updatable':
     case 'not_linked':
       return t`This item cannot be updated from this source.`
     case 'needs_confirm':
       return t`This needs your answer first.`
     case 'write_failed':
-      return t`Hew could not save to your Library. Check that the folder is available and try again.`
+      return t`Hefty could not save to your Library. Check that the folder is available and try again.`
   }
 }
 
@@ -176,5 +176,5 @@ export function sourcesOffText(): string {
 /** A landed update left the old copy behind (design 7.4): both files carry
  * the item until the user deletes the old one. */
 export function removeFailedText(): string {
-  return t`The item was updated, but Hew could not remove the old copy. Delete the old copy from your Library by hand.`
+  return t`The item was updated, but Hefty could not remove the old copy. Delete the old copy from your Library by hand.`
 }

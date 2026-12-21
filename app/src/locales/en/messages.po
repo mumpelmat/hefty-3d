@@ -53,8 +53,8 @@ msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} oth
 msgstr "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
 
 #: src/library/libraryUpdates.ts
-msgid "“{name}” comes from a newer Hew and was not updated. Update Hew to change it."
-msgstr "“{name}” comes from a newer Hew and was not updated. Update Hew to change it."
+msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
+msgstr "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "“{name}” has a newer version at its source. Taking it replaces the changes you made."
@@ -77,8 +77,8 @@ msgid "“{name}” shares its shape with a locked part and was not updated. Unl
 msgstr "“{name}” shares its shape with a locked part and was not updated. Unlock that part first."
 
 #: src/library/libraryUpdates.ts
-msgid "“{name}” shares its shape with a part from a newer Hew and was not updated. Update Hew to change it."
-msgstr "“{name}” shares its shape with a part from a newer Hew and was not updated. Update Hew to change it."
+msgid "“{name}” shares its shape with a part from a newer Hew and was not updated. Update Hefty to change it."
+msgstr "“{name}” shares its shape with a part from a newer Hew and was not updated. Update Hefty to change it."
 
 #: src/library/libraryUpdates.ts
 #~ msgid "“{name}” was changed here, so it was kept; the updated “{parentName}” got its own copy of the new “{name}”."
@@ -106,8 +106,8 @@ msgid "“{name}” was not updated: {reason}"
 msgstr "“{name}” was not updated: {reason}"
 
 #: src/library/libraryUpdates.ts
-msgid "“{name}” was not updated: Hew couldn’t read its Library item."
-msgstr "“{name}” was not updated: Hew couldn’t read its Library item."
+msgid "“{name}” was not updated: Hefty couldn’t read its Library item."
+msgstr "“{name}” was not updated: Hefty couldn’t read its Library item."
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” was not updated: it is no longer in this model."
@@ -514,8 +514,8 @@ msgid "{host} is limiting requests right now. Try again later."
 msgstr "{host} is limiting requests right now. Try again later."
 
 #: src/library/sourceMessages.ts
-msgid "{host} keeps sending Hew somewhere else. Check the address and try again."
-msgstr "{host} keeps sending Hew somewhere else. Check the address and try again."
+msgid "{host} keeps sending Hefty somewhere else. Check the address and try again."
+msgstr "{host} keeps sending Hefty somewhere else. Check the address and try again."
 
 #: src/library/sourceModel.ts
 msgid "{hours, plural, one {Checked # hour ago} other {Checked # hours ago}}"
@@ -818,12 +818,12 @@ msgid "{n} B"
 msgstr "{n} B"
 
 #: src/io/documentSession.ts
-msgid "{name} — Hew"
-msgstr "{name} — Hew"
+msgid "{name} — Hefty"
+msgstr "{name} — Hefty"
 
 #: src/io/documentSession.ts
-msgid "{name} — Hew Beta"
-msgstr "{name} — Hew Beta"
+msgid "{name} — Hefty Beta"
+msgstr "{name} — Hefty Beta"
 
 #. Hover tip: a thing and the container it sits in
 #: src/panels/selectionPath.ts
@@ -904,20 +904,20 @@ msgid "{objects, plural, one {Delete the zero-area faces of # object in one step
 msgstr "{objects, plural, one {Delete the zero-area faces of # object in one step} other {Delete the zero-area faces of # objects in one step}}"
 
 #: src/health/healthCopy.ts
-msgid "{objects, plural, one {Hew checked the object in this import.} other {Hew checked the # objects in this import.}}"
-msgstr "{objects, plural, one {Hew checked the object in this import.} other {Hew checked the # objects in this import.}}"
+msgid "{objects, plural, one {Hefty checked the object in this import.} other {Hefty checked the # objects in this import.}}"
+msgstr "{objects, plural, one {Hefty checked the object in this import.} other {Hefty checked the # objects in this import.}}"
 
 #: src/health/healthCopy.ts
-msgid "{objects, plural, one {Hew checked the object in this model.} other {Hew checked the # objects in this model.}}"
-msgstr "{objects, plural, one {Hew checked the object in this model.} other {Hew checked the # objects in this model.}}"
+msgid "{objects, plural, one {Hefty checked the object in this model.} other {Hefty checked the # objects in this model.}}"
+msgstr "{objects, plural, one {Hefty checked the object in this model.} other {Hefty checked the # objects in this model.}}"
 
 #: src/health/healthCopy.ts
-msgid "{objects, plural, one {Hew checked the object that is not solid.} other {Hew checked the # objects that are not solid.}}"
-msgstr "{objects, plural, one {Hew checked the object that is not solid.} other {Hew checked the # objects that are not solid.}}"
+msgid "{objects, plural, one {Hefty checked the object that is not solid.} other {Hefty checked the # objects that are not solid.}}"
+msgstr "{objects, plural, one {Hefty checked the object that is not solid.} other {Hefty checked the # objects that are not solid.}}"
 
 #: src/health/healthCopy.ts
-msgid "{objects, plural, one {Hew checked the object you selected.} other {Hew checked the # objects you selected.}}"
-msgstr "{objects, plural, one {Hew checked the object you selected.} other {Hew checked the # objects you selected.}}"
+msgid "{objects, plural, one {Hefty checked the object you selected.} other {Hefty checked the # objects you selected.}}"
+msgstr "{objects, plural, one {Hefty checked the object you selected.} other {Hefty checked the # objects you selected.}}"
 
 #: src/health/healthCopy.ts
 msgid "{objects, plural, one {Imported {objects} object.} other {Imported {objects} objects.}}"
@@ -1150,8 +1150,8 @@ msgid "{shapes, plural, one {Copied # shape} other {Copied # shapes}}"
 msgstr "{shapes, plural, one {Copied # shape} other {Copied # shapes}}"
 
 #: src/health/healthCopy.ts
-msgid "{shapes, plural, one {Hew couldn't make this one solid:} other {Hew couldn't make these # solid:}}"
-msgstr "{shapes, plural, one {Hew couldn't make this one solid:} other {Hew couldn't make these # solid:}}"
+msgid "{shapes, plural, one {Hefty couldn't make this one solid:} other {Hefty couldn't make these # solid:}}"
+msgstr "{shapes, plural, one {Hefty couldn't make this one solid:} other {Hefty couldn't make these # solid:}}"
 
 #: src/health/healthCopy.ts
 msgid "{shapes, plural, one {Rejoin # split shape and keep the inside walls.} other {Rejoin # split shapes and keep the inside walls.}}"
@@ -1170,8 +1170,8 @@ msgid "{shapes, plural, one {Rejoin # split shape} other {Rejoin # split shapes}
 msgstr "{shapes, plural, one {Rejoin # split shape} other {Rejoin # split shapes}}"
 
 #: src/health/healthCopy.ts
-msgid "{sheets, plural, one {# curved sheet: Hew can't make it solid yet.} other {# curved sheets: Hew can't make these solid yet.}}"
-msgstr "{sheets, plural, one {# curved sheet: Hew can't make it solid yet.} other {# curved sheets: Hew can't make these solid yet.}}"
+msgid "{sheets, plural, one {# curved sheet: Hefty can't make it solid yet.} other {# curved sheets: Hefty can't make these solid yet.}}"
+msgstr "{sheets, plural, one {# curved sheet: Hefty can't make it solid yet.} other {# curved sheets: Hefty can't make these solid yet.}}"
 
 #: src/library/libraryModel.ts
 msgid "{size} KB"
@@ -1288,12 +1288,12 @@ msgid "{what} ×{n}"
 msgstr "{what} ×{n}"
 
 #: src/io/documentSession.ts
-msgid "• {name} — Hew"
-msgstr "• {name} — Hew"
+msgid "• {name} — Hefty"
+msgstr "• {name} — Hefty"
 
 #: src/io/documentSession.ts
-msgid "• {name} — Hew Beta"
-msgstr "• {name} — Hew Beta"
+msgid "• {name} — Hefty Beta"
+msgstr "• {name} — Hefty Beta"
 
 #: src/palette/CommandPalette.tsx
 msgid "↑ ↓ navigate · ↵ run · esc close"
@@ -1508,8 +1508,8 @@ msgstr "A mirrored copy can't be made while you're editing inside a component. C
 #~ msgstr "A mirrored instance can't be exploded — baking the mirror would turn the solid inside out. Use Make Unique instead."
 
 #: src/updater/UpdateWindow.tsx
-msgid "A new version of Hew is available!"
-msgstr "A new version of Hew is available!"
+msgid "A new version of Hefty is available!"
+msgstr "A new version of Hefty is available!"
 
 #: src/library/libraryUpdates.ts
 msgid "A newer version of this part is in the Library."
@@ -1540,8 +1540,8 @@ msgid "A plugin is working…"
 msgstr "A plugin is working…"
 
 #: src/kernelErrors.ts
-msgid "A plugin's commands could not be added: its manifest declares a command Hew cannot accept. Update or reinstall the plugin."
-msgstr "A plugin's commands could not be added: its manifest declares a command Hew cannot accept. Update or reinstall the plugin."
+msgid "A plugin's commands could not be added: its manifest declares a command Hefty cannot accept. Update or reinstall the plugin."
+msgstr "A plugin's commands could not be added: its manifest declares a command Hefty cannot accept. Update or reinstall the plugin."
 
 #: src/panels/WelcomeScreen.tsx
 msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
@@ -1560,8 +1560,8 @@ msgid "A Scene with that name already exists. Choose a different name."
 msgstr "A Scene with that name already exists. Choose a different name."
 
 #: src/settings/AdvancedPane.tsx
-msgid "A self-hosted server must serve the Hew web app too — the QR code points your phone at it — with the relay under <0>/relay/</0> (see the self-hosting guide). If it uses a certificate from your own authority, trust that authority on this computer and on the phone. Over plain <1>http://</1> the phone's in-app scanner can't open the camera; scan with the camera app instead."
-msgstr "A self-hosted server must serve the Hew web app too — the QR code points your phone at it — with the relay under <0>/relay/</0> (see the self-hosting guide). If it uses a certificate from your own authority, trust that authority on this computer and on the phone. Over plain <1>http://</1> the phone's in-app scanner can't open the camera; scan with the camera app instead."
+msgid "A self-hosted server must serve the Hefty web app too — the QR code points your phone at it — with the relay under <0>/relay/</0> (see the self-hosting guide). If it uses a certificate from your own authority, trust that authority on this computer and on the phone. Over plain <1>http://</1> the phone's in-app scanner can't open the camera; scan with the camera app instead."
+msgstr "A self-hosted server must serve the Hefty web app too — the QR code points your phone at it — with the relay under <0>/relay/</0> (see the self-hosting guide). If it uses a certificate from your own authority, trust that authority on this computer and on the phone. Over plain <1>http://</1> the phone's in-app scanner can't open the camera; scan with the camera app instead."
 
 #: src/kernelErrors.ts
 msgid "A shape on a face can only move within the face's plane. Slide, turn, or scale it on the face, or delete it and draw it again where you want it."
@@ -1596,8 +1596,8 @@ msgid "About {approxSize} to send, compressed."
 msgstr "About {approxSize} to send, compressed."
 
 #: src/i18n/nativeMenu.ts
-msgid "About Hew"
-msgstr "About Hew"
+msgid "About Hefty"
+msgstr "About Hefty"
 
 #: src/health/healthCopy.ts
 msgid "Accept"
@@ -2178,8 +2178,8 @@ msgid "BETA"
 msgstr "BETA"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Beta build {betaVersion}. Files saved here may not open in the released Hew."
-msgstr "Beta build {betaVersion}. Files saved here may not open in the released Hew."
+msgid "Beta build {betaVersion}. Files saved here may not open in the released Hefty."
+msgstr "Beta build {betaVersion}. Files saved here may not open in the released Hefty."
 
 #: src/palette/curveEntries.ts
 msgid "bevel"
@@ -2514,8 +2514,8 @@ msgid "Checking…"
 msgstr "Checking…"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Checks that the address serves a Hew relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone."
-msgstr "Checks that the address serves a Hew relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone."
+msgid "Checks that the address serves a Hefty relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone."
+msgstr "Checks that the address serves a Hefty relay and, if it needs one, that your upload key is accepted. Over plain http:// the phone's in-app scanner can't open the camera; scan with the camera app instead. A certificate from your own authority must be trusted on this computer and on the phone."
 
 #: src/settings/FluentSettingsPage.tsx
 #~ msgid "Checks that the Hew cloud relay is reachable from this computer."
@@ -2605,8 +2605,8 @@ msgid "Claude Desktop is not installed on this computer. Install it, sign in, op
 msgstr "Claude Desktop is not installed on this computer. Install it, sign in, open it once, then come back here."
 
 #: src/panels/ClaudeDesktopSection.tsx
-msgid "Claude Desktop’s settings file is not valid JSON, so Hew leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
-msgstr "Claude Desktop’s settings file is not valid JSON, so Hew leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
+msgid "Claude Desktop’s settings file is not valid JSON, so Hefty leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
+msgstr "Claude Desktop’s settings file is not valid JSON, so Hefty leaves it alone. Fix it in Claude Desktop’s Settings ▸ Developer ▸ Edit Config, then check again."
 
 #: src/assistant/claudeClient.ts
 msgid "Claude did not accept the API key. Check it, or enter a new one."
@@ -4257,8 +4257,8 @@ msgid "Download…"
 msgstr "Download…"
 
 #: src/updater/UpdateWindow.tsx
-msgid "Downloading Hew {version}…"
-msgstr "Downloading Hew {version}…"
+msgid "Downloading Hefty {version}…"
+msgstr "Downloading Hefty {version}…"
 
 #: src/io/savePanel.ts
 msgid "Draft (24 segments per turn)"
@@ -4983,12 +4983,12 @@ msgid "Finishing this step needed the drawing it just closed and couldn't find i
 msgstr "Finishing this step needed the drawing it just closed and couldn't find it, so nothing was placed and the model was left unchanged. If this keeps happening, use Report Bug to capture the session."
 
 #: src/viewport/gpuCapability.ts
-msgid "Firefox can run Hew on this computer without any of those changes — slowly, but it works."
-msgstr "Firefox can run Hew on this computer without any of those changes — slowly, but it works."
+msgid "Firefox can run Hefty on this computer without any of those changes — slowly, but it works."
+msgstr "Firefox can run Hefty on this computer without any of those changes — slowly, but it works."
 
 #: src/viewport/gpuCapability.ts
-msgid "Firefox couldn't create the 3D graphics context Hew needs (WebGL2)."
-msgstr "Firefox couldn't create the 3D graphics context Hew needs (WebGL2)."
+msgid "Firefox couldn't create the 3D graphics context Hefty needs (WebGL2)."
+msgstr "Firefox couldn't create the 3D graphics context Hefty needs (WebGL2)."
 
 #: src/palette/registry.ts
 msgid "first person"
@@ -5018,8 +5018,8 @@ msgid "Fixed"
 msgstr "Fixed"
 
 #: src/panels/SentReportsDialog.tsx
-msgid "Fixed in Hew {v}"
-msgstr "Fixed in Hew {v}"
+msgid "Fixed in Hefty {v}"
+msgstr "Fixed in Hefty {v}"
 
 #: src/health/healthCopy.ts
 msgid "Flat panel"
@@ -5201,8 +5201,8 @@ msgid "Forget this report?"
 msgstr "Forget this report?"
 
 #: src/panels/SentReportsDialog.tsx
-msgid "Forget this report? Hew stops checking for replies and the thread is removed from the service. The report itself stays with Hew’s developer."
-msgstr "Forget this report? Hew stops checking for replies and the thread is removed from the service. The report itself stays with Hew’s developer."
+msgid "Forget this report? Hefty stops checking for replies and the thread is removed from the service. The report itself stays with Hefty’s developer."
+msgstr "Forget this report? Hefty stops checking for replies and the thread is removed from the service. The report itself stays with Hefty’s developer."
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget this report…"
@@ -5537,6 +5537,383 @@ msgstr "Has zero-area faces"
 msgid "health"
 msgstr "health"
 
+#: src/i18n/nativeMenu.ts
+msgid "Hefty"
+msgstr "Hefty"
+
+#: src/App.tsx
+msgid "Hefty — kernel load error"
+msgstr "Hefty — kernel load error"
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty {version} is available — you have {currentVersion}."
+msgstr "Hefty {version} is available — you have {currentVersion}."
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty {version} is installed"
+msgstr "Hefty {version} is installed"
+
+#: src/updater/UpdateReadyBar.tsx
+msgid "Hefty {version} is installed and will open the next time you start Hefty."
+msgstr "Hefty {version} is installed and will open the next time you start Hefty."
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty {version} is installed. Restart now to use it?"
+msgstr "Hefty {version} is installed. Restart now to use it?"
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty {version} is now available. You have {currentVersion}. Would you like to update now?"
+msgstr "Hefty {version} is now available. You have {currentVersion}. Would you like to update now?"
+
+#: src/updater/UpdateReadyBar.tsx
+msgid "Hefty {version} is ready to install. Hefty will close and reopen."
+msgstr "Hefty {version} is ready to install. Hefty will close and reopen."
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty {version} is ready to install. Hefty will close to finish installing."
+msgstr "Hefty {version} is ready to install. Hefty will close to finish installing."
+
+#: src/library/starterMaterials.ts
+msgid "Hefty basic materials"
+msgstr "Hefty basic materials"
+
+#: src/shop/ShopApp.tsx
+msgid "Hefty Beta"
+msgstr "Hefty Beta"
+
+#: src/panels/ReportBugDialog.tsx
+msgid "Hefty Bug Report"
+msgstr "Hefty Bug Report"
+
+#: src/health/healthCopy.ts
+msgid "Hefty can't add thickness to curved sheets yet"
+msgstr "Hefty can't add thickness to curved sheets yet"
+
+#: src/health/healthCopy.ts
+msgid "Hefty can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why."
+msgstr "Hefty can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why."
+
+#: src/kernelErrors.ts
+msgid "Hefty can't read that picture. Save it as a PNG or JPEG and place it again."
+msgstr "Hefty can't read that picture. Save it as a PNG or JPEG and place it again."
+
+#: src/App.tsx
+msgid "Hefty can’t save over the original file after this recovery. Save will ask you where to put it."
+msgstr "Hefty can’t save over the original file after this recovery. Save will ask you where to put it."
+
+#: src/viewport/gpuCapability.ts
+msgid "Hefty can't show the 3D view"
+msgstr "Hefty can't show the 3D view"
+
+#: src/library/libraryUpdates.ts
+msgid "Hefty can’t tell which one is newer. Updating would replace what is here."
+msgstr "Hefty can’t tell which one is newer. Updating would replace what is here."
+
+#: src/App.tsx
+#: src/shop/ShopApp.tsx
+msgid "Hefty cannot open this kind of file."
+msgstr "Hefty cannot open this kind of file."
+
+#: src/panels/library/AddSourceDialog.tsx
+msgid "Hefty could not check whether this source is in the Hew catalog."
+msgstr "Hefty could not check whether this source is in the Hew catalog."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not find this item."
+msgstr "Hefty could not find this item."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not reach {host}. Check your connection and try again."
+msgstr "Hefty could not reach {host}. Check your connection and try again."
+
+#: src/assistant/claudeClient.ts
+msgid "Hefty could not reach Claude. Check the internet connection."
+msgstr "Hefty could not reach Claude. Check the internet connection."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not reach this site. Check your connection and try again."
+msgstr "Hefty could not reach this site. Check your connection and try again."
+
+#: src/panels/library/SourcesBlock.tsx
+msgid "Hefty could not reach this source the last time it checked."
+msgstr "Hefty could not reach this source the last time it checked."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not read the catalog right now."
+msgstr "Hefty could not read the catalog right now."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way."
+msgstr "Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty could not save to your Library. Check that the folder is available and try again."
+msgstr "Hefty could not save to your Library. Check that the folder is available and try again."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Hefty could not write Claude Desktop’s settings file. Check that you may change it, then try again."
+msgstr "Hefty could not write Claude Desktop’s settings file. Check that you may change it, then try again."
+
+#: src/App.tsx
+msgid "Hefty couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
+msgstr "Hefty couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
+
+#: src/App.tsx
+msgid "Hefty couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug."
+msgstr "Hefty couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty couldn't complete that ({code}: {rawMsg}). If this keeps happening, use Report Bug."
+msgstr "Hefty couldn't complete that ({code}: {rawMsg}). If this keeps happening, use Report Bug."
+
+#: src/tools/FollowMeTool.ts
+msgid "Hefty couldn't join the sweep to the solid where they meet — left as a separate object."
+msgstr "Hefty couldn't join the sweep to the solid where they meet — left as a separate object."
+
+#: src/panels/MakeSolidSketches.tsx
+msgid "Hefty couldn't make a solid from this shape."
+msgstr "Hefty couldn't make a solid from this shape."
+
+#: src/health/healthBatch.ts
+msgid "Hefty couldn't make that change."
+msgstr "Hefty couldn't make that change."
+
+#: src/kernelErrors.ts
+msgid "Hefty couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
+msgstr "Hefty couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty couldn't open that for editing."
+msgstr "Hefty couldn't open that for editing."
+
+#: src/panels/ImportReportDialog.tsx
+msgid "Hefty couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole."
+msgstr "Hefty couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole."
+
+#: src/App.tsx
+msgid "Hefty couldn’t save a complete recovery copy of this document. If Hefty closes unexpectedly, you could lose recent changes. Save your work now. Hefty will keep trying."
+msgstr "Hefty couldn’t save a complete recovery copy of this document. If Hefty closes unexpectedly, you could lose recent changes. Save your work now. Hefty will keep trying."
+
+#: src/App.tsx
+msgid "Hefty couldn’t use “{name}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again."
+msgstr "Hefty couldn’t use “{name}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again."
+
+#: src/kernelErrors.ts
+msgid "Hefty couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
+msgstr "Hefty couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
+
+#: src/panels/RecoveryDialog.tsx
+msgid "Hefty found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
+msgstr "Hefty found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
+
+#: src/panels/RecoveryDialog.tsx
+msgid "Hefty found autosaved versions of these documents that weren't saved before the app closed. Recover opens each one in its own window."
+msgstr "Hefty found autosaved versions of these documents that weren't saved before the app closed. Recover opens each one in its own window."
+
+#: src/health/healthCopy.ts
+msgid "Hefty found nothing to mend in these."
+msgstr "Hefty found nothing to mend in these."
+
+#: src/library/sourceMessages.ts
+msgid "Hefty has not read this source yet. Press Refresh to check it."
+msgstr "Hefty has not read this source yet. Press Refresh to check it."
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/MenuBar.tsx
+msgid "Hefty Help"
+msgstr "Hefty Help"
+
+#: src/ErrorBoundary.tsx
+msgid "Hefty hit an error"
+msgstr "Hefty hit an error"
+
+#: src/i18n/nativeMenu.ts
+msgid "Hefty is already checking for updates."
+msgstr "Hefty is already checking for updates."
+
+#: src/i18n/nativeMenu.ts
+msgid "Hefty is running the latest version."
+msgstr "Hefty is running the latest version."
+
+#: src/panels/ClaudeDesktopSection.tsx
+msgid "Hefty is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
+msgstr "Hefty is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
+
+#: src/panels/ReportBugDialog.tsx
+msgid "Hefty keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
+msgstr "Hefty keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
+
+#: src/panels/AssistantPanel.tsx
+msgid "Hefty keeps the key for this session only and never shows it again."
+msgstr "Hefty keeps the key for this session only and never shows it again."
+
+#: src/App.tsx
+msgid "Hefty kept the autosaved copy and will offer it again the next time you open Hefty."
+msgstr "Hefty kept the autosaved copy and will offer it again the next time you open Hefty."
+
+#: src/kernelErrors.ts
+msgid "Hefty lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
+msgstr "Hefty lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
+
+#: src/io/docFormat.ts
+#: src/io/tauriFileHost.ts
+#: src/io/webFileHost.ts
+msgid "Hefty model"
+msgstr "Hefty model"
+
+#: src/App.tsx
+msgid "Hefty ran out of memory opening {fileName} ({size}). Hefty can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working."
+msgstr "Hefty ran out of memory opening {fileName} ({size}). Hefty can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working."
+
+#: src/log/kernelStopNote.ts
+msgid "Hefty ran out of memory partway through a repair. Hefty can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened."
+msgstr "Hefty ran out of memory partway through a repair. Hefty can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened."
+
+#: src/log/kernelStopNote.ts
+msgid "Hefty stopped during a repair"
+msgstr "Hefty stopped during a repair"
+
+#: src/log/kernelStopNote.ts
+msgid "Hefty stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened."
+msgstr "Hefty stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened."
+
+#: src/App.tsx
+msgid "Hefty stopped while opening {fileName} ({size}) and can't continue. Reload to keep working, and use Report this crash to send the file."
+msgstr "Hefty stopped while opening {fileName} ({size}) and can't continue. Reload to keep working, and use Report this crash to send the file."
+
+#: src/log/reportBundle.ts
+msgid "Hefty stopped while opening it."
+msgstr "Hefty stopped while opening it."
+
+#: src/App.tsx
+msgid "Hefty stopped while opening the file"
+msgstr "Hefty stopped while opening the file"
+
+#: src/kernelErrors.ts
+msgid "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
+msgstr "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
+msgstr "Hefty tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
+
+#: src/updater/UpdateWindow.tsx
+msgid "Hefty will close to finish installing."
+msgstr "Hefty will close to finish installing."
+
+#: src/panels/MakeSolidSketches.tsx
+msgid "Hefty will turn the closed shapes you selected into solids."
+msgstr "Hefty will turn the closed shapes you selected into solids."
+
+#: src/panels/ImportReportDialog.tsx
+msgid "Hefty won’t save over the original file. Save will ask where to put this document."
+msgstr "Hefty won’t save over the original file. Save will ask where to put this document."
+
+#: src/panels/SentReportsDialog.tsx
+msgid "Hefty’s developer"
+msgstr "Hefty’s developer"
+
+#: src/panels/SentReportsDialog.tsx
+msgid "Hefty’s developer asked for something. See below."
+msgstr "Hefty’s developer asked for something. See below."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
+
+#: src/kernelErrorCopy/blend.ts
+msgid "Hefty's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
+
+#: src/kernelErrors.ts
+msgid "Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
+msgstr "Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Height"
 msgstr "Height"
@@ -5559,14 +5936,6 @@ msgid "Help"
 msgstr "Help"
 
 #: src/i18n/nativeMenu.ts
-msgid "Hew"
-msgstr "Hew"
-
-#: src/App.tsx
-msgid "Hew — kernel load error"
-msgstr "Hew — kernel load error"
-
-#: src/i18n/nativeMenu.ts
 #~ msgid "Hew {version} is available — you have {current}."
 #~ msgstr "Hew {version} is available — you have {current}."
 
@@ -5578,387 +5947,18 @@ msgstr "Hew — kernel load error"
 #~ "\n"
 #~ "Download and install it now?"
 
-#: src/updater/UpdateWindow.tsx
-msgid "Hew {version} is available — you have {currentVersion}."
-msgstr "Hew {version} is available — you have {currentVersion}."
-
-#: src/updater/UpdateWindow.tsx
-msgid "Hew {version} is installed"
-msgstr "Hew {version} is installed"
-
-#: src/updater/UpdateReadyBar.tsx
-msgid "Hew {version} is installed and will open the next time you start Hew."
-msgstr "Hew {version} is installed and will open the next time you start Hew."
-
-#: src/updater/UpdateWindow.tsx
-msgid "Hew {version} is installed. Restart now to use it?"
-msgstr "Hew {version} is installed. Restart now to use it?"
-
-#: src/updater/UpdateWindow.tsx
-msgid "Hew {version} is now available. You have {currentVersion}. Would you like to update now?"
-msgstr "Hew {version} is now available. You have {currentVersion}. Would you like to update now?"
-
-#: src/updater/UpdateReadyBar.tsx
-msgid "Hew {version} is ready to install. Hew will close and reopen."
-msgstr "Hew {version} is ready to install. Hew will close and reopen."
-
-#: src/updater/UpdateWindow.tsx
-msgid "Hew {version} is ready to install. Hew will close to finish installing."
-msgstr "Hew {version} is ready to install. Hew will close to finish installing."
-
-#: src/library/starterMaterials.ts
-msgid "Hew basic materials"
-msgstr "Hew basic materials"
-
-#: src/shop/ShopApp.tsx
-msgid "Hew Beta"
-msgstr "Hew Beta"
-
-#: src/panels/ReportBugDialog.tsx
-msgid "Hew Bug Report"
-msgstr "Hew Bug Report"
-
-#: src/health/healthCopy.ts
-msgid "Hew can't add thickness to curved sheets yet"
-msgstr "Hew can't add thickness to curved sheets yet"
-
-#: src/health/healthCopy.ts
-msgid "Hew can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why."
-msgstr "Hew can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why."
-
-#: src/kernelErrors.ts
-msgid "Hew can't read that picture. Save it as a PNG or JPEG and place it again."
-msgstr "Hew can't read that picture. Save it as a PNG or JPEG and place it again."
-
-#: src/App.tsx
-msgid "Hew can’t save over the original file after this recovery. Save will ask you where to put it."
-msgstr "Hew can’t save over the original file after this recovery. Save will ask you where to put it."
-
-#: src/viewport/gpuCapability.ts
-msgid "Hew can't show the 3D view"
-msgstr "Hew can't show the 3D view"
-
-#: src/library/libraryUpdates.ts
-msgid "Hew can’t tell which one is newer. Updating would replace what is here."
-msgstr "Hew can’t tell which one is newer. Updating would replace what is here."
-
-#: src/App.tsx
-#: src/shop/ShopApp.tsx
-msgid "Hew cannot open this kind of file."
-msgstr "Hew cannot open this kind of file."
-
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 #~ msgid "Hew cloud ({cloudHost})"
 #~ msgstr "Hew cloud ({cloudHost})"
 
-#: src/panels/library/AddSourceDialog.tsx
-msgid "Hew could not check whether this source is in the Hew catalog."
-msgstr "Hew could not check whether this source is in the Hew catalog."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not find this item."
-msgstr "Hew could not find this item."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not reach {host}. Check your connection and try again."
-msgstr "Hew could not reach {host}. Check your connection and try again."
-
-#: src/assistant/claudeClient.ts
-msgid "Hew could not reach Claude. Check the internet connection."
-msgstr "Hew could not reach Claude. Check the internet connection."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not reach this site. Check your connection and try again."
-msgstr "Hew could not reach this site. Check your connection and try again."
-
-#: src/panels/library/SourcesBlock.tsx
-msgid "Hew could not reach this source the last time it checked."
-msgstr "Hew could not reach this source the last time it checked."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not read the catalog right now."
-msgstr "Hew could not read the catalog right now."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way."
-msgstr "Hew could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way."
-
-#: src/library/sourceMessages.ts
-msgid "Hew could not save to your Library. Check that the folder is available and try again."
-msgstr "Hew could not save to your Library. Check that the folder is available and try again."
-
-#: src/panels/ClaudeDesktopSection.tsx
-msgid "Hew could not write Claude Desktop’s settings file. Check that you may change it, then try again."
-msgstr "Hew could not write Claude Desktop’s settings file. Check that you may change it, then try again."
-
-#: src/App.tsx
-msgid "Hew couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
-msgstr "Hew couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
-
-#: src/App.tsx
-msgid "Hew couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug."
-msgstr "Hew couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew couldn't complete that ({code}: {rawMsg}). If this keeps happening, use Report Bug."
-msgstr "Hew couldn't complete that ({code}: {rawMsg}). If this keeps happening, use Report Bug."
-
-#: src/tools/FollowMeTool.ts
-msgid "Hew couldn't join the sweep to the solid where they meet — left as a separate object."
-msgstr "Hew couldn't join the sweep to the solid where they meet — left as a separate object."
-
-#: src/panels/MakeSolidSketches.tsx
-msgid "Hew couldn't make a solid from this shape."
-msgstr "Hew couldn't make a solid from this shape."
-
-#: src/health/healthBatch.ts
-msgid "Hew couldn't make that change."
-msgstr "Hew couldn't make that change."
-
-#: src/kernelErrors.ts
-msgid "Hew couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
-msgstr "Hew couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew couldn't open that for editing."
-msgstr "Hew couldn't open that for editing."
-
-#: src/panels/ImportReportDialog.tsx
-msgid "Hew couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole."
-msgstr "Hew couldn’t read all of this file, so parts of the model may be missing. If it was downloaded or copied, a fresh copy may open whole."
-
-#: src/App.tsx
-msgid "Hew couldn’t save a complete recovery copy of this document. If Hew closes unexpectedly, you could lose recent changes. Save your work now. Hew will keep trying."
-msgstr "Hew couldn’t save a complete recovery copy of this document. If Hew closes unexpectedly, you could lose recent changes. Save your work now. Hew will keep trying."
-
-#: src/App.tsx
-msgid "Hew couldn’t use “{name}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again."
-msgstr "Hew couldn’t use “{name}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again."
-
-#: src/kernelErrors.ts
-msgid "Hew couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
-msgstr "Hew couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
-
 #: src/io/docFormat.ts
 msgid "Hew document (.hew)"
 msgstr "Hew document (.hew)"
 
-#: src/panels/RecoveryDialog.tsx
-msgid "Hew found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
-msgstr "Hew found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
-
-#: src/panels/RecoveryDialog.tsx
-msgid "Hew found autosaved versions of these documents that weren't saved before the app closed. Recover opens each one in its own window."
-msgstr "Hew found autosaved versions of these documents that weren't saved before the app closed. Recover opens each one in its own window."
-
-#: src/health/healthCopy.ts
-msgid "Hew found nothing to mend in these."
-msgstr "Hew found nothing to mend in these."
-
-#: src/library/sourceMessages.ts
-msgid "Hew has not read this source yet. Press Refresh to check it."
-msgstr "Hew has not read this source yet. Press Refresh to check it."
-
-#: src/i18n/nativeMenu.ts
-#: src/palette/registry.ts
-#: src/panels/MenuBar.tsx
-msgid "Hew Help"
-msgstr "Hew Help"
-
-#: src/ErrorBoundary.tsx
-msgid "Hew hit an error"
-msgstr "Hew hit an error"
-
-#: src/i18n/nativeMenu.ts
-msgid "Hew is already checking for updates."
-msgstr "Hew is already checking for updates."
-
-#: src/i18n/nativeMenu.ts
-msgid "Hew is running the latest version."
-msgstr "Hew is running the latest version."
-
-#: src/panels/ClaudeDesktopSection.tsx
-msgid "Hew is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
-msgstr "Hew is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
-
-#: src/panels/ReportBugDialog.tsx
-msgid "Hew keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
-msgstr "Hew keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
-
-#: src/panels/AssistantPanel.tsx
-msgid "Hew keeps the key for this session only and never shows it again."
-msgstr "Hew keeps the key for this session only and never shows it again."
-
 #: src/App.tsx
-msgid "Hew kept the autosaved copy and will offer it again the next time you open Hew."
-msgstr "Hew kept the autosaved copy and will offer it again the next time you open Hew."
-
-#: src/kernelErrors.ts
-msgid "Hew lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
-msgstr "Hew lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
-
-#: src/io/docFormat.ts
-#: src/io/tauriFileHost.ts
-#: src/io/webFileHost.ts
-msgid "Hew model"
-msgstr "Hew model"
-
-#: src/App.tsx
-msgid "Hew ran out of memory opening {fileName} ({size}). Hew can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working."
-msgstr "Hew ran out of memory opening {fileName} ({size}). Hew can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working."
-
-#: src/log/kernelStopNote.ts
-msgid "Hew ran out of memory partway through a repair. Hew can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened."
-msgstr "Hew ran out of memory partway through a repair. Hew can use up to 4 GB of memory, and this model needs more. Reload to keep working, and use Report this crash to send what happened."
-
-#: src/log/kernelStopNote.ts
-msgid "Hew stopped during a repair"
-msgstr "Hew stopped during a repair"
-
-#: src/log/kernelStopNote.ts
-msgid "Hew stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened."
-msgstr "Hew stopped partway through a repair and can't continue. Reload to keep working, and use Report this crash to send what happened."
-
-#: src/App.tsx
-msgid "Hew stopped while opening {fileName} ({size}) and can't continue. Reload to keep working, and use Report this crash to send the file."
-msgstr "Hew stopped while opening {fileName} ({size}) and can't continue. Reload to keep working, and use Report this crash to send the file."
-
-#: src/log/reportBundle.ts
-msgid "Hew stopped while opening it."
-msgstr "Hew stopped while opening it."
-
-#: src/App.tsx
-msgid "Hew stopped while opening the file"
-msgstr "Hew stopped while opening the file"
-
-#: src/kernelErrors.ts
-msgid "Hew tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
-msgstr "Hew tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
-msgstr "Hew tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
-
-#: src/updater/UpdateWindow.tsx
-msgid "Hew will close to finish installing."
-msgstr "Hew will close to finish installing."
-
-#: src/panels/MakeSolidSketches.tsx
-msgid "Hew will turn the closed shapes you selected into solids."
-msgstr "Hew will turn the closed shapes you selected into solids."
-
-#: src/panels/ImportReportDialog.tsx
-msgid "Hew won’t save over the original file. Save will ask where to put this document."
-msgstr "Hew won’t save over the original file. Save will ask where to put this document."
-
-#: src/App.tsx
-msgid "hew-cli, a command-line program that comes with the Hew desktop app, isn't held to that limit and can convert this file to a .hew file to open here."
-msgstr "hew-cli, a command-line program that comes with the Hew desktop app, isn't held to that limit and can convert this file to a .hew file to open here."
-
-#: src/panels/SentReportsDialog.tsx
-msgid "Hew’s developer"
-msgstr "Hew’s developer"
-
-#: src/panels/SentReportsDialog.tsx
-msgid "Hew’s developer asked for something. See below."
-msgstr "Hew’s developer asked for something. See below."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug."
-
-#: src/kernelErrorCopy/blend.ts
-msgid "Hew's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug."
-
-#: src/kernelErrors.ts
-msgid "Hew's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
-msgstr "Hew's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
+msgid "hew-cli, a command-line program that comes with the Hefty desktop app, isn't held to that limit and can convert this file to a .hew file to open here."
+msgstr "hew-cli, a command-line program that comes with the Hefty desktop app, isn't held to that limit and can convert this file to a .hew file to open here."
 
 #: src/palette/registry.ts
 msgid "hex"
@@ -6012,8 +6012,8 @@ msgid "hide edges"
 msgstr "hide edges"
 
 #: src/i18n/nativeMenu.ts
-msgid "Hide Hew"
-msgstr "Hide Hew"
+msgid "Hide Hefty"
+msgstr "Hide Hefty"
 
 #: src/i18n/nativeMenu.ts
 msgid "Hide Others"
@@ -6109,8 +6109,8 @@ msgid "If hew-cli isn't there, see {guide}"
 msgstr "If hew-cli isn't there, see {guide}"
 
 #: src/App.tsx
-msgid "If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hew, see {guide}"
-msgstr "If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hew, see {guide}"
+msgid "If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hefty, see {guide}"
+msgstr "If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hefty, see {guide}"
 
 #: src/viewport/gpuCapability.ts
 msgid "If this is a company-managed computer, ask IT to enable the EnableUnsafeSwiftShader policy for your browser. On your own computer, you can launch the browser with the --enable-unsafe-swiftshader flag."
@@ -6212,16 +6212,16 @@ msgid "In model"
 msgstr "In model"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "In the browser, Hew talks to the server it was loaded from — there is nothing to configure here."
-msgstr "In the browser, Hew talks to the server it was loaded from — there is nothing to configure here."
+msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here."
+msgstr "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here."
 
 #: src/settings/AdvancedPane.tsx
-msgid "In the browser, Hew talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
-msgstr "In the browser, Hew talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
+msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
+msgstr "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
 
 #: src/kernelErrors.ts
-msgid "In this component, Hew can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
-msgstr "In this component, Hew can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
+msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
+msgstr "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
@@ -6330,16 +6330,16 @@ msgid "Install and Restart"
 msgstr "Install and Restart"
 
 #: src/updater/UpdateWindow.tsx
-msgid "Install cancelled. Hew {version} is downloaded and ready when you are."
-msgstr "Install cancelled. Hew {version} is downloaded and ready when you are."
+msgid "Install cancelled. Hefty {version} is downloaded and ready when you are."
+msgstr "Install cancelled. Hefty {version} is downloaded and ready when you are."
 
 #: src/updater/UpdateWindow.tsx
 msgid "Install Update"
 msgstr "Install Update"
 
 #: src/updater/UpdateWindow.tsx
-msgid "Installing Hew {version}…"
-msgstr "Installing Hew {version}…"
+msgid "Installing Hefty {version}…"
+msgstr "Installing Hefty {version}…"
 
 #: src/palette/registry.ts
 msgid "instance"
@@ -6546,8 +6546,8 @@ msgid "Keep the tile's proportions"
 msgstr "Keep the tile's proportions"
 
 #: src/io/docFormat.ts
-msgid "Keeps everything Hew stores."
-msgstr "Keeps everything Hew stores."
+msgid "Keeps everything Hefty stores."
+msgstr "Keeps everything Hefty stores."
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Kept yours"
@@ -6702,8 +6702,8 @@ msgid "Length format"
 msgstr "Length format"
 
 #: src/panels/ClaudeDesktopSection.tsx
-msgid "Let Claude Desktop work with the model open in Hew, with the Claude plan you already have. No API key needed."
-msgstr "Let Claude Desktop work with the model open in Hew, with the Claude plan you already have. No API key needed."
+msgid "Let Claude Desktop work with the model open in Hefty, with the Claude plan you already have. No API key needed."
+msgstr "Let Claude Desktop work with the model open in Hefty, with the Claude plan you already have. No API key needed."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
@@ -8519,8 +8519,8 @@ msgid "Open from desktop…"
 msgstr "Open from desktop…"
 
 #: src/palette/registry.ts
-msgid "Open Hew Settings."
-msgstr "Open Hew Settings."
+msgid "Open Hefty Settings."
+msgstr "Open Hefty Settings."
 
 #: src/shop/ScanSheet.tsx
 msgid "Open on {foreignHost}"
@@ -9445,8 +9445,8 @@ msgid "quick look"
 msgstr "quick look"
 
 #: src/i18n/nativeMenu.ts
-msgid "Quit Hew"
-msgstr "Quit Hew"
+msgid "Quit Hefty"
+msgstr "Quit Hefty"
 
 #. Measurements box readout; R is short for radius, followed by a length
 #: src/tools/moveInput.ts
@@ -9491,12 +9491,12 @@ msgid "Re-render Thumbnail"
 msgstr "Re-render Thumbnail"
 
 #: src/settings/serverForm.ts
-msgid "Reachable, but {host} isn't serving a Hew relay at /relay/."
-msgstr "Reachable, but {host} isn't serving a Hew relay at /relay/."
+msgid "Reachable, but {host} isn't serving a Hefty relay at /relay/."
+msgstr "Reachable, but {host} isn't serving a Hefty relay at /relay/."
 
 #: src/panels/PhoneShareDialog.tsx
-msgid "Reachable, but {where} isn’t serving a Hew relay at /relay/ — check Settings ▸ Advanced."
-msgstr "Reachable, but {where} isn’t serving a Hew relay at /relay/ — check Settings ▸ Advanced."
+msgid "Reachable, but {where} isn’t serving a Hefty relay at /relay/ — check Settings ▸ Advanced."
+msgstr "Reachable, but {where} isn’t serving a Hefty relay at /relay/ — check Settings ▸ Advanced."
 
 #: src/settings/serverForm.ts
 msgid "Reachable, but the server rejected the upload key."
@@ -9721,8 +9721,8 @@ msgid "Release notes"
 msgstr "Release notes"
 
 #: src/updater/UpdateWindow.tsx
-msgid "Release notes are on the Hew releases page."
-msgstr "Release notes are on the Hew releases page."
+msgid "Release notes are on the Hefty releases page."
+msgstr "Release notes are on the Hefty releases page."
 
 #: src/updater/UpdateWindow.tsx
 #~ msgid "Release notes are on the website."
@@ -9746,8 +9746,8 @@ msgid "Reload"
 msgstr "Reload"
 
 #: src/panels/SentReportsDialog.tsx
-msgid "Reload Hew"
-msgstr "Reload Hew"
+msgid "Reload Hefty"
+msgstr "Reload Hefty"
 
 #: src/updater/UpdateWindow.tsx
 msgid "Remind Me Later"
@@ -9979,8 +9979,8 @@ msgid "Report this crash"
 msgstr "Report this crash"
 
 #: src/ErrorBoundary.tsx
-msgid "Report this crash sends the steps that led here privately to the Hew developer, or saves them to a file."
-msgstr "Report this crash sends the steps that led here privately to the Hew developer, or saves them to a file."
+msgid "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
+msgstr "Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file."
 
 #: src/palette/registry.ts
 msgid "Reposition the drawing axes: click an origin, then the red and green directions."
@@ -10084,8 +10084,8 @@ msgstr "Resize the selection uniformly about its center."
 #~ msgstr "Restart"
 
 #: src/updater/UpdateWindow.tsx
-msgid "Restart cancelled. Hew {version} will open the next time you start Hew."
-msgstr "Restart cancelled. Hew {version} will open the next time you start Hew."
+msgid "Restart cancelled. Hefty {version} will open the next time you start Hefty."
+msgstr "Restart cancelled. Hefty {version} will open the next time you start Hefty."
 
 #: src/updater/UpdateReadyBar.tsx
 #: src/updater/UpdateWindow.tsx
@@ -10877,8 +10877,8 @@ msgid "sent only with recorded steps"
 msgstr "sent only with recorded steps"
 
 #: src/panels/ReportBugDialog.tsx
-msgid "Sent privately to the Hew developer. Not posted publicly."
-msgstr "Sent privately to the Hew developer. Not posted publicly."
+msgid "Sent privately to the Hefty developer. Not posted publicly."
+msgstr "Sent privately to the Hefty developer. Not posted publicly."
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Sent reports"
@@ -11312,8 +11312,8 @@ msgstr "SketchUp {year}"
 #~ msgstr "SketchUp 2021 and later (.skp)"
 
 #: src/health/healthCopy.ts
-msgid "SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hew can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open."
-msgstr "SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hew can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open."
+msgid "SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hefty can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open."
+msgstr "SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hefty can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open."
 
 #: src/panels/SkpLossNotice.tsx
 msgid "SketchUp file notice"
@@ -11702,8 +11702,8 @@ msgstr "System default"
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/LanguagePane.tsx
-msgid "System default follows your OS language, when Hew is available in it."
-msgstr "System default follows your OS language, when Hew is available in it."
+msgid "System default follows your OS language, when Hefty is available in it."
+msgstr "System default follows your OS language, when Hefty is available in it."
 
 #: src/panels/TextDialog.tsx
 msgid "System fonts need your permission to read."
@@ -11931,8 +11931,8 @@ msgid "That does not look like an API key."
 msgstr "That does not look like an API key."
 
 #: src/shop/ScanSheet.tsx
-msgid "That doesn't look like a Hew code — keep scanning."
-msgstr "That doesn't look like a Hew code — keep scanning."
+msgid "That doesn't look like a Hefty code — keep scanning."
+msgstr "That doesn't look like a Hefty code — keep scanning."
 
 #: src/kernelErrors.ts
 msgid "That drawing can't belong to this object: it doesn't lie on any of the object's faces."
@@ -12203,8 +12203,8 @@ msgid "That would multiply past a million rendered component parts. Reduce how m
 msgstr "That would multiply past a million rendered component parts. Reduce how many copies the nested components repeat — explode or thin out a level — and try again."
 
 #: src/kernelErrors.ts
-msgid "That would nest components deeper than Hew supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
-msgstr "That would nest components deeper than Hew supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
+msgid "That would nest components deeper than Hefty supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
+msgstr "That would nest components deeper than Hefty supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one."
 
 #: src/kernelErrors.ts
 msgid "That would stretch a picture or texture on the object so far it couldn't stay on its face, so it was refused. Try a smaller stretch."
@@ -12227,8 +12227,8 @@ msgid "The browser denied access. Pick the folder again under Settings ▸ Folde
 msgstr "The browser denied access. Pick the folder again under Settings ▸ Folders, or switch back to browser storage there."
 
 #: src/shop/ScanSheet.tsx
-msgid "The camera needs a secure (https) connection — open the installed Hew app rather than a local preview."
-msgstr "The camera needs a secure (https) connection — open the installed Hew app rather than a local preview."
+msgid "The camera needs a secure (https) connection — open the installed Hefty app rather than a local preview."
+msgstr "The camera needs a secure (https) connection — open the installed Hefty app rather than a local preview."
 
 #: src/library/sourceMessages.ts
 msgid "The catalog is not available."
@@ -12251,8 +12251,8 @@ msgid "The closed shape joined the solid it was drawn on."
 msgstr "The closed shape joined the solid it was drawn on."
 
 #: src/App.tsx
-msgid "The command looks for hew-cli where Hew installs by default, for the current user only. If it isn't there, see {guide}"
-msgstr "The command looks for hew-cli where Hew installs by default, for the current user only. If it isn't there, see {guide}"
+msgid "The command looks for hew-cli where Hefty installs by default, for the current user only. If it isn't there, see {guide}"
+msgstr "The command looks for hew-cli where Hefty installs by default, for the current user only. If it isn't there, see {guide}"
 
 #: src/tools/MoveTool.ts
 #: src/tools/RotateTool.ts
@@ -12288,8 +12288,8 @@ msgid "The edge of this opening crosses itself, so one face can't close it. Draw
 msgstr "The edge of this opening crosses itself, so one face can't close it. Draw faces across it by hand."
 
 #: src/kernelErrors.ts
-msgid "The edges around this opening branch off in more than one direction, so Hew can't tell where a face goes. Fix those edges by hand first."
-msgstr "The edges around this opening branch off in more than one direction, so Hew can't tell where a face goes. Fix those edges by hand first."
+msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
+msgstr "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
 
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
@@ -12333,8 +12333,8 @@ msgid "The Hew catalog removed this source."
 msgstr "The Hew catalog removed this source."
 
 #: src/health/healthCopy.ts
-msgid "The highlighted edges are open. Several openings run together or stop short, so Hew can't tell where each one ends."
-msgstr "The highlighted edges are open. Several openings run together or stop short, so Hew can't tell where each one ends."
+msgid "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends."
+msgstr "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends."
 
 #: src/health/healthCopy.ts
 #~ msgid "The highlighted edges are open. They branch or stop short, so Hew can't tell where each opening ends."
@@ -12353,8 +12353,8 @@ msgid "The intuitive, Open Source, cross-platform, solids-first 3D modeler."
 msgstr "The intuitive, Open Source, cross-platform, solids-first 3D modeler."
 
 #: src/library/sourceMessages.ts
-msgid "The item was updated, but Hew could not remove the old copy. Delete the old copy from your Library by hand."
-msgstr "The item was updated, but Hew could not remove the old copy. Delete the old copy from your Library by hand."
+msgid "The item was updated, but Hefty could not remove the old copy. Delete the old copy from your Library by hand."
+msgstr "The item was updated, but Hefty could not remove the old copy. Delete the old copy from your Library by hand."
 
 #: src/panels/AssistantPanel.tsx
 msgid "The key stays in this tab only and is gone when you reload."
@@ -12398,8 +12398,8 @@ msgid "The line's two ends are the same point. Click a second, different point."
 msgstr "The line's two ends are the same point. Click a second, different point."
 
 #: src/panels/library/SourceBrowser.tsx
-msgid "The list below is from the last time Hew could read this source."
-msgstr "The list below is from the last time Hew could read this source."
+msgid "The list below is from the last time Hefty could read this source."
+msgstr "The list below is from the last time Hefty could read this source."
 
 #: src/panels/RescaleConfirmDialog.tsx
 msgid "The measured distance is {measured}. Resize {scopeLabel} — every copy of it — so it becomes {typed}? Geometry outside it stays put."
@@ -12579,8 +12579,8 @@ msgid "the share server"
 msgstr "the share server"
 
 #: src/panels/PhoneShareDialog.tsx
-msgid "The share server isn’t answering as a Hew relay — try again later."
-msgstr "The share server isn’t answering as a Hew relay — try again later."
+msgid "The share server isn’t answering as a Hefty relay — try again later."
+msgstr "The share server isn’t answering as a Hefty relay — try again later."
 
 #: src/library/sourceMessages.ts
 msgid "The site answered with an error ({status}). Try again later."
@@ -12603,8 +12603,8 @@ msgid "The solid has a face that isn't flat enough to join the sweep to — left
 msgstr "The solid has a face that isn't flat enough to join the sweep to — left as a separate object."
 
 #: src/library/sourceMessages.ts
-msgid "The source lists this item incorrectly. Hew did not add it."
-msgstr "The source lists this item incorrectly. Hew did not add it."
+msgid "The source lists this item incorrectly. Hefty did not add it."
+msgstr "The source lists this item incorrectly. Hefty did not add it."
 
 #: src/library/sourceModel.ts
 msgid "The source no longer has this item"
@@ -12623,8 +12623,8 @@ msgid "The sweep starts at the profile and follows the path’s shape — click 
 msgstr "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
 
 #: src/viewport/gpuCapability.ts
-msgid "The system WebView couldn't create the 3D graphics context Hew needs. On Linux this usually means the WebView can't reach the GPU or its driver."
-msgstr "The system WebView couldn't create the 3D graphics context Hew needs. On Linux this usually means the WebView can't reach the GPU or its driver."
+msgid "The system WebView couldn't create the 3D graphics context Hefty needs. On Linux this usually means the WebView can't reach the GPU or its driver."
+msgstr "The system WebView couldn't create the 3D graphics context Hefty needs. On Linux this usually means the WebView can't reach the GPU or its driver."
 
 #: src/tools/PositionTextureTool.ts
 msgid "The texture frame is degenerate — drag a pin to rebuild it first"
@@ -12716,8 +12716,8 @@ msgid "There is nothing to revert."
 msgstr "There is nothing to revert."
 
 #: src/health/healthCopy.ts
-msgid "These are single curved sheets, such as terrain or fabric. Hew can't add thickness to curved sheets yet, so they stay as they are."
-msgstr "These are single curved sheets, such as terrain or fabric. Hew can't add thickness to curved sheets yet, so they stay as they are."
+msgid "These are single curved sheets, such as terrain or fabric. Hefty can't add thickness to curved sheets yet, so they stay as they are."
+msgstr "These are single curved sheets, such as terrain or fabric. Hefty can't add thickness to curved sheets yet, so they stay as they are."
 
 #: src/health/healthCopy.ts
 msgid "These are single flat faces, such as glass, signs, or a drawn floor. To make one solid, give it a thickness."
@@ -12744,8 +12744,8 @@ msgid "These objects aren't solid, so the {format} may not print cleanly:"
 msgstr "These objects aren't solid, so the {format} may not print cleanly:"
 
 #: src/kernelErrors.ts
-msgid "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hew can't rejoin yet. Use Rejoin to close each piece instead."
-msgstr "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hew can't rejoin yet. Use Rejoin to close each piece instead."
+msgid "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hefty can't rejoin yet. Use Rejoin to close each piece instead."
+msgstr "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hefty can't rejoin yet. Use Rejoin to close each piece instead."
 
 #: src/health/healthCopy.ts
 msgid "These shapes have open sides or gaps. Most are open on purpose, like a duct, a pipe, or a box without a lid. Closing one adds a flat face across each opening, which makes it solid."
@@ -12776,12 +12776,12 @@ msgid "Thickness"
 msgstr "Thickness"
 
 #: src/library/sourceMessages.ts
-msgid "This address does not have a Hew source."
-msgstr "This address does not have a Hew source."
+msgid "This address does not have a Hefty source."
+msgstr "This address does not have a Hefty source."
 
 #: src/library/sourceMessages.ts
-msgid "This address keeps sending Hew somewhere else. Check the address and try again."
-msgstr "This address keeps sending Hew somewhere else. Check the address and try again."
+msgid "This address keeps sending Hefty somewhere else. Check the address and try again."
+msgstr "This address keeps sending Hefty somewhere else. Check the address and try again."
 
 #: src/assistant/claudeClient.ts
 msgid "This API key may not use the chosen model."
@@ -12792,8 +12792,8 @@ msgid "This attribute value is nested too deeply to store. Flatten it and try ag
 msgstr "This attribute value is nested too deeply to store. Flatten it and try again."
 
 #: src/viewport/gpuCapability.ts
-msgid "This browser couldn't create the 3D graphics context Hew needs (WebGL2)."
-msgstr "This browser couldn't create the 3D graphics context Hew needs (WebGL2)."
+msgid "This browser couldn't create the 3D graphics context Hefty needs (WebGL2)."
+msgstr "This browser couldn't create the 3D graphics context Hefty needs (WebGL2)."
 
 #: src/viewport/gpuCapability.ts
 msgid "This browser couldn't reach your graphics hardware, and Chromium-based browsers no longer fall back to software rendering."
@@ -12808,8 +12808,8 @@ msgid "This build can’t send reports, so there is nothing to follow."
 msgstr "This build can’t send reports, so there is nothing to follow."
 
 #: src/panels/ClaudeDesktopSection.tsx
-msgid "This build of Hew has no hew-cli beside it, so Claude Desktop could not start it. An installed Hew has it."
-msgstr "This build of Hew has no hew-cli beside it, so Claude Desktop could not start it. An installed Hew has it."
+msgid "This build of Hefty has no hew-cli beside it, so Claude Desktop could not start it. An installed Hefty has it."
+msgstr "This build of Hefty has no hew-cli beside it, so Claude Desktop could not start it. An installed Hefty has it."
 
 #: src/panels/ImportingOverlay.tsx
 msgid "This can take a while on a large object."
@@ -12845,20 +12845,20 @@ msgid "This copy is made of more than one part, so there's no single part to cut
 msgstr "This copy is made of more than one part, so there's no single part to cut. Pick the part you want to cut, then try again."
 
 #: src/updater/UpdateWindow.tsx
-msgid "This copy of Hew can’t update itself. Update it the same way you installed it, or get the new version from the Download page."
-msgstr "This copy of Hew can’t update itself. Update it the same way you installed it, or get the new version from the Download page."
+msgid "This copy of Hefty can’t update itself. Update it the same way you installed it, or get the new version from the Download page."
+msgstr "This copy of Hefty can’t update itself. Update it the same way you installed it, or get the new version from the Download page."
 
 #: src/updater/UpdateWindow.tsx
-msgid "This copy of Hew was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:"
-msgstr "This copy of Hew was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:"
+msgid "This copy of Hefty was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:"
+msgstr "This copy of Hefty was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:"
 
 #: src/updater/UpdateWindow.tsx
-msgid "This copy of Hew was installed with pacman, so pacman updates it. To update, run this in a terminal:"
-msgstr "This copy of Hew was installed with pacman, so pacman updates it. To update, run this in a terminal:"
+msgid "This copy of Hefty was installed with pacman, so pacman updates it. To update, run this in a terminal:"
+msgstr "This copy of Hefty was installed with pacman, so pacman updates it. To update, run this in a terminal:"
 
 #: src/updater/UpdateWindow.tsx
-msgid "This copy of Hew was installed with Portage, so Portage updates it. To update, run this in a terminal:"
-msgstr "This copy of Hew was installed with Portage, so Portage updates it. To update, run this in a terminal:"
+msgid "This copy of Hefty was installed with Portage, so Portage updates it. To update, run this in a terminal:"
+msgstr "This copy of Hefty was installed with Portage, so Portage updates it. To update, run this in a terminal:"
 
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "This copy only — leave empty to show the shared name"
@@ -12873,16 +12873,16 @@ msgid "This document is too large to share this way ({maxMegabytes} MB max)."
 msgstr "This document is too large to share this way ({maxMegabytes} MB max)."
 
 #: src/App.tsx
-msgid "This drawing isn't a profile Hew can use, so \"{replacingName}\" was left as it was. {redrawHint}"
-msgstr "This drawing isn't a profile Hew can use, so \"{replacingName}\" was left as it was. {redrawHint}"
+msgid "This drawing isn't a profile Hefty can use, so \"{replacingName}\" was left as it was. {redrawHint}"
+msgstr "This drawing isn't a profile Hefty can use, so \"{replacingName}\" was left as it was. {redrawHint}"
 
 #: src/App.tsx
-msgid "This drawing isn't a profile Hew can use, so nothing was saved. {redrawHint}"
-msgstr "This drawing isn't a profile Hew can use, so nothing was saved. {redrawHint}"
+msgid "This drawing isn't a profile Hefty can use, so nothing was saved. {redrawHint}"
+msgstr "This drawing isn't a profile Hefty can use, so nothing was saved. {redrawHint}"
 
 #: src/App.tsx
-msgid "This drawing isn't a profile Hew can use. {redrawHint}"
-msgstr "This drawing isn't a profile Hew can use. {redrawHint}"
+msgid "This drawing isn't a profile Hefty can use. {redrawHint}"
+msgstr "This drawing isn't a profile Hefty can use. {redrawHint}"
 
 #: src/kernelErrorCopy/blend.ts
 msgid "This edge can't be filleted yet."
@@ -12925,20 +12925,20 @@ msgid "This file is missing some of its data and can't be opened."
 msgstr "This file is missing some of its data and can't be opened."
 
 #: src/kernelErrors.ts
-msgid "This file isn't a Hew document. Pick a .hew file saved by Hew."
-msgstr "This file isn't a Hew document. Pick a .hew file saved by Hew."
+msgid "This file isn't a Hew document. Pick a .hew file saved by Hefty."
+msgstr "This file isn't a Hew document. Pick a .hew file saved by Hefty."
 
 #: src/kernelErrors.ts
-msgid "This file needs a newer version of Hew than this one. Update Hew and try again."
-msgstr "This file needs a newer version of Hew than this one. Update Hew and try again."
+msgid "This file needs a newer version of Hefty than this one. Update Hefty and try again."
+msgstr "This file needs a newer version of Hefty than this one. Update Hefty and try again."
 
 #: src/kernelErrors.ts
-msgid "This file needs Hew {needs} or later. Update Hew and try again."
-msgstr "This file needs Hew {needs} or later. Update Hew and try again."
+msgid "This file needs Hew {needs} or later. Update Hefty and try again."
+msgstr "This file needs Hew {needs} or later. Update Hefty and try again."
 
 #: src/kernelErrors.ts
-msgid "This file nests components more than 64 levels deep, which is more than Hew can open."
-msgstr "This file nests components more than 64 levels deep, which is more than Hew can open."
+msgid "This file nests components more than 64 levels deep, which is more than Hefty can open."
+msgstr "This file nests components more than 64 levels deep, which is more than Hefty can open."
 
 #: src/kernelErrors.ts
 msgid "This file's geometry data is damaged and can't be opened."
@@ -12953,8 +12953,8 @@ msgid "This file's name has characters that can't be put safely into a command. 
 msgstr "This file's name has characters that can't be put safely into a command. Rename the file to model.skp, then, in Command Prompt, go to the folder that holds it and run the command below."
 
 #: src/kernelErrors.ts
-msgid "This file's nested components repeat past a million parts, which is more than Hew can open."
-msgstr "This file's nested components repeat past a million parts, which is more than Hew can open."
+msgid "This file's nested components repeat past a million parts, which is more than Hefty can open."
+msgstr "This file's nested components repeat past a million parts, which is more than Hefty can open."
 
 #: src/tools/fillet/effectsText.ts
 msgid "This fillet becomes plain geometry at this size"
@@ -13017,24 +13017,24 @@ msgid "This is already solid, so there's nothing to close. Use Push/Pull to chan
 msgstr "This is already solid, so there's nothing to close. Use Push/Pull to change its shape."
 
 #: src/library/sourceMessages.ts
-msgid "This is bigger than Hew allows for a source."
-msgstr "This is bigger than Hew allows for a source."
+msgid "This is bigger than Hefty allows for a source."
+msgstr "This is bigger than Hefty allows for a source."
 
 #: src/kernelErrors.ts
 msgid "This is the component's only member — deleting it would leave every instance empty. Delete the instances instead, or add another member first."
 msgstr "This is the component's only member — deleting it would leave every instance empty. Delete the instances instead, or add another member first."
 
 #: src/viewer/LibraryViewer.tsx
-msgid "This isn't a Hew file."
-msgstr "This isn't a Hew file."
+msgid "This isn't a Hefty file."
+msgstr "This isn't a Hefty file."
 
 #: src/library/sourceMessages.ts
 msgid "This item cannot be updated from this source."
 msgstr "This item cannot be updated from this source."
 
 #: src/library/sourceMessages.ts
-msgid "This item changed while Hew was reading it. Try again in a few minutes."
-msgstr "This item changed while Hew was reading it. Try again in a few minutes."
+msgid "This item changed while Hefty was reading it. Try again in a few minutes."
+msgstr "This item changed while Hefty was reading it. Try again in a few minutes."
 
 #: src/newer/newerData.ts
 msgid "This item has features from a newer Hew that this version can’t update. Saving removes them from the items you changed. Undo keeps them."
@@ -13077,41 +13077,41 @@ msgid "This model couldn't be loaded."
 msgstr "This model couldn't be loaded."
 
 #: src/kernelErrors.ts
-msgid "This model has more placed parts than Hew can list at once."
-msgstr "This model has more placed parts than Hew can list at once."
+msgid "This model has more placed parts than Hefty can list at once."
+msgstr "This model has more placed parts than Hefty can list at once."
 
 #: src/App.tsx
-msgid "This model is too large for Hew to open"
-msgstr "This model is too large for Hew to open"
+msgid "This model is too large for Hefty to open"
+msgstr "This model is too large for Hefty to open"
 
 #: src/log/kernelStopNote.ts
-msgid "This model is too large for Hew to work on"
-msgstr "This model is too large for Hew to work on"
+msgid "This model is too large for Hefty to work on"
+msgstr "This model is too large for Hefty to work on"
 
 #: src/viewer/LibraryViewer.tsx
 msgid "This model is too large to show here."
 msgstr "This model is too large to show here."
 
 #: src/print/overCeilingText.ts
-msgid "This needs {needed} pages. The most Hew can print at once is {most}. Pick a smaller scale."
-msgstr "This needs {needed} pages. The most Hew can print at once is {most}. Pick a smaller scale."
+msgid "This needs {needed} pages. The most Hefty can print at once is {most}. Pick a smaller scale."
+msgstr "This needs {needed} pages. The most Hefty can print at once is {most}. Pick a smaller scale."
 
 #: src/kernelErrors.ts
 #: src/lock/lockModel.ts
-msgid "This needs a newer Hew to change. Update Hew to edit it."
-msgstr "This needs a newer Hew to change. Update Hew to edit it."
+msgid "This needs a newer Hew to change. Update Hefty to edit it."
+msgstr "This needs a newer Hew to change. Update Hefty to edit it."
 
 #: src/kernelErrorCopy/shapeCommon.ts
 msgid "This needs a solid. This object has gaps."
 msgstr "This needs a solid. This object has gaps."
 
 #: src/lock/lockModel.ts
-msgid "This needs Hew {label} or later to change. Update Hew to edit it."
-msgstr "This needs Hew {label} or later to change. Update Hew to edit it."
+msgid "This needs Hew {label} or later to change. Update Hefty to edit it."
+msgstr "This needs Hew {label} or later to change. Update Hefty to edit it."
 
 #: src/kernelErrors.ts
-msgid "This needs Hew {since} or later to change. Update Hew to edit it."
-msgstr "This needs Hew {since} or later to change. Update Hew to edit it."
+msgid "This needs Hew {since} or later to change. Update Hefty to edit it."
+msgstr "This needs Hew {since} or later to change. Update Hefty to edit it."
 
 #: src/library/sourceMessages.ts
 msgid "This needs your answer first."
@@ -13170,8 +13170,8 @@ msgid "This part changed here and in the Library."
 msgstr "This part changed here and in the Library."
 
 #: src/library/libraryUpdates.ts
-msgid "This part differs from the Library, and Hew can’t tell which one is newer."
-msgstr "This part differs from the Library, and Hew can’t tell which one is newer."
+msgid "This part differs from the Library, and Hefty can’t tell which one is newer."
+msgstr "This part differs from the Library, and Hefty can’t tell which one is newer."
 
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "This part is a linked copy, so it can’t update “{blockedName}” in the Library. Make it a component or unlink it first."
@@ -13247,8 +13247,8 @@ msgid "This report is {size} compressed, over the {limit} limit. Save it to a fi
 msgstr "This report is {size} compressed, over the {limit} limit. Save it to a file instead."
 
 #: src/panels/SentReportsDialog.tsx
-msgid "This report is no longer available from the service. Hew has stopped checking it."
-msgstr "This report is no longer available from the service. Hew has stopped checking it."
+msgid "This report is no longer available from the service. Hefty has stopped checking it."
+msgstr "This report is no longer available from the service. Hefty has stopped checking it."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "This report is too large to send."
@@ -13259,12 +13259,12 @@ msgid "This shape has no circle behind it, so there's nothing to re-build. Only 
 msgstr "This shape has no circle behind it, so there's nothing to re-build. Only a circle drawn with the Circle tool has a segment count."
 
 #: src/kernelErrors.ts
-msgid "This shape is also used by something from a newer Hew. Update Hew to change it."
-msgstr "This shape is also used by something from a newer Hew. Update Hew to change it."
+msgid "This shape is also used by something from a newer Hew. Update Hefty to change it."
+msgstr "This shape is also used by something from a newer Hew. Update Hefty to change it."
 
 #: src/kernelErrors.ts
-msgid "This shape is also used by something from Hew {since}. Update Hew to change it."
-msgstr "This shape is also used by something from Hew {since}. Update Hew to change it."
+msgid "This shape is also used by something from Hew {since}. Update Hefty to change it."
+msgstr "This shape is also used by something from Hew {since}. Update Hefty to change it."
 
 #: src/kernelErrors.ts
 msgid "This shape is also used inside a locked group. Make this copy unique to change it."
@@ -13307,8 +13307,8 @@ msgid "This source is already in your list."
 msgstr "This source is already in your list."
 
 #: src/panels/library/AddSourceDialog.tsx
-msgid "This source is not in the Hew catalog. Hew has not checked it."
-msgstr "This source is not in the Hew catalog. Hew has not checked it."
+msgid "This source is not in the Hew catalog. Hefty has not checked it."
+msgstr "This source is not in the Hew catalog. Hefty has not checked it."
 
 #: src/library/sourceMessages.ts
 msgid "This source is not in your list."
@@ -13323,8 +13323,8 @@ msgid "This source needs {needed}. Your browser has {free} free."
 msgstr "This source needs {needed}. Your browser has {free} free."
 
 #: src/library/sourceMessages.ts
-msgid "This source needs a newer version of Hew."
-msgstr "This source needs a newer version of Hew."
+msgid "This source needs a newer version of Hefty."
+msgstr "This source needs a newer version of Hefty."
 
 #: src/kernelErrors.ts
 msgid "This step couldn't be undone or redone safely, so the model was left unchanged. If this keeps happening, use Report Bug to capture the session."
@@ -13599,8 +13599,8 @@ msgid "Try Another"
 msgstr "Try Another"
 
 #: src/viewport/gpuCapability.ts
-msgid "Try launching Hew with these environment variables, which switch it to a slower but reliable software renderer:"
-msgstr "Try launching Hew with these environment variables, which switch it to a slower but reliable software renderer:"
+msgid "Try launching Hefty with these environment variables, which switch it to a slower but reliable software renderer:"
+msgstr "Try launching Hefty with these environment variables, which switch it to a slower but reliable software renderer:"
 
 #: src/palette/registry.ts
 msgid "turn"
@@ -14020,13 +14020,13 @@ msgstr "Update from Library"
 msgid "Update from source"
 msgstr "Update from source"
 
+#: src/panels/SentReportsDialog.tsx
+msgid "Update Hefty through your package manager."
+msgstr "Update Hefty through your package manager."
+
 #: src/updater/UpdateWindow.tsx
 msgid "Update Help"
 msgstr "Update Help"
-
-#: src/panels/SentReportsDialog.tsx
-msgid "Update Hew through your package manager."
-msgstr "Update Hew through your package manager."
 
 #: src/i18n/nativeMenu.ts
 msgid "Update in progress"
@@ -14291,8 +14291,8 @@ msgid "watertight"
 msgstr "watertight"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Welcome to Hew"
-msgstr "Welcome to Hew"
+msgid "Welcome to Hefty"
+msgstr "Welcome to Hefty"
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What did you expect instead?"
@@ -14319,13 +14319,18 @@ msgid "What’s New"
 msgstr "What’s New"
 
 #: src/updater/UpdateWindow.tsx
-msgid "What’s new in Hew {version}"
-msgstr "What’s new in Hew {version}"
+msgid "What’s new in Hefty {version}"
+msgstr "What’s new in Hefty {version}"
 
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
-msgid "When a new version is out, Hew downloads it on its own and then asks before restarting. A version you skipped is never installed."
-msgstr "When a new version is out, Hew downloads it on its own and then asks before restarting. A version you skipped is never installed."
+msgid "When a new version is out, Hefty downloads it on its own and then asks before restarting. A version you skipped is never installed."
+msgstr "When a new version is out, Hefty downloads it on its own and then asks before restarting. A version you skipped is never installed."
+
+#: src/settings/FluentSettingsPage.tsx
+#: src/settings/FoldersPane.tsx
+msgid "When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
+msgstr "When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx
@@ -14334,21 +14339,16 @@ msgstr "When a new version is out, Hew downloads it on its own and then asks bef
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx
-msgid "When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update. With this off, Hew stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
-msgstr "When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update. With this off, Hew stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
-
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/FoldersPane.tsx
-msgid "When you open the Library, Hew looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hew checks only when you press Refresh on a source."
-msgstr "When you open the Library, Hew looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hew checks only when you press Refresh on a source."
+msgid "When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source."
+msgstr "When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source."
 
 #: src/settings/ViewPane.tsx
 msgid "Where the box that shows the number you are typing sits. The fly speed readout moves with it."
 msgstr "Where the box that shows the number you are typing sits. The fly speed readout moves with it."
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hew web app with the relay under /relay/ (see the self-hosting guide)."
-msgstr "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hew web app with the relay under /relay/ (see the self-hosting guide)."
+msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
+msgstr "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 
 #: src/library/starterMaterials.ts
 msgid "White"

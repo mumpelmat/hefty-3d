@@ -584,7 +584,7 @@ describe('ModelHealthPanel — Stage 3 batches', () => {
     setup({ scene: batchScene(rows).scene })
     const thicken = batchBtn('curvedSheets', 'Add thickness…')
     expect(thicken).toBeDisabled()
-    expect(thicken).toHaveAttribute('title', "Hew can't add thickness to curved sheets yet")
+    expect(thicken).toHaveAttribute('title', "Hefty can't add thickness to curved sheets yet")
     expect(batchBtn('curvedSheets', 'Keep all')).toBeEnabled()
   })
 
@@ -999,7 +999,7 @@ describe("ModelHealthPanel — reasons for items that can't be closed", () => {
     expect(rowEl('5').querySelector('[data-health-reason]')).toBeNull()
     fireEvent.click(rowEl('5'))
     expect(rowEl('5').querySelector('[data-health-reason]')).toHaveTextContent(
-      "The highlighted edges are open. Several openings run together or stop short, so Hew can't tell where each one ends. Shapes like this are usually open on purpose, like a pipe fitting or an electrical box, and work as they are.",
+      "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends. Shapes like this are usually open on purpose, like a pipe fitting or an electrical box, and work as they are.",
     )
     // A row that can be closed has no such line.
     fireEvent.click(rowEl('2'))

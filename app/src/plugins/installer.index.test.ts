@@ -63,7 +63,7 @@ describe('desktop installer', () => {
 
   it('names the shell\'s refusals', async () => {
     const { answers, installer } = setup()
-    answers.set('plugin_index_refresh', new Error('plugin_list_invalid: Hew could not read the plugin list.'))
+    answers.set('plugin_index_refresh', new Error('plugin_list_invalid: Hefty could not read the plugin list.'))
     answers.set('plugin_stage_index', new Error('install_not_on_list: This version is no longer available.'))
     await expect(installer.indexRefresh()).rejects.toMatchObject({ refusal: 'plugin_list_invalid' })
     await expect(installer.stageIndex(ID, '1.0.0')).rejects.toMatchObject({ refusal: 'install_not_on_list' })

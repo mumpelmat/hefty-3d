@@ -144,7 +144,7 @@ describe('the language chain (D33)', () => {
       tags.includes(tag)
   const locales = { default: 'en', catalogs: 'locales' }
 
-  it('is the override, Hew by exact tag, Hew by primary subtag, then the default, in that order', () => {
+  it('is the override, Hefty by exact tag, Hefty by primary subtag, then the default, in that order', () => {
     expect(chainCandidates({ override: 'fr', hew: 'de-AT', locales })).toEqual(['fr', 'de-AT', 'de', 'en'])
     expect(languageChain({ override: 'fr', hew: 'de-AT', locales, usable: all })).toEqual(['fr', 'de-AT', 'de', 'en'])
   })
@@ -178,12 +178,12 @@ describe('the language chain (D33)', () => {
     }
   })
 
-  it('does not ask for a file of a malformed Hew language', () => {
+  it('does not ask for a file of a malformed Hefty language', () => {
     expect(chainCandidates({ override: null, hew: '', locales })).toEqual(['en'])
     expect(chainCandidates({ override: null, hew: '../x', locales })).toEqual(['en'])
   })
 
-  it('falls back to the default when Hew speaks a language the plugin has no catalog for (Arabic)', () => {
+  it('falls back to the default when Hefty speaks a language the plugin has no catalog for (Arabic)', () => {
     expect(languageChain({ override: null, hew: 'ar', locales, usable: only('en', 'de') })).toEqual(['en'])
   })
 })

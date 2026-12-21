@@ -40,7 +40,7 @@ const locales = { default: 'en', catalogs: 'locales' }
 const base = { locales, override: null, hew: 'en' }
 
 describe('loadPluginLang', () => {
-  it('makes the chain Hew language by exact tag, by primary subtag, then the default', async () => {
+  it('makes the chain Hefty language by exact tag, by primary subtag, then the default', async () => {
     const readFile = files({ 'locales/de-AT.json': '{"a":"AT"}', 'locales/de.json': '{"a":"DE","b":"B"}', 'locales/en.json': '{"a":"EN","b":"EB","c":"C"}' })
     const out = await loadPluginLang({ ...base, hew: 'de-AT', readFile })
     expect(out.chain).toEqual(['de-AT', 'de', 'en'])
@@ -158,7 +158,7 @@ describe('loadPluginLang', () => {
     expect(note).toHaveBeenCalledTimes(2)
   })
 
-  it('follows Hew language when asked, not when made', async () => {
+  it('follows Hefty language when asked, not when made', async () => {
     let hew = 'de'
     const out = await loadPluginLang({ ...base, hew, readFile: files({ 'locales/en.json': '{}' }), hewLocale: () => hew })
     expect(out.lang.hew).toBe('de')

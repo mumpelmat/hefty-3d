@@ -67,7 +67,7 @@ describe('command wrappers', () => {
     // A fresh rejection per call (not `mockRejectedValue`, whose single
     // eagerly-created rejected promise can trip the unhandled-rejection
     // detector before the wrapper gets to catch it).
-    mockInvoke.mockImplementation(() => Promise.reject({ kind: 'notARelay', message: 'reachable, but not a Hew relay' }))
+    mockInvoke.mockImplementation(() => Promise.reject({ kind: 'notARelay', message: 'reachable, but not a Hefty relay' }))
     let caught: unknown = null
     try {
       await relayIdentity()
@@ -76,6 +76,6 @@ describe('command wrappers', () => {
     }
     expect(caught).toBeInstanceOf(RelayError)
     expect((caught as RelayError).kind).toBe('notARelay')
-    expect((caught as RelayError).message).toBe('reachable, but not a Hew relay')
+    expect((caught as RelayError).message).toBe('reachable, but not a Hefty relay')
   })
 })

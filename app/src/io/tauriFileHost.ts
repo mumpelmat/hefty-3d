@@ -181,7 +181,7 @@ export class TauriFileHost implements FileHost {
     const { invoke } = await import('@tauri-apps/api/core')
     // write: true — Save writes back to the opened path without a new dialog.
     const path = await invoke<string | null>('pick_open_path', {
-      filters: [{ name: t`Hew model`, extensions: ['hew'] }],
+      filters: [{ name: t`Hefty model`, extensions: ['hew'] }],
       write: true,
     })
     if (path === null) return null
@@ -305,7 +305,7 @@ export class TauriFileHost implements FileHost {
           name: t`All supported files`,
           extensions: ['hew', 'dae', 'skp', 'glb', 'gltf', 'stl'],
         },
-        { name: t`Hew model`, extensions: ['hew'] },
+        { name: t`Hefty model`, extensions: ['hew'] },
         { name: t`COLLADA model`, extensions: ['dae'] },
         { name: t`SketchUp Model`, extensions: ['skp'] },
         { name: t`glTF model`, extensions: ['glb', 'gltf'] },

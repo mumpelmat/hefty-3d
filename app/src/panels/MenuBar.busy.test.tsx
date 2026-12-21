@@ -108,7 +108,7 @@ function props(log: string[], open: boolean): MenuBarProps {
     onHomeView: run('view-home'),
     onToggleParallelProjection: run('toggle-parallel-projection'),
     onToggleFly: run('toggle-fly'),
-    windowList: [{ label: 'other', title: 'Other — Hew', focused: false }],
+    windowList: [{ label: 'other', title: 'Other — Hefty', focused: false }],
     onFocusWindow: (label) => void log.push(`win-focus:${label}`),
     onOpenSettings: run('open-settings'),
     onReportBug: run('report-bug'),

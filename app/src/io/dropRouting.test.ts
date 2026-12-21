@@ -40,7 +40,7 @@ describe('classifyDroppedFile', () => {
 })
 
 describe('firstDroppableIndex', () => {
-  it('skips an unsupported first file and picks the first one Hew can use', () => {
+  it('skips an unsupported first file and picks the first one Hefty can use', () => {
     expect(firstDroppableIndex(['photo.xyz', 'model.hew'])).toBe(1)
   })
   it('picks the first file when it is usable', () => {

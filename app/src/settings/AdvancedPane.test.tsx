@@ -145,7 +145,7 @@ describe('AdvancedPane', () => {
     for (const [kind, pattern] of [
       ['unreachable', /could not reach hew\.example\.org/i],
       ['tls', /certificate isn't trusted/i],
-      ['notARelay', /isn't serving a hew relay/i],
+      ['notARelay', /isn't serving a hefty relay/i],
       ['status', /status 502/i],
     ] as const) {
       relay.identity.mockRejectedValueOnce(new RelayError(kind, kind, kind === 'status' ? 502 : undefined))

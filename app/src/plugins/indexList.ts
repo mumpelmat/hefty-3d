@@ -180,11 +180,11 @@ const namesOf = (offer: IndexOffer): string => offer.needsPlugins.map((p) => p.n
 export function rowLine(offer: IndexOffer): string | null {
   switch (offer.kind) {
     case 'needsHew':
-      return offer.needsHew === undefined ? 'Needs a newer Hew.' : `Needs Hew ${offer.needsHew}. This is Hew ${appVersionString()}.`
+      return offer.needsHew === undefined ? 'Needs a newer Hew.' : `Needs Hew ${offer.needsHew}. This is Hefty ${appVersionString()}.`
     case 'needsPlugin':
       return `Needs ${namesOf(offer)}. Install that first.`
     case 'unreadable':
-      return 'Hew cannot read the installed copy. Remove it first.'
+      return 'Hefty cannot read the installed copy. Remove it first.'
     default:
       return null
   }

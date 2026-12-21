@@ -20,7 +20,7 @@ const MAX_SOURCE_CHARS: usize = 512;
 
 /// The fixed line for a package no one has signed: every package, until
 /// signing exists.
-pub const UNSIGNED_LINE: &str = "Unsigned. Hew cannot tell who made this.";
+pub const UNSIGNED_LINE: &str = "Unsigned. Hefty cannot tell who made this.";
 
 /// The fixed line for a plugin whose manifest declares a window.
 pub const WINDOWS_LINE: &str = "Shows its own windows and panels";
@@ -341,7 +341,7 @@ pub fn permission_line(p: &PermissionName) -> PermissionLine {
         ("files", None) => "Ask you to pick files, and save files you choose".to_string(),
         ("clipboard", None) => "Read and write the clipboard".to_string(),
         ("library", None) => "Add to and change your Library".to_string(),
-        ("network", Some(host)) => format!("Connect to {host} (checked by Hew)"),
+        ("network", Some(host)) => format!("Connect to {host} (checked by Hefty)"),
         // A manifest obtained through `plugin_manifest::parse` holds only
         // the names above; anything else is shown as itself.
         (other, _) => clean_text(other, MAX_REASON_CHARS),
@@ -448,7 +448,7 @@ pub fn hew_version_ok(manifest: &Manifest, running: &semver::Version) -> bool {
 /// package comes from whoever made the installed one.
 pub fn replaces_line(replaces: &Replaces) -> String {
     format!(
-        "Replaces:\n{} v{}\nHew cannot check it is the same author.",
+        "Replaces:\n{} v{}\nHefty cannot check it is the same author.",
         value_line(&replaces.name, MAX_NAME_CHARS),
         replaces.version
     )
@@ -648,7 +648,7 @@ pub const REVIEW_LINE: &str = "This plugin's folder now asks for different permi
 /// the sentence or in quotes, so plugin text cannot pass for Hew's.
 pub fn review_line(reason: Option<&str>, clash: Option<(&str, &str)>) -> String {
     match reason {
-        Some("startup_added") => "This plugin now starts with Hew.".to_string(),
+        Some("startup_added") => "This plugin now starts with Hefty.".to_string(),
         Some("consent_text_changed") => "This plugin's name or description changed.".to_string(),
         Some("authority_changed") => {
             "A command in this plugin now needs different permission.".to_string()
@@ -781,9 +781,9 @@ pub fn consent_summary(payload: &ConsentPayload) -> String {
     if payload.on_startup {
         let newly = payload.update.as_ref().is_some_and(|u| u.startup_newly);
         out.push_str(if newly {
-            "\nNow starts with Hew.\n"
+            "\nNow starts with Hefty.\n"
         } else {
-            "\nStarts with Hew.\n"
+            "\nStarts with Hefty.\n"
         });
     }
     push_windows_line(&mut out, payload.shows_windows);
@@ -929,7 +929,7 @@ pub fn enable_summary(installed: &Installed, manifest: &Manifest) -> String {
         .collect();
     push_warnings(&mut out, &permission_warnings(&held));
     if manifest.activation.contains(&Activation::OnStartup) {
-        out.push_str("\nStarts with Hew.\n");
+        out.push_str("\nStarts with Hefty.\n");
     }
     push_windows_line(&mut out, shows_windows(manifest));
     let lines: Vec<String> = held.iter().map(|p| permission_line(p).text).collect();

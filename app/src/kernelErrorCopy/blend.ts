@@ -33,6 +33,6 @@ export const BLEND_ERRORS: Record<string, MessageDescriptor> = {
   CornerRadiusTooLarge: msg`The radius is too large for this corner. Try a smaller radius.`,
   CornerLeavesFace: msg`The rounded corner would run off the face. Draw the shape farther inside the face, or use a smaller radius.`,
   DependentBlend: msg`A fillet that runs into this one can't be rebuilt after that change. Change or remove that fillet first.`,
-  BadSpec: msg`Hew's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug.`,
+  BadSpec: msg`Hefty's own request to the model kernel carried a malformed shape or path. If this keeps happening, use Report Bug.`,
   BlendFacesFlush: msg`The two surfaces meet smoothly here, with no edge between them, as two pipes of the same size do. There's nothing to round, chamfer, or cove there. Make one part a little larger or smaller.`,
 }

@@ -156,7 +156,7 @@ fn stage_then_commit_writes_the_layout() {
     assert_eq!(record.version.to_string(), "1.0.0");
     assert_eq!(record.installed_at_ms, 20);
     assert!(record.enabled, "a fresh install is on");
-    assert!(!record.startup_allowed, "but may not start with Hew yet");
+    assert!(!record.startup_allowed, "but may not start with Hefty yet");
     assert_eq!(
         record.grant,
         [plugin_manifest::PermissionName::parse("model.read").unwrap()]

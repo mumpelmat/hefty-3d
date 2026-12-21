@@ -12,7 +12,7 @@ const base: ConsentPayload = {
   version: '1.2.0',
   permissions: [
     { name: 'model.read', text: 'ignored: the app has its own words' },
-    { name: 'network:api.example.com', text: 'Connect to api.example.com (checked by Hew)' },
+    { name: 'network:api.example.com', text: 'Connect to api.example.com (checked by Hefty)' },
   ],
   optional: [{ name: 'files', text: 'Ask you to pick files, and save files you choose' }],
   warnings: ['Can send what it reads from your model to api.example.com.'],
@@ -91,7 +91,7 @@ describe('ConsentSheet', () => {
     expect(within(dialog).getByText('Version 1.2.0')).toBeInTheDocument()
     expect(within(dialog).getByText('From file')).toBeInTheDocument()
     expect(within(dialog).getByText('Read the model: every object, component, material, tag, and attribute')).toBeInTheDocument()
-    expect(within(dialog).getByText('Connect to api.example.com (checked by Hew)')).toBeInTheDocument()
+    expect(within(dialog).getByText('Connect to api.example.com (checked by Hefty)')).toBeInTheDocument()
     expect(within(dialog).getByText('May ask for later')).toBeInTheDocument()
     expect(within(dialog).getByText('Ask you to pick files, and save files you choose')).toBeInTheDocument()
     expect(within(dialog).getByText(UNSIGNED_LINE)).toBeInTheDocument()
@@ -143,11 +143,11 @@ describe('ConsentSheet', () => {
   it('in review mode shows the line the host chose for the reason, and the old name when it changed', () => {
     const { dialog } = open({
       review: true,
-      review_line: 'This plugin now starts with Hew.',
+      review_line: 'This plugin now starts with Hefty.',
       source: { kind: 'dir', path: '/home/me/plugin' },
       replaces: { name: 'Old Name', version: '1.0.0' },
     })
-    expect(within(dialog).getByText('This plugin now starts with Hew.')).toBeInTheDocument()
+    expect(within(dialog).getByText('This plugin now starts with Hefty.')).toBeInTheDocument()
     expect(within(dialog).queryByText(REVIEW_LINE)).toBeNull()
     const was = dialog.querySelector('[data-consent="was-named"]') as HTMLElement
     expect(within(was).getByText('It was named')).toBeInTheDocument()
@@ -165,7 +165,7 @@ describe('ConsentSheet', () => {
         added: [{ name: 'clipboard', text: '' }],
         new_optional: [],
         removed: [{ name: 'files', text: '' }],
-        removed_optional: [{ name: 'network:api.example.com', text: 'Connect to api.example.com (checked by Hew)' }],
+        removed_optional: [{ name: 'network:api.example.com', text: 'Connect to api.example.com (checked by Hefty)' }],
         startup_newly: false,
       },
     })
@@ -179,7 +179,7 @@ describe('ConsentSheet', () => {
     expect(within(dialog).getByText('No longer asks for')).toBeInTheDocument()
     expect(within(removed).getByText('Ask you to pick files, and save files you choose')).toBeInTheDocument()
     expect(within(removed).getByText('No longer may ask for later:')).toBeInTheDocument()
-    expect(within(removed).getByText('Connect to api.example.com (checked by Hew)')).toBeInTheDocument()
+    expect(within(removed).getByText('Connect to api.example.com (checked by Hefty)')).toBeInTheDocument()
     expect(within(dialog).getByText('The files in this folder can change after you install.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Install' })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Allow' }))
@@ -219,10 +219,10 @@ describe('ConsentSheet', () => {
         startup_newly: true,
       },
     })
-    expect(screen.getByText('Replaces Parts Lister v1.0.0. Hew cannot check it is the same author.')).toBeInTheDocument()
+    expect(screen.getByText('Replaces Parts Lister v1.0.0. Hefty cannot check it is the same author.')).toBeInTheDocument()
     expect(screen.getByText('Update Parts Lister?')).toBeInTheDocument()
     expect(screen.getByText('New since 1.0.0')).toBeInTheDocument()
-    expect(screen.getByText('It now asks to start whenever Hew starts.')).toBeInTheDocument()
+    expect(screen.getByText('It now asks to start whenever Hefty starts.')).toBeInTheDocument()
     const added = screen.getAllByText('Ask you to pick files, and save files you choose').find((el) => el.closest('h3') === null)
     expect(added).toBeDefined()
     expect(document.querySelectorAll('[data-permission="clipboard"]')).toHaveLength(1)
@@ -237,7 +237,7 @@ describe('ConsentSheet', () => {
     expect(within(dialog).getByText('Install Parts Lister again?')).toBeInTheDocument()
     expect(within(dialog).getByText('Version 1.0.0')).toBeInTheDocument()
     expect(within(dialog).getByText('Replaces the installed Parts Lister v1.0.0 with this copy.')).toBeInTheDocument()
-    expect(within(dialog).queryByText(/Hew cannot check it is the same author/)).toBeNull()
+    expect(within(dialog).queryByText(/Hefty cannot check it is the same author/)).toBeNull()
     expect(within(dialog).getByRole('button', { name: 'Install' })).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Update' })).toBeNull()
   })
@@ -264,7 +264,7 @@ describe('ConsentSheet', () => {
     expect(dialog.querySelector('[data-consent="warnings"]')?.textContent).not.toContain('onerror')
   })
 
-  it('puts the plugin block after Hew lines and leaves it out when there is no reason', () => {
+  it('puts the plugin block after Hefty lines and leaves it out when there is no reason', () => {
     const { dialog } = open({ activation_reason: 'Keeps a parts list up to date.' })
     const lines = dialog.textContent as string
     expect(lines.indexOf('It can')).toBeLessThan(lines.indexOf('The plugin says'))
@@ -337,9 +337,9 @@ describe('ConsentSheet', () => {
     document.removeEventListener('keydown', behind)
   })
 
-  it('says when a plugin starts with Hew', () => {
+  it('says when a plugin starts with Hefty', () => {
     open({ on_startup: true })
-    expect(screen.getByText('Starts with Hew')).toBeInTheDocument()
+    expect(screen.getByText('Starts with Hefty')).toBeInTheDocument()
   })
 
   it('says when a plugin shows its own windows, and only then', () => {
@@ -373,7 +373,7 @@ describe('ConsentSheet in grant mode', () => {
   }
   const openGrant = (over: Partial<ConsentPayload> = {}, g = grant) => open(over, { grant: g })
 
-  it('asks "Allow more for this plugin?" and shows only the name, the version, what it adds and Hew\'s warnings', () => {
+  it('asks "Allow more for this plugin?" and shows only the name, the version, what it adds and Hefty\'s warnings', () => {
     const { dialog } = openGrant()
     expect(within(dialog).getByText('Allow more for this plugin?')).toBeInTheDocument()
     expect(within(dialog).getByText('Version 1.2.0')).toBeInTheDocument()

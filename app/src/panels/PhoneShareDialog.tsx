@@ -248,8 +248,8 @@ export function describeUploadError(err: unknown, serverHost: string | null, max
         return t`This document is too large to share this way (${maxMegabytes} MB max).`
       case 'notARelay':
         return serverHost === null
-          ? t`The share server isn’t answering as a Hew relay — try again later.`
-          : t`Reachable, but ${where} isn’t serving a Hew relay at /relay/ — check Settings ▸ Advanced.`
+          ? t`The share server isn’t answering as a Hefty relay — try again later.`
+          : t`Reachable, but ${where} isn’t serving a Hefty relay at /relay/ — check Settings ▸ Advanced.`
       case 'noServer':
         return t`Open on Phone needs a server. Set one up under Settings ▸ Advanced ▸ Server.`
       case 'status':

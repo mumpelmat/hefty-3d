@@ -187,7 +187,7 @@ export type SourceErrorCode =
   | 'index_invalid'
   | 'index_too_new'
   | 'index_too_large'
-  | 'no_source' // every candidate failed ("This address does not have a Hew source")
+  | 'no_source' // every candidate failed ("This address does not have a Hefty source")
   | 'resolve_invalid' // the ref-to-commit request answered, but with no usable commit
   | 'unknown_source' // the source is not in .sources.json
   | 'item_not_found' // the id is not in the source's index

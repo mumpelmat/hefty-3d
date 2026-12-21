@@ -57,7 +57,7 @@ export function describeClaudeError(sdk: Sdk, e: unknown): string {
   if (e instanceof A.RateLimitError) return t`Too many requests right now. Wait a moment and try again.`
   if (e instanceof A.BadRequestError) return t`Claude could not read the request: ${detail}`
   if (e instanceof A.InternalServerError) return t`Claude is busy or unavailable right now. Try again in a moment.`
-  if (e instanceof A.APIConnectionError) return t`Hew could not reach Claude. Check the internet connection.`
+  if (e instanceof A.APIConnectionError) return t`Hefty could not reach Claude. Check the internet connection.`
   if (e instanceof A.APIError) return t`Claude answered with an error: ${detail}`
   return detail
 }

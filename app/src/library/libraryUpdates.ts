@@ -165,7 +165,7 @@ export function markTooltip(state: MarkedState): string {
     case 'both_changed':
       return t`This part changed here and in the Library.`
     case 'different':
-      return t`This part differs from the Library, and Hew can’t tell which one is newer.`
+      return t`This part differs from the Library, and Hefty can’t tell which one is newer.`
   }
 }
 
@@ -318,7 +318,7 @@ export function rowNote(row: ReviewRow): string | null {
     case 'both_changed':
       return t`Your changes here would be replaced.`
     case 'different':
-      return t`Hew can’t tell which one is newer. Updating would replace what is here.`
+      return t`Hefty can’t tell which one is newer. Updating would replace what is here.`
   }
 }
 
@@ -396,9 +396,9 @@ export function skippedCopy(part: SkippedPart): string {
     case 'LockedNode':
       return t`“${name}” is locked and was not updated. Unlock it first.`
     case 'NewerNode':
-      return t`“${name}” comes from a newer Hew and was not updated. Update Hew to change it.`
+      return t`“${name}” comes from a newer Hew and was not updated. Update Hefty to change it.`
     case 'NewerNodeViaSharedShape':
-      return t`“${name}” shares its shape with a part from a newer Hew and was not updated. Update Hew to change it.`
+      return t`“${name}” shares its shape with a part from a newer Hew and was not updated. Update Hefty to change it.`
     case 'LockedNodeViaSharedShape':
       return t`“${name}” shares its shape with a locked part and was not updated. Unlock that part first.`
     case 'ExplodeSessionScope':
@@ -412,7 +412,7 @@ export function skippedCopy(part: SkippedPart): string {
     case 'UnknownLibraryItem':
       return t`“${name}” was not updated: its Library item is gone, or no longer has this part.`
     case 'LoadFailed':
-      return t`“${name}” was not updated: Hew couldn’t read its Library item.`
+      return t`“${name}” was not updated: Hefty couldn’t read its Library item.`
     case 'UnknownComponent':
       return t`“${name}” was not updated: it is no longer in this model.`
     default:

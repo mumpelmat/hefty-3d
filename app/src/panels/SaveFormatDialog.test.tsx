@@ -9,7 +9,7 @@ const VERSIONS = [
 ]
 
 describe('SaveFormatDialog', () => {
-  it('lists Hew and one SketchUp entry with the 21 versions, newest first', () => {
+  it('lists Hefty and one SketchUp entry with the 21 versions, newest first', () => {
     render(<SaveFormatDialog initial="hew" onChoose={vi.fn()} onCancel={vi.fn()} />)
     const radios = screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)
     expect(radios).toEqual(['hew', 'skp'])
@@ -27,7 +27,7 @@ describe('SaveFormatDialog', () => {
     expect(screen.queryByTestId('save-skp-compat')).not.toBeInTheDocument()
   })
 
-  it('starts on Hew for a hew document and on 2027 for the version list', () => {
+  it('starts on Hefty for a hew document and on 2027 for the version list', () => {
     const onChoose = vi.fn()
     render(<SaveFormatDialog initial="hew" onChoose={onChoose} onCancel={vi.fn()} />)
     expect(screen.getByRole('radio', { name: /Hew document/ })).toBeChecked()
@@ -63,7 +63,7 @@ describe('SaveFormatDialog', () => {
     expect(onChoose).toHaveBeenCalledWith({ format: 'skp8' })
   })
 
-  it('keeps the chosen version when switching to Hew and back', () => {
+  it('keeps the chosen version when switching to Hefty and back', () => {
     const onChoose = vi.fn()
     render(<SaveFormatDialog initial="hew" onChoose={onChoose} onCancel={vi.fn()} />)
     fireEvent.change(screen.getByTestId('save-skp-version'), { target: { value: 'skp2022' } })

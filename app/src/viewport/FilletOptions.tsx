@@ -454,7 +454,7 @@ export function FilletOptions({ sections = [] }: FilletOptionsProps) {
     <ShapeOptions sections={sections}>
       <div className="fillet-main-settings">
         {!chamfer && <div>
-          <OptionHeading label="Facets" info="Choose how many flat faces make the curve, or leave it on Auto and Hew picks." />
+          <OptionHeading label="Facets" info="Choose how many flat faces make the curve, or leave it on Auto and Hefty picks." />
           <FacetsField cornerOnly={cornerOnly} value={settings.segmentsOverride} />
         </div>}
         {corners > 0 && <div>

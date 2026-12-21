@@ -262,7 +262,7 @@ describe('App — toast code vs panic banner (B1)', () => {
   it('any coded toast whose text contains a panic signature raises no banner', async () => {
     await renderAndLoad()
     act(() => {
-      viewportToast.current?.('Hew couldn’t use “Unreachable Island.jpg” as a picture.', 'ImageUnusable')
+      viewportToast.current?.('Hefty couldn’t use “Unreachable Island.jpg” as a picture.', 'ImageUnusable')
     })
     expect(await screen.findByText(/Unreachable Island\.jpg/)).toBeInTheDocument()
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument()

@@ -45,8 +45,8 @@ afterEach(() => {
 })
 
 const LISTED = /From the Hew plugin list\. Published at:?\s*github:acme\/tools/
-const START_CHECK = 'Hew checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
-const OFF_LINE = 'This copy of Hew does not reach the plugin list. Install from a file.'
+const START_CHECK = 'Hefty checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
+const OFF_LINE = 'This copy of Hefty does not reach the plugin list. Install from a file.'
 const OLD = () => Date.now() - 11 * MINUTE
 
 function consent(over: Partial<ConsentPayload> = {}): ConsentPayload {
@@ -330,7 +330,7 @@ describe.each(['grid', 'list'] as const)('the right-hand state by offer, %s (D19
   })
 
   const refused: [string, IndexOffer, string | RegExp][] = [
-    ['needsHew with a range', offer('needsHew', { needsHew: '>=9.0.0' }), /Needs Hew >=9\.0\.0\. This is Hew \S+\./],
+    ['needsHew with a range', offer('needsHew', { needsHew: '>=9.0.0' }), /Needs Hew >=9\.0\.0\. This is Hefty \S+\./],
     ['needsHew without a range', offer('needsHew'), /Needs a newer Hew\./],
     [
       'needsPlugin',
@@ -343,7 +343,7 @@ describe.each(['grid', 'list'] as const)('the right-hand state by offer, %s (D19
       }),
       /Needs Base, Core\. Install that first\./,
     ],
-    ['unreadable', offer('unreadable'), /Hew cannot read the installed copy\. Remove it first\./],
+    ['unreadable', offer('unreadable'), /Hefty cannot read the installed copy\. Remove it first\./],
   ]
 
   it.each(refused)('%s: a line says why on the entry; the pane\'s Install is disabled', async (name, theOffer, line) => {
@@ -364,7 +364,7 @@ describe.each(['grid', 'list'] as const)('the right-hand state by offer, %s (D19
     const f = installedAs(offer('unreadable'), [{ kind: 'unreadable', id: ALPHA, reason: 'record format 2' }])
     show(f.inst)
     const row = await listedRow(ALPHA)
-    expect(row).toHaveTextContent('Hew cannot read the installed copy. Remove it first.')
+    expect(row).toHaveTextContent('Hefty cannot read the installed copy. Remove it first.')
     expectNoWayToInstall(row)
   })
 
@@ -746,7 +746,7 @@ describe('the notice strip and states (I49)', () => {
     const f = fake({ view: indexView({ fetchedAt, plugins: [alpha()] }) })
     f.inst.indexRefresh.mockImplementation(async () => {
       f.setView(indexView({ fetchedAt, stale: true, plugins: [alpha()] }))
-      throw new PluginError('network', 'Hew could not reach the server.')
+      throw new PluginError('network', 'Hefty could not reach the server.')
     })
     show(f.inst)
     const region = await section()
@@ -758,10 +758,10 @@ describe('the notice strip and states (I49)', () => {
 
   it('fetch failed, no cache: the reason and Retry, and file install still works', async () => {
     const f = fake({ view: none() })
-    f.inst.indexRefresh.mockRejectedValueOnce(new PluginError('network', 'Hew could not reach the server.'))
+    f.inst.indexRefresh.mockRejectedValueOnce(new PluginError('network', 'Hefty could not reach the server.'))
     show(f.inst)
     const region = await section()
-    expect(await within(region).findByText('Hew could not reach the server.')).toBeInTheDocument()
+    expect(await within(region).findByText('Hefty could not reach the server.')).toBeInTheDocument()
     expect(within(sidebar()).getByRole('button', { name: 'Install from a file…' })).toBeEnabled()
     f.inst.indexRefresh.mockImplementation(async () => {
       const next = indexView({ plugins: [alpha()] })
@@ -770,16 +770,16 @@ describe('the notice strip and states (I49)', () => {
     })
     fireEvent.click(within(region).getByRole('button', { name: 'Retry' }))
     await listedRow(ALPHA)
-    expect(within(region).queryByText('Hew could not reach the server.')).toBeNull()
+    expect(within(region).queryByText('Hefty could not reach the server.')).toBeNull()
   })
 
   it('a list that does not read is said, and the cached rows remain', async () => {
     const { inst } = fake({ view: indexView({ plugins: [alpha()] }) })
-    inst.indexRefresh.mockRejectedValue(new PluginError('plugin_list_invalid', 'Hew could not read the plugin list.'))
+    inst.indexRefresh.mockRejectedValue(new PluginError('plugin_list_invalid', 'Hefty could not read the plugin list.'))
     show(inst)
     await listedRow(ALPHA)
     fireEvent.click(within(await section()).getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByText('Hew could not read the plugin list.')).toBeInTheDocument()
+    expect(await screen.findByText('Hefty could not read the plugin list.')).toBeInTheDocument()
     expect(await listedRow(ALPHA)).toBeInTheDocument()
   })
 
@@ -790,7 +790,7 @@ describe('the notice strip and states (I49)', () => {
     const region = await section()
     const button = await within(region).findByRole('button', { name: 'Check now' })
     expect(button).toBeEnabled()
-    expect(region).toHaveTextContent('Hew has not checked the plugin list yet.')
+    expect(region).toHaveTextContent('Hefty has not checked the plugin list yet.')
     expect(region).not.toHaveTextContent(/Loading(\.\.\.|…)/)
     expect(region.querySelector('[data-plugin-listed]')).toBeNull()
     expect(inst.indexRefresh).not.toHaveBeenCalled()
@@ -1094,7 +1094,7 @@ describe('consent and source lines for the list (I52)', () => {
 
   it('a file install keeps the unsigned line and gets neither', () => {
     const dialog = sheet({ source: { kind: 'file', name: 'a.hewplugin' }, listed: null, unsigned: true })
-    expect(dialog).toHaveTextContent('Unsigned. Hew cannot tell who made this.')
+    expect(dialog).toHaveTextContent('Unsigned. Hefty cannot tell who made this.')
     expect(dialog).not.toHaveTextContent('From the Hew plugin list')
     expect(dialog).not.toHaveTextContent(START_CHECK)
   })
@@ -1287,7 +1287,7 @@ describe.each(['web', 'desktop'] as const)('a version the list no longer has (I3
   it('a failed fetch disables the row', async () => {
     const f = mount({ view: listAt('1.2.0') })
     f.inst.stageIndex.mockRejectedValue(notOnList())
-    f.inst.indexRefresh.mockRejectedValue(new PluginError('network', 'Hew could not reach the server.'))
+    f.inst.indexRefresh.mockRejectedValue(new PluginError('network', 'Hefty could not reach the server.'))
     fireEvent.click(await installButton())
     await settled(f)
     await expectRowGone()

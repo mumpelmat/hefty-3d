@@ -13,10 +13,10 @@ export const PREVIEW_SETTINGS = {
   heading: 'Preview',
   intro:
     'This is a preview build. These features are unfinished: they may be rough, change, or be removed. Turn off any that get in your way.',
-  restart: 'Takes effect the next time Hew starts.',
+  restart: 'Takes effect the next time Hefty starts.',
   on: 'On',
   off: 'Off',
-  pending: (nowOn: boolean) => (nowOn ? 'Turns on the next time Hew starts.' : 'Turns off the next time Hew starts.'),
+  pending: (nowOn: boolean) => (nowOn ? 'Turns on the next time Hefty starts.' : 'Turns off the next time Hefty starts.'),
 } as const
 
 /** "Fillet (Shift+F) · Preview": a tooltip with the tag added. */

@@ -91,7 +91,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- console.error label for developers
-    this.recordCrash(error, info.componentStack ?? '', 'Hew crashed during render:')
+    this.recordCrash(error, info.componentStack ?? '', 'Hefty crashed during render:')
   }
 
   /** The wasm panic hook's event: stop the app now rather than wait for a
@@ -102,7 +102,7 @@ export class ErrorBoundary extends Component<Props, State> {
     const error = new Error(getPanicCapture()?.message ?? 'kernel panic')
     this.setState({ error, source: 'panic', stop })
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- console.error label for developers
-    this.recordCrash(error, '', stop !== null ? 'Hew stopped:' : 'Hew stopped on a kernel panic:')
+    this.recordCrash(error, '', stop !== null ? 'Hefty stopped:' : 'Hefty stopped on a kernel panic:')
   }
 
   private recordCrash(error: Error, stack: string, label: string) {
@@ -219,7 +219,7 @@ export class ErrorBoundary extends Component<Props, State> {
           userSelect: 'text',
         }}
       >
-        <h2 style={{ margin: '0 0 8px' }}>{stop !== null ? stop.headline : t`Hew hit an error`}</h2>
+        <h2 style={{ margin: '0 0 8px' }}>{stop !== null ? stop.headline : t`Hefty hit an error`}</h2>
         <p style={{ color: 'var(--text-secondary, #bbb)', marginTop: 0 }}>
           {stop !== null
             ? stop.detail
@@ -295,7 +295,7 @@ export class ErrorBoundary extends Component<Props, State> {
           {t`Report this crash`}
         </button>
         <p style={{ color: 'var(--text-secondary, #bbb)', marginTop: 0, marginBottom: 16 }}>
-          {t`Report this crash sends the steps that led here privately to the Hew developer, or saves them to a file.`}
+          {t`Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file.`}
         </p>
         {reportOpen && (
           <ReportBugDialog

@@ -112,7 +112,7 @@ async function expectPluginTexts(page: Page, lang: 'en' | 'de', info: TestInfo, 
 }
 
 /** Step 22: Hew in English, every plugin text English. */
-test('step 22: with Hew in English, the plugin name, menus, print rows, option labels and choices are English', async ({ page }, info) => {
+test('step 22: with Hefty in English, the plugin name, menus, print rows, option labels and choices are English', async ({ page }, info) => {
   test.skip(isProductionShape, `${WALL_SKIP}needs the Plugins switch and an installed plugin`)
   await setUp(page)
   await setHewLanguage(page, 'en')
@@ -121,7 +121,7 @@ test('step 22: with Hew in English, the plugin name, menus, print rows, option l
 })
 
 /** Step 23: Hew switched to German while open, no reload, the same texts are German, the menu included. */
-test('step 23: switching Hew to German while open turns the same texts German, with no reload', async ({ page }, info) => {
+test('step 23: switching Hefty to German while open turns the same texts German, with no reload', async ({ page }, info) => {
   test.skip(isProductionShape, `${WALL_SKIP}needs the Plugins switch and an installed plugin`)
   await setUp(page)
   await setHewLanguage(page, 'en')
@@ -133,7 +133,7 @@ test('step 23: switching Hew to German while open turns the same texts German, w
 })
 
 /** Step 24: Hew in German, "Use English" (shown in German): the plugin's texts are English; Hew stays German. */
-test('step 24: Hew in German, "Use English" makes the plugin English and leaves Hew German', async ({ page }, info) => {
+test('step 24: Hefty in German, "Use English" makes the plugin English and leaves Hefty German', async ({ page }, info) => {
   test.skip(isProductionShape, `${WALL_SKIP}needs the Plugins switch and an installed plugin`)
   await setUp(page)
   await setHewLanguage(page, 'de')
@@ -147,7 +147,7 @@ test('step 24: Hew in German, "Use English" makes the plugin English and leaves 
 })
 
 /** Step 25: Hew in English, "Use German": the plugin's texts are German; restart: the menu items are German before it has run. */
-test('step 25: Hew in English, "Use German" makes the plugin German, and it stays German after a restart', async ({ page }, info) => {
+test('step 25: Hefty in English, "Use German" makes the plugin German, and it stays German after a restart', async ({ page }, info) => {
   test.skip(isProductionShape, `${WALL_SKIP}needs the Plugins switch and an installed plugin`)
   await setUp(page)
   await setHewLanguage(page, 'en')
@@ -187,7 +187,7 @@ test('step 26: a plugin whose German catalog is not an object installs, shows En
 })
 
 /** Step 27: Hew in Arabic: the plugin's texts are English and nothing is blank. */
-test('step 27: Hew in Arabic leaves the plugin in English with nothing blank', async ({ page }, info) => {
+test('step 27: Hefty in Arabic leaves the plugin in English with nothing blank', async ({ page }, info) => {
   test.skip(isProductionShape, `${WALL_SKIP}needs the Plugins switch and an installed plugin`)
   await setUp(page)
   await setHewLanguage(page, 'ar')

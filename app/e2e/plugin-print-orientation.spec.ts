@@ -137,7 +137,7 @@ test('rows 1-9: the orientation lock, the drawing pages box and the paper debug 
     await waitPages(dialog, PAGE_DIAGRAM)
     await expect(dialog.getByTestId('print-preview-page').first()).toBeVisible({ timeout: 30_000 })
     const firstTile = await dialog.getByTestId('print-preview-page').first().getAttribute('data-tile')
-    expect(firstTile ?? '', 'the first page is Hew\'s drawing page, not a plugin page').not.toContain(PLUGIN_ID)
+    expect(firstTile ?? '', 'the first page is Hefty\'s drawing page, not a plugin page').not.toContain(PLUGIN_ID)
     await expect(dialog).toHaveAttribute('data-orientation', 'portrait')
   })
 

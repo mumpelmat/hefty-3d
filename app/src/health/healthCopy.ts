@@ -71,7 +71,7 @@ export const REASON_SHORT: Record<OpenReason, string> = {
 /** The full reason, shown for the selected item while its open edges are highlighted. */
 export const REASON_SENTENCE: Record<OpenReason, string> = {
   get branches() {
-    return t`The highlighted edges are open. Several openings run together or stop short, so Hew can't tell where each one ends.`
+    return t`The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends.`
   },
   get notFlat() {
     return t`The highlighted edges are open. They don't lie flat, so one flat face can't close them.`
@@ -270,7 +270,7 @@ export const TOOLTIP = {
     return t`Give these panels a thickness so they become solid`
   },
   get noCurvedThickness() {
-    return t`Hew can't add thickness to curved sheets yet`
+    return t`Hefty can't add thickness to curved sheets yet`
   },
   get rejoin() {
     return t`Close the pieces where they meet and remove the inside walls between them`
@@ -599,7 +599,7 @@ export const MEND = {
     return t`Leave them as they are`
   },
   get wizardNone() {
-    return t`Hew found nothing to mend in these.`
+    return t`Hefty found nothing to mend in these.`
   },
   readyLine: (objects: number) => plural(objects, { one: 'Mend # object.', other: 'Mend # objects.' }),
 }
@@ -806,12 +806,12 @@ export const WIZARD = {
   overview: (scope: WizardScope, objects: number, solid: number): string => {
     const checked =
       scope === 'import'
-        ? plural(objects, { one: 'Hew checked the object in this import.', other: 'Hew checked the # objects in this import.' })
+        ? plural(objects, { one: 'Hefty checked the object in this import.', other: 'Hefty checked the # objects in this import.' })
         : scope === 'selection'
-          ? plural(objects, { one: 'Hew checked the object you selected.', other: 'Hew checked the # objects you selected.' })
+          ? plural(objects, { one: 'Hefty checked the object you selected.', other: 'Hefty checked the # objects you selected.' })
           : scope === 'export'
-            ? plural(objects, { one: 'Hew checked the object that is not solid.', other: 'Hew checked the # objects that are not solid.' })
-            : plural(objects, { one: 'Hew checked the object in this model.', other: 'Hew checked the # objects in this model.' })
+            ? plural(objects, { one: 'Hefty checked the object that is not solid.', other: 'Hefty checked the # objects that are not solid.' })
+            : plural(objects, { one: 'Hefty checked the object in this model.', other: 'Hefty checked the # objects in this model.' })
     const parts = [checked]
     parts.push(
       solid === objects
@@ -859,8 +859,8 @@ export const WIZARD = {
       }),
     curvedSheets: (sheets: number) =>
       plural(sheets, {
-        one: "# curved sheet: Hew can't make it solid yet.",
-        other: "# curved sheets: Hew can't make these solid yet.",
+        one: "# curved sheet: Hefty can't make it solid yet.",
+        other: "# curved sheets: Hefty can't make these solid yet.",
       }),
     closerLook: (shapes: number, mendable = 0) => {
       if (mendable <= 0) {
@@ -897,7 +897,7 @@ export const WIZARD = {
     return t`Rejoin split shapes`
   },
   get splitBody() {
-    return t`SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hew can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open.`
+    return t`SketchUp drew each of these as one shape with a wall inside it, and they arrived as separate pieces. Hefty can close the pieces where they meet and remove the wall between them. Openings the shape was drawn with stay open.`
   },
   get splitRejoin() {
     return t`Rejoin the pieces and remove the inside walls`
@@ -932,7 +932,7 @@ export const WIZARD = {
     return t`Curved sheets`
   },
   get sheetsBody() {
-    return t`These are single curved sheets, such as terrain or fabric. Hew can't add thickness to curved sheets yet, so they stay as they are.`
+    return t`These are single curved sheets, such as terrain or fabric. Hefty can't add thickness to curved sheets yet, so they stay as they are.`
   },
   get sheetsKeep() {
     return t`Leave them as sheets`
@@ -948,7 +948,7 @@ export const WIZARD = {
     return t`Imported meshes often have points that miss each other by a hair, parts that touch at a single point, or small gaps. Mend repairs those. Click one to see what it will do.`
   },
   get closerBody() {
-    return t`Hew can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why.`
+    return t`Hefty can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why.`
   },
 
   get recommended() {
@@ -1002,7 +1002,7 @@ export const WIZARD = {
   stillOpen: (shapes: number) =>
     plural(shapes, { one: "# shape can't be closed:", other: "# shapes can't be closed:" }),
   couldntFix: (shapes: number) =>
-    plural(shapes, { one: "Hew couldn't make this one solid:", other: "Hew couldn't make these # solid:" }),
+    plural(shapes, { one: "Hefty couldn't make this one solid:", other: "Hefty couldn't make these # solid:" }),
   leftAsChosen: (objects: number) =>
     plural(objects, { one: '# object was left as you chose.', other: '# objects were left as you chose.' }),
   get nothingChangedTitle() {

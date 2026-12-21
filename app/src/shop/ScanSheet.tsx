@@ -365,7 +365,7 @@ export function ScanSheet({ open, orientation, onClose, onDecoded }: ScanSheetPr
           )}
           {state.kind === 'insecure' && (
             <>
-              <p style={hintStyle}>{t`The camera needs a secure (https) connection — open the installed Hew app rather than a local preview.`}</p>
+              <p style={hintStyle}>{t`The camera needs a secure (https) connection — open the installed Hefty app rather than a local preview.`}</p>
               <p style={hintStyle}>{t`Or scan the QR with your camera app instead.`}</p>
             </>
           )}
@@ -390,7 +390,7 @@ export function ScanSheet({ open, orientation, onClose, onDecoded }: ScanSheetPr
             </>
           )}
           {scanning && (state as { kind: 'scanning'; notHew: boolean }).notHew && (
-            <p data-testid="shop-scan-not-hew" style={hintStyle}>{t`That doesn't look like a Hew code — keep scanning.`}</p>
+            <p data-testid="shop-scan-not-hew" style={hintStyle}>{t`That doesn't look like a Hefty code — keep scanning.`}</p>
           )}
           {scanning && !(state as { kind: 'scanning'; notHew: boolean }).notHew && (
             <p style={hintStyle}>{t`Point the camera at the QR code on the desktop.`}</p>

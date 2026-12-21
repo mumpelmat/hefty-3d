@@ -71,7 +71,7 @@ export function ClaudeDesktopSection({ bridge, openExternal, buttonStyle, primar
         <>
           <div role="status" style={faintStyle}>
             <Trans>
-              Hew is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there.
+              Hefty is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there.
             </Trans>
           </div>
           <div>
@@ -96,13 +96,13 @@ export function ClaudeDesktopSection({ bridge, openExternal, buttonStyle, primar
         </>
       ) : !status.cli ? (
         <div style={faintStyle}>
-          <Trans>This build of Hew has no hew-cli beside it, so Claude Desktop could not start it. An installed Hew has it.</Trans>
+          <Trans>This build of Hefty has no hew-cli beside it, so Claude Desktop could not start it. An installed Hefty has it.</Trans>
         </div>
       ) : !status.configReadable ? (
         <>
           <div style={faintStyle}>
             <Trans>
-              Claude Desktop’s settings file is not valid JSON, so Hew leaves it alone. Fix it in Claude Desktop’s
+              Claude Desktop’s settings file is not valid JSON, so Hefty leaves it alone. Fix it in Claude Desktop’s
               Settings ▸ Developer ▸ Edit Config, then check again.
             </Trans>
           </div>
@@ -117,7 +117,7 @@ export function ClaudeDesktopSection({ bridge, openExternal, buttonStyle, primar
           <>
             <div style={faintStyle}>
               <Trans>
-                Let Claude Desktop work with the model open in Hew, with the Claude plan you already have. No API key
+                Let Claude Desktop work with the model open in Hefty, with the Claude plan you already have. No API key
                 needed.
               </Trans>
             </div>
@@ -131,7 +131,7 @@ export function ClaudeDesktopSection({ bridge, openExternal, buttonStyle, primar
       )}
       {failed && (
         <div role="alert" style={{ color: 'var(--status-leaky)' }}>
-          <Trans>Hew could not write Claude Desktop’s settings file. Check that you may change it, then try again.</Trans>
+          <Trans>Hefty could not write Claude Desktop’s settings file. Check that you may change it, then try again.</Trans>
         </div>
       )}
     </section>

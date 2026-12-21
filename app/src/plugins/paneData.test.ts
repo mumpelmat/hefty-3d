@@ -278,11 +278,11 @@ describe('what a row of a plugin the list blocked says (I46)', () => {
     return view === null ? null : runLines(view)
   }
 
-  it('says why, instead of that Hew is not running it: the web host', () => {
+  it('says why, instead of that Hefty is not running it: the web host', () => {
     expect(lines(row(blocked), { state: 'blocked', reason: 'blocked', at: 1 })).toEqual([line])
   })
 
-  it('says why, instead of that Hew is not running it: the desktop counts', () => {
+  it('says why, instead of that Hefty is not running it: the desktop counts', () => {
     expect(lines(row(blocked, { running_in: 0, stopped_in: 0, blocked_in: 2 }))).toEqual([line])
   })
 
@@ -297,7 +297,7 @@ describe('what a row of a plugin the list blocked says (I46)', () => {
   })
 
   it('keeps the old line for a plugin held back for another reason, and says nothing for one that is off', () => {
-    expect(lines(row({}), { state: 'blocked', reason: 'needs_review', at: 1 })).toEqual(['Hew is not running this plugin right now.'])
+    expect(lines(row({}), { state: 'blocked', reason: 'needs_review', at: 1 })).toEqual(['Hefty is not running this plugin right now.'])
     expect(lines(row({ ...blocked, enabled: false }))).toBeNull()
   })
 })

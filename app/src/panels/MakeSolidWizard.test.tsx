@@ -117,18 +117,18 @@ const overlayCalls = (props: { onHealthOverlay: ReturnType<typeof vi.fn> }) => p
 const lastOverlay = (props: { onHealthOverlay: ReturnType<typeof vi.fn> }) => overlayCalls(props).at(-1)
 
 describe('MakeSolidWizard — overview', () => {
-  it('a model: says what it checked and what Hew recommends for each page', () => {
+  it('a model: says what it checked and what Hefty recommends for each page', () => {
     setup()
     expect(screen.getByRole('dialog', { name: 'Make Solid' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Make this model solid' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Hew checked the 13 objects in this model. 6 are solid. Open shapes work for most things; a solid can also be pushed, pulled, combined, and 3D printed.',
+        'Hefty checked the 13 objects in this model. 6 are solid. Open shapes work for most things; a solid can also be pushed, pulled, combined, and 3D printed.',
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('3 shapes have openings: leave them open.')).toBeInTheDocument()
     expect(screen.getByText('2 flat panels: leave as they are.')).toBeInTheDocument()
-    expect(screen.getByText("1 curved sheet: Hew can't make it solid yet.")).toBeInTheDocument()
+    expect(screen.getByText("1 curved sheet: Hefty can't make it solid yet.")).toBeInTheDocument()
     expect(screen.getByText("1 shape can't be closed with flat faces.")).toBeInTheDocument()
     expect(screen.queryByText(/split into pieces/)).not.toBeInTheDocument() // no split shapes: no line
   })
@@ -229,7 +229,7 @@ describe('MakeSolidWizard — Use recommended choices', () => {
     await waitFor(() => expect(page()).toBe('done'))
     expect(made.transacts()).toHaveLength(2)
     expect(made.transacts()[1].params.commands!.map((c) => c.params.object)).toEqual(['obj_1', 'obj_3'])
-    expect(screen.getByText("Hew couldn't make this one solid:")).toBeInTheDocument()
+    expect(screen.getByText("Hefty couldn't make this one solid:")).toBeInTheDocument()
     const list = document.querySelector('[data-wizard-list="couldnt-fix"]') as HTMLElement
     expect(within(list).getByText('Roof')).toBeInTheDocument()
     expect(within(list).getByText(/This opening isn't flat/)).toBeInTheDocument()
@@ -241,7 +241,7 @@ describe('MakeSolidWizard — Use recommended choices', () => {
     fireEvent.click(btn('Use recommended choices'))
     await waitFor(() => expect(page()).toBe('done'))
     expect(screen.getByRole('heading', { name: 'Nothing changed' })).toBeInTheDocument()
-    expect(screen.getByText("Hew couldn't make this one solid:")).toBeInTheDocument()
+    expect(screen.getByText("Hefty couldn't make this one solid:")).toBeInTheDocument()
   })
 })
 
@@ -507,7 +507,7 @@ describe('MakeSolidWizard — isolation and open edges', () => {
     expect(lastOverlay(props)).toEqual({ ids: [], warnIds: [7n], current: null, rev: 0, capPreview: null })
     const callout = document.querySelector('[data-wizard-reason-callout]') as HTMLElement
     expect(callout).toHaveTextContent(
-      "The highlighted edges are open. Several openings run together or stop short, so Hew can't tell where each one ends. Shapes like this are usually open on purpose, like a pipe fitting or an electrical box, and work as they are.",
+      "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends. Shapes like this are usually open on purpose, like a pipe fitting or an electrical box, and work as they are.",
     )
   })
 

@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(l.locale(), "en");
         assert_eq!(l.get("submenu:file"), "File");
         assert_eq!(l.get("file-new"), "New");
-        assert_eq!(l.get("predefined:quit"), "Quit Hew");
+        assert_eq!(l.get("predefined:quit"), "Quit Hefty");
     }
 
     #[test]

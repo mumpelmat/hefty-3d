@@ -18,7 +18,7 @@ describe('permissionText', () => {
   })
 
   it('fills in the host and the namespace', () => {
-    expect(permissionText('network:api.example.com')).toBe('Connect to api.example.com (checked by Hew)')
+    expect(permissionText('network:api.example.com')).toBe('Connect to api.example.com (checked by Hefty)')
     expect(permissionText('attributes.write:com.x')).toBe('Store data under the "com.x" namespace')
   })
 
@@ -32,7 +32,7 @@ describe('permissionText', () => {
       expect(consentRs, name).toContain(`"${text}"`)
     }
     expect(consentRs).toContain('"Store data under the \\"{ns}\\" namespace"')
-    expect(consentRs).toContain('"Connect to {host} (checked by Hew)"')
+    expect(consentRs).toContain('"Connect to {host} (checked by Hefty)"')
     expect(consentRs).toContain(`"${UNSIGNED_LINE}"`)
     // Every fixed line in the Rust table is in this one, so a new permission
     // cannot be added on one side only.

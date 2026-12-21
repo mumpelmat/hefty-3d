@@ -296,7 +296,7 @@ impl PluginState {
         );
         let mut state = PluginState::new(None);
         state.disabled = Some(
-            "This build of Hew was not given the policy plugins need, so plugins are turned off.",
+            "This build of Hefty was not given the policy plugins need, so plugins are turned off.",
         );
         state
     }
@@ -308,7 +308,7 @@ impl PluginState {
         self.dir.as_ref().ok_or_else(|| {
             refusal(
                 "no_plugin_dir",
-                "Hew could not find a folder to keep plugins in.",
+                "Hefty could not find a folder to keep plugins in.",
             )
         })
     }
@@ -541,7 +541,7 @@ fn keep_dev_mode_off(path: &Path) -> Result<(), String> {
             );
             Err(refusal(
                 "developer_mode_not_saved",
-                "Developer mode is off for now, but Hew could not save that, so it may be on again the next time Hew starts.",
+                "Developer mode is off for now, but Hefty could not save that, so it may be on again the next time Hefty starts.",
             ))
         }
     }
@@ -938,7 +938,7 @@ fn record_pick_for(
     if kind == PickKind::Folder && !plain_path(&canonical) {
         return Err(refusal(
             "folder_path_invalid",
-            "Hew can't use this folder because its name, or the name of a folder it is in, has characters Hew can't use. Rename it, then choose it again.",
+            "Hefty can't use this folder because its name, or the name of a folder it is in, has characters Hefty can't use. Rename it, then choose it again.",
         ));
     }
     let shown = canonical.to_string_lossy().into_owned();
@@ -1116,7 +1116,7 @@ fn begin_asking(state: &PluginState) -> Result<Asking<'_>, String> {
         .map_err(|_| {
             refusal(
                 "confirmation_open",
-                "Answer the question Hew is already asking first.",
+                "Answer the question Hefty is already asking first.",
             )
         })
 }
@@ -1124,7 +1124,7 @@ fn begin_asking(state: &PluginState) -> Result<Asking<'_>, String> {
 fn not_a_package() -> String {
     refusal(
         "not_a_package",
-        "Hew installs plugins from .hewplugin files.",
+        "Hefty installs plugins from .hewplugin files.",
     )
 }
 
@@ -1628,7 +1628,7 @@ pub fn set_dev_mode(
         let _asking = begin_asking(state)?;
         ui.confirm(
             "Turn on developer mode?",
-            "Hew will run plugin code straight from a folder, where the files can change at any time. Turn this on only if you are writing a plugin.",
+            "Hefty will run plugin code straight from a folder, where the files can change at any time. Turn this on only if you are writing a plugin.",
             "Turn On",
         )
     };
@@ -1991,7 +1991,7 @@ pub fn bus_dev(
     if !any_host {
         return Err(BusRefusal::new(
             "plugins_off",
-            "Plugins are turned off in Hew, so there is nowhere to show the request. Turn them on in Settings, then try again.",
+            "Plugins are turned off in Hefty, so there is nowhere to show the request. Turn them on in Settings, then try again.",
         ));
     }
     let invalid = || {
@@ -2016,7 +2016,7 @@ pub fn bus_dev(
     if state.asking.load(Ordering::Acquire) {
         return Err(BusRefusal::new(
             "confirmation_open",
-            "Hew is already asking the person something. Try again after it is answered.",
+            "Hefty is already asking the person something. Try again after it is answered.",
         ));
     }
     let shown = plugin_host::clean_text(raw, MAX_REQUEST_PATH_CHARS);
@@ -2440,7 +2440,7 @@ pub fn set_grant_cancellable(
         if now_current != current || now_manifest != manifest {
             return Err(refusal(
                 "grant_changed",
-                "The plugin's permissions changed while Hew was asking. Try again.",
+                "The plugin's permissions changed while Hefty was asking. Try again.",
             ));
         }
         store::set_grant(dir, id, grant, optional).map_err(install_error)?
@@ -2568,7 +2568,7 @@ fn check_not_blocked(installed: &Installed) -> Result<(), String> {
 fn plugin_changed() -> String {
     refusal(
         "plugin_changed",
-        "The plugin changed while Hew was asking. Try again.",
+        "The plugin changed while Hefty was asking. Try again.",
     )
 }
 
@@ -2602,7 +2602,7 @@ pub fn uninstall(label: &str, state: &PluginState, id: &str, ui: &dyn Ui) -> Res
         // The id passed the plugin id grammar, so it is plain text. With
         // no name to read, it stands on the name's line too.
         None => format!(
-            "{id}\nID: {id}\nHew cannot read this plugin's record. Removes the plugin and everything it saved.\n"
+            "{id}\nID: {id}\nHefty cannot read this plugin's record. Removes the plugin and everything it saved.\n"
         ),
     };
     let yes = {
@@ -2749,7 +2749,7 @@ pub fn read_file_capped(
 fn not_checked() -> String {
     refusal(
         "folder_missing",
-        "Hew is still checking this plugin's folder. It starts once the check is done.",
+        "Hefty is still checking this plugin's folder. It starts once the check is done.",
     )
 }
 
@@ -3023,7 +3023,7 @@ pub async fn plugin_pick_package(window: tauri::WebviewWindow) -> Result<Option<
         .dialog()
         .file()
         .set_title("Install a Plugin")
-        .add_filter("Hew plugin", &[PACKAGE_EXTENSION]);
+        .add_filter("Hefty plugin", &[PACKAGE_EXTENSION]);
     off_main(window, move |label, state, _| {
         pick_package(label, state, move || {
             dialog.blocking_pick_file().and_then(|p| p.into_path().ok())
@@ -4914,7 +4914,7 @@ mod tests {
         for e in &inner {
             assert_eq!(
                 e,
-                "confirmation_open: Answer the question Hew is already asking first."
+                "confirmation_open: Answer the question Hefty is already asking first."
             );
         }
         // The install refused for the open dialog is still waiting, and the
@@ -5209,7 +5209,7 @@ mod tests {
         let wide = ["model.read".to_string(), "view".to_string()];
         assert_eq!(
             set_grant("main", &state, id, &wide, &[], &ui).unwrap_err(),
-            "grant_changed: The plugin's permissions changed while Hew was asking. Try again."
+            "grant_changed: The plugin's permissions changed while Hefty was asking. Try again."
         );
         assert_eq!(ui.changed.get(), 0);
         let (record, _) = store::installed(state.dir().unwrap(), id).unwrap();
@@ -6161,7 +6161,7 @@ mod tests {
                 asked[0],
                 (
                     "Turn on developer mode?".to_string(),
-                    "Hew will run plugin code straight from a folder, where the files can change at any time. Turn this on only if you are writing a plugin.".to_string(),
+                    "Hefty will run plugin code straight from a folder, where the files can change at any time. Turn this on only if you are writing a plugin.".to_string(),
                     "Turn On".to_string()
                 )
             );

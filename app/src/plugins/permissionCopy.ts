@@ -30,7 +30,7 @@ export function permissionText(name: string, fallback?: string): string {
     return `Store data under the "${name.slice('attributes.write:'.length)}" namespace`
   }
   if (name.startsWith('network:')) {
-    return `Connect to ${name.slice('network:'.length)} (checked by Hew)`
+    return `Connect to ${name.slice('network:'.length)} (checked by Hefty)`
   }
   return fallback !== undefined ? cleanText(fallback, 200) : cleanText(name, 200)
 }

@@ -286,7 +286,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await openLibrary(page)
 
     const add = await lookUp(page, `${SOURCE_U}hew.json`)
-    await expect(add.getByTestId('add-source-unlisted')).toHaveText('This source is not in the Hew catalog. Hew has not checked it.')
+    await expect(add.getByTestId('add-source-unlisted')).toHaveText('This source is not in the Hew catalog. Hefty has not checked it.')
     await expect(add.getByTestId('add-source-facts')).toContainText('No license stated')
   })
 
@@ -314,14 +314,14 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await expect(page.getByTestId('library-source-row')).toHaveCount(2)
   })
 
-  test('7. Both. An address with no source behind it: "This address does not have a Hew source."', async ({ page }) => {
+  test('7. Both. An address with no source behind it: "This address does not have a Hefty source."', async ({ page }) => {
     const host = new FakeWeb()
     host.publishCatalog([])
     await boot(page, host)
     await openLibrary(page)
 
     const add = await lookUp(page, `${SOURCE_HOST}/nothing-here/`)
-    await expect(add.getByTestId('add-source-error')).toHaveText('This address does not have a Hew source.')
+    await expect(add.getByTestId('add-source-error')).toHaveText('This address does not have a Hefty source.')
     await expect(page.getByTestId('library-source-row')).toHaveCount(0)
   })
 
@@ -461,7 +461,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await expect(libraryTile(dialog, 'Part 02')).toBeVisible()
   })
 
-  test('12. Both. Item bytes do not match the index: "changed while Hew was reading it", library count unchanged', async ({ page }) => {
+  test('12. Both. Item bytes do not match the index: "changed while Hefty was reading it", library count unchanged', async ({ page }) => {
     const host = new FakeWeb()
     const a = sourceOf('Shop Hardware', SOURCE_A, 2)
     const aUrl = publish(host, a)
@@ -475,12 +475,12 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await sourceTile(page, 'Part 01').click()
     await page.getByRole('button', { name: 'Add to my Library' }).click()
 
-    await expect(page.getByText(/This item changed while Hew was reading it/)).toBeVisible()
+    await expect(page.getByText(/This item changed while Hefty was reading it/)).toBeVisible()
     await localView(dialog)
     await expect(libraryTile(dialog, 'Part 01')).toHaveCount(0)
   })
 
-  test('13. Both. Index entry id differs from the file: "The source lists this item incorrectly. Hew did not add it."', async ({ page }) => {
+  test('13. Both. Index entry id differs from the file: "The source lists this item incorrectly. Hefty did not add it."', async ({ page }) => {
     const host = new FakeWeb()
     const a = sourceOf('Shop Hardware', SOURCE_A, 2)
     a.index.items[0].id = '00000000-0000-4000-8000-000000000001'
@@ -493,10 +493,10 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await sourceTile(page, 'Part 01').click()
     await page.getByRole('button', { name: 'Add to my Library' }).click()
 
-    await expect(page.getByText('The source lists this item incorrectly. Hew did not add it.')).toBeVisible()
+    await expect(page.getByText('The source lists this item incorrectly. Hefty did not add it.')).toBeVisible()
   })
 
-  test('15. Both. Index with "hew": 2: "This source needs a newer version of Hew."', async ({ page }) => {
+  test('15. Both. Index with "hew": 2: "This source needs a newer version of Hefty."', async ({ page }) => {
     const host = new FakeWeb()
     const a = sourceOf('Shop Hardware', SOURCE_A, 2)
     a.index.hew = 2
@@ -506,7 +506,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await openLibrary(page)
 
     const add = await lookUp(page, aUrl)
-    await expect(add.getByTestId('add-source-error')).toHaveText('This source needs a newer version of Hew.')
+    await expect(add.getByTestId('add-source-error')).toHaveText('This source needs a newer version of Hefty.')
   })
 
   test('16. Both. Source goes offline, Refresh: fetch message, listing keeps the last good check; back online, the warning clears', async ({ page }) => {

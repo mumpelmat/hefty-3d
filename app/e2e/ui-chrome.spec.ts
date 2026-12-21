@@ -310,7 +310,7 @@ test('welcome screen: appears on a first bare launch and a sample opens end-to-e
     timeout: 15_000,
   })
 
-  const dialog = page.getByRole('dialog', { name: /welcome to hew/i })
+  const dialog = page.getByRole('dialog', { name: /welcome to hefty/i })
   await expect(dialog).toBeVisible()
 
   // Opening a bundled sample exercises the whole path: fetch from the served

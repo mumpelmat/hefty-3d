@@ -248,7 +248,7 @@ describe('ScanSheet — decoding', () => {
     return { track }
   }
 
-  it('a valid Hew code for THIS origin decodes, calls onDecoded with the parsed params, and stops the camera', async () => {
+  it('a valid Hefty code for THIS origin decodes, calls onDecoded with the parsed params, and stops the camera', async () => {
     installFakeQrEngine(`${window.location.origin}/${VALID_RECV}`)
     const onDecoded = vi.fn()
     const { track } = await openScanning(onDecoded)
@@ -270,7 +270,7 @@ describe('ScanSheet — decoding', () => {
   // from here — the sheet names the server and offers to open it there,
   // which is a plain navigation to the QR's own URL (landing on that
   // origin's link-arrived confirmation). Camera stopped, onDecoded never.
-  it('a valid Hew code for a DIFFERENT origin is not handed to onDecoded — it offers to open it there', async () => {
+  it('a valid Hefty code for a DIFFERENT origin is not handed to onDecoded — it offers to open it there', async () => {
     const foreign = `https://hew.example.org/${VALID_RECV}`
     installFakeQrEngine(foreign)
     const onDecoded = vi.fn()
@@ -294,7 +294,7 @@ describe('ScanSheet — decoding', () => {
     expect(onDecoded).not.toHaveBeenCalled()
   })
 
-  it('an unrecognized QR shows a "not a Hew code" hint and keeps scanning', async () => {
+  it('an unrecognized QR shows a "not a Hefty code" hint and keeps scanning', async () => {
     installFakeQrEngine('https://example.com/definitely-not-hew')
     const onDecoded = vi.fn()
     await openScanning(onDecoded)
@@ -307,7 +307,7 @@ describe('ScanSheet — decoding', () => {
     expect(screen.getByTestId('shop-scan-viewfinder')).toBeInTheDocument()
   })
 
-  it('recovers from a "not a Hew code" hint once a valid code enters frame', async () => {
+  it('recovers from a "not a Hefty code" hint once a valid code enters frame', async () => {
     installFakeQrEngine('not a url at all')
     const onDecoded = vi.fn()
     await openScanning(onDecoded)

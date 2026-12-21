@@ -80,7 +80,7 @@ test('step 19: approximate data is named in the bar and in Object Info', async (
 test('step 21: unclaimed data reads "from a newer Hew" with no version', async ({ page }) => {
   expect(await openFixture(page, 'unclaimed')).toBe(true)
   await expect(newerBar(page)).toContainText('This file has features from a newer Hew. What this version')
-  await expect(newerBar(page)).not.toContainText(/Hew \(|\(\d/)
+  await expect(newerBar(page)).not.toContainText(/Hefty \(|\(\d/)
 })
 
 test('step 22: a container this build cannot read is refused with the release, and the open document stays', async ({ page }) => {
@@ -99,6 +99,6 @@ test('step 22: a container this build cannot read is refused with the release, a
 
 test('step 23: a geometry buffer from a newer version gets the version wording, not "damaged"', async ({ page }) => {
   expect(await openFixture(page, 'geometry-13')).toBe(false)
-  await expect(toastWith(page, /needs a newer version of Hew/)).toBeVisible()
+  await expect(toastWith(page, /needs a newer version of Hefty/)).toBeVisible()
   await expect(page.getByTestId('toast').filter({ hasText: /damaged/i })).toHaveCount(0)
 })

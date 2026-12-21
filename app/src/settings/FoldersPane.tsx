@@ -155,8 +155,8 @@ export function FoldersPane() {
       </SettingsRow>
       <SettingsNote>
         <Trans>
-          When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It
-          never changes anything until you choose to update. With this off, Hew stops checking by itself and never
+          When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It
+          never changes anything until you choose to update. With this off, Hefty stops checking by itself and never
           shows that note, but it still checks when you open the Components panel or the Library, or save a part to
           the Library.
         </Trans>
@@ -176,8 +176,8 @@ export function FoldersPane() {
       </SettingsRow>
       <SettingsNote>
         <Trans>
-          When you open the Library, Hew looks at the sources you added and says when they have new or changed
-          items. It never changes anything until you choose to. Turn this off and Hew checks only when you press
+          When you open the Library, Hefty looks at the sources you added and says when they have new or changed
+          items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press
           Refresh on a source.
         </Trans>
       </SettingsNote>

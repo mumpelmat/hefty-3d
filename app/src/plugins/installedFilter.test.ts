@@ -141,7 +141,7 @@ describe('folderState, moved out of the pane', () => {
     const row = folder() as Row
     expect(folderState(row, true, undefined)).toBeNull()
     expect(folderState(row, false, undefined)).toEqual({ lines: ['Needs developer mode'], review: false })
-    expect(folderState(row, true, 'folder_missing')).toEqual({ lines: ["Hew can't find this plugin's folder."], review: false })
+    expect(folderState(row, true, 'folder_missing')).toEqual({ lines: ["Hefty can't find this plugin's folder."], review: false })
     expect(folderState(folder({ needs_consent: true }) as Row, true, undefined)).toEqual({
       lines: ["This plugin's folder now asks for different permissions."],
       review: true,

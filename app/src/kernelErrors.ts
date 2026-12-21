@@ -236,7 +236,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   PathDisconnected: msg`The path is in separate pieces. Select one connected run of lines.`,
   PathSegmentTooShort: msg`Part of the path is too short to follow. Redraw the path without tiny segments.`,
   ProfileNotPerpendicular:
-    msg`Hew tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center.`,
+    msg`Hefty tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center.`,
   PathDetachedFromProfile:
     msg`The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner.`,
   PathReverses:
@@ -280,7 +280,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   NotInPlane:
     msg`A shape on a face can only move within the face's plane. Slide, turn, or scale it on the face, or delete it and draw it again where you want it.`,
   DrawingKeepsTags:
-    msg`In this component, Hew can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane.`,
+    msg`In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane.`,
   NestedNotFlat:
     msg`Something inside this shape has already been pushed or pulled, so the shape cannot move. Undo that push/pull or flatten it first.`,
   NotAChord:
@@ -299,7 +299,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   OperandFaceNotFlat:
     msg`One of these objects has a face that isn't flat enough to cut. Some imported models have them. Try the cut on a different part of the object, or export the model again from the program it came from with its faces as triangles.`,
   ArrangementFailed:
-    msg`Hew couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug.`,
+    msg`Hefty couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug.`,
   ResultTooThin:
     msg`The cut passes so close to a corner or edge that it would leave a piece too thin to keep. Move one of the objects a tiny bit (a hundredth of a millimeter is enough) and try again.`,
   NothingRemoved:
@@ -338,7 +338,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   ComponentCycle:
     msg`Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop.`,
   ComponentDepthExceeded:
-    msg`That would nest components deeper than Hew supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one.`,
+    msg`That would nest components deeper than Hefty supports. Flatten one of the levels — explode an instance, or make it unique — before placing this one.`,
   ComponentExpansionExceeded:
     msg`That would multiply past a million rendered component parts. Reduce how many copies the nested components repeat — explode or thin out a level — and try again.`,
   CannotExplodeNonUniformScale:
@@ -348,7 +348,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
     msg`Only siblings can be grouped — everything selected must be top-level, or all inside the same group. Move them to one level first.`,
   GroupCycle:
     msg`A group can't be moved into itself or into one of its own members. Pick a different group, or move it out to the top level.`,
-  TooManyOccurrences: msg`This model has more placed parts than Hew can list at once.`,
+  TooManyOccurrences: msg`This model has more placed parts than Hefty can list at once.`,
   InvalidFrame:
     msg`That frame is not a valid right-handed set of axes. Give three unit-length, mutually perpendicular directions.`,
   RebaseDuringSession: msg`Finish editing the component before changing its axes.`,
@@ -396,19 +396,19 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   CapWouldBeCoplanar:
     msg`This is a flat panel, not an open shape. Keep it as a panel, or add thickness to make it solid.`,
   NonManifoldRim:
-    msg`The edges around this opening branch off in more than one direction, so Hew can't tell where a face goes. Fix those edges by hand first.`,
+    msg`The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first.`,
   CapsOverlap:
     msg`A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand.`,
   RemovesEverything: msg`That would delete every face. Delete the object instead.`,
   Invalid:
-    msg`Hew couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug.`,
+    msg`Hefty couldn't make this change without damaging the object, so nothing changed. Please send the file with Help ▸ Report Bug.`,
   NotAFlatSheet:
     msg`Only flat panels can get a thickness this way. Close the openings of this shape instead.`,
   ThicknessTooSmall: msg`That thickness is too small. Enter at least 0.001 mm.`,
   UnjoinedSeam:
     msg`Two faces in this panel meet without sharing an edge, so a thickness would leave a crack inside. Draw a line where they meet, then try again.`,
   RejoinNotPossible:
-    msg`These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hew can't rejoin yet. Use Rejoin to close each piece instead.`,
+    msg`These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hefty can't rejoin yet. Use Rejoin to close each piece instead.`,
 
   // ---------------------------------------------------------- explode session
   ExplodeSessionOpen:
@@ -434,7 +434,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   // App-side refusal (not a kernel code): the window declined an entry
   // `hew.view.enter` had the kernel accept, for a reason it has no name of
   // its own for (the kernel's own code rides in the refusal's detail).
-  EnterRefused: msg`Hew couldn't open that for editing.`,
+  EnterRefused: msg`Hefty couldn't open that for editing.`,
 
   // ---------------------------------------------------------- history
   NothingToUndo: msg`Nothing to undo.`,
@@ -463,7 +463,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   // A plugin command held the document and its compound bookkeeping did not
   // line up (docs/agents/PLUGINS.md "Compounds"): a host bug, never the
   // person's doing.
-  CompoundTokenMismatch: msg`Hew lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug.`,
+  CompoundTokenMismatch: msg`Hefty lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug.`,
   // Not a kernel variant: the wasm boundary's busy guard, while a plugin
   // command holds the document.
   DocumentBusy: msg`A plugin is still working on this model. Wait for it to finish, or cancel it from the notice at the top of the window.`,
@@ -484,15 +484,15 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
     msg`That geo-location has a number that isn't finite or a unit size that isn't above zero, so it wasn't set. Fix the value and try again.`,
 
   // ------------------------------------------------------ file loading
-  NotAContainer: msg`This file isn't a Hew document. Pick a .hew file saved by Hew.`,
+  NotAContainer: msg`This file isn't a Hew document. Pick a .hew file saved by Hefty.`,
   Incomplete:
     msg`This Hew document looks incomplete or damaged. It may not have finished downloading or copying, so get a fresh copy and open that.`,
-  UnsupportedVersion: msg`This file needs a newer version of Hew than this one. Update Hew and try again.`,
+  UnsupportedVersion: msg`This file needs a newer version of Hefty than this one. Update Hefty and try again.`,
   // The wasm boundary's codes for a node frozen by data from a newer Hew
   // (future-proof-files D19, D23). The text with a release in it is composed
   // in kernelErrorMessage; this is the one for an error that names none.
-  NewerNode: msg`This needs a newer Hew to change. Update Hew to edit it.`,
-  NewerNodeViaSharedShape: msg`This shape is also used by something from a newer Hew. Update Hew to change it.`,
+  NewerNode: msg`This needs a newer Hew to change. Update Hefty to edit it.`,
+  NewerNodeViaSharedShape: msg`This shape is also used by something from a newer Hew. Update Hefty to change it.`,
   // A discard that needs a history step to finish first (the wasm boundary's
   // HistoryBracketOpen, Scene.discard_leftovers).
   HistoryBracketOpen: msg`Finish what you're doing first, then try again.`,
@@ -500,8 +500,8 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   DanglingReference: msg`This file is damaged and can't be opened.`,
   MissingAsset: msg`This file is missing some of its data and can't be opened.`,
   Geometry: msg`This file's geometry data is damaged and can't be opened.`,
-  TooManyPlacements: msg`This file's nested components repeat past a million parts, which is more than Hew can open.`,
-  NestingTooDeep: msg`This file nests components more than 64 levels deep, which is more than Hew can open.`,
+  TooManyPlacements: msg`This file's nested components repeat past a million parts, which is more than Hefty can open.`,
+  NestingTooDeep: msg`This file nests components more than 64 levels deep, which is more than Hefty can open.`,
 
   // ----------------------------------------------------- math helpers
   DegenerateVector: msg`That direction is too short to work with. Pick points further apart.`,
@@ -515,71 +515,71 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   DegenerateAnnotation:
     msg`That dimension or label doesn't have a usable placement — its two points are on top of each other, or the circle it measures has no size. Drag to points with more room between them, or a bigger circle, and try again.`,
   MismatchedAnnotationKind:
-    msg`Hew tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug.`,
+    msg`Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug.`,
 
   // --------------------------------- malformed request (internal — a bug
   // in Hew itself, never something the user's model or click caused).
   BadNodeKind:
-    msg`Hew's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel named an object kind it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadPoint:
-    msg`Hew's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed point. If this keeps happening, use Report Bug.`,
   BadVec:
-    msg`Hew's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed direction. If this keeps happening, use Report Bug.`,
   // `triple()` checks a raw xyz array for the camera state's eye, target
   // AND up — two positions and one direction — so this one cannot claim
   // either shape, unlike BadPoint and BadVec above, whose typed decoders
   // each carry exactly one.
   BadVector:
-    msg`Hew's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed xyz value. If this keeps happening, use Report Bug.`,
   BadProjection:
-    msg`Hew's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel named a camera projection it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadCamera:
-    msg`Hew's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed camera. If this keeps happening, use Report Bug.`,
   BadPose:
-    msg`Hew's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed pose. If this keeps happening, use Report Bug.`,
   BadViewStyle:
-    msg`Hew's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed view style. If this keeps happening, use Report Bug.`,
   BadDisplay:
-    msg`Hew's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried malformed display settings. If this keeps happening, use Report Bug.`,
   BadPlane:
-    msg`Hew's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed plane. If this keeps happening, use Report Bug.`,
   BadRadialKind:
-    msg`Hew's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel asked for a dimension style it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadAffine:
-    msg`Hew's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed move, rotate, or scale. If this keeps happening, use Report Bug.`,
   BadOp:
-    msg`Hew's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel asked for a combine style it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadNodeList:
-    msg`Hew's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed selection list. If this keeps happening, use Report Bug.`,
   BadLibraryMeta:
-    msg`Hew's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried malformed library-item metadata. If this keeps happening, use Report Bug.`,
   BadLibrary:
-    msg`Hew's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed Library listing. If this keeps happening, use Report Bug.`,
   UnknownLibraryItem:
     msg`That part's Library item is no longer in the Library, so it can't be updated.`,
   LoadFailed:
     msg`The Library item couldn't be read, so the part wasn't updated. The Library file may be damaged.`,
   BadSelection:
-    msg`Hew's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed selection. If this keeps happening, use Report Bug.`,
   BadCount:
-    msg`Hew's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel asked for an invalid copy count. If this keeps happening, use Report Bug.`,
   BadFlip:
-    msg`Hew's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed flip plane or copy choice. If this keeps happening, use Report Bug.`,
   BadAnchor:
-    msg`Hew's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel carried a malformed snap point. If this keeps happening, use Report Bug.`,
   BadAxis:
-    msg`Hew's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel named an axis it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadFormat:
-    msg`Hew's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel named an image format it doesn't recognize. If this keeps happening, use Report Bug.`,
   BadImagePlacement:
-    msg`Hew's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug.`,
+    msg`Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug.`,
   // ------------------------------------------------------- Place Image
-  ImageUnreadable: msg`Hew can't read that picture. Save it as a PNG or JPEG and place it again.`,
+  ImageUnreadable: msg`Hefty can't read that picture. Save it as a PNG or JPEG and place it again.`,
   ImageTooLarge: msg`That picture is larger than 64 megapixels. Save a smaller copy of it and place that instead.`,
   ImageTooSmall: msg`That picture would be too small to place: each side needs to be at least 0.001 mm. Drag it out larger or type a bigger width.`,
   ImageTooBig: msg`That picture would be too big to place: each side can be at most 1,000,000 m. Drag it out smaller or type a smaller width.`,
   GRANT: msg`A plugin could not connect because its permissions were unreadable. Reinstall the plugin, or use Report Bug if this keeps happening.`,
-  REGISTER: msg`A plugin's commands could not be added: its manifest declares a command Hew cannot accept. Update or reinstall the plugin.`,
+  REGISTER: msg`A plugin's commands could not be added: its manifest declares a command Hefty cannot accept. Update or reinstall the plugin.`,
   FORWARD: msg`A plugin command's answer could not be delivered. If this keeps happening, use Report Bug.`,
   SELECTION: msg`The selection could not be shared with a connected program. If this keeps happening, use Report Bug.`,
   ISOLATION: msg`What is isolated could not be shared with a connected program. If this keeps happening, use Report Bug.`,
@@ -624,10 +624,10 @@ function versionedMessage(code: string, rawMsg: string): string | null {
   if (code !== 'UnsupportedVersion' && code !== 'NewerNode' && code !== 'NewerNodeViaSharedShape') return null
   const needs = needsHewFrom(rawMsg)
   if (needs === null) return null
-  if (code === 'UnsupportedVersion') return t`This file needs Hew ${needs} or later. Update Hew and try again.`
+  if (code === 'UnsupportedVersion') return t`This file needs Hew ${needs} or later. Update Hefty and try again.`
   const since = sinceLabel(needs) ?? needs
-  if (code === 'NewerNode') return t`This needs Hew ${since} or later to change. Update Hew to edit it.`
-  return t`This shape is also used by something from Hew ${since}. Update Hew to change it.`
+  if (code === 'NewerNode') return t`This needs Hew ${since} or later to change. Update Hefty to edit it.`
+  return t`This shape is also used by something from Hew ${since}. Update Hefty to change it.`
 }
 
 /**
@@ -646,7 +646,7 @@ export function kernelErrorMessage(code: string, rawMsg: string): string {
   if (versioned !== null) return versioned
   const described = DESCRIPTIONS[code]
   if (described !== undefined) return i18n._(described)
-  return t`Hew couldn't complete that (${code}: ${rawMsg}). If this keeps happening, use Report Bug.`
+  return t`Hefty couldn't complete that (${code}: ${rawMsg}). If this keeps happening, use Report Bug.`
 }
 
 /**

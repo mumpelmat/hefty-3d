@@ -79,7 +79,7 @@ describe('format helpers', () => {
     for (const f of SKP_VERSION_FORMATS) expect(skpTarget(f)).toBe(f)
     expect(skpTarget('skp')).toBe('skp')
     expect(skpTarget('hew')).toBe('skp2027')
-    expect(formatDescription('hew')).toBe('Hew model')
+    expect(formatDescription('hew')).toBe('Hefty model')
     expect(formatDescription('skp')).toBe('SketchUp model')
     expect(formatDescription('skp2026')).toBe('SketchUp 2026 model')
     expect(formatDescription('skp2017')).toBe('SketchUp 2017 model')
@@ -101,7 +101,7 @@ describe('format helpers', () => {
     expect(normalizeDocFormat('skp2012')).toBe('hew')
   })
 
-  it('offers the Save As choices: Hew and one SketchUp entry', () => {
+  it('offers the Save As choices: Hefty and one SketchUp entry', () => {
     expect(SAVE_FORMAT_CHOICES.map((c) => c.format)).toEqual(['hew', 'skp'])
     const skp = SAVE_FORMAT_CHOICES.find((c) => c.format === 'skp')
     expect(skp?.label).toBe('SketchUp (.skp)')

@@ -815,7 +815,7 @@ fn bus_install_error(e: InstallError) -> BusRefusal {
         InstallError::InstalledUnreadable { .. } => {
             return BusRefusal::new(
                 "installed_unreadable",
-                "Hew cannot read this plugin's record. A newer Hew may have written it; it is left as it is.",
+                "Hefty cannot read this plugin's record. A newer Hew may have written it; it is left as it is.",
             )
         }
         InstallError::StorageUnreadable => "storage_unreadable",
@@ -917,7 +917,7 @@ pub fn bus_reload(
     if !any_host {
         return Err(BusRefusal::new(
             "plugins_off",
-            "Plugins are turned off in Hew, so no plugin is running to reload. Turn them on in Settings, then try again.",
+            "Plugins are turned off in Hefty, so no plugin is running to reload. Turn them on in Settings, then try again.",
         ));
     }
     if state.dev() == DevMode::Off {

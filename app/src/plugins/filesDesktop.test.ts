@@ -176,7 +176,7 @@ describe("a plugin's PDF on the desktop", () => {
   it("keeps the shell's refusal name, and nothing it says of the disk", async () => {
     for (const name of ['not_a_pdf', 'files_too_large', 'save_failed']) {
       const failed = await viewer(async () => {
-        throw `${name}: Hew could not do that.`
+        throw `${name}: Hefty could not do that.`
       })
         .viewPdf(VIEW, signal())
         .catch((e: unknown) => e)

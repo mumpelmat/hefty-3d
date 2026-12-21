@@ -224,7 +224,7 @@ for (const [where, selector] of [
   ['on the page', null],
   ['in a text field', '#field'],
 ] as const) {
-  test(`Escape ${where} returns the focus to Hew, whose keys then work as ever`, async ({ page }) => {
+  test(`Escape ${where} returns the focus to Hefty, whose keys then work as ever`, async ({ page }) => {
     const opened = await openKeys(page, `keys-escape-${selector === null ? 'page' : 'field'}`, ['model.read'])
     if (selector === null) await focusPage(opened)
     else await opened.frame.locator(selector).click()

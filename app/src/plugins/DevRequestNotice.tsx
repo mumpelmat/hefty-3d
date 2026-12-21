@@ -212,7 +212,7 @@ export function DevRequestNotice({ installer, placement, onBusyChange }: DevRequ
       setRequest(null)
     } catch {
       // Not dismissed in Hew: the card stays, and says so.
-      setMessage({ text: "Hew couldn't dismiss the request. Try again, or let it expire in a few minutes.", error: false })
+      setMessage({ text: "Hefty couldn't dismiss the request. Try again, or let it expire in a few minutes.", error: false })
     }
   }
 

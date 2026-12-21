@@ -315,7 +315,7 @@ describe('FilletOptions rows and field editing', () => {
   it('uses the approved Facets help text verbatim', () => {
     render(<FilletOptions />)
     fireEvent.click(screen.getByRole('button', { name: 'About Facets' }))
-    expect(screen.getByRole('note').textContent).toBe('Choose how many flat faces make the curve, or leave it on Auto and Hew picks.')
+    expect(screen.getByRole('note').textContent).toBe('Choose how many flat faces make the curve, or leave it on Auto and Hefty picks.')
   })
 
   it('Escape restores the setting from focus, stops propagation, and releases focus', () => {

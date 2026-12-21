@@ -71,7 +71,7 @@ export function describeTestFailure(err: unknown, origin: string): string {
     case 'tls':
       return t`Reachable, but the server's certificate isn't trusted by this computer — install its certificate authority in the system keychain.`
     case 'notARelay':
-      return t`Reachable, but ${host} isn't serving a Hew relay at /relay/.`
+      return t`Reachable, but ${host} isn't serving a Hefty relay at /relay/.`
     case 'unauthorized':
       return t`The server rejected the upload key.`
     case 'noServer':

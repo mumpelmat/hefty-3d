@@ -63,7 +63,7 @@ async function withHello(page: Page): Promise<Pkg> {
   const hello = examplePackage('hello')
   await installPackage(page, hello)
   const first = await call(page, methodOf(hello, 'greet'), {})
-  expect(first.result).toMatchObject({ greeting: 'Hello, Hew!' })
+  expect(first.result).toMatchObject({ greeting: 'Hello, Hefty!' })
   return hello
 }
 
@@ -93,7 +93,7 @@ async function worstLatency(page: Page, during: Promise<unknown>): Promise<numbe
 
 // ------------------------------------------------------------ CPU spins
 
-test('a spin at the top level of main is stopped when it never starts, and Hew stays responsive', async ({ page }) => {
+test('a spin at the top level of main is stopped when it never starts, and Hefty stays responsive', async ({ page }) => {
   const hello = await withHello(page)
   const pkg = hostilePackage('spin-top')
   await installPackage(page, pkg)
@@ -110,7 +110,7 @@ test('a spin at the top level of main is stopped when it never starts, and Hew s
   await expectHewAlive(page, hello)
 })
 
-test('a spin inside a handler is stopped by the missed pings, and Hew stays responsive', async ({ page }) => {
+test('a spin inside a handler is stopped by the missed pings, and Hefty stays responsive', async ({ page }) => {
   const hello = await withHello(page)
   // The longest declared timeout, so only the pings can end it.
   const pkg = hostilePackage('spin-handler', { commands: [{ id: 'run', timeout_ms: 50_000 }] })
@@ -151,7 +151,7 @@ for (const [label, cheap, count] of [
   ['of cheap calls', true, 3000],
   ['of calls that each cost the host real work', false, 2500],
 ] as const) {
-  test(`a flood ${label} over the SDK is stopped, and Hew stays responsive meanwhile`, async ({ page }) => {
+  test(`a flood ${label} over the SDK is stopped, and Hefty stays responsive meanwhile`, async ({ page }) => {
     test.setTimeout(240_000)
     const hello = await withHello(page)
     const pkg = hostilePackage('flood', { suffix: cheap ? 'cheap' : 'costly', vars: { cheap, count } })
@@ -238,7 +238,7 @@ test('every junk shape posted straight on the port stops the plugin, for the rea
   await expectHewAlive(page, hello)
 })
 
-test('a flood of transferred 64 MiB buffers on the byte channel stops the plugin, and Hew keeps drawing', async ({ page }) => {
+test('a flood of transferred 64 MiB buffers on the byte channel stops the plugin, and Hefty keeps drawing', async ({ page }) => {
   test.setTimeout(240_000)
   const hello = await withHello(page)
   const pkg = hostilePackage('raw-port', { suffix: 'bytes-flood', vars: { shape: 'bytes-flood' } })
@@ -1027,7 +1027,7 @@ test('from a window: opaque origin, no parent reach, no storage, no network, no 
   await expectHewAlive(page, hello)
 })
 
-test('a window that navigates to Hew’s own origin is closed, its new page gets no port, and the plugin runs on', async ({ page }) => {
+test('a window that navigates to Hefty’s own origin is closed, its new page gets no port, and the plugin runs on', async ({ page }) => {
   const pkg = surfacePackage('navigate-self')
   const hello = await withWindow(page, pkg)
   const asked: string[] = []
@@ -1256,7 +1256,7 @@ test('R40: a plugin window takes keyboard focus only by the person’s click or 
     await expect.poll(stolen).toBeGreaterThan(2)
   })
 
-  await test.step('once focus is back, what the person types is all Hew’s', async () => {
+  await test.step('once focus is back, what the person types is all Hefty’s', async () => {
     // The page stops trying.
     await frame.evaluate(() => void ((window as unknown as { stealTries: number }).stealTries = 1_000))
     await page.waitForTimeout(400)
@@ -1283,7 +1283,7 @@ test('R40: a plugin window takes keyboard focus only by the person’s click or 
     expect(await stolen()).toBe(before)
   })
 
-  await test.step('a Tab between two of Hew’s controls does not let the page keep a focus it takes just after', async () => {
+  await test.step('a Tab between two of Hefty’s controls does not let the page keep a focus it takes just after', async () => {
     // A click in the page first: Chromium lets a frame take the focus only
     // shortly after one.
     await frame.locator('#field').click()
@@ -1298,7 +1298,7 @@ test('R40: a plugin window takes keyboard focus only by the person’s click or 
     await page.locator('#tab-a').focus()
     expect(await inFrame()).toBe(false)
     await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => document.activeElement?.id), 'a Tab moves between Hew’s two controls').toBe('tab-b')
+    expect(await page.evaluate(() => document.activeElement?.id), 'a Tab moves between Hefty’s two controls').toBe('tab-b')
     await page.keyboard.press('Shift+Tab')
     // Past the second in which that click counts.
     await page.waitForTimeout(1_200)
@@ -1359,7 +1359,7 @@ async function pressAt(page: Page, box: { x: number; y: number; width: number; h
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-test('R48, R50: a window’s page that calls plain focus() on a timer while its window is not in use takes none of the keys typed into Hew’s field, and is never stopped', async ({ page }) => {
+test('R48, R50: a window’s page that calls plain focus() on a timer while its window is not in use takes none of the keys typed into Hefty’s field, and is never stopped', async ({ page }) => {
   test.setTimeout(240_000)
   // `inert` on the frame does not stop a framed page's own focus() in
   // Chromium or WebKitGTK (R48); the boot script's focus gate does, while
@@ -1434,7 +1434,7 @@ window.report = { loaded: true }
 const FOCUS_ROUTES = readFileSync(resolve(HERE, '../../plugins/examples/hostile/surface/focus-routes.js'), 'utf8')
 
 for (const every of [20, 160, 200]) {
-  test(`R50: a page that takes the keyboard every ${every} ms by routes the gate does not cover, after one real click in it, gets at most 3 of the keys typed into Hew’s field, and is stopped`, async ({ page }) => {
+  test(`R50: a page that takes the keyboard every ${every} ms by routes the gate does not cover, after one real click in it, gets at most 3 of the keys typed into Hefty’s field, and is stopped`, async ({ page }) => {
     test.setTimeout(180_000)
     const pkg = surfacePackage(`focus-routes-${every}`, { files: { 'ui/page.js': FOCUS_ROUTES } })
     const hello = await withWindow(page, pkg)
@@ -1547,7 +1547,7 @@ for (const [pointer, after] of [
   ['moving over the window while typing', 500],
   ['moving over the window while typing', 1_600],
 ] as const) {
-  test(`F1: with the pointer ${pointer}, a page that takes the keyboard ${after} ms after a click in it gets at most 3 of the keys typed into Hew’s field, and is stopped`, async ({ page }) => {
+  test(`F1: with the pointer ${pointer}, a page that takes the keyboard ${after} ms after a click in it gets at most 3 of the keys typed into Hefty’s field, and is stopped`, async ({ page }) => {
     test.setTimeout(180_000)
     const pkg = surfacePackage(`focus-hover-${after}`, { files: { 'ui/page.js': FOCUS_ROUTES } })
     const hello = await withWindow(page, pkg)
@@ -1596,7 +1596,7 @@ for (const [pointer, after] of [
   })
 }
 
-test('F1: a window that opens under the resting pointer while the person types in Hew’s field takes at most 3 keys, and a page that keeps trying is stopped', async ({ page }) => {
+test('F1: a window that opens under the resting pointer while the person types in Hefty’s field takes at most 3 keys, and a page that keeps trying is stopped', async ({ page }) => {
   test.setTimeout(180_000)
   const pkg = surfacePackage('focus-under', { files: { 'ui/page.js': FOCUS_ROUTES } })
   const hello = await withWindow(page, pkg)
@@ -1631,7 +1631,7 @@ test('F1: a window that opens under the resting pointer while the person types i
   await expectHewAlive(page, hello)
 })
 
-test('F1: two hostile windows, the pointer resting over one, each take at most 3 of the keys typed into Hew’s field before their plugins are stopped', async ({ page }) => {
+test('F1: two hostile windows, the pointer resting over one, each take at most 3 of the keys typed into Hefty’s field before their plugins are stopped', async ({ page }) => {
   test.setTimeout(240_000)
   const a = surfacePackage('focus-pair-a', { files: { 'ui/page.js': FOCUS_ROUTES } })
   const b = surfacePackage('focus-pair-b', { files: { 'ui/page.js': FOCUS_ROUTES } })
@@ -1670,7 +1670,7 @@ test('F1: two hostile windows, the pointer resting over one, each take at most 3
   await expectHewAlive(page, hello)
 })
 
-test('F1: with the pointer resting over a window whose page calls plain focus() on a timer, 30 of 30 typed keys land in Hew’s field and it is never stopped', async ({ page }) => {
+test('F1: with the pointer resting over a window whose page calls plain focus() on a timer, 30 of 30 typed keys land in Hefty’s field and it is never stopped', async ({ page }) => {
   test.setTimeout(120_000)
   const pkg = surfacePackage('focus-rest-plain', { files: { 'ui/page.js': STEAL_EVERY } })
   const hello = await withWindow(page, pkg)
@@ -1703,7 +1703,7 @@ test('F1: with the pointer resting over a window whose page calls plain focus() 
   await expectHewAlive(page, hello)
 })
 
-test('F3: a Hew dialog that owns the keyboard, opening without taking the focus, takes it from a window the person was using', async ({ page }) => {
+test('F3: a Hefty dialog that owns the keyboard, opening without taking the focus, takes it from a window the person was using', async ({ page }) => {
   const pkg = surfacePackage('focus-modal', { files: { 'ui/page.js': STEAL_EVERY } })
   const hello = await withWindow(page, pkg)
   const selector = surfaceSelector(pkg)
@@ -1812,7 +1812,7 @@ test('R48: a press on a window from Hew’s field engages it, and from the viewp
     const field = page.locator('input[placeholder*="Filter outliner"]').first()
     await field.click()
     await go()
-    expect(await presses(), 'the first press is Hew’s').toBe(0)
+    expect(await presses(), 'the first press is Hefty’s').toBe(0)
     await expect.poll(inFrame).toBe(true)
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('IFRAME')
     await go()
@@ -1859,7 +1859,7 @@ test('R40: a sheet that gives the focus back to the window it came from does not
   await expectHewAlive(page, hello)
 })
 
-test('a window that floods its port to the host stops the plugin, keeps its frame under the notice, and Hew stays responsive', async ({ page }) => {
+test('a window that floods its port to the host stops the plugin, keeps its frame under the notice, and Hefty stays responsive', async ({ page }) => {
   const pkg = surfacePackage('port-flood', { scripts: ['port-flood'] })
   const hello = await withWindow(page, pkg)
   const frame = await openSurface(page, pkg)

@@ -37,7 +37,7 @@ describe('WelcomeScreen beta note', () => {
     vi.stubGlobal('__HEW_VERSION__', '1.6.0-pre.4.dev.1.gdeadbeef')
     render(<WelcomeScreen {...makeProps()} />)
     expect(screen.getByTestId('welcome-beta-note')).toHaveTextContent(
-      'Beta build 1.6.0-pre.4.dev.1.gdeadbeef. Files saved here may not open in the released Hew.',
+      'Beta build 1.6.0-pre.4.dev.1.gdeadbeef. Files saved here may not open in the released Hefty.',
     )
   })
 
@@ -52,7 +52,7 @@ describe('WelcomeScreen beta note', () => {
 describe('WelcomeScreen', () => {
   it('renders the dialog with both bundled samples and the guide link', () => {
     render(<WelcomeScreen {...makeProps()} />)
-    expect(screen.getByRole('dialog', { name: /welcome to hew/i })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: /welcome to hefty/i })).toBeInTheDocument()
     expect(screen.getByText('Wall Clock')).toBeInTheDocument()
     expect(screen.getByText('Café Table')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: /getting-started guide/i })

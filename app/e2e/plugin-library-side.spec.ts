@@ -101,7 +101,7 @@ test('the fixture list: an update, a plugin that needs a newer Hew, and a blocke
   await expect(installedRow(page, ALPHA)).toContainText('Update 1.2.0')
   await expect(sideSwitch(page).locator('[data-plugin-update-dot]')).toHaveCount(1)
   await openPluginList(page)
-  await expect(card(page, GAMMA)).toContainText('Needs Hew')
+  await expect(card(page, GAMMA)).toContainText('Needs Hefty')
   await expect(card(page, GAMMA).getByRole('button', { name: /^Install/ })).toHaveCount(0)
   await expect(card(page, BETA)).toContainText(/blocked/i)
   await expect(card(page, BETA).getByRole('button', { name: /^Install/ })).toHaveCount(0)

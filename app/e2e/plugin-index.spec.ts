@@ -41,9 +41,9 @@ const pkgOf = (file: string, id: string, name: string): Pkg => ({ buffer: readFi
 const alpha100 = pkgOf('alpha-1.0.0.hewplugin', ALPHA, 'Alpha')
 const alpha120 = pkgOf('alpha-1.2.0.hewplugin', ALPHA, 'Alpha')
 const SAMPLE_DOC = resolve(HERE, '../public/samples/cafe-table.hew')
-const START_CHECK_LINE = 'Hew checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
+const START_CHECK_LINE = 'Hefty checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
 const GONE = 'This version is no longer available.'
-const CHECK_LABEL = 'Check the plugin list when Hew starts and when you open Plugins'
+const CHECK_LABEL = 'Check the plugin list when Hefty starts and when you open Plugins'
 const dot = (page: Page): Locator => page.locator('[data-plugin-update-dot]')
 const pluginsTab = (page: Page): Locator => page.getByTestId('library-side-switch').getByRole('button', { name: /Plugins/ })
 
@@ -198,7 +198,7 @@ test('row 1: Get plugins lists the fixture plugins with name, author, version an
   await expect(card(page, ALPHA)).toBeVisible()
   await expect(card(page, ALPHA)).toContainText('Alpha')
   await expect(card(page, ALPHA)).toContainText('1.2.0')
-  await expect(card(page, ALPHA)).toContainText('Hew fixtures')
+  await expect(card(page, ALPHA)).toContainText('Hefty fixtures')
   await expect(card(page, ALPHA).locator('img')).toHaveCount(1)
   for (const id of [BETA, GAMMA, SHEETS]) await expect(card(page, id)).toBeVisible()
   await expect(getPlugins(page).getByText(/Last checked/)).toBeVisible()
@@ -318,7 +318,7 @@ test('row 9: a block on installed 1.2.0 after an aged cache and a restart toasts
   web.configure({ blocks: [`${ALPHA}@1.2.0`] })
   await ageCache(page, 7 * HOUR)
   await restartApp(page)
-  await expect.poll(() => toastsWith(page, /Hew turned off Alpha\..*known fault/)).toHaveLength(1)
+  await expect.poll(() => toastsWith(page, /Hefty turned off Alpha\..*known fault/)).toHaveLength(1)
   await openInstalled(page)
   await expect(installedRow(page, ALPHA)).toContainText('The Hew plugin list blocked this plugin')
   await expect(installedRow(page, ALPHA)).toContainText('known fault')
@@ -436,9 +436,9 @@ test('row 15: Roll back is disabled when the previous version is blocked, and na
   await shot(page, 'R15', back)
 })
 
-test('row 16: gamma is not installable on this Hew, and its line names the Hew it needs', async ({ page }) => {
+test('row 16: gamma is not installable on this Hefty, and its line names the Hefty it needs', async ({ page }) => {
   await start(page)
-  await expect(card(page, GAMMA)).toContainText('Needs Hew')
+  await expect(card(page, GAMMA)).toContainText('Needs Hefty')
   await expect(card(page, GAMMA)).toContainText('99.0.0')
   await expect(card(page, GAMMA).getByRole('button', { name: /^Install/ })).toHaveCount(0)
   const details = await selectListed(page, GAMMA)
@@ -545,7 +545,7 @@ test('row 23: a list that is not JSON is refused and the cached rows remain', as
   web.override(LIST_URL, { body: 'this is not json', type: 'text/plain' })
   await getPlugins(page).getByRole('button', { name: 'Refresh' }).click()
   const refused = getPlugins(page).getByRole('status')
-  await expect(refused).toContainText('Hew could not read the plugin list.')
+  await expect(refused).toContainText('Hefty could not read the plugin list.')
   await expect.poll(async () => (await refusalsSeen(page)).map((r) => r.code)).toContain('plugin_list_invalid')
   await expect(card(page, ALPHA)).toBeVisible()
   await shot(page, 'R23', refused)
@@ -780,7 +780,7 @@ test('row 39: Shop removes a plugin, then a blocked installed plugin at start to
   await ageCache(shop, 7 * HOUR)
   await shop.reload()
   await watchToasts(shop)
-  await expect.poll(() => toastsWith(shop, /Hew turned off Sheets\..*known fault/), { timeout: 30_000 }).toHaveLength(1)
+  await expect.poll(() => toastsWith(shop, /Hefty turned off Sheets\..*known fault/), { timeout: 30_000 }).toHaveLength(1)
   await shot(shop, 'R39b')
   const again = await openShopPlugins(shop)
   await expect(again.locator(`[data-plugin-row="${SHEETS}"]`)).toContainText('known fault')

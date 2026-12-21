@@ -479,7 +479,7 @@ function hewCliRoute(fileName: string): { text: string; command: string } {
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- URL
   const guide = 'https://github.com/hew3d/hew/blob/main/docs/API_GUIDE.md#install-hew-cli'
   const { command, namesFile } = hewCliConvertCommand(fileName, { isMac, isWindows })
-  const what = t`hew-cli, a command-line program that comes with the Hew desktop app, isn't held to that limit and can convert this file to a .hew file to open here.`
+  const what = t`hew-cli, a command-line program that comes with the Hefty desktop app, isn't held to that limit and can convert this file to a .hew file to open here.`
   const how = namesFile
     ? isWindows
       ? t`In Command Prompt, go to the folder that holds the file and run the command below.`
@@ -488,9 +488,9 @@ function hewCliRoute(fileName: string): { text: string; command: string } {
       ? t`This file's name has characters that can't be put safely into a command. Rename the file to model.skp, then, in Command Prompt, go to the folder that holds it and run the command below.`
       : t`This file's name has characters that can't be put safely into a command. Rename the file to model.skp, then, in a terminal, go to the folder that holds it and run the command below.`
   const help = isWindows
-    ? t`The command looks for hew-cli where Hew installs by default, for the current user only. If it isn't there, see ${guide}`
+    ? t`The command looks for hew-cli where Hefty installs by default, for the current user only. If it isn't there, see ${guide}`
     : isLinux
-      ? t`If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hew, see ${guide}`
+      ? t`If the terminal can't find hew-cli, as with the Flatpak and AppImage versions of Hefty, see ${guide}`
       : t`If hew-cli isn't there, see ${guide}`
   return { text: `${what} ${how} ${help}`, command }
 }
@@ -520,11 +520,11 @@ function noteOpenFailure(what: string, err: unknown, file: { name: string; bytes
   const outOfMemory = trapped && memory !== null && memory >= KERNEL_MEMORY_NEAR_CEILING
   openAttemptFailed(
     panic !== null
-      ? `Hew hit an internal error opening it (${panic.message}${memoryNote}).`
+      ? `Hefty hit an internal error opening it (${panic.message}${memoryNote}).`
       : outOfMemory
-        ? `Hew ran out of memory opening it${memoryNote}.`
+        ? `Hefty ran out of memory opening it${memoryNote}.`
         : trapped
-          ? `Hew stopped while opening it (${err.message}${memoryNote}).`
+          ? `Hefty stopped while opening it (${err.message}${memoryNote}).`
           : friendlyErrorText(err),
   )
   const cause = panic !== null ? '; kernel panic' : outOfMemory ? '; out of memory' : trapped ? '; kernel trap' : ''
@@ -532,14 +532,14 @@ function noteOpenFailure(what: string, err: unknown, file: { name: string; bytes
   if (!trapped) return
   if (outOfMemory) {
     recordKernelStop(`Out of memory opening ${file.name} (${size})${memoryNote}`, {
-      headline: t`This model is too large for Hew to open`,
-      detail: t`Hew ran out of memory opening ${fileName} (${size}). Hew can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working.`,
+      headline: t`This model is too large for Hefty to open`,
+      detail: t`Hefty ran out of memory opening ${fileName} (${size}). Hefty can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working.`,
       route: /\.skp$/i.test(fileName) ? hewCliRoute(fileName) : undefined,
     })
   } else {
     recordKernelStop(`Kernel trap opening ${file.name} (${size}): ${err.message}${memoryNote}`, {
-      headline: t`Hew stopped while opening the file`,
-      detail: t`Hew stopped while opening ${fileName} (${size}) and can't continue. Reload to keep working, and use Report this crash to send the file.`,
+      headline: t`Hefty stopped while opening the file`,
+      detail: t`Hefty stopped while opening ${fileName} (${size}) and can't continue. Reload to keep working, and use Report this crash to send the file.`,
     })
   }
 }
@@ -3142,7 +3142,7 @@ export default function App() {
     if (!docSessionRef.current.dirty || recoveryWarnedForRef.current === documentIdentityRef.current) return
     recoveryWarnedForRef.current = documentIdentityRef.current
     handleToast(
-      t`Hew couldn’t save a complete recovery copy of this document. If Hew closes unexpectedly, you could lose recent changes. Save your work now. Hew will keep trying.`,
+      t`Hefty couldn’t save a complete recovery copy of this document. If Hefty closes unexpectedly, you could lose recent changes. Save your work now. Hefty will keep trying.`,
       RECOVERY_WRITE_FAILED_CODE,
       { persistent: true },
     )
@@ -4536,7 +4536,7 @@ export default function App() {
       } catch (err: unknown) {
         if (err instanceof UnsupportedFileError) {
           // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-          handleToast(t`Hew cannot open this kind of file.`, 'UnsupportedFileType')
+          handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
           return
         }
         handleToast(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, undefined, { persistent: true })
@@ -4669,7 +4669,7 @@ export default function App() {
       } catch (err: unknown) {
         if (err instanceof UnsupportedFileError) {
           // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-          handleToast(t`Hew cannot open this kind of file.`, 'UnsupportedFileType')
+          handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
           return
         }
         handleToast(t`Import failed: ${ph({ reason: friendlyErrorText(err) })}`, undefined, { persistent: true })
@@ -4729,7 +4729,7 @@ export default function App() {
       // The browser's own text goes to the log; the toast says what to try.
       LogStore.log.warn('app', `Could not make a smaller copy of ${fileName}: ${friendlyErrorText(err)}`)
       // oxlint-disable-next-line lingui/no-unlocalized-strings -- toast code, not copy
-      handleToast(t`Hew couldn’t use “${ph({ name: fileName })}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again.`, 'ImageUnusable')
+      handleToast(t`Hefty couldn’t use “${ph({ name: fileName })}” as a picture. Save it as a PNG or JPEG, or make it smaller, and place it again.`, 'ImageUnusable')
       return
     }
     if (token !== imagePlacementTokenRef.current) return
@@ -5361,7 +5361,7 @@ export default function App() {
       // Through the open-failure path, so a window opened only to show this
       // file hands the refusal back to its opener and closes.
       // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-      toastOpenFailure(t`Hew cannot open this kind of file.`, true, 'UnsupportedFileType')
+      toastOpenFailure(t`Hefty cannot open this kind of file.`, true, 'UnsupportedFileType')
       return false
     }
     return runImportPick(scene, pick)
@@ -5723,7 +5723,7 @@ export default function App() {
     scheduleAutosaveTick()
     if (snapshot.pathWithheld === true) {
       handleToastRef.current(
-        t`Hew can’t save over the original file after this recovery. Save will ask you where to put it.`,
+        t`Hefty can’t save over the original file after this recovery. Save will ask you where to put it.`,
         undefined,
         { persistent: true },
       )
@@ -5741,7 +5741,7 @@ export default function App() {
     if (snapshot === null) return false
     if (!adoptSnapshotRef.current(snapshot)) {
       handleToastRef.current(
-        t`Hew kept the autosaved copy and will offer it again the next time you open Hew.`,
+        t`Hefty kept the autosaved copy and will offer it again the next time you open Hefty.`,
         undefined,
         { persistent: true },
       )
@@ -6649,7 +6649,7 @@ export default function App() {
           const replacingName = replacing?.name ?? ''
           if (bytes === null) {
             // oxlint-disable-next-line lingui/no-unlocalized-strings -- kernel error code
-            handleToast(t`This drawing isn't a profile Hew can use. ${redrawHint}`, 'InvalidProfile')
+            handleToast(t`This drawing isn't a profile Hefty can use. ${redrawHint}`, 'InvalidProfile')
             return
           }
           // Only a shape the Fillet tool can read is worth keeping: a drawing
@@ -6662,16 +6662,16 @@ export default function App() {
             // Not a verdict on the drawing: the check itself could not run.
             handleToast(
               replacing !== null
-                ? t`Hew couldn't check this drawing, so "${replacingName}" was left as it was. Try again; if it keeps happening, use Report Bug.`
-                : t`Hew couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug.`,
+                ? t`Hefty couldn't check this drawing, so "${replacingName}" was left as it was. Try again; if it keeps happening, use Report Bug.`
+                : t`Hefty couldn't check this drawing, so nothing was saved. Try again; if it keeps happening, use Report Bug.`,
             )
             return
           }
           if (!readable) {
             handleToast(
               replacing !== null
-                ? t`This drawing isn't a profile Hew can use, so "${replacingName}" was left as it was. ${redrawHint}`
-                : t`This drawing isn't a profile Hew can use, so nothing was saved. ${redrawHint}`,
+                ? t`This drawing isn't a profile Hefty can use, so "${replacingName}" was left as it was. ${redrawHint}`
+                : t`This drawing isn't a profile Hefty can use, so nothing was saved. ${redrawHint}`,
             )
             return
           }
@@ -7325,7 +7325,7 @@ export default function App() {
         if (preview === null) {
           const redrawHint = profileRedrawHint()
           // oxlint-disable-next-line lingui/no-unlocalized-strings -- kernel error code
-          handleToast(t`This drawing isn't a profile Hew can use. ${redrawHint}`, 'InvalidProfile')
+          handleToast(t`This drawing isn't a profile Hefty can use. ${redrawHint}`, 'InvalidProfile')
           return
         }
         setSaveToLibraryTarget({
@@ -9172,7 +9172,7 @@ export default function App() {
             const first = firstDroppablePath(event.payload.paths)
             if (event.payload.paths.length > 0 && (first === undefined || event.payload.paths.some((p) => classifyDroppedFile(p) === 'unsupported'))) {
               // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-              handleToastRef.current(t`Hew cannot open this kind of file.`, 'UnsupportedFileType')
+              handleToastRef.current(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
             }
             if (first === undefined) return
             if (classifyDroppedFile(first) !== 'image') {
@@ -9537,7 +9537,7 @@ export default function App() {
     const index = firstDroppableIndex(names)
     if (names.length > 0 && (index === -1 || names.some((n) => classifyDroppedFile(n) === 'unsupported'))) {
       // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-      handleToast(t`Hew cannot open this kind of file.`, 'UnsupportedFileType')
+      handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
     }
     if (index === -1) return
     const file = files[index]
@@ -9972,7 +9972,7 @@ export default function App() {
   if (error !== null) {
     return (
       <main style={{ fontFamily: 'sans-serif', padding: '1rem', color: 'var(--danger-base, red)' }}>
-        <h1><Trans>Hew — kernel load error</Trans></h1>
+        <h1><Trans>Hefty — kernel load error</Trans></h1>
         <pre>{error}</pre>
       </main>
     )
@@ -11184,7 +11184,7 @@ export default function App() {
             draggable panels entirely (FloatingPanel.tsx deleted). Default
             order per spec: Object Info -> Outliner -> Materials, plus Tags
             as a 4th section (not in the spec's default list, but a real
-            shipped Hew feature — kept rather than dropped). The showX/setShowX
+            shipped Hefty feature — kept rather than dropped). The showX/setShowX
             state pairs are unchanged from the floating-panel era; they now
             mean "expanded" instead of "visible," so every existing keyboard
             shortcut (Shift+Cmd+I/C/T/O) and Window-menu checkbox keeps

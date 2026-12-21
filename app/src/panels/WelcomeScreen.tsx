@@ -471,7 +471,7 @@ export function WelcomeScreen({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={t`Welcome to Hew`}
+        aria-label={t`Welcome to Hefty`}
       >
         <aside className="hw-welcome__rail">
           <HewLockup className="hw-welcome__lockup" />
@@ -481,7 +481,7 @@ export function WelcomeScreen({
           {isBetaBuild() && (
             <p className="hw-welcome__beta" data-testid="welcome-beta-note">
               <Trans>
-                Beta build {betaVersion}. Files saved here may not open in the released Hew.
+                Beta build {betaVersion}. Files saved here may not open in the released Hefty.
               </Trans>
             </p>
           )}

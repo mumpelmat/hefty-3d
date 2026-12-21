@@ -422,7 +422,7 @@ function ConsoleTab({ id, data, cleared, setCleared }: { id: string; data: PaneD
       </div>
       {failed && (
         <div role="alert" style={{ color: 'var(--danger-base, #e0574f)' }}>
-          Hew could not read this plugin's console.
+          Hefty could not read this plugin's console.
         </div>
       )}
       {list === null ? (
@@ -454,7 +454,7 @@ function ActivityTab({ id, data }: { id: string; data: PaneData }) {
     <div>
       {failed && (
         <div role="alert" style={{ color: 'var(--danger-base, #e0574f)' }}>
-          Hew could not read this plugin's activity.
+          Hefty could not read this plugin's activity.
         </div>
       )}
       {list === null ? (

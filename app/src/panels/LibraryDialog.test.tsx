@@ -98,7 +98,7 @@ const fx = vi.hoisted(() => ({
   thumbnails: new Map<string, Uint8Array>(),
   summaries: new Map<string, unknown>(),
   available: true,
-  folderPath: '~/Hew Library' as string | null,
+  folderPath: '~/Hefty Library' as string | null,
   listeners: new Set<() => void>(),
   canReveal: true,
   revealed: [] as string[],
@@ -386,7 +386,7 @@ beforeEach(() => {
   fx.thumbnails.clear()
   fx.listeners.clear()
   fx.available = true
-  fx.folderPath = '~/Hew Library'
+  fx.folderPath = '~/Hefty Library'
   fx.canReveal = true
   fx.revealed = []
   fx.removed = []
@@ -2053,7 +2053,7 @@ describe('LibraryDialog: status and Edit', () => {
     ['library_newer', 'A newer version of this part is in the Library.'],
     ['edited_here', 'You changed this part here. The Library still has the older version.'],
     ['both_changed', 'This part changed here and in the Library.'],
-    ['different', 'This part differs from the Library, and Hew can’t tell which one is newer.'],
+    ['different', 'This part differs from the Library, and Hefty can’t tell which one is newer.'],
   ]
 
   for (const [state, line] of LINES) {
@@ -2217,7 +2217,7 @@ describe('LibraryDialog: View in 3D', () => {
     await select('future')
     fireEvent.click(screen.getByTestId('library-view-3d'))
     expect(viewer().options.strings.errorNewer).toBe(
-      'This file needs a newer version of Hew than this one. Update Hew and try again.',
+      'This file needs a newer version of Hefty than this one. Update Hefty and try again.',
     )
     expect(markerOf(viewer().loaded[0])).toBe('newer')
   })
@@ -2229,7 +2229,7 @@ describe('LibraryDialog: View in 3D', () => {
     await within(grid()).findByText('Theater Chair')
     await select('future')
     const shown = document.querySelector('.hwlib__detail-error')?.textContent
-    expect(shown).toBe('This file needs a newer version of Hew than this one. Update Hew and try again.')
+    expect(shown).toBe('This file needs a newer version of Hefty than this one. Update Hefty and try again.')
     expect(shown).not.toContain('UnsupportedVersion')
   })
 
