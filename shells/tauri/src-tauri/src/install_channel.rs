@@ -39,16 +39,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// The package name the release `.deb` and `.rpm` install under, compared
-/// without regard to case.
-const PACKAGE_NAME: &str = "hew";
+/// The package name the release `.deb` and `.rpm` install under (the
+/// bundler derives it from the product name, Hefty), compared without regard
+/// to case.
+const PACKAGE_NAME: &str = "hefty";
 
-/// The Download page; also the failure dialog's fallback.
-pub const DOWNLOAD_URL: &str = "https://hew3d.com/download";
+/// The Download page (this fork's latest release); also the failure
+/// dialog's fallback.
+pub const DOWNLOAD_URL: &str = "https://github.com/mumpelmat/hefty-3d/releases/latest";
 
 /// The "how do I update" help page. Anchors per channel are added by
 /// [`plan_for`].
-pub const HELP_URL: &str = "https://hew3d.com/download/update-help";
+pub const HELP_URL: &str = "https://github.com/mumpelmat/hefty-3d/blob/main/docs/UPDATING.md";
 
 /// File, relative to the executable's directory, that a package recipe writes.
 pub const MARKER_RELATIVE_PATH: &str = "../share/hew/install-channel";
@@ -649,20 +651,20 @@ mod tests {
     fn dpkg_ownership_needs_the_hew_package_and_the_exact_path() {
         let exe = "/usr/bin/hew";
         let dpkg = PackageManager::Dpkg;
-        assert!(owner_is_hew(dpkg, "hew: /usr/bin/hew\n", exe));
-        assert!(owner_is_hew(dpkg, "hew:amd64: /usr/bin/hew\n", exe));
-        assert!(owner_is_hew(dpkg, "Hew: /usr/bin/hew\n", exe));
-        assert!(owner_is_hew(dpkg, "other, hew: /usr/bin/hew\n", exe));
+        assert!(owner_is_hew(dpkg, "hefty: /usr/bin/hew\n", exe));
+        assert!(owner_is_hew(dpkg, "hefty:amd64: /usr/bin/hew\n", exe));
+        assert!(owner_is_hew(dpkg, "Hefty: /usr/bin/hew\n", exe));
+        assert!(owner_is_hew(dpkg, "other, hefty: /usr/bin/hew\n", exe));
         // Another package owns the binary: not ours to replace.
-        assert!(!owner_is_hew(dpkg, "hew-distro: /usr/bin/hew\n", exe));
-        assert!(!owner_is_hew(dpkg, "hewn: /usr/bin/hew\n", exe));
+        assert!(!owner_is_hew(dpkg, "hefty-distro: /usr/bin/hew\n", exe));
+        assert!(!owner_is_hew(dpkg, "heftyn: /usr/bin/hew\n", exe));
         // `-S` matched a different file through a glob in the path.
-        assert!(!owner_is_hew(dpkg, "hew: /usr/bin/hex\n", "/usr/bin/he?"));
-        assert!(!owner_is_hew(dpkg, "hew: /usr/bin/hew-cli\n", exe));
+        assert!(!owner_is_hew(dpkg, "hefty: /usr/bin/hex\n", "/usr/bin/he?"));
+        assert!(!owner_is_hew(dpkg, "hefty: /usr/bin/hew-cli\n", exe));
         assert!(!owner_is_hew(dpkg, "", exe));
         assert!(!owner_is_hew(
             dpkg,
-            "diversion by hew from: /usr/bin/hew\n",
+            "diversion by hefty from: /usr/bin/hew\n",
             exe
         ));
     }
@@ -670,10 +672,12 @@ mod tests {
     #[test]
     fn rpm_ownership_needs_the_hew_package() {
         let rpm = PackageManager::Rpm;
-        assert!(owner_is_hew(rpm, "Hew\n", "/usr/bin/hew"));
-        assert!(owner_is_hew(rpm, "hew\n", "/usr/bin/hew"));
-        assert!(!owner_is_hew(rpm, "hew-nightly\n", "/usr/bin/hew"));
+        assert!(owner_is_hew(rpm, "Hefty\n", "/usr/bin/hew"));
+        assert!(owner_is_hew(rpm, "hefty\n", "/usr/bin/hew"));
+        assert!(!owner_is_hew(rpm, "hefty-nightly\n", "/usr/bin/hew"));
         assert!(!owner_is_hew(rpm, "", "/usr/bin/hew"));
+        // The original Hew's package owns its own copy, not this one.
+        assert!(!owner_is_hew(rpm, "hew\n", "/usr/bin/hew"));
     }
 
     #[test]

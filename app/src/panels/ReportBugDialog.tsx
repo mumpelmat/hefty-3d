@@ -50,7 +50,6 @@ import { isTauri, makeFileHost } from '../io/fileHost'
 import { isComposingKey } from '../input/keyboard'
 
 const GITHUB_NEW_ISSUE_URL = 'https://github.com/mumpelmat/hefty-3d/issues/new'
-const PRIVACY_URL = 'https://hew3d.com/privacy/bug-reports/'
 
 /** Keep a GitHub issue URL well under browsers' ~8000-char practical limit. */
 const MAX_ISSUE_URL_LENGTH = 6000
@@ -878,10 +877,7 @@ export function ReportBugDialog({ scene, documentName, crash, onClose }: ReportB
                 below it explains the file-and-issue route instead. */}
             {sendAvailable && (
               <p style={DESTINATION_STYLE}>
-                {t`Sent privately to the Hefty developer. Not posted publicly.`}{' '}
-                <button type="button" style={LINK_STYLE} onClick={() => openExternal(PRIVACY_URL)}>
-                  {t`Learn more`}
-                </button>
+                {t`Sent privately to the Hefty developer. Not posted publicly.`}
               </p>
             )}
 

@@ -300,7 +300,7 @@ describe('ErrorBoundary', () => {
     it('shows the hint line', () => {
       renderBoom()
       expect(
-        screen.getByText(/report this crash sends the steps that led here privately to the hefty developer/i),
+        screen.getByText(/report this crash saves the steps that led here to a file you can attach to a github issue/i),
       ).toBeInTheDocument()
     })
 

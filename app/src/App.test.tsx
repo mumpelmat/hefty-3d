@@ -2334,7 +2334,7 @@ describe('App — unified Open dialog', () => {
     // The web build shows this too, so the copy says where hew-cli comes from.
     const route = getKernelStop()?.route
     expect(route?.text).toMatch(/hew-cli, a command-line program that comes with the Hefty desktop app/)
-    expect(route?.text).toContain('https://github.com/hew3d/hew/blob/main/docs/API_GUIDE.md#install-hew-cli')
+    expect(route?.text).toContain('https://github.com/mumpelmat/hefty-3d/blob/main/docs/API_GUIDE.md#install-hew-cli')
     expect(route?.command).toBe(`hew-cli dispatch hew.doc.save '{"path":"Theater.hew"}' --file 'Theater.SKP'`)
     // The command names the file, so nothing asks the user to edit it.
     expect(route?.text).not.toMatch(/model/)

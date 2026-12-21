@@ -478,7 +478,7 @@ const KERNEL_MEMORY_NEAR_CEILING = 3 * 1024 * 1024 * 1024
  *  comes from. */
 function hewCliRoute(fileName: string): { text: string; command: string } {
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- URL
-  const guide = 'https://github.com/hew3d/hew/blob/main/docs/API_GUIDE.md#install-hew-cli'
+  const guide = 'https://github.com/mumpelmat/hefty-3d/blob/main/docs/API_GUIDE.md#install-hew-cli'
   const { command, namesFile } = hewCliConvertCommand(fileName, { isMac, isWindows })
   const what = t`hew-cli, a command-line program that comes with the Hefty desktop app, isn't held to that limit and can convert this file to a .hew file to open here.`
   const how = namesFile

@@ -295,7 +295,7 @@ export class ErrorBoundary extends Component<Props, State> {
           {t`Report this crash`}
         </button>
         <p style={{ color: 'var(--text-secondary, #bbb)', marginTop: 0, marginBottom: 16 }}>
-          {t`Report this crash sends the steps that led here privately to the Hefty developer, or saves them to a file.`}
+          {t`Report this crash saves the steps that led here to a file you can attach to a GitHub issue.`}
         </p>
         {reportOpen && (
           <ReportBugDialog
