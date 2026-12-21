@@ -556,6 +556,10 @@ pub const BUSY_EXEMPT: &[&str] = &[
     "set_display_units",
     "set_pick_scope",
     "clear_pick_scope",
+    // the open part's axes the inference follows: the app's edit context
+    // mirrored like the pick scope, never the document;
+    "set_context_axes",
+    "clear_context_axes",
     "set_hidden",
     "take_pending_view_directives",
     "set_ui_selection",
