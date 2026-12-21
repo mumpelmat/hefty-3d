@@ -94,11 +94,6 @@ export function toReportError(err: unknown): ReportError {
   return new ReportError('unreachable', err instanceof Error ? err.message : String(err))
 }
 
-/** The cloud web origins whose zone routes `/report/` to the intake Worker —
- *  the only web origins uploads are ever attempted from outside a proxied
- *  dev server. Exact `location.origin` matches: scheme and host both count. */
-const CLOUD_APP_ORIGINS: readonly string[] = ['https://app.hew3d.com', 'https://beta.hew3d.com']
-
 /** Set by `vite.config.ts`'s `define` when `HEW_REPORT_PROXY` was configured
  *  for this dev server — see that file for why this needs to be a
  *  build-time flag rather than a runtime env read (the browser has no
@@ -107,15 +102,14 @@ const CLOUD_APP_ORIGINS: readonly string[] = ['https://app.hew3d.com', 'https://
 declare const __HEW_REPORT_DEV_PROXY__: boolean | undefined
 
 /**
- * Whether this build/runtime can actually send a report anywhere. Desktop:
- * always (every server mode posts to the cloud intake service). Web: only
- * a Hew cloud app origin (production or beta), or a dev server with the proxy configured.
- * Everything else (a self-hosted web build, `vite dev` with no proxy) has
- * no route to the intake service, so the dialog must not offer Send report.
+ * Whether this build/runtime can actually send a report anywhere. Hefty
+ * runs no report service of its own, and the intake service behind
+ * app.hew3d.com belongs to the Hew project, so neither the desktop app nor
+ * a web build sends there: the dialog offers Save to file… and a GitHub
+ * issue instead. Only a dev server with the proxy configured (a local
+ * `wrangler dev`) can send.
  */
 export function canSend(): boolean {
-  if (isTauri) return true
-  if (typeof location !== 'undefined' && CLOUD_APP_ORIGINS.includes(location.origin)) return true
   return typeof __HEW_REPORT_DEV_PROXY__ !== 'undefined' && __HEW_REPORT_DEV_PROXY__
 }
 

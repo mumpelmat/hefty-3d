@@ -280,7 +280,7 @@ describe('ReportBugDialog — sending', () => {
     fireEvent.click(screen.getByRole('button', { name: /also open a public github issue/i }))
     expect(openSpy).toHaveBeenCalledTimes(1)
     const url = openSpy.mock.calls[0][0] as string
-    expect(url.startsWith('https://github.com/hew3d/hew/issues/new?')).toBe(true)
+    expect(url.startsWith('https://github.com/mumpelmat/hefty-3d/issues/new?')).toBe(true)
     expect(url).toContain('HEW-7K3F-Q9XB')
     expect(decodeURIComponent(url)).toContain('It crashed when I pushed the face outward.')
     expect(decodeURIComponent(url)).toContain('Version:')

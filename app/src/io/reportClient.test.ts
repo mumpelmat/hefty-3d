@@ -95,30 +95,18 @@ afterEach(() => {
 })
 
 describe('canSend', () => {
-  it('is always true on desktop, whatever the origin', async () => {
+  it('is false on desktop: Hefty sends no report to the Hew intake service', async () => {
     const m = await loadTauriModule()
-    expect(m.canSend()).toBe(true)
-  })
-
-  it('is true on the web only at the production app origin', async () => {
-    const m = await loadWebModule()
     expect(m.canSend()).toBe(false)
-    setOrigin('https://app.hew3d.com/')
-    expect(m.canSend()).toBe(true)
   })
 
-  it('is true at the beta origin too', async () => {
-    const m = await loadWebModule()
-    setOrigin('https://beta.hew3d.com/')
-    expect(m.canSend()).toBe(true)
-  })
-
-  it('is false at look-alike origins', async () => {
+  it('is false on the web at every origin, the Hew app origins included', async () => {
     const m = await loadWebModule()
     for (const url of [
+      'http://localhost/',
+      'https://app.hew3d.com/',
+      'https://beta.hew3d.com/',
       'https://beta.hew3d.com.evil.example/',
-      'http://app.hew3d.com/',
-      'http://beta.hew3d.com/',
       'https://evil.example/',
     ]) {
       setOrigin(url)

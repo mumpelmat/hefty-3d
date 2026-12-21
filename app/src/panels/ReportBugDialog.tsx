@@ -49,7 +49,7 @@ import { isMac, isWindows, isLinux } from '../platform'
 import { isTauri, makeFileHost } from '../io/fileHost'
 import { isComposingKey } from '../input/keyboard'
 
-const GITHUB_NEW_ISSUE_URL = 'https://github.com/hew3d/hew/issues/new'
+const GITHUB_NEW_ISSUE_URL = 'https://github.com/mumpelmat/hefty-3d/issues/new'
 const PRIVACY_URL = 'https://hew3d.com/privacy/bug-reports/'
 
 /** Keep a GitHub issue URL well under browsers' ~8000-char practical limit. */

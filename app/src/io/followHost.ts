@@ -42,9 +42,9 @@ const unavailable: FollowHost = {
 
 let cached: FollowHost | null = null
 
-/** The host for this runtime: Tauri, web (only where `canSend()`), or an inert one. */
+/** The host for this runtime, only where `canSend()`: Tauri or web; an inert one elsewhere. */
 export function getFollowHost(): FollowHost {
-  if (cached === null) cached = isTauri ? createTauriFollowHost() : canSend() ? createWebFollowHost() : unavailable
+  if (cached === null) cached = !canSend() ? unavailable : isTauri ? createTauriFollowHost() : createWebFollowHost()
   return cached
 }
 
