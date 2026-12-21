@@ -2642,8 +2642,16 @@ msgid "Click a point along the new red (X) axis."
 msgstr "Щёлкните точку на новой красной оси (X)."
 
 #: src/tools/AxesTool.ts
+msgid "Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes."
+msgstr ""
+
+#: src/tools/AxesTool.ts
 msgid "Click a point for the new origin."
 msgstr "Щёлкните точку для нового начала координат."
+
+#: src/tools/AxesTool.ts
+msgid "Click a point for this part's new origin — the tools work along its axes inside it."
+msgstr ""
 
 #: src/tools/EditVertexTool.ts
 msgid "Click a point of a drawing, or a corner or edge of a solid, to pick it up."
@@ -3506,6 +3514,10 @@ msgstr "Не удалось сохранить файл."
 #: src/log/reportBundle.ts
 msgid "couldn’t separate imported files from the steps"
 msgstr "не удалось отделить импортированные файлы от шагов"
+
+#: src/tools/AxesTool.ts
+msgid "Couldn't set this part's axes: {raw}"
+msgstr ""
 
 #: src/viewport/MeasurementBox.tsx
 msgid "Count or scale"
@@ -8560,6 +8572,10 @@ msgstr "Часть"
 msgid "PART"
 msgstr "ЧАСТЬ"
 
+#: src/palette/registry.ts
+msgid "part axes"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
@@ -9679,8 +9695,12 @@ msgid "Reset the camera to the default 3/4 home view and frame the whole model."
 msgstr "Верните камеру к стандартному виду 3/4 и впишите всю модель в кадр."
 
 #: src/palette/registry.ts
-msgid "Reset the movable drawing axes back to world identity."
-msgstr "Верните подвижные оси рисования к мировым значениям по умолчанию."
+msgid "Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it."
+msgstr ""
+
+#: src/palette/registry.ts
+#~ msgid "Reset the movable drawing axes back to world identity."
+#~ msgstr "Верните подвижные оси рисования к мировым значениям по умолчанию."
 
 #: src/palette/registry.ts
 msgid "reshape"

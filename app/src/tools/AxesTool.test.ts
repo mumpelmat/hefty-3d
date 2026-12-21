@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { AxesTool } from './AxesTool'
 import type { Snap } from './types'
 import type { Ray } from '../viewport/math'
+import type { NodeRef } from '../panels/treeModel'
 
 /** A ray straight down (−Z) through world (x, y) — AxesTool ignores it
  *  (every gesture step consumes only the resolved snap). */
@@ -19,19 +20,59 @@ function makeKeyEvent(key: string): KeyboardEvent {
   return { key, repeat: false, preventDefault: () => { /* no-op */ } } as unknown as KeyboardEvent
 }
 
-/** Minimal WasmScene stub — only the member AxesTool calls. */
+/** Minimal WasmScene stub — only the members AxesTool calls. */
 function makeWasmScene() {
-  return { set_axes: vi.fn() }
+  return { set_axes: vi.fn(), set_part_axes: vi.fn() }
 }
 
-function makeTool() {
+function makeTool(part: NodeRef | null = null) {
   const preview = new THREE.Group()
   const onCommit = vi.fn()
   const onToast = vi.fn()
   const wasmScene = makeWasmScene()
-  const tool = new AxesTool(wasmScene as never, preview, onCommit, onToast)
+  const tool = new AxesTool(wasmScene as never, preview, onCommit, onToast, () => part)
   return { tool, preview, onCommit, onToast, wasmScene }
 }
+
+describe('AxesTool — inside an open part', () => {
+  function threeClicks(tool: AxesTool): void {
+    tool.onPointerDown(makeSnap(1, 1, 0), rayThrough(1, 1))
+    tool.onPointerDown(makeSnap(1, 2, 0), rayThrough(1, 2))
+    tool.onPointerDown(makeSnap(0, 1, 0), rayThrough(0, 1))
+  }
+
+  it('an open Object or group gets axes of its own; the drawing axes stay', () => {
+    for (const [kind, num] of [['object', 0], ['group', 1]] as const) {
+      const { tool, onCommit, wasmScene } = makeTool({ kind, id: 7n })
+      expect(tool.statusHint()).toContain('this part')
+      threeClicks(tool)
+      expect(wasmScene.set_axes).not.toHaveBeenCalled()
+      expect(wasmScene.set_part_axes).toHaveBeenCalledTimes(1)
+      const [k, id, ox, oy, oz, xx, xy, xz, yx, yy, yz] = wasmScene.set_part_axes.mock.calls[0]
+      expect([k, id]).toEqual([num, 7n])
+      expect([ox, oy, oz]).toEqual([1, 1, 0])
+      expect([xx, xy, xz]).toEqual([0, 1, 0])
+      expect([yx, yy, yz]).toEqual([-1, 0, 0])
+      expect(onCommit).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('inside a component it moves the drawing axes and says so before the click', () => {
+    const { tool, wasmScene } = makeTool({ kind: 'instance', id: 3n })
+    expect(tool.statusHint()).toContain("component's own axes")
+    threeClicks(tool)
+    expect(wasmScene.set_part_axes).not.toHaveBeenCalled()
+    expect(wasmScene.set_axes).toHaveBeenCalledTimes(1)
+  })
+
+  it('a refused part frame shows a toast naming the part', () => {
+    const { tool, onCommit, onToast, wasmScene } = makeTool({ kind: 'object', id: 7n })
+    wasmScene.set_part_axes.mockImplementation(() => { throw new Error('LockedNode: locked') })
+    threeClicks(tool)
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(onToast).toHaveBeenCalledWith(expect.stringContaining("this part's axes"))
+  })
+})
 
 describe('AxesTool — three-click gesture', () => {
   it('axis-aligned picks commit set_axes with the literal world frame', () => {

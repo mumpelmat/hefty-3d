@@ -39,14 +39,18 @@ export const WORLD_DRAWING_AXES: DrawingAxes = {
 }
 
 /**
- * Read the document's current drawing axes from the kernel
- * (`Scene::axes` — 12 floats: origin, unit x, unit y, derived unit z).
- * Reshapes the flat buffer into `DrawingAxes`; does no validation of its
- * own (the kernel guarantees an orthonormal, right-handed result, since
- * `set_axes` is the only way to move it and it refuses anything else).
+ * Read the axes the tools work along from the kernel: the axes of the part
+ * open for editing (`Scene::active_axes`, set by the viewport from the
+ * part's own frame), else the document's drawing axes (`Scene::axes`).
+ * 12 floats: origin, unit x, unit y, derived unit z. Reshapes the flat
+ * buffer into `DrawingAxes`; does no validation of its own (the kernel
+ * guarantees an orthonormal, right-handed result, since `set_axes` and
+ * `set_context_axes` are the only ways to move it and both refuse anything
+ * else). A scene without `active_axes` (a test stub) reads `axes`.
  */
 export function getDrawingAxes(wasmScene: WasmScene): DrawingAxes {
-  const a = wasmScene.axes()
+  const scene = wasmScene as WasmScene & { active_axes?: () => Float64Array | number[] }
+  const a = typeof scene.active_axes === 'function' ? scene.active_axes() : wasmScene.axes()
   return {
     origin: [a[0], a[1], a[2]],
     x: [a[3], a[4], a[5]],

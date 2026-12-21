@@ -5543,7 +5543,13 @@ impl Document {
         let live = match entity {
             EntityRef::Object(id) => self.objects.get(*id).is_some_and(|r| !r.hidden),
             EntityRef::Sketch(id) => self.sketches.contains_key(*id) && !self.sketch_tombstoned(id),
-            EntityRef::Group(id) => self.groups.get(*id).is_some_and(|r| !r.hidden),
+            // The group the innermost open session edits is hidden while
+            // its members are edited in place, yet it is the part being
+            // edited: its own attributes (its axes) stay writable.
+            EntityRef::Group(id) => self
+                .groups
+                .get(*id)
+                .is_some_and(|r| !r.hidden || self.group_session_group() == Some(*id)),
             EntityRef::Component(id) => self.components.get(*id).is_some_and(|r| !r.hidden),
             EntityRef::Instance(id) => self.instances.get(*id).is_some_and(|r| !r.hidden),
             EntityRef::Guide(id) => self.guides.get(*id).is_some_and(|r| !r.hidden),

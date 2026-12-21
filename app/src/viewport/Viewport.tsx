@@ -34,7 +34,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { updateFatLineResolutions } from './fatLine'
 import { CANVAS_CLEAR_COLOR, MODEL_LIGHT_RIG, MODEL_SUN_POSITION } from './sceneLook'
-import { type PartFrame, buildPartAxes, editedInstance, disposePartAxes, framesForSelection, setPartAxesResolution, updatePartAxesScale } from './partAxes'
+import { type PartFrame, buildPartAxes, contextFrame, contextPart, editedInstance, disposePartAxes, framesForSelection, setPartAxesResolution, updatePartAxesScale } from './partAxes'
 import { getShowPartAxes } from '../settings/view'
 import { RenderScheduler } from './renderScheduler'
 import {
@@ -2798,6 +2798,7 @@ export default function Viewport({
   const scheduleRenderRef = useRef<() => void>(() => { /* filled in effect */ })
   /** Rebuilds the part-axes overlay from the current selection and context (filled in effect). */
   const rebuildPartAxesRef = useRef<() => void>(() => { /* filled in effect */ })
+  const applyContextAxesRef = useRef<() => void>(() => { /* filled in effect */ })
   // The drawing-plane cue layer is created inside the setup effect's closure
   // (keyed to `wasmScene`); this ref lets the separate activeContext-change
   // effect below reach it too, to clear a stale cue on context change
@@ -6600,6 +6601,7 @@ export default function Viewport({
       const innermost = stack.length > 0 ? stack[stack.length - 1] : null
       explodeSessionInstanceRef.current = innermost?.kind === 'instance' ? innermost.id : null
       rebuildPartAxes()
+      applyContextAxes()
 
       if (innermost === null) {
         sessionScopeKeysRef.current = null
@@ -8330,6 +8332,23 @@ export default function Viewport({
     }
     rebuildPartAxesRef.current = rebuildPartAxes
 
+    /** Inside a part open for editing, the tools work along the part's own
+     *  axes (`contextFrame`), as SketchUp draws inside a group along the
+     *  group's axes; the model axes are drawn there too. At the top level
+     *  they return to the drawing axes. Window state, never saved. */
+    function applyContextAxes(): void {
+      const frame = contextFrame(wasmScene, activeContextRef.current, sessionStackRef.current)
+      try {
+        if (frame === null) wasmScene.clear_context_axes()
+        else wasmScene.set_context_axes(...frame.origin, ...frame.x, ...frame.y)
+      } catch {
+        // A frame the kernel will not take keeps the drawing axes.
+        wasmScene.clear_context_axes()
+      }
+      scheduleRender()
+    }
+    applyContextAxesRef.current = applyContextAxes
+
     function setAxesVisible(visible: boolean): void {
       originAxes.visible = visible
       // Hidden axes must not snap or flash a cue — gate inference too.
@@ -8431,15 +8450,29 @@ export default function Viewport({
      * step, fully recorded/replayable). The origin-axes gizmo and inference
      * both read the frame fresh every frame/query, so nothing else needs
      * refreshing beyond the usual document-changed bookkeeping + a render.
+     *
+     * Inside an open Object or group that carries axes of its own (the
+     * Drawing Axes tool sets them there) it takes those away instead: the
+     * part is measured along its largest face again, as the axes the tools
+     * use there are the ones reset.
      */
     function resetAxes(): void {
+      const part = contextPart(activeContextRef.current, sessionStackRef.current)
+      const own = part !== null && (part.kind === 'object' || part.kind === 'group')
+        && wasmScene.has_part_axes(part.kind === 'object' ? 0 : 1, part.id)
+        ? part : null
       try {
-        wasmScene.set_axes(0, 0, 0, 1, 0, 0, 0, 1, 0)
+        if (own !== null) wasmScene.clear_part_axes(own.kind === 'object' ? 0 : 1, own.id)
+        else wasmScene.set_axes(0, 0, 0, 1, 0, 0, 0, 1, 0)
       } catch (err) {
         handleToast(friendlyErrorText(err))
         return
       }
       onDocumentChangedRef.current?.()
+      if (own !== null) {
+        applyContextAxesRef.current()
+        rebuildPartAxesRef.current()
+      }
       scheduleRender()
     }
 
@@ -9453,12 +9486,16 @@ export default function Viewport({
         // usual document-changed bookkeeping + a render. The origin-axes
         // gizmo and inference both read the frame fresh every frame/query
         // (see the render-loop position/quaternion update, and
-        // `getDrawingAxes`), so nothing else needs poking.
+        // `getDrawingAxes`). Inside an open part the tool sets that part's
+        // axes instead, which the tools work along there: re-read them.
         () => {
           onDocumentChangedRef.current?.()
+          applyContextAxesRef.current()
+          rebuildPartAxesRef.current()
           scheduleRender()
         },
         handleToast,
+        () => contextPart(activeContextRef.current, sessionStackRef.current),
       )
     }
 
@@ -13688,6 +13725,7 @@ export default function Viewport({
       disposeOriginAxes(originAxes)
       if (partAxesGroup !== null) disposePartAxes(partAxesGroup)
       rebuildPartAxesRef.current = () => { /* unmounted */ }
+      applyContextAxesRef.current = () => { /* unmounted */ }
       infiniteGrid.dispose()
       shopGradientTexture?.dispose()
       controls.dispose()
@@ -13805,6 +13843,7 @@ export default function Viewport({
     // Frame free sketches are in scope only for the session itself; an
     // object or legacy-instance context (even atop a session) excludes them.
     pushActiveScope(sceneRendererRef.current, wasmSceneRef.current, objectLit, instanceLit, inSession)
+    applyContextAxesRef.current()
     const tool = toolControllerRef.current?.activeTool
     if (tool !== undefined) {
       // The single editing-context channel (component-edit-parity.md phase

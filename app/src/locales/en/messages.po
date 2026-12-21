@@ -2717,8 +2717,16 @@ msgid "Click a point along the new red (X) axis."
 msgstr "Click a point along the new red (X) axis."
 
 #: src/tools/AxesTool.ts
+msgid "Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes."
+msgstr "Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes."
+
+#: src/tools/AxesTool.ts
 msgid "Click a point for the new origin."
 msgstr "Click a point for the new origin."
+
+#: src/tools/AxesTool.ts
+msgid "Click a point for this part's new origin — the tools work along its axes inside it."
+msgstr "Click a point for this part's new origin — the tools work along its axes inside it."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click a point of a drawing, or a corner or edge of a solid, to pick it up."
@@ -3636,6 +3644,10 @@ msgstr "Couldn’t save the file."
 #: src/log/reportBundle.ts
 msgid "couldn’t separate imported files from the steps"
 msgstr "couldn’t separate imported files from the steps"
+
+#: src/tools/AxesTool.ts
+msgid "Couldn't set this part's axes: {raw}"
+msgstr "Couldn't set this part's axes: {raw}"
 
 #: src/viewport/MeasurementBox.tsx
 msgid "Count or scale"
@@ -8828,6 +8840,10 @@ msgstr "Part"
 msgid "PART"
 msgstr "PART"
 
+#: src/palette/registry.ts
+msgid "part axes"
+msgstr "part axes"
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
@@ -9959,8 +9975,12 @@ msgid "Reset the camera to the default 3/4 home view and frame the whole model."
 msgstr "Reset the camera to the default 3/4 home view and frame the whole model."
 
 #: src/palette/registry.ts
-msgid "Reset the movable drawing axes back to world identity."
-msgstr "Reset the movable drawing axes back to world identity."
+msgid "Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it."
+msgstr "Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it."
+
+#: src/palette/registry.ts
+#~ msgid "Reset the movable drawing axes back to world identity."
+#~ msgstr "Reset the movable drawing axes back to world identity."
 
 #: src/palette/registry.ts
 msgid "reshape"

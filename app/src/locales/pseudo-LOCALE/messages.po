@@ -2717,7 +2717,15 @@ msgid "Click a point along the new red (X) axis."
 msgstr ""
 
 #: src/tools/AxesTool.ts
+msgid "Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes."
+msgstr ""
+
+#: src/tools/AxesTool.ts
 msgid "Click a point for the new origin."
+msgstr ""
+
+#: src/tools/AxesTool.ts
+msgid "Click a point for this part's new origin — the tools work along its axes inside it."
 msgstr ""
 
 #: src/tools/EditVertexTool.ts
@@ -3631,6 +3639,10 @@ msgstr ""
 
 #: src/log/reportBundle.ts
 msgid "couldn’t separate imported files from the steps"
+msgstr ""
+
+#: src/tools/AxesTool.ts
+msgid "Couldn't set this part's axes: {raw}"
 msgstr ""
 
 #: src/viewport/MeasurementBox.tsx
@@ -8822,6 +8834,10 @@ msgstr ""
 msgid "PART"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "part axes"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
@@ -9953,8 +9969,12 @@ msgid "Reset the camera to the default 3/4 home view and frame the whole model."
 msgstr ""
 
 #: src/palette/registry.ts
-msgid "Reset the movable drawing axes back to world identity."
+msgid "Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it."
 msgstr ""
+
+#: src/palette/registry.ts
+#~ msgid "Reset the movable drawing axes back to world identity."
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "reshape"

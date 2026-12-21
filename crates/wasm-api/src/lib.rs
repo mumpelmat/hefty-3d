@@ -29,6 +29,7 @@ mod live;
 mod log;
 // The plugin install exports exist only in a preview build
 // (`loader.kernelExports` of the "plugins" entry of preview-features.json).
+mod part_axes_api;
 #[cfg(hew_preview)]
 mod plugins_api;
 mod recording;
@@ -3603,6 +3604,10 @@ pub struct Scene {
     /// scoped avoids duplicate/ghost inference at sibling placements.
     active_inference_instance: Option<InstanceId>,
     active_inference_sketches: Vec<SketchId>,
+    /// The axes of the part open for editing ([`Scene::set_context_axes`]):
+    /// while set, inference snaps and locks to them instead of the
+    /// document's drawing axes. Window state, never saved or undone.
+    context_axes: Option<kernel::AxesFrame>,
     /// Whether the innermost open session frame's own drawing
     /// ([`Document::session_frame_sketches`]) is in the editing scope the
     /// sketch picks favor — the `frame_sketches` argument of
@@ -3781,6 +3786,12 @@ impl Scene {
     /// live (visible), or unregistered if hidden/gone — guides are now real
     /// snap targets ([`SnapKind::OnGuide`] / [`SnapKind::Endpoint`] for a
     /// guide point).
+    /// The frame inference snaps to: the open part's axes, else the
+    /// document's drawing axes.
+    fn inference_axes(&self) -> kernel::AxesFrame {
+        self.context_axes.unwrap_or_else(|| self.doc.axes())
+    }
+
     fn reconcile(&mut self, change: &DocChange) {
         // An owned sketch lives, dies, and moves with its owner, so every
         // touched object's drawing is re-registered too.
@@ -3794,7 +3805,7 @@ impl Scene {
         // this method), so this also re-syncs after undo/redo of an axes
         // move. Cheap (a few floats) and always correct, since it just
         // mirrors whatever `Document::axes` already holds.
-        self.inference.set_axes_frame(self.doc.axes());
+        self.inference.set_axes_frame(self.inference_axes());
 
         // Objects: drop the cached mesh, then (re)register *world* objects with
         // inference at identity, or drop hidden/gone ones. Definition members
@@ -4142,6 +4153,7 @@ impl Scene {
             hidden_instances: std::collections::BTreeSet::new(),
             active_inference_instance: None,
             active_inference_sketches: Vec::new(),
+            context_axes: None,
             pick_scope_frame_sketches: false,
             api_connections: std::collections::HashMap::new(),
             api_registry: api::Registry::protocol_1(),
@@ -5204,7 +5216,7 @@ impl Scene {
         self.rim_cache.borrow_mut().clear();
         self.census_cache.borrow_mut().take();
         self.inference = self.inference.fresh_with_view_settings();
-        self.inference.set_axes_frame(self.doc.axes());
+        self.inference.set_axes_frame(self.inference_axes());
         self.inference
             .register_solids(&self.doc, &self.hidden_objects, &self.hidden_instances);
         self.reregister_guides();
@@ -8314,6 +8326,71 @@ impl Scene {
         Ok(())
     }
 
+    /// The axes tools work along while a part is open for editing: the
+    /// part's own axes ([`Scene::set_context_axes`]) when set, else the
+    /// document's drawing axes ([`Scene::axes`]). Same 12-float layout as
+    /// [`Scene::axes`].
+    pub fn active_axes(&self) -> Vec<f64> {
+        let frame = self.inference_axes();
+        let z = frame.z();
+        vec![
+            frame.origin.x,
+            frame.origin.y,
+            frame.origin.z,
+            frame.x.x,
+            frame.x.y,
+            frame.x.z,
+            frame.y.x,
+            frame.y.y,
+            frame.y.z,
+            z.x,
+            z.y,
+            z.z,
+        ]
+    }
+
+    /// Opening a part for editing: inference snaps and locks to the frame
+    /// spanned by origin `(ox,oy,oz)`, red `(xx,xy,xz)` and green
+    /// `(yx,yy,yz)` instead of the document's drawing axes, as SketchUp
+    /// draws inside a group along the group's axes. Window state: not
+    /// saved, not undone, not recorded; [`Scene::clear_context_axes`] (or
+    /// opening another document) returns to the drawing axes.
+    ///
+    /// # Errors
+    /// - `NonFinite` — a non-finite origin or direction component.
+    /// - `NonOrthonormal` — the red/green directions are not each unit
+    ///   length, or not mutually perpendicular. Nothing is renormalized.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_context_axes(
+        &mut self,
+        ox: f64,
+        oy: f64,
+        oz: f64,
+        xx: f64,
+        xy: f64,
+        xz: f64,
+        yx: f64,
+        yy: f64,
+        yz: f64,
+    ) -> Result<(), ApiError> {
+        let frame = kernel::AxesFrame::new(
+            Point3::new(ox, oy, oz),
+            kernel::Vec3::new(xx, xy, xz),
+            kernel::Vec3::new(yx, yy, yz),
+        )
+        .map_err(|e| api_err(&e, &format!("{e:?}")))?;
+        self.context_axes = Some(frame);
+        self.inference.set_axes_frame(frame);
+        Ok(())
+    }
+
+    /// Leaving the part open for editing: inference returns to the
+    /// document's drawing axes ([`Scene::set_context_axes`]).
+    pub fn clear_context_axes(&mut self) {
+        self.context_axes = None;
+        self.inference.set_axes_frame(self.doc.axes());
+    }
+
     /// Handles of all currently visible groups (ungrouped groups are hidden,
     /// not listed).
     pub fn group_ids(&self) -> Vec<u64> {
@@ -8351,6 +8428,9 @@ impl Scene {
     /// placement — the measurement the cut list and the parts sheet show.
     /// `kind` is `0` = object, `1` = group, `2` = instance.
     ///
+    /// The group an open group session edits holds nothing while its
+    /// members are edited in place; it is measured over those members.
+    ///
     /// # Errors
     /// - `NotPlaced` — the handle is stale, hidden, or not a world
     ///   node.
@@ -8359,6 +8439,9 @@ impl Scene {
     ///   walk lists.
     pub fn part_frame_json(&self, kind: u8, id: u64) -> Result<String, ApiError> {
         let node = node_id(kind, id)?;
+        if let Some(open) = self.open_group_frame_json(node) {
+            return open;
+        }
         let occ = self
             .doc
             .occurrence_at(&[], node)
@@ -17313,6 +17396,20 @@ impl Scene {
                 } => {
                     self.move_solid_vertices(object, points, dx, dy, dz)?;
                 }
+                SetPartAxes {
+                    kind,
+                    id,
+                    frame: Some([ox, oy, oz, xx, xy, xz, yx, yy, yz]),
+                } => {
+                    self.set_part_axes(kind, id, ox, oy, oz, xx, xy, xz, yx, yy, yz)?;
+                }
+                SetPartAxes {
+                    kind,
+                    id,
+                    frame: None,
+                } => {
+                    self.clear_part_axes(kind, id)?;
+                }
                 Loft { spec } => {
                     self.loft(&spec)?;
                 }
@@ -17471,10 +17568,12 @@ impl Scene {
         self.open_draft = None;
         self.active_inference_instance = None;
         self.active_inference_sketches.clear();
+        // The part open for editing belonged to the old document.
+        self.context_axes = None;
         // Movable drawing axes (tool-parity design §4): the fresh
         // `InferenceScene` starts at world identity — sync it to whatever
         // the new document's axes actually are before anything snaps.
-        self.inference.set_axes_frame(self.doc.axes());
+        self.inference.set_axes_frame(self.inference_axes());
     }
 
     /// Replace this scene's document with one deserialized from `bytes` (a
@@ -24453,6 +24552,87 @@ mod tests {
         );
     }
 
+    /// The axes of a part open for editing steer inference without
+    /// touching the document: the X lock follows the part's red axis, a
+    /// document change keeps them, and leaving the part or opening another
+    /// document returns to the drawing axes. Nothing enters the history.
+    #[test]
+    fn context_axes_steer_inference_until_cleared_and_never_enter_the_document() {
+        let mut scene = Scene::new();
+        let x_lock_direction = |scene: &Scene| {
+            scene
+                .snap(
+                    1.4,
+                    2.7,
+                    8.0,
+                    0.0,
+                    0.0,
+                    -1.0,
+                    0.3,
+                    Some(vec![1.0, 2.0, 3.0].into_boxed_slice()),
+                    Some(0),
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .expect("snap call succeeds")
+                .expect("axis lock with an anchor always resolves")
+                .direction()
+        };
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        assert!(
+            scene
+                .set_context_axes(0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+                .is_err(),
+            "a non-orthonormal frame is refused"
+        );
+        scene
+            .set_context_axes(1.0, 2.0, 3.0, s, s, 0.0, -s, s, 0.0)
+            .expect("an orthonormal frame");
+        let identity = vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+        assert_eq!(scene.axes(), identity, "the document's axes are untouched");
+        assert_eq!(
+            scene.active_axes()[..9],
+            [1.0, 2.0, 3.0, s, s, 0.0, -s, s, 0.0]
+        );
+        assert_eq!(scene.undo_depth(), 0, "nothing entered the history");
+        let d = x_lock_direction(&scene).expect("a locked direction");
+        assert!(
+            (d[0] - s).abs() < 1e-12 && (d[1] - s).abs() < 1e-12,
+            "{d:?}"
+        );
+
+        // A document change reconciles inference and keeps the part's axes.
+        let sketch = scene
+            .begin_sketch_on_plane(0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+            .unwrap();
+        scene
+            .sketch_add_segment(sketch, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+            .unwrap();
+        let d = x_lock_direction(&scene).expect("a locked direction");
+        assert!((d[0] - s).abs() < 1e-12, "still the part's red axis: {d:?}");
+
+        scene.clear_context_axes();
+        assert_eq!(scene.active_axes(), identity);
+        assert_eq!(x_lock_direction(&scene), Some(vec![1.0, 0.0, 0.0]));
+
+        scene
+            .set_context_axes(1.0, 2.0, 3.0, s, s, 0.0, -s, s, 0.0)
+            .unwrap();
+        let saved = scene.save();
+        scene.load(&saved).unwrap();
+        assert_eq!(
+            scene.active_axes(),
+            identity,
+            "another document starts on its own drawing axes"
+        );
+    }
+
     /// A direction lock (`lock_direction`) holds the snap to the line
     /// through the anchor along that direction, normalized at the boundary,
     /// and wins over an axis lock given alongside it.
@@ -25696,6 +25876,105 @@ mod tests {
         assert!(v["generation"].is_u64() && v["epoch"].is_u64());
         let err = scene.part_frame_json(0, o ^ 0xffff_0000_0000).unwrap_err();
         assert!(err.0.starts_with("NotPlaced"), "got {}", err.0);
+    }
+
+    /// `set_part_axes` takes a world frame and the part then reports it as
+    /// its own (`source` attribute), one undo step; `clear_part_axes` takes
+    /// it away again, and both record a call that replays.
+    #[test]
+    fn set_part_axes_gives_a_part_its_own_axes_until_cleared() {
+        let frame = |scene: &Scene, o: u64| -> serde_json::Value {
+            serde_json::from_str(&scene.part_frame_json(0, o).unwrap()).unwrap()
+        };
+        let vec3 = |v: &serde_json::Value| -> [f64; 3] {
+            let a = v.as_array().unwrap();
+            [0, 1, 2].map(|i| a[i].as_f64().unwrap())
+        };
+        let close = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 1e-9);
+        let (s3, c3) = (0.5_f64.sqrt(), 0.5_f64.sqrt());
+
+        let mut scene = Scene::new();
+        scene.start_recording();
+        let (s, r) = ground_unit_square(&mut scene);
+        let o = scene.extrude_region(s, r, 0.25).unwrap();
+        assert!(!scene.has_part_axes(0, o));
+        let depth = scene.undo_depth();
+
+        scene
+            .set_part_axes(0, o, 0.5, 0.5, 0.0, c3, s3, 0.0, -s3, c3, 0.0)
+            .unwrap();
+        scene.stop_recording();
+        assert!(scene.has_part_axes(0, o));
+        assert_eq!(scene.undo_depth(), depth + 1);
+        let v = frame(&scene, o);
+        assert_eq!(v["source"], "attribute");
+        assert!(close(vec3(&v["origin"]), [0.5, 0.5, 0.0]), "{v}");
+        assert!(close(vec3(&v["x"]), [c3, s3, 0.0]), "{v}");
+        assert!(close(vec3(&v["y"]), [-s3, c3, 0.0]), "{v}");
+        assert!(close(vec3(&v["z"]), [0.0, 0.0, 1.0]), "{v}");
+
+        // The recording replays into a fresh scene with the same result.
+        let golden = scene.state_hash();
+        let json = scene.take_recording();
+        assert!(json.contains("\"set_part_axes\""), "the call is recorded");
+        let mut again = Scene::new();
+        assert_eq!(again.replay(&json).unwrap(), golden);
+        assert_eq!(frame(&again, o)["source"], "attribute");
+
+        scene.scene_undo().unwrap();
+        assert!(!scene.has_part_axes(0, o));
+        assert_eq!(frame(&scene, o)["source"], "face");
+
+        scene
+            .set_part_axes(0, o, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+            .unwrap();
+        scene.clear_part_axes(0, o).unwrap();
+        assert!(!scene.has_part_axes(0, o));
+        assert_eq!(frame(&scene, o)["source"], "face");
+        let depth = scene.undo_depth();
+        scene.clear_part_axes(0, o).unwrap();
+        assert_eq!(scene.undo_depth(), depth, "clearing nothing is no step");
+
+        let bad = scene.set_part_axes(0, o, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+        assert!(bad.is_err(), "parallel axes are not a frame");
+    }
+
+    /// The group an open group session edits holds no leaves, yet it is
+    /// measured over its members and takes axes of its own there; they are the same
+    /// after the session closes.
+    #[test]
+    fn an_open_group_is_measured_over_its_members_and_takes_axes() {
+        let frame = |scene: &Scene, g: u64| -> serde_json::Value {
+            serde_json::from_str(&scene.part_frame_json(1, g).unwrap()).unwrap()
+        };
+        let mut scene = Scene::new();
+        let (s, r) = ground_unit_square(&mut scene);
+        let a = scene.extrude_region(s, r, 0.25).unwrap();
+        let (s, r) = ground_unit_square_at(&mut scene, 3.0, 0.0);
+        let b = scene.extrude_region(s, r, 0.25).unwrap();
+        let g = scene.group_nodes(&[0, 0], &[a, b]).unwrap();
+        let closed = frame(&scene, g);
+        scene.open_group_session(g).unwrap();
+        let open = frame(&scene, g);
+        assert_eq!(open["source"], closed["source"]);
+        assert_eq!(open["origin"], closed["origin"]);
+        assert_eq!(open["x"], closed["x"]);
+
+        scene
+            .set_part_axes(1, g, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0)
+            .unwrap();
+        let set = frame(&scene, g);
+        assert_eq!(set["source"], "attribute");
+        scene.close_group_session().unwrap();
+        let after = frame(&scene, g);
+        assert_eq!(after["source"], "attribute");
+        for k in ["origin", "x", "y", "z"] {
+            let (p, q) = (set[k].as_array().unwrap(), after[k].as_array().unwrap());
+            for i in 0..3 {
+                let (p, q) = (p[i].as_f64().unwrap(), q[i].as_f64().unwrap());
+                assert!((p - q).abs() < 1e-9, "{k}: {set} vs {after}");
+            }
+        }
     }
 
     /// `measure_json` answers `hew.query.measure`'s result for a world node

@@ -2672,8 +2672,16 @@ msgid "Click a point along the new red (X) axis."
 msgstr "Klicken Sie auf einen Punkt entlang der neuen roten (X-)Achse."
 
 #: src/tools/AxesTool.ts
+msgid "Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes."
+msgstr "Klicken Sie auf einen Punkt für die neuen Zeichenachsen des Modells – in dieser Komponente folgen die Werkzeuge den eigenen Achsen der Komponente."
+
+#: src/tools/AxesTool.ts
 msgid "Click a point for the new origin."
 msgstr "Klicken Sie auf einen Punkt für den neuen Ursprung."
+
+#: src/tools/AxesTool.ts
+msgid "Click a point for this part's new origin — the tools work along its axes inside it."
+msgstr "Klicken Sie auf einen Punkt für den neuen Ursprung dieses Teils – in ihm arbeiten die Werkzeuge entlang seiner Achsen."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click a point of a drawing, or a corner or edge of a solid, to pick it up."
@@ -3564,6 +3572,10 @@ msgstr "Die Datei konnte nicht gespeichert werden."
 #: src/log/reportBundle.ts
 msgid "couldn’t separate imported files from the steps"
 msgstr "Importierte Dateien konnten nicht von den Schritten getrennt werden"
+
+#: src/tools/AxesTool.ts
+msgid "Couldn't set this part's axes: {raw}"
+msgstr "Die Achsen dieses Teils konnten nicht gesetzt werden: {raw}"
 
 #: src/viewport/MeasurementBox.tsx
 msgid "Count or scale"
@@ -8688,6 +8700,10 @@ msgstr "Teil"
 msgid "PART"
 msgstr "TEIL"
 
+#: src/palette/registry.ts
+msgid "part axes"
+msgstr "Teileachsen"
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 msgid "Part Axes"
@@ -9815,8 +9831,12 @@ msgid "Reset the camera to the default 3/4 home view and frame the whole model."
 msgstr "Kamera auf die Standard-Startansicht (3/4) zurücksetzen und das ganze Modell einpassen."
 
 #: src/palette/registry.ts
-msgid "Reset the movable drawing axes back to world identity."
-msgstr "Die beweglichen Zeichenachsen auf die Weltachsen zurücksetzen."
+msgid "Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it."
+msgstr "Die beweglichen Zeichenachsen auf die Weltachsen zurücksetzen – in einem geöffneten Teil die dafür gesetzten Achsen entfernen."
+
+#: src/palette/registry.ts
+#~ msgid "Reset the movable drawing axes back to world identity."
+#~ msgstr "Die beweglichen Zeichenachsen auf die Weltachsen zurücksetzen."
 
 #: src/palette/registry.ts
 msgid "reshape"

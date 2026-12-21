@@ -1574,6 +1574,14 @@ pub enum RecordedCall {
         points: Vec<f64>,
         delta: [f64; 3],
     },
+    /// `set_part_axes(kind, id, origin, x, y)` with the nine numbers in
+    /// world coordinates, or `clear_part_axes(kind, id)` when `frame` is
+    /// absent. Additive variant: old recordings replay unchanged.
+    SetPartAxes {
+        kind: u8,
+        id: u64,
+        frame: Option<[f64; 9]>,
+    },
     /// `loft(spec_json)` — the JSON verbatim.
     Loft { spec: String },
     /// `array_along_path(kinds, ids, path, count, scale_from, scale_to,

@@ -8,6 +8,7 @@ import {
   framesForSelection,
   updatePartAxesScale,
   editedInstance,
+  contextFrame,
 } from './partAxes'
 
 type Pose = number[]
@@ -153,5 +154,70 @@ describe('partAxes', () => {
     updatePartAxesScale(g, (o) => o[0] * 0.01)
     const tip = new THREE.Vector3(0, 0, 1).applyMatrix4(g.children[0].matrix)
     expect(tip.z - 3).toBeCloseTo(PART_AXIS_ARM_PX * 0.01)
+  })
+})
+
+describe('contextFrame — the axes of the part open for editing', () => {
+  const c = Math.cos(Math.PI / 6)
+  const n = Math.sin(Math.PI / 6)
+  const turned = { origin: [1, 2, 0], x: [c, n, 0], y: [-n, c, 0], z: [0, 0, 1], extents: [2, 1, 1] }
+  const withMembers = (members: NodeRef[], frames: Record<string, unknown>, poses: Record<string, Pose> = {}) => ({
+    ...fakeScene(poses, frames),
+    session_members: () => members.map((m) => ({ kind: m.kind, id: m.id })),
+    axes: () => Float64Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]),
+  }) as unknown as Parameters<typeof contextFrame>[0]
+
+  it('is the open object’s own frame, turned with it', () => {
+    const f = contextFrame(withMembers([], { '0:5': turned }), [obj(5)], [])
+    expect(f?.origin).toEqual([1, 2, 0])
+    expect(f?.x[0]).toBeCloseTo(c)
+    expect(f?.x[1]).toBeCloseTo(n)
+    expect(f?.z[2]).toBeCloseTo(1)
+  })
+
+  it('stands a frame measured on a bottom or side face up: blue is up, red keeps the length', () => {
+    const onBottom = { origin: [0, 0, 0], x: [c, n, 0], y: [n, -c, 0], z: [0, 0, -1], extents: [2, 1, 1], source: 'face' }
+    const f = contextFrame(withMembers([], { '0:5': onBottom }), [obj(5)], [])!
+    f.z.forEach((v, i) => expect(v).toBeCloseTo([0, 0, 1][i], 12))
+    expect(f.x[0]).toBeCloseTo(c)
+    expect(f.x[1]).toBeCloseTo(n)
+    const onSide = { origin: [0, 0, 0], x: [c, n, 0], y: [0, 0, 1], z: [n, -c, 0], extents: [2, 1, 1], source: 'face' }
+    const g = contextFrame(withMembers([], { '0:5': onSide }), [obj(5)], [])!
+    g.z.forEach((v, i) => expect(v).toBeCloseTo([0, 0, 1][i], 12))
+    expect(g.x[0]).toBeCloseTo(c)
+  })
+
+  it('keeps an override as the person set it', () => {
+    const set = { origin: [0, 0, 0], x: [0, 1, 0], y: [0, 0, 1], z: [1, 0, 0], extents: [1, 1, 1], source: 'attribute' }
+    const f = contextFrame(withMembers([], { '0:5': set }), [obj(5)], [])!
+    expect(f.z).toEqual([1, 0, 0])
+  })
+
+  it('is a component’s placement axes', () => {
+    const f = contextFrame(withMembers([], {}, { '1': rotZ(30, 1, [4, 0, 0]) }), [inst(1)], [])
+    expect(f?.origin).toEqual([4, 0, 0])
+    expect(f?.x[1]).toBeCloseTo(n)
+  })
+
+  it('in a group session reads the largest member when the group itself is hidden', () => {
+    const small = { ...turned, x: [1, 0, 0], y: [0, 1, 0], extents: [0.5, 0.5, 0.5] }
+    const scene = withMembers([obj(7), obj(8)], { '0:7': small, '0:8': turned })
+    const f = contextFrame(scene, [], [group(3)])
+    expect(f?.x[0]).toBeCloseTo(c)
+    expect(f?.x[1]).toBeCloseTo(n)
+  })
+
+  it('is null at the top level and for a part with no frame', () => {
+    const scene = withMembers([], {})
+    expect(contextFrame(scene, [], [])).toBeNull()
+    expect(contextFrame(scene, [obj(9)], [])).toBeNull()
+  })
+
+  it('squares up a frame whose axes are not quite perpendicular', () => {
+    const skew = { origin: [0, 0, 0], x: [2, 0, 0], y: [0.01, 1, 0], z: [0, 0, 1], extents: [1, 1, 1] }
+    const f = contextFrame(withMembers([], { '0:5': skew }), [obj(5)], [])!
+    expect(f.x).toEqual([1, 0, 0])
+    expect(f.x[0] * f.y[0] + f.x[1] * f.y[1] + f.x[2] * f.y[2]).toBeCloseTo(0, 12)
+    expect(Math.hypot(...f.y)).toBeCloseTo(1, 12)
   })
 })

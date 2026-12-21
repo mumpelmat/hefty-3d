@@ -28,6 +28,12 @@
  *      the user off the line. On a valid third click, `set_axes` commits and
  *      the tool returns to idle.
  *
+ * Inside an open Object or group the three clicks set THAT part's own axes
+ * (`set_part_axes`, the `hew.part/frame` override, saved with the part and
+ * turning with it), which the tools then work along there; the drawing axes
+ * stay. Inside a component they set the drawing axes, as at the top level:
+ * a component's axes are its definition's, re-based outside the edit.
+ *
  * Escape steps back exactly ONE stage (x-picked → origin-picked → idle),
  * matching FollowMeTool's Escape convention (see its `onKey`'s Escape
  * block) rather than ProtractorTool's full-cancel-on-Escape — re-aiming the
@@ -41,12 +47,15 @@ import type { Tool, Snap } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
 import type { V3 } from '../viewport/geoHelpers'
+import type { NodeRef } from '../panels/treeModel'
 import { normalize3 } from './transformMath'
 import { axisColorsForTheme } from '../viewport/axisColors'
 import { getResolvedTheme } from '../settings/theme'
 
 export type OnAxesCommitted = () => void
 export type OnToast = (message: string, code?: string) => void
+/** The part open for editing, or null at the top level (`contextPart`). */
+export type ContextPart = () => NodeRef | null
 
 type Stage =
   | { kind: 'idle' }
@@ -75,8 +84,16 @@ export class AxesTool implements Tool {
         return t`Click a point along the new red (X) axis.`
       case 'x-picked':
         return t`Click a point along the new green (Y) axis — not in line with the first two.`
-      default:
+      default: {
+        const part = this.contextPart()
+        if (part?.kind === 'object' || part?.kind === 'group') {
+          return t`Click a point for this part's new origin — the tools work along its axes inside it.`
+        }
+        if (part?.kind === 'instance') {
+          return t`Click a point for the model's new drawing axes — inside this component the tools follow the component's own axes.`
+        }
         return t`Click a point for the new origin.`
+      }
     }
   }
 
@@ -85,6 +102,7 @@ export class AxesTool implements Tool {
   private wasmScene: WasmScene
   private onCommit: OnAxesCommitted
   private onToast: OnToast
+  private contextPart: ContextPart
 
   /** THREE.js LineSegments for the in-progress axis preview (origin → last
    *  snapped cursor point), colored red while picking X and green while
@@ -96,11 +114,13 @@ export class AxesTool implements Tool {
     previewGroup: THREE.Group,
     onCommit: OnAxesCommitted,
     onToast: OnToast,
+    contextPart: ContextPart = () => null,
   ) {
     this.wasmScene = wasmScene
     this.preview = previewGroup
     this.onCommit = onCommit
     this.onToast = onToast
+    this.contextPart = contextPart
   }
 
   // ── Tool interface ──────────────────────────────────────────────────────
@@ -195,12 +215,21 @@ export class AxesTool implements Tool {
    * `_commitParallelGuide`/`confirmRescale`).
    */
   private _commit(origin: V3, x: V3, y: V3): void {
+    const part = this.contextPart()
+    const own = part?.kind === 'object' || part?.kind === 'group' ? part : null
     try {
-      this.wasmScene.set_axes(origin[0], origin[1], origin[2], x[0], x[1], x[2], y[0], y[1], y[2])
+      if (own !== null) {
+        this.wasmScene.set_part_axes(
+          own.kind === 'object' ? 0 : 1, own.id,
+          origin[0], origin[1], origin[2], x[0], x[1], x[2], y[0], y[1], y[2],
+        )
+      } else {
+        this.wasmScene.set_axes(origin[0], origin[1], origin[2], x[0], x[1], x[2], y[0], y[1], y[2])
+      }
       this.onCommit()
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err)
-      this.onToast(t`Couldn't move the drawing axes: ${raw}`)
+      this.onToast(own !== null ? t`Couldn't set this part's axes: ${raw}` : t`Couldn't move the drawing axes: ${raw}`)
     }
     this.cancel()
   }

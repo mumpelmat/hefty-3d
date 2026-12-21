@@ -359,6 +359,7 @@ longer replay.
 | `transform_guide` | `guide`, `affine[12]` | move a construction guide |
 | `duplicate_guide_array` | `guide`, `affine[12]`, `count` | copy a construction guide `count` times along the affine step |
 | `set_axes` | `origin[3]`, `x[3]`, `y[3]` | set the axes origin and X and Y directions; Z is derived as X × Y |
+| `set_part_axes` | `kind`, `id`, `frame[9]` (origin, X, Y in world coordinates) or null | give an Object or group its own axes; null takes them away |
 | `add_linear_dimension` | `a_node_kind`, `a_node_id`, `a_point[3]`, `b_node_kind`, `b_node_id`, `b_point[3]`, `offset[3]`, `plane[6]`, `text_override` | add a linear dimension between two anchored points |
 | `add_radial_dimension` | `anchor_node_kind`, `anchor_node_id`, `anchor_point[3]`, `kind`, `curve_center[3]`, `curve_radius`, `curve_plane[6]`, `leader_dir[3]`, `text_override` | add a radial dimension of a curve |
 | `add_leader_text` | `anchor_node_kind`, `anchor_node_id`, `anchor_point[3]`, `offset[3]`, `text` | add a leader text annotation pointing at an anchor |

@@ -203,3 +203,38 @@ test('Drawing Axes tool: Escape steps back one stage instead of fully cancelling
   expect(axes).toEqual(WORLD_IDENTITY)
   expect(await page.evaluate(() => window.__hew_test!.getModelStateHash())).toBe(hash0)
 })
+
+test('Drawing Axes tool inside an opened box sets the box\'s own axes; Reset takes them away', async ({ page }) => {
+  const ctx = await setup(page)
+  const id = await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 1))
+  // Double-click a side of the box: it opens for editing.
+  const side = px(ctx, 2, 1, 0.5)
+  await page.mouse.move(side.x, side.y)
+  await page.mouse.click(side.x, side.y, { clickCount: 2 })
+  await page.waitForTimeout(250)
+
+  await activateFromToolsMenu(page, 'Drawing Axes')
+  await clickWorld(page, ctx, 0, 0, 1) // origin
+  await clickWorld(page, ctx, 0, 2, 1) // red along world +Y
+  await clickWorld(page, ctx, 2, 0, 1) // green along world +X — commits
+
+  const set = await page.evaluate((o) => ({
+    frame: window.__hew_test!.getPartFrame(o),
+    drawing: window.__hew_test!.getDrawingAxes(),
+    active: window.__hew_test!.getActiveAxes(),
+    err: window.__hew_test!.getLastError(),
+  }), id)
+  expect(set.err).toBeNull()
+  // The box carries the axes; the model's drawing axes did not move.
+  expect(set.frame.source).toBe('attribute')
+  expect(set.drawing).toEqual(WORLD_IDENTITY)
+  const want = [0, 0, 1, 0, 1, 0, 1, 0, 0]
+  for (let i = 0; i < 9; i++) {
+    expect(set.active[i]).toBeCloseTo(want[i], 5)
+  }
+
+  // Inside the box, Reset Drawing Axes takes the box's own axes away.
+  await resetAxesFromMenu(page)
+  const reset = await page.evaluate((o) => window.__hew_test!.getPartFrame(o), id)
+  expect(reset.source).toBe('face')
+})

@@ -1095,3 +1095,33 @@ fn ungrouping_a_drawing_member_group_in_a_group_session_folds_its_members_back()
     let back = Document::load(&doc.save()).expect("the saved bytes reopen after redo");
     assert_eq!(back.state_hash(), closed);
 }
+
+/// The group an open session edits is hidden while its members are edited
+/// in place, yet it is the part being edited: its own attributes (its axes)
+/// can be written there, they undo as one step, and they stay on the group
+/// after the session closes.
+#[test]
+fn the_open_group_takes_attribute_writes_that_outlast_the_session() {
+    use kernel::{AttrTarget, AttrValue, EntityRef};
+    let mut doc = Document::new();
+    let (g, _, _) = two_box_group(&mut doc);
+    let target = AttrTarget::Entity(EntityRef::Group(g));
+    let has = |doc: &Document| {
+        doc.attr_get(&target)
+            .unwrap()
+            .and_then(|d| d.get("hew.part"))
+            .is_some_and(|ns| ns.contains_key("frame"))
+    };
+    doc.open_group_session(g).unwrap();
+    doc.attr_set(target.clone(), "hew.part", "frame", AttrValue::Bool(true))
+        .expect("the open group's own attributes are writable");
+    assert!(has(&doc));
+    doc.undo().unwrap();
+    assert!(!has(&doc), "the write undoes as one step");
+    doc.redo().unwrap();
+    doc.close_group_session().unwrap();
+    assert!(
+        has(&doc),
+        "the attribute stays on the group after the close"
+    );
+}

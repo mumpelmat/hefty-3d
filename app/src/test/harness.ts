@@ -571,6 +571,20 @@ export interface HewTestHarness {
    */
   getDrawingAxes(): number[]
 
+  /**
+   * The axes the tools work along right now (`Scene::active_axes`): the
+   * axes of the part open for editing, else the drawing axes. Same 12-float
+   * layout as {@link getDrawingAxes}.
+   */
+  getActiveAxes(): number[]
+
+  /**
+   * An Object's part frame (`Scene::part_frame_json`): its origin, axes and
+   * extents measured along its own axes, so a spec can check a turned part
+   * kept its shape.
+   */
+  getPartFrame(object: string): { origin: number[]; x: number[]; y: number[]; z: number[]; extents: number[]; source: string }
+
   /** Handles of every currently live annotation (dimension/leader text —
    * docs/design/dimensions-text.md). */
   getAnnotationIds(): string[]
@@ -2320,6 +2334,8 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     paletteSearch: (query) => rankEntries(query, paletteEntries(), []).map((e) => e.id),
     commandForChord: (chord) => commandForChord(chord),
     getDrawingAxes: () => query((s) => Array.from(s.axes())),
+    getActiveAxes: () => query((s) => Array.from(s.active_axes())),
+    getPartFrame: (object: string) => query((s) => JSON.parse(s.part_frame_json(0, BigInt(object)))),
 
     getAnnotationIds: () => query((s) => Array.from(s.annotation_ids()).map(String)),
     getAnnotationKind: (id) => query((s) => s.annotation_kind(BigInt(id))),

@@ -270,7 +270,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'edit-intersect', label: t`Intersect`, description: t`Keep only the volume all the selected solids share (boolean intersection).`, group: 'Actions', synonyms: [t`boolean`, t`common`, t`overlap`], gate: 'canBoolean' },
     { id: 'toggle-axes', label: t`Toggle Axes`, description: t`Show or hide the world axes.`, group: 'Actions' },
     { id: 'toggle-part-axes', label: t`Toggle Part Axes`, description: t`Show or hide the axes of the selected components and parts.`, group: 'Actions' },
-    { id: 'reset-axes', label: t`Reset Drawing Axes`, description: t`Reset the movable drawing axes back to world identity.`, group: 'Actions', synonyms: [t`drawing axes`, t`origin`, t`reset axes`] },
+    { id: 'reset-axes', label: t`Reset Drawing Axes`, description: t`Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it.`, group: 'Actions', synonyms: [t`drawing axes`, t`origin`, t`reset axes`, t`part axes`] },
     { id: 'toggle-grid', label: t`Toggle Grid`, description: t`Show or hide the ground grid.`, group: 'Actions' },
     { id: 'toggle-guides', label: t`Toggle Guides`, description: t`Show or hide construction guides.`, group: 'Actions' },
     { id: 'toggle-section-active', label: t`Section Cut`, description: t`Turn the placed section plane's clip on or off without removing it.`, group: 'Actions', synonyms: [t`section`, t`cut`, t`section plane`, t`cross-section`, t`active cut`, t`toggle section active`, t`toggle section`] },

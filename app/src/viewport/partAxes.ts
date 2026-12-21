@@ -16,7 +16,7 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import type { Scene as WasmScene } from '../wasm/loader'
-import { nodeKindToNumber, type NodeRef } from '../panels/treeModel'
+import { nodeKindToNumber, nodeRefFromJs, type NodeRef } from '../panels/treeModel'
 import { axisColorsForTheme } from './axisColors'
 import { DEPTH_BIAS } from './depthPolicy'
 import type { V3 } from './geoHelpers'
@@ -288,4 +288,111 @@ export function disposePartAxes(group: THREE.Group): void {
       ;(o.material as THREE.Material).dispose()
     }
   })
+}
+
+/** The scene reads {@link contextFrame} needs on top of the overlay's. */
+export type ContextFrameScene = FrameScene & Pick<WasmScene, 'session_members' | 'axes'>
+
+interface PartFrameJson { origin?: V3; x?: V3; y?: V3; source?: string; extents?: [number, number, number] }
+
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const neg3 = (a: V3): V3 => [-a[0], -a[1], -a[2]]
+
+/**
+ * A measured frame turned so that its axis nearest `up` is blue, pointing
+ * up, and red keeps the part's length where it can: the same three lines,
+ * relabeled. A part frame read off a face can put blue on any face's
+ * normal (a box's bottom, or a long side), which reads as a model lying on
+ * its side once the tools work along it.
+ */
+function upright(frame: PartFrame, up: V3): PartFrame {
+  const axes: V3[] = [frame.x, frame.y, frame.z]
+  let k = 0
+  for (let i = 1; i < 3; i++) if (Math.abs(dot3(axes[i], up)) > Math.abs(dot3(axes[k], up))) k = i
+  const z = dot3(axes[k], up) < 0 ? neg3(axes[k]) : axes[k]
+  const x = axes[k === 0 ? 1 : 0]
+  return { origin: frame.origin, x, y: cross3(z, x), z }
+}
+
+/** A world Object's or group's own frame (`part_frame_json`: its largest
+ *  face, or its override), with the size of that face, or null when it has
+ *  none to read (stale, hidden, nothing to measure). */
+function ownFrame(scene: ContextFrameScene, kind: 0 | 1, id: bigint): { frame: PartFrame; area: number } | null {
+  try {
+    const f = JSON.parse(scene.part_frame_json(kind, id)) as PartFrameJson
+    if (!f.origin || !f.x || !f.y) return null
+    const measured = orthonormal(f.origin, f.x, f.y)
+    if (measured === null) return null
+    // An override is the person's own choice of axes and stays as set.
+    const a = scene.axes()
+    const frame = f.source === 'attribute' ? measured : upright(measured, unit([a[9], a[10], a[11]]))
+    const e = f.extents ?? [0, 0, 0]
+    return { frame, area: e[0] * e[1] }
+  } catch {
+    return null
+  }
+}
+
+/** The frame spanned by `x` and the part of `y` perpendicular to it, or null
+ *  when the two are (nearly) parallel. */
+function orthonormal(origin: V3, xIn: V3, yIn: V3): PartFrame | null {
+  const x = unit(xIn)
+  const d = yIn[0] * x[0] + yIn[1] * x[1] + yIn[2] * x[2]
+  const yRaw: V3 = [yIn[0] - d * x[0], yIn[1] - d * x[1], yIn[2] - d * x[2]]
+  if (Math.hypot(yRaw[0], yRaw[1], yRaw[2]) < 1e-9) return null
+  const y = unit(yRaw)
+  const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+  return { origin: [origin[0], origin[1], origin[2]], x, y, z }
+}
+
+/** The part open for editing: the deepest entry of the active context,
+ *  else the innermost open session; null at the top level. */
+export function contextPart(context: readonly NodeRef[], sessionStack: readonly NodeRef[]): NodeRef | null {
+  return context[context.length - 1] ?? sessionStack[sessionStack.length - 1] ?? null
+}
+
+/**
+ * The axes of the part open for editing, which the tools work along inside
+ * it, as SketchUp draws inside a group along the group's axes: the deepest
+ * entry of the active context, else the innermost open session.
+ *
+ * - An Object or group: its part frame (`part_frame_json`), which turns and
+ *   moves with the part, stood up so blue is the axis nearest the drawing
+ *   axes' blue; or its `hew.part/frame` override, as set.
+ * - A group whose session is open is measured over its members; should
+ *   that read fail, the frame of its largest direct member stands in.
+ * - A component: its placement's pose (the definition's axes).
+ *
+ * Null when the part has no frame to read; the tools then keep the drawing
+ * axes.
+ */
+export function contextFrame(
+  scene: ContextFrameScene,
+  context: readonly NodeRef[],
+  sessionStack: readonly NodeRef[],
+): PartFrame | null {
+  const deepest = contextPart(context, sessionStack)
+  if (deepest === null) return null
+  if (deepest.kind === 'instance') {
+    try {
+      const f = instanceFrame(scene, deepest.id)
+      return f === null ? null : orthonormal(f.origin, f.x, f.y)
+    } catch {
+      return null
+    }
+  }
+  if (deepest.kind !== 'object' && deepest.kind !== 'group') return null
+  const own = ownFrame(scene, deepest.kind === 'object' ? 0 : 1, deepest.id)
+  if (own !== null) return own.frame
+  const innermost = sessionStack[sessionStack.length - 1]
+  if (deepest.kind !== 'group' || innermost?.kind !== 'group' || innermost.id !== deepest.id) return null
+  let best: { frame: PartFrame; area: number } | null = null
+  for (const js of Array.from(scene.session_members() ?? [])) {
+    const m = nodeRefFromJs(js as { kind: string; id: bigint })
+    if (m.kind !== 'object' && m.kind !== 'group') continue
+    const f = ownFrame(scene, m.kind === 'object' ? 0 : 1, m.id)
+    if (f !== null && (best === null || f.area > best.area)) best = f
+  }
+  return best?.frame ?? null
 }

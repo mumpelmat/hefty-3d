@@ -431,15 +431,24 @@ pub fn part_frame_excluding(
         NodeId::Object(_) | NodeId::Group(_) => {
             let mut leaves = crate::scope::leaves_for(doc, occ, scope)?;
             leaves.retain(|(o, _)| !exclude.contains(o));
-            let Some(face) = face_frame(doc, &leaves) else {
-                return Ok(None);
-            };
-            if let Some(f) = override_frame(doc, occ.node, &face, &leaves) {
-                return Ok(Some(f));
-            }
-            Ok(Some(face))
+            Ok(leaves_frame(doc, occ.node, &leaves))
         }
     }
+}
+
+/// The frame of the Object or group `node` measured over the world-space
+/// `leaves` given for it: its own `hew.part` / `frame` override read in the
+/// leaves' face frame, else that face frame. [`part_frame`]'s rule for an
+/// Object or group, for a caller that gathers the leaves itself (a group
+/// whose members an open session holds). `None` when the leaves have no
+/// face.
+pub fn leaves_frame(
+    doc: &Document,
+    node: NodeId,
+    leaves: &[(ObjectId, Transform)],
+) -> Option<PartFrame> {
+    let face = face_frame(doc, leaves)?;
+    Some(override_frame(doc, node, &face, leaves).unwrap_or(face))
 }
 
 /// The face frame of a set of world-space leaves: [`canonical_frame`] with
