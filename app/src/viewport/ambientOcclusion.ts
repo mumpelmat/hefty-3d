@@ -54,6 +54,14 @@ export class AmbientOcclusion {
   private width = 0
   private height = 0
 
+  /** Whether `renderer` can draw the passes: a WebGL renderer with its
+   *  render-stats object. A stand-in renderer (the unit tests' jsdom one)
+   *  draws the plain render instead. */
+  static supported(renderer: THREE.WebGLRenderer): boolean {
+    const info = (renderer as { info?: { reset?: unknown } }).info
+    return typeof info?.reset === 'function' && typeof renderer.getDrawingBufferSize === 'function'
+  }
+
   constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer
     this.layerMask.set(AO_FACES_LAYER)

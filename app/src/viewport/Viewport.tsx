@@ -7713,7 +7713,8 @@ export default function Viewport({
      *  faces are drawn Shaded, else the plain render. `effDist`: the
      *  camera's distance to what it orbits (the AO radius follows it). */
     function drawScene(effDist: number): void {
-      ambientOcclusionDrawn = ambientOcclusionOn && sceneRenderer.getRenderMode() === 'shaded'
+      ambientOcclusionDrawn =
+        ambientOcclusionOn && sceneRenderer.getRenderMode() === 'shaded' && AmbientOcclusion.supported(renderer)
       if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
       else renderer.render(threeScene, camera)
     }
