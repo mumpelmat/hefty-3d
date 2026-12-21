@@ -240,13 +240,15 @@ export class MoveTool implements Tool {
       if (this.arrayHot !== null) {
         return this._armedArrayHint()
       }
+      // A corner or edge of the object open for editing (which may itself
+      // be selected, as opening it leaves it).
+      if (this.hoverSolid !== null) {
+        return this.hoverSolid.kind === 'corner'
+          ? t`Click to pick up this corner — the faces around it fold.`
+          : t`Click to pick up this edge — the faces around it fold.`
+      }
       if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
         if (this.hoverVertex !== null) return t`Click to pick up this point — its lines follow.`
-        if (this.hoverSolid !== null) {
-          return this.hoverSolid.kind === 'corner'
-            ? t`Click to pick up this corner — the faces around it fold.`
-            : t`Click to pick up this edge — the faces around it fold.`
-        }
         return t`Click the object you want to move.`
       }
       const kind = this._copyKindLabel()
@@ -471,9 +473,21 @@ export class MoveTool implements Tool {
    *  object's own corners and edges. Outside, a corner click stays the base
    *  point that moves the whole object. */
   private _solidUnder(snap: Snap | null): SolidGrab | null {
-    if (this._editContext.kind !== 'object' || !this._mayGrabVertex()) return null
+    const ctx = this._editContext
+    if (ctx.kind !== 'object') return null
+    // Opening an object selects it; that selection is the context itself,
+    // not something to carry, so it does not stop the reshape.
+    const onlyContext = this.selection.every((n) => n.kind === 'object' && n.id === ctx.id)
+    if (
+      this.vertexCommit === null
+      || this.stage.kind !== 'idle'
+      || !onlyContext
+      || this.carriedGuides.length > 0
+      || this.guides.selected !== null
+      || this.copyState !== 'off'
+    ) return null
     const grab = grabSolid(this.wasmScene, snap)
-    return grab !== null && grab.object === this._editContext.id ? grab : null
+    return grab !== null && grab.object === ctx.id ? grab : null
   }
 
   /** The current editing context (component-edit-parity.md phase A1). When

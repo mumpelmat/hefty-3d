@@ -97,6 +97,23 @@ describe('Move inside an object open for editing', () => {
     expect(preview.children.length).toBe(0)
   })
 
+  it('reshapes with the object itself selected, as double-clicking into it leaves it', () => {
+    const scene = new Scene()
+    const id = box(scene)
+    const { tool, onReshape, onCommit } = makeTool(scene)
+    tool.setEditContext({ kind: 'object', id })
+    tool.setSelection([{ kind: 'object', id } as NodeRef])
+    tool.onPointerMove(corner(id, 2, 1, 1), down(2, 1))
+    expect(tool.statusHint()).toMatch(/corner — the faces around it fold/)
+    tool.onPointerDown(corner(id, 2, 1, 1), down(2, 1))
+    tool.onPointerMove(at(2, 1, 1.5), down(2, 1))
+    tool.onPointerDown(at(2, 1, 1.5), down(2, 1))
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(onReshape).toHaveBeenCalledTimes(1)
+    const b = scene.object_bounds(id, undefined)
+    expect([b[0], b[2], b[5]]).toEqual([0, 0, 1.5])
+  })
+
   it('takes a typed distance along the locked axis', () => {
     const scene = new Scene()
     const id = box(scene)
