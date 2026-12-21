@@ -139,17 +139,17 @@ class UpdaterManifestTests(unittest.TestCase):
         result = self.run_script(tag='v1.6.0-pre.x')
         self.assertEqual(result.returncode, 0, result.stderr)
         m = self.manifest()
-        self.assertEqual((m['version'], m['notes']), ('1.6.0-pre.x', 'Hew 1.6.0-pre.x'))
+        self.assertEqual((m['version'], m['notes']), ('1.6.0-pre.x', 'Hefty 1.6.0-pre.x'))
         self.assertIn('::warning::', result.stderr)
         self.assertTrue(m['platforms']['linux-x86_64-deb']['url'].startswith(
             'https://github.com/example/hew/releases/download/v1.6.0-pre.x/'))
         # No changelog file at all.
         self.assertEqual(self.run_script(changelog=False).returncode, 0)
-        self.assertEqual(self.manifest()['notes'], f'Hew {V}')
+        self.assertEqual(self.manifest()['notes'], f'Hefty {V}')
         # A changelog with no section for this version.
         (self.tmp / 'CHANGELOG.md').write_text('# Changelog\n\n## [0.1.0]\n\n- Old.\n')
         self.assertEqual(self.run_script().returncode, 0)
-        self.assertEqual(self.manifest()['notes'], f'Hew {V}')
+        self.assertEqual(self.manifest()['notes'], f'Hefty {V}')
 
     def test_release_notes_file_is_used_verbatim_over_the_changelog(self):
         notes_dir = self.tmp / 'releases'
