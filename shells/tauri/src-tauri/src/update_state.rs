@@ -150,7 +150,7 @@ pub fn load_with_handover(config_dir: &Path) -> UpdateState {
 // ---------------------------------------------------------------------------
 
 /// The release notes link shown under the notes box.
-pub const CHANGELOG_URL: &str = "https://github.com/hew3d/hew/releases";
+pub const CHANGELOG_URL: &str = "https://github.com/mumpelmat/hefty-3d/releases";
 
 /// What the shell knows about the update it found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -505,7 +505,7 @@ mod tests {
         assert!(other
             .plan
             .help_url
-            .starts_with("https://hew3d.com/download/update-help"));
+            .starts_with(crate::install_channel::HELP_URL));
     }
 
     #[test]

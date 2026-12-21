@@ -153,7 +153,7 @@ def build(repo, tag, names, sig_dir, changelog=None, pub_date=None, notes_dir=No
         # tagged before its CHANGELOG heading exists lands here too.
         print(f'::warning::CHANGELOG.md has no section for {version}; '
               'latest.json notes fall back to the version name.', file=sys.stderr)
-        notes = f'Hew {version}'
+        notes = f'Hefty {version}'
 
     def url(asset):
         return f'https://github.com/{repo}/releases/download/{tag}/{asset}'

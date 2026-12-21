@@ -12,9 +12,9 @@
 # for the commit checked out here, waits for it (about 20–40 minutes), and
 # puts the files into dist/desktop/v<version>/:
 #
-#   Hew-<version>-macos-universal.dmg        the Mac installer
-#   Hew-<version>-macos-universal.app.zip    the app itself, zipped
-#   Hew-<version>-windows-x64-setup.exe      the Windows installer
+#   Hefty-<version>-macos-universal.dmg        the Mac installer
+#   Hefty-<version>-macos-universal.app.zip    the app itself, zipped
+#   Hefty-<version>-windows-x64-setup.exe      the Windows installer
 #
 # Nothing compiles on this machine. Needed once: the GitHub CLI, signed in
 # (`brew install gh`, `gh auth login`), and the workflow file on the

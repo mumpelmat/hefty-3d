@@ -6,7 +6,7 @@
 #
 #   --version X.Y.Z  the version the app and its installers carry
 #                    (default: shells/tauri/src-tauri/tauri.conf.json's)
-#   --mac            macOS universal (Apple silicon + Intel): Hew.app, .dmg
+#   --mac            macOS universal (Apple silicon + Intel): Hefty.app, .dmg
 #   --mac-native     macOS for this Mac's chip only: faster, for testing
 #   --windows        Windows x64 installer (.exe, NSIS)
 #
@@ -136,7 +136,7 @@ build_mac() {
     node shells/tauri/scripts/stage-cli-sidecar.mjs
   fi
 
-  say "Hew.app and .dmg ($MAC, v$VERSION)"
+  say "Hefty.app and .dmg ($MAC, v$VERSION)"
   (cd shells/tauri && node scripts/tauri-policy.mjs build "${target_args[@]}" --bundles app,dmg --config "$BUNDLE_CONF")
 
   local bundle_dir="$TAURI_DIR/target/release/bundle"
@@ -145,10 +145,10 @@ build_mac() {
   [ "$MAC" = native ] && arch="$(uname -m)"
   local dmg
   dmg="$(ls -t "$bundle_dir"/dmg/*.dmg | head -n 1)"
-  cp "$dmg" "$OUT/Hew-$VERSION-macos-$arch.dmg"
+  cp "$dmg" "$OUT/Hefty-$VERSION-macos-$arch.dmg"
   # The .app zipped as Finder would (keeps the signature and symlinks).
-  ditto -c -k --keepParent "$bundle_dir/macos/Hew.app" "$OUT/Hew-$VERSION-macos-$arch.app.zip"
-  echo "macOS: $OUT/Hew-$VERSION-macos-$arch.dmg"
+  ditto -c -k --keepParent "$bundle_dir/macos/Hefty.app" "$OUT/Hefty-$VERSION-macos-$arch.app.zip"
+  echo "macOS: $OUT/Hefty-$VERSION-macos-$arch.dmg"
 }
 
 # ── Windows ─────────────────────────────────────────────────
@@ -159,8 +159,8 @@ build_windows() {
   (cd shells/tauri && node scripts/tauri-policy.mjs build --bundles nsis --config "$BUNDLE_CONF")
   local exe
   exe="$(ls -t "$TAURI_DIR"/target/release/bundle/nsis/*.exe | head -n 1)"
-  cp "$exe" "$OUT/Hew-$VERSION-windows-x64-setup.exe"
-  echo "Windows: $OUT/Hew-$VERSION-windows-x64-setup.exe"
+  cp "$exe" "$OUT/Hefty-$VERSION-windows-x64-setup.exe"
+  echo "Windows: $OUT/Hefty-$VERSION-windows-x64-setup.exe"
 }
 
 # ── Run ─────────────────────────────────────────────────────────────────

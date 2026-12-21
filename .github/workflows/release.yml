@@ -116,7 +116,7 @@ jobs:
           fi
           release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" \
             -f tag_name="$TAG" \
-            -f name="Hew $TAG" \
+            -f name="Hefty $TAG" \
             -f body="Build in progress — the download table is added when all artifacts have been uploaded." \
             -F draft=true \
             "${channel[@]}" \
@@ -1043,15 +1043,15 @@ jobs:
               echo "::error::Expected release asset '$1' is missing." >&2; exit 1; }
           }
 
-          MAC="Hew_${VERSION}_universal.dmg";        need "$MAC"
-          WIN_X64="Hew_${VERSION}_x64-setup.exe";    need "$WIN_X64"
-          WIN_ARM="Hew_${VERSION}_arm64-setup.exe";  need "$WIN_ARM"
-          AI_X64="Hew_${VERSION}_amd64.AppImage";    need "$AI_X64"
-          AI_ARM="Hew_${VERSION}_aarch64.AppImage";  need "$AI_ARM"
-          DEB_X64="Hew_${VERSION}_amd64.deb";        need "$DEB_X64"
-          DEB_ARM="Hew_${VERSION}_arm64.deb";        need "$DEB_ARM"
-          RPM_X64="Hew-${VERSION}-1.x86_64.rpm";     need "$RPM_X64"
-          RPM_ARM="Hew-${VERSION}-1.aarch64.rpm";    need "$RPM_ARM"
+          MAC="Hefty_${VERSION}_universal.dmg";        need "$MAC"
+          WIN_X64="Hefty_${VERSION}_x64-setup.exe";    need "$WIN_X64"
+          WIN_ARM="Hefty_${VERSION}_arm64-setup.exe";  need "$WIN_ARM"
+          AI_X64="Hefty_${VERSION}_amd64.AppImage";    need "$AI_X64"
+          AI_ARM="Hefty_${VERSION}_aarch64.AppImage";  need "$AI_ARM"
+          DEB_X64="Hefty_${VERSION}_amd64.deb";        need "$DEB_X64"
+          DEB_ARM="Hefty_${VERSION}_arm64.deb";        need "$DEB_ARM"
+          RPM_X64="Hefty-${VERSION}-1.x86_64.rpm";     need "$RPM_X64"
+          RPM_ARM="Hefty-${VERSION}-1.aarch64.rpm";    need "$RPM_ARM"
           WEB="hew-web-v${VERSION}.tar.gz";          need "$WEB"
           VIEWER="hew-viewer-v${VERSION}.zip";       need "$VIEWER"
           RELAY_X64="hew-relay-v${VERSION}-linux-x86_64.tar.gz";   need "$RELAY_X64"
@@ -1101,8 +1101,7 @@ jobs:
 
           ## Downloads
 
-          The [download page](https://hew3d.com/download) picks the right build
-          for your system, or grab a file directly:
+          Grab the file for your system:
 
           | Platform | x64 / Intel | ARM64 / Apple Silicon |
           | --- | --- | --- |
@@ -1119,25 +1118,20 @@ jobs:
           | **hew-cli** — standalone, Linux | $(cli_cell "$CLI_LIN_X64" '.tar.gz' cli-lin-x64) | $(cli_cell "$CLI_LIN_ARM" '.tar.gz' cli-lin-arm64) |
 
           - $MAC_NOTE
-            covers Apple Silicon and Intel. Homebrew users can
-            \`brew install --cask hew3d/tap/hew\` instead, which also puts
-            \`hew-cli\` on the PATH.
+            covers Apple Silicon and Intel.
           - The standalone \`hew-cli\` archives hold just the command-line
             tool, for scripts and CI; each has a \`.sha256\` file beside it
             (\`sha256sum -c\`). The desktop installers already include it.
           - Windows installers are not code-signed yet, so SmartScreen may
             warn on first run — choose **More info**, then **Run anyway**.
           - On Linux, mark the AppImage executable (\`chmod +x\`) before
-            first run, or install the .deb/.rpm. Arch, Gentoo, and Flatpak
-            users have native packages too, at
-            [hew3d.github.io/hew-packages](https://hew3d.github.io/hew-packages/).
+            first run, or install the .deb/.rpm.
           - $UPDATE_NOTE The macOS and Windows
-            apps, the AppImage, and .deb/.rpm installs update in place;
-            Flatpak, Arch, and Gentoo copies update through their package
-            manager. \`latest.json\` and the \`.sig\` assets serve that
+            apps, the AppImage, and .deb/.rpm installs update in place.
+            \`latest.json\` and the \`.sig\` assets serve that
             built-in check and are not meant for manual download.
-          - Or skip installing entirely: Hew runs in the browser at
-            [app.hew3d.com](https://app.hew3d.com).
+          - Hefty is based on [Hew](https://hew3d.com) by Kurt Granroth; it
+            is not the official Hew.
           - Self-hosting the web app, and the optional relay that makes
             *Open on Phone* work against your own server, is documented in
             [docs/SELF_HOSTING.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/SELF_HOSTING.md).
