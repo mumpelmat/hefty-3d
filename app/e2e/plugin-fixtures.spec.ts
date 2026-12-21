@@ -145,7 +145,7 @@ test('hostile-text: no bidi, zero-width or control character and no markup reach
   await expect(page.getByRole('dialog')).not.toHaveCount(0)
   await scan('toast and ask sheet')
   await page.keyboard.press('Escape')
-  await menuItem(page, p.name, 'Hefty Settings')
+  await menuItem(page, p.name, 'Hew Settings')
   await expect.poll(() => openWindows(page, p)).toEqual(['main'])
   await scan('window')
   expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned ?? null)).toBeNull()

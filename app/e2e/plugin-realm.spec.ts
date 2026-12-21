@@ -160,7 +160,7 @@ test.describe('the realm', () => {
     await waitForState(page, hello.id, 'enabled')
     // Storage outlives the realm: the count goes on.
     const second = await call(page, methodOf(hello, 'greet'), {})
-    expect(second.result).toEqual({ greeting: 'Hello, Hefty!', objects: 1, times: 2 })
+    expect(second.result).toEqual({ greeting: 'Hello, Hew!', objects: 1, times: 2 })
 
     // A reload keeps the plugin and its storage.
     await reload(page)

@@ -221,7 +221,7 @@ fn installed_states(text: &str) -> Result<Vec<InstalledState>, ApiError> {
 
 fn plugin_list(text: &str) -> Result<index::PluginList, ApiError> {
     index::parse_list(text.as_bytes())
-        .map_err(|e| ApiError::new(e.name(), "Hew could not read the plugin list."))
+        .map_err(|e| ApiError::new(e.name(), "Hefty could not read the plugin list."))
 }
 
 /// What the plugin list offers (`plugin_host::index::build_view`) as JSON:

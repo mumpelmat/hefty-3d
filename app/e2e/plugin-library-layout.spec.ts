@@ -220,7 +220,7 @@ for (const width of [236, 500] as const) {
     await expect(page.locator(`[data-plugin-listed="${BETA}"]`)).toContainText(/blocked/i)
     await listButton(page).click()
     await resize(page, width)
-    expect.soft(await rowFaults(page, width, ['1.0.0', '1.2.0', 'Hefty fixtures']), 'list rows').toEqual([])
+    expect.soft(await rowFaults(page, width, ['1.0.0', '1.2.0', 'Hew fixtures']), 'list rows').toEqual([])
     if (width === 500) {
       await expect.soft(page.locator(`[data-plugin-listed="${BETA}"]`)).toContainText('1.0.0', { useInnerText: true })
     }
@@ -231,7 +231,7 @@ for (const width of [236, 500] as const) {
       await resize(page, 226)
       expect.soft(await tileFaults(page, 1, descriptions), 'grid tiles at 226px').toEqual([])
       await listButton(page).click()
-      expect.soft(await rowFaults(page, 226, ['1.0.0', '1.2.0', 'Hefty fixtures']), 'list rows at 226px').toEqual([])
+      expect.soft(await rowFaults(page, 226, ['1.0.0', '1.2.0', 'Hew fixtures']), 'list rows at 226px').toEqual([])
     }
   })
 

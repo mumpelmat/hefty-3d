@@ -198,7 +198,7 @@ test('row 1: Get plugins lists the fixture plugins with name, author, version an
   await expect(card(page, ALPHA)).toBeVisible()
   await expect(card(page, ALPHA)).toContainText('Alpha')
   await expect(card(page, ALPHA)).toContainText('1.2.0')
-  await expect(card(page, ALPHA)).toContainText('Hefty fixtures')
+  await expect(card(page, ALPHA)).toContainText('Hew fixtures')
   await expect(card(page, ALPHA).locator('img')).toHaveCount(1)
   for (const id of [BETA, GAMMA, SHEETS]) await expect(card(page, id)).toBeVisible()
   await expect(getPlugins(page).getByText(/Last checked/)).toBeVisible()
@@ -438,7 +438,7 @@ test('row 15: Roll back is disabled when the previous version is blocked, and na
 
 test('row 16: gamma is not installable on this Hefty, and its line names the Hefty it needs', async ({ page }) => {
   await start(page)
-  await expect(card(page, GAMMA)).toContainText('Needs Hefty')
+  await expect(card(page, GAMMA)).toContainText('Needs Hew')
   await expect(card(page, GAMMA)).toContainText('99.0.0')
   await expect(card(page, GAMMA).getByRole('button', { name: /^Install/ })).toHaveCount(0)
   const details = await selectListed(page, GAMMA)

@@ -608,7 +608,7 @@ impl Host for LiveHost {
                 let target = skp_export::target_from_name(format).ok_or_else(|| {
                     Refusal::api(
                         "export_failed",
-                        &format!("\"{format}\" is not a SketchUp format Hew writes."),
+                        &format!("\"{format}\" is not a SketchUp format Hefty writes."),
                     )
                 })?;
                 let units = units

@@ -63,7 +63,7 @@ async function withHello(page: Page): Promise<Pkg> {
   const hello = examplePackage('hello')
   await installPackage(page, hello)
   const first = await call(page, methodOf(hello, 'greet'), {})
-  expect(first.result).toMatchObject({ greeting: 'Hello, Hefty!' })
+  expect(first.result).toMatchObject({ greeting: 'Hello, Hew!' })
   return hello
 }
 
