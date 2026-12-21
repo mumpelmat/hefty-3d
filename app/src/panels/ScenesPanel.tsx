@@ -146,8 +146,8 @@ export function ScenesAddButton({ rename }: { rename: SceneRenameState }) {
         rename.add()
       }}
       style={{
-        width: 55,
-        height: 55,
+        width: 22,
+        height: 22,
         borderRadius: 6,
         border: 'none',
         background: hovered ? HOVER_BG : 'transparent',
@@ -156,12 +156,16 @@ export function ScenesAddButton({ rename }: { rename: SceneRenameState }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 37.5,
+        fontSize: 15,
         lineHeight: 1,
         padding: 0,
       }}
     >
-      ⊕
+      {/* Drawn at 2.5 times its size by a scale, which leaves the Scenes
+          header's height as it was. */}
+      <span aria-hidden="true" style={{ display: 'inline-block', transform: 'scale(2.5)' }}>
+        ⊕
+      </span>
     </button>
   )
 }

@@ -16,8 +16,11 @@ import { InlineIcon } from './InlineIcon'
 import chevronLeftSvg from '@material-symbols/svg-400/outlined/chevron_left.svg?raw'
 import chevronRightSvg from '@material-symbols/svg-400/outlined/chevron_right.svg?raw'
 
-/** The hide and show chevrons, 2.5 times their former 18 px so they are easy to hit. */
+/** The hide and show chevrons, 2.5 times their former 18 px so they are easy to see. */
 export const TRAY_CHEVRON_PX = 45
+/** The layout size of the hide chevron: it is scaled up to TRAY_CHEVRON_PX
+ *  so the row above the sections keeps its height. */
+const HIDE_CHEVRON_LAYOUT_PX = 18
 
 interface TrayToggleProps {
   onClick: () => void
@@ -61,7 +64,9 @@ export function TrayHideRow({ onClick, focusOnMount = false }: TrayToggleProps) 
       >
         {/* Points at the edge the tray leaves toward: right in English, left
             once the tray is docked on the left. */}
-        <InlineIcon svg={rtl ? chevronLeftSvg : chevronRightSvg} size={TRAY_CHEVRON_PX} />
+        <span style={{ display: 'inline-flex', transform: `scale(${TRAY_CHEVRON_PX / HIDE_CHEVRON_LAYOUT_PX})` }}>
+          <InlineIcon svg={rtl ? chevronLeftSvg : chevronRightSvg} size={HIDE_CHEVRON_LAYOUT_PX} />
+        </span>
       </button>
     </div>
   )

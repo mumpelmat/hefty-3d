@@ -83,14 +83,11 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
           <span>{title}</span>
           {/* Expand/collapse caret points along the reading direction, so it
               mirrors with the row (index.css `.hew-flip-icon`). Drawn at
-              2.5 times the header text so it is an easy target; the line
-              height of 1 keeps the header from growing past the caret. */}
-          <span
-            aria-hidden="true"
-            className="hew-flip-icon"
-            style={{ color: 'var(--text-section)', fontSize: `calc(var(--font-size-panel-header, 11px) * ${CARET_SCALE})`, lineHeight: 1 }}
-          >
-            {collapsed ? '▸' : '▾'}
+              2.5 times the header text by a scale, which leaves the header's
+              height as it was: a taller header would squeeze the sections'
+              content on a small screen. */}
+          <span aria-hidden="true" className="hew-flip-icon" style={{ color: 'var(--text-section)', lineHeight: 1 }}>
+            <span style={{ display: 'inline-block', transform: `scale(${CARET_SCALE})` }}>{collapsed ? '▸' : '▾'}</span>
           </span>
         </button>
         {headerRight !== undefined && (
