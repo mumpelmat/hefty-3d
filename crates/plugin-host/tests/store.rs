@@ -837,7 +837,9 @@ fn hew_plugin_dir_overrides_the_store_location() {
     assert_eq!(fallback, default);
     if let Some(default) = default {
         assert!(
-            default.root().ends_with("com.hew3d.Hew/plugins"),
+            default
+                .root()
+                .ends_with("io.github.mumpelmat.hefty/plugins"),
             "{default:?}"
         );
     }

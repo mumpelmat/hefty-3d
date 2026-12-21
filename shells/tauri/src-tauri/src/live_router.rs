@@ -1364,7 +1364,7 @@ fn wait_for_title(app: &AppHandle, label: &str, path: &str, before: &str) {
 /// say), so the shorter name is tried for every open, but only as a whole
 /// name, not as part of a longer one, and never in a title the window had
 /// before the load (`before`) or when it is one of the words a new
-/// window's first titles are made of ("Hew", "Untitled", the preview
+/// window's first titles are made of ("Hefty", the "Hew" of earlier builds, "Untitled", the preview
 /// build's "Preview"): any of those would end the wait before the loaded
 /// document's title arrives. Such a file opened in part waits out the
 /// timeout instead.
@@ -1373,7 +1373,7 @@ fn names_opened_file(title: &str, path: &str, before: &str) -> bool {
     let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
     let stem = p.file_stem().and_then(|n| n.to_str()).unwrap_or_default();
     let apart = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() && !"-_.".contains(c));
-    let placeholder = ["Hew", "Untitled", "Preview"]
+    let placeholder = ["Hew", "Hefty", "Untitled", "Preview"]
         .iter()
         .any(|w| w.eq_ignore_ascii_case(stem));
     title.contains(name)

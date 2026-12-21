@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 /// The library folder's config file name, inside the platform app-config
-/// directory for bundle identifier `com.hew3d.Hew`
+/// directory for bundle identifier `io.github.mumpelmat.hefty`
 /// (`shells/tauri/src-tauri/tauri.conf.json`'s `identifier`).
 const CONFIG_FILE: &str = "library.json";
 
@@ -29,10 +29,10 @@ impl LibraryDir {
     /// 2. `over`, if given (an explicit override the caller already has —
     ///    e.g. a future `--library-dir` CLI flag).
     /// 3. The desktop shell's own `library.json` (`{"dir": "..."}`) in the
-    ///    platform app-config directory for `com.hew3d.Hew`:
-    ///    - macOS: `~/Library/Application Support/com.hew3d.Hew`
-    ///    - Linux: `$XDG_CONFIG_HOME` (else `~/.config`) `/com.hew3d.Hew`
-    ///    - Windows: `%APPDATA%\com.hew3d.Hew`
+    ///    platform app-config directory for `io.github.mumpelmat.hefty`:
+    ///    - macOS: `~/Library/Application Support/io.github.mumpelmat.hefty`
+    ///    - Linux: `$XDG_CONFIG_HOME` (else `~/.config`) `/io.github.mumpelmat.hefty`
+    ///    - Windows: `%APPDATA%\io.github.mumpelmat.hefty`
     /// 4. `$HOME/Hew Library` — the shell's own default when nothing has
     ///    ever been configured.
     ///
@@ -78,7 +78,7 @@ pub fn config_path() -> Option<PathBuf> {
     Some(app_config_dir()?.join(CONFIG_FILE))
 }
 
-/// The platform app-config directory for `com.hew3d.Hew` — mirrors Tauri's
+/// The platform app-config directory for `io.github.mumpelmat.hefty` — mirrors Tauri's
 /// own `app_config_dir()` resolution for this bundle identifier exactly
 /// (both must agree, since they read/write the same `library.json`), without
 /// a dependency on `tauri` itself (this crate is host-agnostic — used by
@@ -90,20 +90,20 @@ fn app_config_dir() -> Option<PathBuf> {
         Some(
             home.join("Library")
                 .join("Application Support")
-                .join("com.hew3d.Hew"),
+                .join("io.github.mumpelmat.hefty"),
         )
     }
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var_os("APPDATA").map(PathBuf::from)?;
-        Some(appdata.join("com.hew3d.Hew"))
+        Some(appdata.join("io.github.mumpelmat.hefty"))
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         let base = std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-        Some(base.join("com.hew3d.Hew"))
+        Some(base.join("io.github.mumpelmat.hefty"))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", unix)))]
     {

@@ -65,7 +65,7 @@
 //!    (throttled), then once `{ phase: "installing", version, closesApp }`.
 //!    Where the installer closes Hew (Windows) the "installing" event comes
 //!    from `update_restart`, after every document has closed, and the
-//!    process exits right after; show "Hew will close to finish installing".
+//!    process exits right after; show "Hefty will close to finish installing".
 //!  - `update-result` to the `update` window (also the return value of
 //!    `update_install`): `{ status: "installed" | "ready" | "cancelled" |
 //!    "failed", version, error: string|null, closesApp }`. "installed" means
@@ -630,7 +630,7 @@ pub async fn update_install(
 ) -> Result<InstallResult, String> {
     require_window(&window, false)?;
     if app.state::<RestartPass>().is_active() {
-        return Err("Hew is already closing to restart".into());
+        return Err("Hefty is already closing to restart".into());
     }
     let (update, plan, version, bytes, fixture) = {
         let pending = app.state::<Pending>();
@@ -1374,7 +1374,7 @@ pub async fn update_open_fixture(
 ) -> Result<(), String> {
     use install_channel::{plan_for, InstallChannel};
     if app.state::<RestartPass>().is_active() {
-        return Err("Hew is already closing to restart".into());
+        return Err("Hefty is already closing to restart".into());
     }
     let channel = match mode.as_deref().unwrap_or("selfInstall") {
         "selfInstall" => InstallChannel::MacApp,

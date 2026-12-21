@@ -51,7 +51,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// The app's identifier, the folder name its data lives under.
-const APP_IDENTIFIER: &str = "com.hew3d.Hew";
+const APP_IDENTIFIER: &str = "io.github.mumpelmat.hefty";
 /// The store's folder name inside the app's data folder.
 const STORE_FOLDER: &str = "plugins";
 /// Where installs are written before they are renamed into place.
@@ -205,10 +205,10 @@ impl PluginDir {
     }
 }
 
-/// Tauri's `app_data_dir()` for `com.hew3d.Hew`, without a Tauri
-/// dependency: macOS `~/Library/Application Support/com.hew3d.Hew`;
-/// Windows `%APPDATA%\com.hew3d.Hew`; elsewhere `$XDG_DATA_HOME/com.hew3d.Hew`
-/// or `~/.local/share/com.hew3d.Hew`.
+/// Tauri's `app_data_dir()` for `io.github.mumpelmat.hefty`, without a Tauri
+/// dependency: macOS `~/Library/Application Support/io.github.mumpelmat.hefty`;
+/// Windows `%APPDATA%\io.github.mumpelmat.hefty`; elsewhere `$XDG_DATA_HOME/io.github.mumpelmat.hefty`
+/// or `~/.local/share/io.github.mumpelmat.hefty`.
 pub fn app_data_dir() -> Option<PathBuf> {
     let absolute = |v: std::ffi::OsString| Some(PathBuf::from(v)).filter(|p| p.is_absolute());
     let base = if cfg!(target_os = "macos") {
