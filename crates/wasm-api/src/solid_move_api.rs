@@ -34,6 +34,31 @@ impl Scene {
             .is_solid_corner(crate::object_id(object), Point3::new(x, y, z))
     }
 
+    /// Every corner of face `face` of `object` (its outer loop, then each
+    /// hole), as flat `x, y, z` triples in the object's coordinates at full
+    /// precision, each corner once: the points Move hands
+    /// [`Scene::move_solid_vertices`] to carry a whole face. Empty for a
+    /// stale object or face.
+    pub fn solid_face_corners(&self, object: u64, face: u64) -> Vec<f64> {
+        use slotmap::KeyData;
+        let Some(obj) = self.doc.object(crate::object_id(object)) else {
+            return Vec::new();
+        };
+        let fid = kernel::FaceId::from(KeyData::from_ffi(face));
+        let Some(f) = obj.faces().get(fid) else {
+            return Vec::new();
+        };
+        let mut seen: Vec<Point3> = Vec::new();
+        for l in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            for p in obj.loop_positions(l) {
+                if !seen.contains(&p) {
+                    seen.push(p);
+                }
+            }
+        }
+        seen.iter().flat_map(|p| [p.x, p.y, p.z]).collect()
+    }
+
     /// What [`Scene::move_solid_vertices`] would make of `object`, as render
     /// buffers, without changing anything: the drag preview. Throws the
     /// commit's codes, so the tool shows a refusal red before the click:

@@ -168,6 +168,25 @@ describe('Move inside an object open for editing', () => {
     expect(scene.object_watertight(id)).toBe(true)
   })
 
+  it('carries a whole face: the box grows longer and stays square', () => {
+    const scene = new Scene()
+    const id = box(scene)
+    // The end face at x = 2, picked where the cursor rests on it.
+    const js = scene.snap(5, 0.5, 0.5, -1, 0, 0, 0.01)!
+    const snap: Snap = { x: js.x(), y: js.y(), z: js.z(), kind: js.kind(), object: js.object(), element: js.element(), elementKind: js.element_kind() }
+    js.free()
+    expect(snap.elementKind).toBe('face')
+    const { tool, onReshape } = makeTool(scene)
+    tool.setEditContext({ kind: 'object', id })
+    tool.onPointerMove(snap, { origin: [5, 0.5, 0.5], direction: [-1, 0, 0] })
+    expect(tool.statusHint()).toMatch(/pick up this face/)
+    tool.onPointerDown(snap, { origin: [5, 0.5, 0.5], direction: [-1, 0, 0] })
+    tool.onPointerDown(at(snap.x + 1, snap.y, snap.z), down(3, 0.5))
+    expect(onReshape).toHaveBeenCalledTimes(1)
+    expect(Array.from(scene.object_bounds(id, undefined))).toEqual([0, 0, 0, 3, 1, 1])
+    expect(scene.object_watertight(id)).toBe(true)
+  })
+
   it('leaves another object’s corner alone', () => {
     const scene = new Scene()
     const id = box(scene)

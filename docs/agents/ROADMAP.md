@@ -645,6 +645,21 @@ below.
 - Movable drawing axes: place and orient a document-level frame that axis
   locks, draw planes, inference snapping, axis colors, and the rendered
   triad all follow, with Reset Drawing Axes to return to the world frame
+- Tools follow the open part's own axes, as SketchUp draws inside a group
+  along the group's axes: inside an Object or group open for editing,
+  axis locks, draw planes, inference and the triad use its part frame
+  (stood up so blue is the axis nearest the drawing axes' blue) or its
+  `hew.part.frame` override; inside a component, its placement's axes.
+  A turned box opened for editing reshapes along its own length. The
+  frame is transient context, never saved or undone (wasm
+  `set_context_axes`, `clear_context_axes`, `active_axes`;
+  `app/src/viewport/partAxes.ts` `contextFrame`). The Drawing Axes tool
+  inside an open Object or group sets that part's own axes (the
+  `hew.part.frame` override, one undo step, recorded; wasm
+  `set_part_axes`, `clear_part_axes`, `has_part_axes`), and Reset Drawing
+  Axes there takes them away; inside a component it moves the drawing
+  axes and its hint says so. The group an open session edits is measured
+  over its members and takes attribute writes (`api::part_frame::leaves_frame`)
 - A face's texture UV frame moves with the face under an object transform
   and a session pose (instance pose, shear, direct session pose, two
   placements of one component), so an imported textured face no longer
@@ -724,7 +739,10 @@ below.
   Move's typed distance and axis locks; outside the object Move takes the
   whole object from a corner, as before (`app/src/tools/solidCornerDrag.ts`,
   shared by both tools). Edit Vertex stays in the Tools menu and the
-  command palette
+  command palette. Move inside the open object also takes a whole face:
+  all its corners move together and the faces around it follow, so a box
+  grows longer and stays square (wasm `solid_face_corners`); a click on a
+  face there no longer moves the object whole, Esc leaves it first
 - Tool ghosts keep their contours: Push/Pull's prism draws its base
   loop, top loop and a side edge at each real corner (a curve's facets get
   none) over shaded faces, and the pushed object's own edges are redrawn

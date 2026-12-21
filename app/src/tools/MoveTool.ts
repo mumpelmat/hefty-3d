@@ -240,12 +240,14 @@ export class MoveTool implements Tool {
       if (this.arrayHot !== null) {
         return this._armedArrayHint()
       }
-      // A corner or edge of the object open for editing (which may itself
-      // be selected, as opening it leaves it).
+      // A corner, edge or face of the object open for editing (which may
+      // itself be selected, as opening it leaves it).
       if (this.hoverSolid !== null) {
-        return this.hoverSolid.kind === 'corner'
-          ? t`Click to pick up this corner — the faces around it fold.`
-          : t`Click to pick up this edge — the faces around it fold.`
+        switch (this.hoverSolid.kind) {
+          case 'corner': return t`Click to pick up this corner — the faces around it fold.`
+          case 'edge': return t`Click to pick up this edge — the faces around it fold.`
+          case 'face': return t`Click to pick up this face — the faces around it follow. Press Esc to leave the object and move it whole.`
+        }
       }
       if (this.selection.length === 0 && this.guides.selected === null && this.carriedGuides.length === 0) {
         if (this.hoverVertex !== null) return t`Click to pick up this point — its lines follow.`
@@ -259,9 +261,11 @@ export class MoveTool implements Tool {
     }
     if (this.stage.solid !== null) {
       if (this.solidBlocked !== null) return kernelErrorMessage(this.solidBlocked, '')
-      return this.stage.solid.kind === 'corner'
-        ? t`Click where the corner goes — type an exact distance, arrow keys lock an axis.`
-        : t`Click where the edge goes — type an exact distance, arrow keys lock an axis.`
+      switch (this.stage.solid.kind) {
+        case 'corner': return t`Click where the corner goes — type an exact distance, arrow keys lock an axis.`
+        case 'edge': return t`Click where the edge goes — type an exact distance, arrow keys lock an axis.`
+        case 'face': return t`Click where the face goes — type an exact distance, arrow keys lock an axis.`
+      }
     }
     const next = this._cycleNextLabel()
     return this.copyState === 'off'
@@ -486,7 +490,7 @@ export class MoveTool implements Tool {
       || this.guides.selected !== null
       || this.copyState !== 'off'
     ) return null
-    const grab = grabSolid(this.wasmScene, snap)
+    const grab = grabSolid(this.wasmScene, snap, true)
     return grab !== null && grab.object === ctx.id ? grab : null
   }
 

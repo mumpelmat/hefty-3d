@@ -101,7 +101,7 @@ export class EditVertexTool implements Tool {
   }
 
   /** What a click in idle would take from the solid under the cursor. */
-  private hoverSolid: 'corner' | 'edge' | null = null
+  private hoverSolid: SolidGrab['kind'] | null = null
   /** Axis lock of a solid drag (0 = red, 1 = green, 2 = blue). */
   private lockAxis: 0 | 1 | 2 | null = null
 

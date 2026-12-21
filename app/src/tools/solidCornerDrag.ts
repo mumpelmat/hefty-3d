@@ -25,29 +25,32 @@ import { cueColors } from './FollowMeTool'
 
 export type Vec3 = [number, number, number]
 
-/** A solid's corner (one point) or edge (its two corners) picked up. */
+/** A solid's corner (one point), edge (its two corners) or face (every
+ *  corner of it) picked up. */
 export interface SolidGrab {
   object: bigint
   /** The corners that move, in world coordinates. */
   points: Vec3[]
   /** Where the drag started: the corner, or the point on the edge. */
   base: Vec3
-  /** 'corner' or 'edge', for the status line. */
-  kind: 'corner' | 'edge'
+  /** What was picked up, for the status line. */
+  kind: 'corner' | 'edge' | 'face'
 }
 
 /** The slice of the wasm Scene this module needs (tests pass a stub). */
 export type SolidMoveScene = Pick<
   WasmScene,
   'is_solid_corner' | 'edge_endpoints' | 'move_solid_vertices_preview' | 'move_solid_vertices'
->
+> & Partial<Pick<WasmScene, 'solid_face_corners'>>
 
 /**
- * The solid corner or edge a click with `snap` takes, or null. A corner on
- * an endpoint snap of an object's vertex; an edge on a snap that lies on an
- * object's edge whose two ends are both corners.
+ * The solid corner, edge or face a click with `snap` takes, or null. A
+ * corner on an endpoint snap of an object's vertex; an edge on a snap that
+ * lies on an object's edge whose two ends are both corners; a face on a
+ * snap on an object's face (only when `faces` is set), all its corners
+ * moving together.
  */
-export function grabSolid(scene: SolidMoveScene, snap: Snap | null): SolidGrab | null {
+export function grabSolid(scene: SolidMoveScene, snap: Snap | null, faces = false): SolidGrab | null {
   if (snap === null || snap.object === undefined || snap.instance !== undefined) return null
   const object = snap.object
   const at: Vec3 = [snap.x, snap.y, snap.z]
@@ -62,6 +65,16 @@ export function grabSolid(scene: SolidMoveScene, snap: Snap | null): SolidGrab |
     if (!scene.is_solid_corner(object, a[0], a[1], a[2])) return null
     if (!scene.is_solid_corner(object, b[0], b[1], b[2])) return null
     return { object, points: [a, b], base: at, kind: 'edge' }
+  }
+  if (faces && snap.elementKind === 'face' && snap.element !== undefined && scene.solid_face_corners !== undefined) {
+    const flatCorners = scene.solid_face_corners(object, snap.element)
+    const points: Vec3[] = []
+    for (let i = 0; i + 2 < flatCorners.length; i += 3) {
+      const p: Vec3 = [flatCorners[i], flatCorners[i + 1], flatCorners[i + 2]]
+      if (!scene.is_solid_corner(object, p[0], p[1], p[2])) return null
+      points.push(p)
+    }
+    return points.length >= 3 ? { object, points, base: at, kind: 'face' } : null
   }
   return null
 }

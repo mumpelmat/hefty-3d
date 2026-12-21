@@ -2838,6 +2838,10 @@ msgid "Click to pick up this edge of the solid."
 msgstr ""
 
 #: src/tools/MoveTool.ts
+msgid "Click to pick up this face — the faces around it follow. Press Esc to leave the object and move it whole."
+msgstr ""
+
+#: src/tools/MoveTool.ts
 msgid "Click to pick up this point — its lines follow."
 msgstr ""
 
@@ -2919,6 +2923,10 @@ msgstr ""
 
 #: src/tools/EditVertexTool.ts
 msgid "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."
+msgstr ""
+
+#: src/tools/MoveTool.ts
+msgid "Click where the face goes — type an exact distance, arrow keys lock an axis."
 msgstr ""
 
 #: src/tools/EditVertexTool.ts

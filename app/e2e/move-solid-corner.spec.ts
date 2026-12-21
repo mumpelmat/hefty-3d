@@ -133,3 +133,53 @@ test('outside the object, Move takes the whole object from the corner', async ({
   await moveCornerUp(page, ctx)
   expect(await bounds(page, box)).toEqual([0, 0, 0.5, 2, 1, 1.5])
 })
+
+test('inside a turned box the tools work along the box: its end face moves along its length', async ({ page }) => {
+  const ctx = await ready(page)
+  const box = await page.evaluate(() => {
+    const h = window.__hew_test!
+    const b = h.drawBox([0, 0, 0], [2, 1, 0], 1)
+    h.rotateObject(b, 30)
+    return b
+  })
+  const c = Math.cos(Math.PI / 6)
+  const s = Math.sin(Math.PI / 6)
+  // The box's centre, after turning 30° about the origin.
+  const mid: [number, number, number] = [1 * c - 0.5 * s, 1 * s + 0.5 * c, 1]
+  await dblClickWorld(page, ctx, mid[0], mid[1], mid[2])
+  const axes = await page.evaluate(() => window.__hew_test!.getActiveAxes())
+  // Red runs along the box's length (or against it), blue stays up.
+  expect(Math.abs(axes[3] * c + axes[4] * s)).toBeCloseTo(1, 6)
+  expect(axes[11]).toBeCloseTo(1, 6)
+
+  // Move the end face 0.5 m along red with the arrow lock and a typed length.
+  const end: [number, number, number] = [2 * c - 0.5 * s, 2 * s + 0.5 * c, 0.5]
+  await page.keyboard.press('m')
+  await page.waitForTimeout(100)
+  const p = px(ctx, ...end)
+  await page.mouse.move(p.x - 4, p.y - 4)
+  await page.waitForTimeout(40)
+  await page.mouse.move(p.x, p.y)
+  await page.waitForTimeout(200)
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.waitForTimeout(150)
+  await page.keyboard.press('ArrowRight')
+  const q = px(ctx, end[0] + 0.4 * c, end[1] + 0.4 * s, end[2])
+  await page.mouse.move(q.x, q.y, { steps: 8 })
+  await page.waitForTimeout(150)
+  await page.keyboard.type('0.5')
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(250)
+
+  // Measured along its own axes the box is now 2.5 × 1 × 1: still square.
+  const frame = await page.evaluate((id) => window.__hew_test!.getPartFrame(id), box)
+  expect(frame.extents.map((e) => Math.round(e * 1e6) / 1e6)).toEqual([2.5, 1, 1])
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => window.__hew_test!.getActiveAxes())).toEqual(
+    await page.evaluate(() => window.__hew_test!.getDrawingAxes()),
+  )
+})

@@ -2872,6 +2872,10 @@ msgid "Click to pick up this edge of the solid."
 msgstr "Klicken Sie, um diese Kante des Körpers aufzunehmen."
 
 #: src/tools/MoveTool.ts
+msgid "Click to pick up this face — the faces around it follow. Press Esc to leave the object and move it whole."
+msgstr "Klicken Sie, um diese Fläche aufzunehmen – die Flächen daneben folgen. Mit Esc verlassen Sie das Objekt und verschieben es als Ganzes."
+
+#: src/tools/MoveTool.ts
 msgid "Click to pick up this point — its lines follow."
 msgstr "Klicken, um diesen Punkt aufzunehmen – seine Linien folgen."
 
@@ -2954,6 +2958,10 @@ msgstr "Klicken Sie, wohin die Kante soll – geben Sie einen genauen Abstand ei
 #: src/tools/EditVertexTool.ts
 msgid "Click where the edge should go — the faces around it fold. Arrow keys lock an axis."
 msgstr "Klicken Sie, wohin die Kante soll – die Flächen daneben falten sich. Pfeiltasten sperren eine Achse."
+
+#: src/tools/MoveTool.ts
+msgid "Click where the face goes — type an exact distance, arrow keys lock an axis."
+msgstr "Klicken Sie, wohin die Fläche soll – geben Sie einen genauen Abstand ein, Pfeiltasten sperren eine Achse."
 
 #: src/tools/EditVertexTool.ts
 msgid "Click where the point should go — its lines follow."
