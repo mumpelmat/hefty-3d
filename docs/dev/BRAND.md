@@ -87,27 +87,33 @@ Rasterised with headless Chrome (no SVG rasterizer is assumed installed):
 
 ## Where the brand shows up in the repo
 
+This fork ships as Hefty: every surface below carries the Hefty mark
+(`brand/hefty.svg`, CC BY 4.0 © Mattes Buskies). The Hew assets stay in
+`brand/` as the origin of the colour system, and no shipped surface uses them.
+
 | Surface                     | File(s)                                          | Source asset |
 | --------------------------- | ------------------------------------------------ | ------------ |
-| Desktop app icon (macOS)    | `shells/tauri/src-tauri/icons/icon.icns` (generated) | `brand/png/hew-appicon-macos-1024.png` via `tauri icon` |
-| Desktop app icon (other OSes) | `shells/tauri/src-tauri/icons/*` (generated)   | `brand/png/hew-appicon-1024.png` via `tauri icon` |
-| Web favicon (SVG + PNG)     | `app/public/favicon.svg`, `app/public/favicon.png` | `hew-mark-terracotta.svg`, `hew-favicon-32.png` |
-| Apple touch icon            | `app/public/apple-touch-icon.png`                | `hew-appicon-180.png` |
-| PWA icons (192/512/maskable)| `app/public/pwa-*.png`                           | `hew-appicon-512/1024.png` |
+| Desktop app icon (macOS)    | `shells/tauri/src-tauri/icons/icon.icns` (generated) | `brand/png/hefty-appicon-macos-1024.png` via `tauri icon` |
+| Desktop app icon (other OSes) | `shells/tauri/src-tauri/icons/*` (generated)   | `brand/png/hefty-appicon-1024.png` via `tauri icon` |
+| Web favicon (SVG + PNG)     | `app/public/favicon.svg`, `app/public/favicon.png` | `hefty.svg`, `hefty-favicon-32.png` |
+| Apple touch icon            | `app/public/apple-touch-icon.png`                | `hefty-appicon-180.png` |
+| PWA icons (192/512/maskable)| `app/public/pwa-*.png`                           | `hefty.svg` |
 | PWA / OS chrome colour      | `app/vite.config.ts` manifest, `app/index.html`  | Charcoal `#1B1A17` |
-| In-app titlebar glyph       | `app/src/TitleBar.tsx`                            | inlined mark, Terracotta stroke |
+| In-app mark and lockup      | `app/src/brand/HeftyMark.tsx` (title bar, welcome screen, Shop mode) | inlined `hefty.svg` |
+| Banner (README, About Hefty) | `brand/png/hefty-banner-1200.jpg`               | `Hefty_Origami-Pavillon.png` |
 
 ### Regenerating icons
 
-- **Desktop:** `cd shells/tauri && pnpm exec tauri icon ../../brand/png/hew-appicon-1024.png`,
+- **Rasters:** the `brand/png/hefty-*` files and the web icons in
+  `app/public/` are rendered from `brand/hefty.svg` with sharp. The macOS
+  variant is the tile at 824 px on a transparent 1024 canvas (the HIG grid);
+  the maskable PWA icon is the tile at 80 % on a full-bleed terracotta
+  (`#C56740`) square, so the OS mask never clips the mark.
+- **Desktop:** `cd shells/tauri && pnpm exec tauri icon ../../brand/png/hefty-appicon-1024.png`,
   **then** overwrite `icon.icns` with the macOS variant — generate into a temp
   dir and copy only the icns, so the full-bleed set stays intact for the
   other platforms:
-  `pnpm exec tauri icon ../../brand/png/hew-appicon-macos-1024.png -o /tmp/hew-macos-icons && cp /tmp/hew-macos-icons/icon.icns src-tauri/icons/icon.icns`
-- **Web:** the `app/public/pwa-*.png`, `favicon.png`, and `apple-touch-icon.png`
-  are derived from `brand/png/*` (downscales; the maskable variant is the
-  appicon composited at 80% onto a full-bleed Terracotta square so the OS mask
-  never clips the cube).
+  `pnpm exec tauri icon ../../brand/png/hefty-appicon-macos-1024.png -o /tmp/hefty-macos-icons && cp /tmp/hefty-macos-icons/icon.icns src-tauri/icons/icon.icns`
 
 ## Not yet used
 

@@ -1,14 +1,35 @@
-# Hew brand assets
+# Brand assets
+
+This fork ships as **Hefty** with its own mark; see the Hefty section below.
+The Hew assets stay here as the origin of the colour system.
+
+## Hefty
+
+| File                              | What it is |
+| --------------------------------- | ---------- |
+| `hefty.svg`                       | The Hefty mark on its terracotta tile (source) |
+| `hefty.png`                       | The mark, 1024 px |
+| `hefty-favicon.ico`               | Windows icon set |
+| `Hefty_Origami-Pavillon.png`      | Banner: mark, wordmark and the origami pavilion |
+| `png/hefty-appicon-{180,512,1024}.png` | Rasterised mark (full-bleed tile) |
+| `png/hefty-appicon-macos-1024.png` | macOS app icon (HIG grid, feeds `icon.icns`) |
+| `png/hefty-favicon-{32,64}.png`   | Favicon-size mark |
+| `png/hefty-banner-1200.jpg`       | Banner at 1200 px for the README and About Hefty |
+
+The Hefty files are licensed under [CC BY 4.0](LICENSE), © 2026 Mattes
+Buskies. The name "Hefty" and its mark are not licensed for use that
+suggests your work is Hefty or endorsed by it.
+
+## Hew
 
 Canonical brand assets from the **Hew Brand Sheet v1 · locked**. Guidelines
 (colours, typography, usage, regeneration steps) live in
 [`../docs/dev/BRAND.md`](../docs/dev/BRAND.md) — read that first.
 
-These are the *source* assets. The shipped app icons/favicons are derived from
-them (see `docs/dev/BRAND.md` → "Where the brand shows up"); don't hand-edit the
-generated copies — regenerate from here.
+The shipped Hefty app no longer uses these files; its icons come from the
+Hefty section above (see `docs/dev/BRAND.md` → "Where the brand shows up").
 
-## Inventory
+### Inventory
 
 | File                              | What it is |
 | --------------------------------- | ---------- |
@@ -27,10 +48,10 @@ generated copies — regenerate from here.
 | `png/hew-appicon-macos-1024.png`  | Rasterised macOS app icon (feeds `icon.icns`) |
 | `png/hew-favicon-{32,64}.png`     | Rasterised favicon-size app icon |
 
-## License
+### License
 
-Everything in this directory, including the `png/` renders and the brand
-sheet, is licensed under [Creative Commons Attribution 4.0
+The Hew files in this directory, including the `hew-*` renders in `png/` and the brand
+sheet, are licensed under [Creative Commons Attribution 4.0
 International](LICENSE) (CC BY 4.0), © Kurt Granroth. You may share and adapt
 these files for any purpose, including commercially, as long as you give
 credit and indicate changes.

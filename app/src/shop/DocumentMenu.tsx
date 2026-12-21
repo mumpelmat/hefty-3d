@@ -27,10 +27,11 @@
  * its new and only home.
  */
 import { useLingui } from '@lingui/react/macro'
-import { ArCubeIcon, ClockIcon, FullEditorIcon, HewMark, PrinterIcon, QrIcon, SaveCopyIcon, UploadIcon } from './icons'
+import { ArCubeIcon, ClockIcon, FullEditorIcon, PrinterIcon, QrIcon, SaveCopyIcon, UploadIcon } from './icons'
 import type { ShopOrientation } from './orientation'
 import { MenuPanel, MenuItem, ExtraMenuRow } from './MenuPanel'
 import type { ExtraItem } from '../panels/extraItems'
+import { HeftyMark } from '../brand/HeftyMark'
 
 export interface DocumentMenuProps {
   open: boolean
@@ -82,7 +83,7 @@ export function DocumentMenu({ open, docName, orientation, onClose, onOpen, onOp
       {/* Header: non-interactive title row — where the filename "lives"
           while the pill itself is hidden. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '14px 16px', borderBottom: '1px solid var(--shop-hairline-2)' }}>
-        <HewMark size={16} />
+        <HeftyMark size={16} />
         <span style={{ fontFamily: 'var(--font-family-ui)', fontSize: '15px', fontWeight: 700, color: 'var(--shop-text)', overflowWrap: 'break-word', wordBreak: 'break-word' }}>
           {docName ?? t`Shop Mode`}
         </span>

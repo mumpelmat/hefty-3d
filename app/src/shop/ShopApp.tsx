@@ -106,7 +106,6 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   EllipsisIcon,
-  HewMark,
   OrbitIcon,
   QrIcon,
   SelectIcon,
@@ -121,6 +120,7 @@ import { useKeymapDispatch } from '../keymap/useKeymap'
 import { isMac } from '../platform'
 import * as LogStore from '../log/LogStore'
 import { beginOpenAttempt, clearOpenAttempt, openAttemptFailed } from '../log/failedOpen'
+import { HeftyMark } from '../brand/HeftyMark'
 
 /** `loadHewBytes` for a `.hew` the user opened, keeping the file for a bug
  *  report should it fail to load (failedOpen.ts). */
@@ -2408,7 +2408,7 @@ export function ShopApp() {
             }}
           >
             <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '18px' }}>
-              <HewMark size={72} strokeWidth={4.6} />
+              <HeftyMark size={72} />
               <span style={{ fontFamily: 'var(--font-family-ui)', fontSize: '22px', fontWeight: 600, color: 'var(--shop-text)' }}>
                 {t`Shop Mode`}
               </span>
@@ -2524,7 +2524,7 @@ export function ShopApp() {
               onClick={openDocumentMenu}
               style={topStripPillStyle}
             >
-              <HewMark size={17} />
+              <HeftyMark size={17} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {documentMenuName}
               </span>

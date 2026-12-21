@@ -146,9 +146,9 @@ export function libraryItemTitle(libraryItemName: string): string {
 /**
  * Derive the window/document title for the current session state.
  *
- * Format: `[• ]<filename | importedName | 'Untitled'> — Hew`, with the app
- * name "Hew Beta" in the beta web build. A window editing a Library item
- * names the item instead: `<item> (Library item) — Hew`.
+ * Format: `[• ]<filename | importedName | 'Untitled'> — Hefty`, with the app
+ * name "Hefty Beta" in the beta web build. A window editing a Library item
+ * names the item instead: `<item> (Library item) — Hefty`.
  */
 export function deriveTitle(state: DocSessionState, libraryItemName?: string): string {
   // A window editing a Library item says so: Save there changes the Library.

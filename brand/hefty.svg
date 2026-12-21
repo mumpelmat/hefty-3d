@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Hefty</title>
+  <defs>
+    <linearGradient id="terracotta" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#DC9071"/>
+      <stop offset=".52" stop-color="#C56740"/>
+      <stop offset="1" stop-color="#AF4D29"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="url(#terracotta)"/>
+  <g transform="translate(-1 -2)">
+    <path d="M22 30 40 36.5V57L65 66V40L83 46.5V108L65 101.5V83L40 74V94L22 87.5Z" fill="#FFF9EF"/>
+    <path d="M83 46.5 106 31V92.5L83 108Z" fill="#F3BD91"/>
+    <path d="M40 36.5 54 27V47.5L40 57Z" fill="#F3BD91"/>
+  </g>
+</svg>

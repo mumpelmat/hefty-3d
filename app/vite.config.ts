@@ -119,10 +119,10 @@ function stripPreviewRegistry(): Plugin {
         injectRegister: null,
 
         manifest: {
-          name: isBeta ? 'Hew Beta' : 'Hew',
-          short_name: isBeta ? 'Hew Beta' : 'Hew',
+          name: isBeta ? 'Hefty Beta' : 'Hefty',
+          short_name: isBeta ? 'Hefty Beta' : 'Hefty',
           description: 'A solids-first 3D modeler',
-          // Brand "Charcoal" (Hew Brand Sheet v1) — the PWA splash / OS chrome color.
+          // Brand "Charcoal" (Hew Brand Sheet v1, kept for Hefty) — the PWA splash / OS chrome color.
           theme_color: '#1b1a17',
           background_color: '#1b1a17',
           display: 'standalone',

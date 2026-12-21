@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/hew-lockup-outlined.svg" alt="Hew" width="360">
+  <img src="brand/png/hefty-banner-1200.jpg" alt="Hefty" width="600">
 </p>
 
 > [!IMPORTANT]
