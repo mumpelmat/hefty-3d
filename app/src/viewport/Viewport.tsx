@@ -65,7 +65,8 @@ import { appSceneEnv } from './appSceneEnv'
 import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
 export { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
 import { expandByVisibleObject } from './visibleBounds'
-import { SectionManager, rescaleSectionPlane } from './sectionManager'
+import { SectionManager, type SectionChange, type SectionPlane } from './sectionManager'
+import { widgetHitDistance } from '../tools/SectionPlaneTool'
 import { isVisiblePartSnap, isClearFaceSnap, classifyTapeHold } from './tapePartsGate'
 import * as inputRecorder from '../recording/inputRecorder'
 import { isViewerEvent } from '../viewer/viewerRoot'
@@ -595,8 +596,11 @@ interface Props {
    * which never changes existence/active. The parent re-derives its
    * View ▸ Section Cut check state from `getSectionState()` in response,
    * rather than tracking a shadow boolean that could drift from the section
-   * manager's real state (D3, section-plane-polish). */
-  onSectionChanged?: () => void
+   * manager's real state (D3, section-plane-polish). `change` names what
+   * the person did (the parent writes it to the kernel and gives the
+   * planes back through `setSectionPlanes`); none when only the viewport's
+   * copy changed (a new document, a rescale the kernel already made). */
+  onSectionChanged?: (change?: SectionChange) => void
   /** Fired ~250 ms after the camera last moved (any OrbitControls change:
    * drag, wheel, keyboard, or a programmatic re-pose that goes through the
    * controls). Scenes drift detection keys off this (docs/design/scenes.md
@@ -1308,14 +1312,16 @@ export interface ViewportApi {
   /** Cancel an in-flight `tweenCameraState`, leaving the camera where it is. */
   cancelCameraTween: () => void
   /**
-   * Set (or clear, with `null`) the section plane from OUTSIDE the tool —
-   * document load and Scene activation (docs/design/scenes.md §4): the
-   * kernel now owns the persisted plane and this viewport's SectionManager
-   * mirrors it. Updates the manager, the renderer clip, and fires
-   * `onSectionChanged` like every other committed change so the parent's
-   * kernel/menu mirrors stay in step. Normal points at the removed side.
+   * Show the document's section planes (the kernel's list, after a load,
+   * an undo, a Scene or any committed change) and make the one with
+   * `currentId` the one the Section Plane tool edits (`null` keeps the
+   * current one by id, else takes the first active plane, else the
+   * first). Does not fire `onSectionChanged`: the parent
+   * already holds what it gives here. Normals point at the removed side.
    */
-  setSectionPlane: (plane: { origin: [number, number, number]; normal: [number, number, number]; active: boolean } | null) => void
+  setSectionPlanes: (planes: readonly SectionPlane[], currentId: number | null) => void
+  /** Every section plane the viewport shows (the kernel's, as last given). */
+  getSectionPlanes: () => SectionPlane[]
   /**
    * Re-pose the camera at the default home view, `scale`× the meter-scale
    * distance (the welcome screen's unit choice re-frames a blank document —
@@ -6992,8 +6998,8 @@ export default function Viewport({
       // obvious "new document, clean view state" behavior every other
       // session overlay already gets implicitly (guides/hidden sets key off
       // ids that simply don't exist in the new document).
-      sectionManager.delete()
-      sceneRenderer.setSectionPlane(null)
+      sectionManager.clear()
+      syncSectionRender()
       onSectionChangedRef.current?.()
     }
 
@@ -7790,18 +7796,12 @@ export default function Viewport({
      *    endpoints visible inside the frustum instead of running off it.
      *    (Shared with `zoomExtents`/`setStandardView` via
      *    `syncWorldLengthViewState` — see its doc comment.)
-     *  - the active section plane's `origin` (`rescaleSectionPlane`) — a
-     *    session-only, app-side position the kernel rescale never touches;
-     *    left unscaled, an active cut lands at the wrong position in the
-     *    now-rescaled model. `normal` is a direction, not a position, and is
-     *    left unchanged. This is deliberately handled HERE ONLY, not inside
-     *    `syncWorldLengthViewState`: the plane is anchored to the MODEL, and
-     *    this is the one caller where the model itself actually changed
-     *    size. `zoomExtents`/`setStandardView` call the same shared helper
-     *    to recover from stale grid/axes/limits on a mere REFRAME — the
-     *    model never moved in either, so scaling the plane there would slide
-     *    an active cut away from the (unchanged) geometry it's slicing,
-     *    corrupting it for a reason that has nothing to do with a reframe.
+     *  - the section planes: the kernel's rescale moves their origins with
+     *    the model (section-planes.md), so the viewport only asks for the
+     *    planes again (`onSectionChanged` without a change). This lives HERE
+     *    ONLY, not inside `syncWorldLengthViewState`: `zoomExtents` and
+     *    `setStandardView` call that helper on a mere reframe, where the
+     *    model never moved.
      *
      * All of this is a view-side adjustment only — none of it has an undo
      * of its own (camera moves, the grid, the axes, and the section plane
@@ -7834,12 +7834,8 @@ export default function Viewport({
       // The section plane is model-anchored — scale it here, and ONLY
       // here (see this function's doc comment for the asymmetry vs
       // `zoomExtents`/`setStandardView`, which never touch it).
-      const plane = sectionManager.current
-      if (plane !== null) {
-        sectionManager.setPlane(rescaleSectionPlane(plane, factor))
-        sceneRenderer.setSectionPlane(sectionManager.current)
-        onSectionChangedRef.current?.()
-      }
+      // The kernel's rescale scaled the planes with it: ask for them again.
+      if (sectionManager.all.length > 0) onSectionChangedRef.current?.()
     }
 
     function getCamera(): {
@@ -8192,21 +8188,18 @@ export default function Viewport({
       cameraTween = { raf: requestAnimationFrame(step), onDone }
     }
 
-    /**
-     * Set or clear the section plane from outside the tool (load / Scene
-     * activation) — see the ViewportApi doc.
-     */
-    function setSectionPlane(
-      plane: { origin: [number, number, number]; normal: [number, number, number]; active: boolean } | null,
-    ): void {
-      if (plane === null) {
-        sectionManager.delete()
-      } else {
-        sectionManager.setPlane({ origin: plane.origin, normal: plane.normal, active: plane.active })
-      }
-      sceneRenderer.setSectionPlane(sectionManager.current)
-      onSectionChangedRef.current?.()
+    /** Show the kernel's section planes — see the ViewportApi doc. */
+    function setSectionPlanes(planes: readonly SectionPlane[], currentId: number | null): void {
+      sectionManager.setAll(planes, currentId)
+      syncSectionRender()
       scheduleRender()
+    }
+
+    /** The renderer follows the manager: the current plane through the
+     *  editable path, every other one beside it. */
+    function syncSectionRender(): void {
+      sceneRenderer.setSectionPlane(sectionManager.current)
+      sceneRenderer.setOtherSectionPlanes(sectionManager.others())
     }
 
     // Test-only world→screen projection (ViewportApi.worldToScreen). Delegates
@@ -8649,9 +8642,10 @@ export default function Viewport({
     }
 
     function toggleSectionActive(): void {
-      sectionManager.toggleActive()
-      sceneRenderer.setSectionPlane(sectionManager.current)
-      onSectionChangedRef.current?.()
+      const plane = sectionManager.toggleActive()
+      if (plane === null) return
+      syncSectionRender()
+      onSectionChangedRef.current?.({ kind: 'active', plane })
       scheduleRender()
     }
 
@@ -8864,7 +8858,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -9427,9 +9421,9 @@ export default function Viewport({
         // destructive kernel delete of the document selection. Keeping the
         // tool active is also the better inspect-tool UX (place, then sweep).
         (origin, normal) => {
-          sectionManager.place(origin, normal)
-          sceneRenderer.setSectionPlane(sectionManager.current)
-          onSectionChangedRef.current?.()
+          const plane = sectionManager.place(origin, normal)
+          syncSectionRender()
+          onSectionChangedRef.current?.({ kind: 'place', plane })
           scheduleRender()
         },
         // Live widget-drag preview — cheap, in-place, no material rebuild.
@@ -9444,23 +9438,18 @@ export default function Viewport({
         // stay in this tool (sweeping is "the primary inspection gesture",
         // meant to be repeated — DESIGN §1).
         (plane) => {
-          sectionManager.setPlane(plane)
-          sceneRenderer.setSectionPlane(sectionManager.current)
-          onSectionChangedRef.current?.()
+          const moved = sectionManager.setPlane(plane)
+          syncSectionRender()
+          onSectionChangedRef.current?.({ kind: 'update', plane: moved })
           scheduleRender()
         },
         // Plain click on the widget — toggle active (SketchUp's "Active Cut").
+        () => toggleSectionActive(),
+        // Delete — this plane goes; the others stay.
         () => {
-          sectionManager.toggleActive()
-          sceneRenderer.setSectionPlane(sectionManager.current)
-          onSectionChangedRef.current?.()
-          scheduleRender()
-        },
-        // Delete — the model returns to whole.
-        () => {
-          sectionManager.delete()
-          sceneRenderer.setSectionPlane(null)
-          onSectionChangedRef.current?.()
+          const plane = sectionManager.delete()
+          syncSectionRender()
+          if (plane !== null) onSectionChangedRef.current?.({ kind: 'delete', plane })
           scheduleRender()
         },
         // Esc / tool-switch mid-drag — revert the live preview to whatever
@@ -9469,11 +9458,24 @@ export default function Viewport({
         // plane, so existence/active can't have changed from what the menu
         // check state last reflected.
         () => {
-          sceneRenderer.setSectionPlane(sectionManager.current)
+          syncSectionRender()
           scheduleRender()
         },
         handleToast,
         (text, opts) => { onMeasurementRef.current?.(text, opts) },
+        // Another plane's widget under the ray: with `select`, it becomes
+        // the plane this tool edits.
+        (ray, select) => {
+          const i = sceneRenderer.otherSectionPlaneHit((plane, coverage) => widgetHitDistance(ray, plane, coverage))
+          if (i < 0) return false
+          if (select) {
+            const plane = sectionManager.selectOther(i)
+            syncSectionRender()
+            onSectionChangedRef.current?.({ kind: 'select', plane })
+            scheduleRender()
+          }
+          return true
+        },
       )
     }
 

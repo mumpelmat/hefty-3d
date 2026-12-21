@@ -337,7 +337,9 @@ fn apply_restores_visibility_and_section_and_returns_leaf_sets() {
     f.doc.set_tag_hidden(tag("Hardware"), false);
     f.doc.set_node_user_hidden(NodeId::Group(f.group), false);
     f.doc.set_node_user_hidden(NodeId::Object(f.plain), true);
-    f.doc.clear_section_plane();
+    // A Scene turns its plane back on (it remembers the plane, not a copy
+    // of it: section-planes.md).
+    f.doc.set_section_plane(plane_z(0.5, false)).unwrap();
 
     let resolved_pure = f.doc.resolve_scene(sid).unwrap();
     let before = f.doc.undo_depth();
@@ -670,8 +672,8 @@ fn scenes_round_trip_byte_identical_with_every_property_shape() {
     f.doc
         .set_scene_description(full, "Everything, three-quarter view.".into())
         .unwrap();
-    // Captured-no-plane vs not-captured must survive the round trip.
-    f.doc.clear_section_plane();
+    // A Scene that turns on no plane, while a plane exists, holds that
+    // plane turned off (section-planes.md).
     let none_plane = f
         .doc
         .add_scene(Some("No plane".into()), SceneProps::ALL, None, None, None)
@@ -701,14 +703,33 @@ fn scenes_round_trip_byte_identical_with_every_property_shape() {
     );
     assert!(m["scenes"][0].get("section").is_none());
     assert_eq!(m["scenes"][1]["section"]["active"], false);
-    assert!(m["scenes"][2].get("section").is_some());
+    assert_eq!(m["scenes"][2]["section"]["active"], false);
     assert!(
-        m["scenes"][2]["section"].is_null(),
-        "captured-no-plane = null"
+        m.get("section_planes").is_none(),
+        "one plane says nothing the baseline keys do not"
     );
 
     let loaded = Document::load(&bytes).expect("load");
     assert_eq!(loaded.scenes(), f.doc.scenes());
+    assert_eq!(
+        loaded.scene(none_plane).unwrap().section,
+        Some(Some(plane_z(0.5, false)))
+    );
+    assert_eq!(loaded.save(), bytes, "byte-identical after reload");
+
+    // Captured-no-plane vs not-captured, in a document without planes.
+    let mut g = fixture();
+    let none_plane = g
+        .doc
+        .add_scene(Some("No plane".into()), SceneProps::ALL, None, None, None)
+        .unwrap();
+    let bytes = g.doc.save();
+    let m = manifest_json(&bytes);
+    assert!(
+        m["scenes"][0]["section"].is_null(),
+        "captured-no-plane = null"
+    );
+    let loaded = Document::load(&bytes).expect("load");
     assert_eq!(loaded.scene(none_plane).unwrap().section, Some(None));
     assert_eq!(loaded.save(), bytes, "byte-identical after reload");
 }

@@ -2316,6 +2316,29 @@ describe('SceneRenderer — section plane (DESIGN §3/§4)', () => {
     expect(renderer.debugSectionCutSegments()).toHaveLength(0)
   })
 
+  it('several active planes cut at once: every one adds its clip plane and its widget', () => {
+    const scene = makeScene({ objects: { '1': true } })
+    const renderer = new SceneRenderer(new THREE.Scene(), scene)
+    renderer.refresh()
+    const atX = (x: number, active = true) => ({ id: 1, origin: [x, 0, 0] as [number, number, number], normal: [1, 0, 0] as [number, number, number], active })
+    const atY = (y: number, active = true) => ({ id: 2, origin: [0, y, 0] as [number, number, number], normal: [0, 1, 0] as [number, number, number], active })
+    renderer.setSectionPlane(atX(0.5))
+    renderer.setOtherSectionPlanes([atY(0.25), { ...atY(0.75, false), id: 3 }])
+    // The edited plane's clip plus the other active one's; the inactive
+    // third only draws its widget.
+    expect(renderer.getSectionClipPlanes()).toHaveLength(2)
+    expect(facesMaterial(renderer.objectsGroup, 'Object_1').clippingPlanes).toHaveLength(2)
+    expect(renderer.debugOtherSectionWidgetCount()).toBe(2)
+    // Turning the edited plane off keeps the other cut.
+    renderer.setSectionPlane(atX(0.5, false))
+    expect(renderer.getSectionClipPlanes()).toHaveLength(1)
+    expect(facesMaterial(renderer.objectsGroup, 'Object_1').clippingPlanes).toHaveLength(1)
+    renderer.setOtherSectionPlanes([])
+    renderer.setSectionPlane(null)
+    expect(renderer.getSectionClipPlanes()).toHaveLength(0)
+    expect(renderer.debugOtherSectionWidgetCount()).toBe(0)
+  })
+
   it('with no section, solid materials carry no clipping plane', () => {
     const scene = makeScene({ objects: { '1': true } })
     const renderer = new SceneRenderer(new THREE.Scene(), scene)

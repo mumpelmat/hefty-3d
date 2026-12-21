@@ -552,6 +552,8 @@ describe('App — a bus hide re-reads the hidden state', () => {
       setHidden,
       getHiddenIds: () => hidden,
       getEffectiveHiddenIds: () => hidden,
+      getSectionPlanes: () => [],
+      getSectionState: () => null,
     }
     const proxy = new Proxy(api, {
       get: (t, k) => {
@@ -2684,6 +2686,8 @@ describe('App — unified Open dialog', () => {
         zoomExtents: vi.fn(),
         setRenderMode: vi.fn(),
         getEffectiveHiddenIds: () => ({ objects: [], instances: [] }),
+        getSectionPlanes: () => [],
+        getSectionState: () => null,
       }
       const proxy = new Proxy(api, {
         get: (t, k) => {
@@ -4466,7 +4470,7 @@ describe('App — View > Section Cut menu state (D3, section-plane-polish)', () 
    * exercise App's re-derive-from-truth wiring (not a shadow boolean). */
   function latestViewportProps(): {
     onSectionChanged?: () => void
-    apiRef?: { current: { getSectionState: () => SectionState; toggleSectionActive?: () => void } | null }
+    apiRef?: { current: { getSectionState: () => SectionState; getSectionPlanes: () => unknown[]; toggleSectionActive?: () => void } | null }
   } {
     const calls = vi.mocked(Viewport).mock.calls
     return calls[calls.length - 1][0] as never
@@ -4476,7 +4480,7 @@ describe('App — View > Section Cut menu state (D3, section-plane-polish)', () 
   function reportSectionState(state: SectionState, extra: { toggleSectionActive?: () => void } = {}) {
     const { onSectionChanged, apiRef } = latestViewportProps()
     act(() => {
-      if (apiRef !== undefined) apiRef.current = { getSectionState: () => state, ...extra }
+      if (apiRef !== undefined) apiRef.current = { getSectionState: () => state, getSectionPlanes: () => [], ...extra }
       onSectionChanged?.()
     })
   }
@@ -7663,7 +7667,7 @@ describe('App — the measurement box and the viewport are told', () => {
     const documentChanged = vi.fn()
     const ref = viewportProps().apiRef
     act(() => {
-      if (ref !== undefined) ref.current = { documentChanged, sessionStack: () => [], sessionMembers: () => null }
+      if (ref !== undefined) ref.current = { documentChanged, sessionStack: () => [], sessionMembers: () => null, getSectionPlanes: () => [], getSectionState: () => null }
     })
     act(() => viewportProps().onDocumentChanged())
     expect(documentChanged).toHaveBeenCalled()

@@ -158,7 +158,7 @@ const mockScene = {
   // which know about Scenes) is unaffected; the dedicated "Scenes" describe
   // block below overrides these per test via mockReturnValueOnce/mockReturnValue.
   scenes_json: vi.fn(() => '[]'),
-  section_plane_json: vi.fn((): string | undefined => undefined),
+  section_planes_json: vi.fn(() => '[]'),
   resolve_scene: vi.fn((_sid: bigint) => makeFakeResolvedScene()),
   scene_drift: vi.fn(() => '{}'),
   // The lifecycle note a running plugin host is told after an open.
@@ -286,7 +286,7 @@ function makeViewportApiStub() {
     // calls. `tweenCameraState` invokes its `onDone` synchronously (no real
     // animation frame in jsdom) so `refreshSceneDrift` runs deterministically
     // within the same test tick.
-    setSectionPlane: vi.fn(),
+    setSectionPlanes: vi.fn(),
     getCameraState: vi.fn(() => ({
       projection: 'perspective' as const, fovDeg: 45, eye: [1, 2, 3] as [number, number, number],
       target: [0, 0, 0] as [number, number, number], up: [0, 0, 1] as [number, number, number],
@@ -1903,7 +1903,8 @@ describe('ShopApp — Scenes (docs/design/scenes.md §6)', () => {
 
     expect(mockScene.resolve_scene).toHaveBeenCalledWith(1n)
     expect(api.setHidden).toHaveBeenLastCalledWith([2n], [], { fadeMs: 240 })
-    expect(api.setSectionPlane).toHaveBeenCalledWith(SCENE_1_SECTION)
+    // A Scene without a plane list shows its one plane by value.
+    expect(api.setSectionPlanes).toHaveBeenCalledWith([SCENE_1_SECTION], null)
     expect(api.tweenCameraState).toHaveBeenCalledWith(
       SCENE_1_CAMERA,
       getSceneTransitions() ? SCENE_TRANSITION_MS : 0,

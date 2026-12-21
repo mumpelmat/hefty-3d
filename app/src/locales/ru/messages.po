@@ -1575,6 +1575,10 @@ msgstr "Не удалось активировать сцену: {errorText}"
 msgid "Activate Scene failed: {reason}"
 msgstr "Не удалось активировать сцену: {reason}"
 
+#: src/i18n/historyLabels.ts
+msgid "Activate section cut"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "Activate the next Scene in the list."
 msgstr "Активировать следующую сцену в списке."
@@ -3685,6 +3689,10 @@ msgstr "Тёмная"
 msgid "Datum"
 msgstr "Датум"
 
+#: src/i18n/historyLabels.ts
+msgid "Deactivate section cut"
+msgstr ""
+
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "Debug"
@@ -3892,6 +3900,10 @@ msgstr "Удалить объект"
 #: src/scenes/useScenesController.ts
 msgid "Delete Scene failed: {reason}"
 msgstr "Не удалось удалить сцену: {reason}"
+
+#: src/i18n/historyLabels.ts
+msgid "Delete section plane"
+msgstr ""
 
 #: src/i18n/historyLabels.ts
 msgid "Delete sketch"
@@ -7415,6 +7427,10 @@ msgid "Move Scene failed: {reason}"
 msgstr "Не удалось переместить сцену: {reason}"
 
 #: src/i18n/historyLabels.ts
+msgid "Move section plane"
+msgstr ""
+
+#: src/i18n/historyLabels.ts
 msgid "Move sketch off its plane"
 msgstr "Перемещение эскиза с его плоскости"
 
@@ -9660,6 +9676,10 @@ msgid "Rename material {name}"
 msgstr "Переименовать материал {name}"
 
 #: src/i18n/historyLabels.ts
+msgid "Rename section plane"
+msgstr ""
+
+#: src/i18n/historyLabels.ts
 msgid "Rename tag"
 msgstr "Переименовать тег"
 
@@ -10475,6 +10495,7 @@ msgstr "Сечение"
 msgid "section plane"
 msgstr "плоскость сечения"
 
+#: src/i18n/historyLabels.ts
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Плоскость сечения"
@@ -11927,6 +11948,10 @@ msgstr "Этой сцены больше нет — возможно, она у�
 #: src/kernelErrors.ts
 msgid "That section plane isn't valid. Place it again on a face or the ground."
 msgstr "Эта секущая плоскость недопустима. Разместите её снова на грани или на основании."
+
+#: src/kernelErrors.ts
+msgid "That section plane no longer exists — it may have been deleted."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "That selection has no solids to combine. Pick a solid object or a group of solids."

@@ -93,6 +93,8 @@ import { ScenePill } from './ScenePill'
 import { getSceneTransitions, SCENE_TRANSITION_MS } from '../settings/sceneTransitions'
 import {
   parseScenesJson,
+  readSectionPlanes,
+  sectionPlanesForScene,
   parseCameraJson,
   parseSectionJson,
   parseDriftJson,
@@ -1088,14 +1090,11 @@ export function ShopApp() {
     // before the seeded push below lands (mirrors App.tsx's applyLoadedBytes).
     viewportApi.current?.setHidden([], [])
     viewportApi.current?.notifyLoaded()
-    // The document's persisted section plane (docs/design/scenes.md §4) —
-    // AFTER `notifyLoaded()`, which clears the viewport's own section state
-    // as part of its reset. Independent of Scenes: a document can carry a
-    // section plane with zero Scenes defined.
-    const sectionPlaneJson = liveScene.section_plane_json()
-    viewportApi.current?.setSectionPlane(
-      sectionPlaneJson !== undefined ? (parseSectionJson(JSON.parse(sectionPlaneJson)) ?? null) : null,
-    )
+    // The document's section planes (section-planes.md) — AFTER
+    // `notifyLoaded()`, which clears the viewport's own section state as
+    // part of its reset. Independent of Scenes: a document can carry
+    // section planes with zero Scenes defined.
+    viewportApi.current?.setSectionPlanes(readSectionPlanes(liveScene), null)
     // Scenes list (docs/design/scenes.md §6): read once — Shop Mode never
     // mutates it (module doc), so there is nothing to keep in sync with
     // later. The Views sheet's "SCENES" section and the pill both read
@@ -1834,7 +1833,7 @@ export function ShopApp() {
   // — never `apply_scene` (that mutates the kernel's own document state;
   // Shop Mode issues zero kernel transactions, module doc) — feeding its
   // renderer-level leaf ids straight to `ViewportApi.setHidden`/
-  // `setSectionPlane`/`tweenCameraState`. Isolate is cleared first (design's
+  // `setSectionPlanes`/`tweenCameraState`. Isolate is cleared first (design's
   // "Isolate is cleared on activation"); display is never touched (SPEC.md
   // §2 "Never on the phone").
   const activateScene = useCallback((sid: number, opts?: { instant?: boolean }) => {
@@ -1854,7 +1853,8 @@ export function ShopApp() {
       if (resolved.has_section()) {
         const sj = resolved.section_json()
         const plane = sj === undefined ? null : (parseSectionJson(JSON.parse(sj)) ?? null)
-        viewportApi.current?.setSectionPlane(plane)
+        const entry = parseScenesJson(scn.scenes_json()).find((e) => e.sid === sid)
+        viewportApi.current?.setSectionPlanes(sectionPlanesForScene(readSectionPlanes(scn), entry?.sectionPlanes, plane), null)
       }
       const cj = resolved.camera_json()
       const api = viewportApi.current

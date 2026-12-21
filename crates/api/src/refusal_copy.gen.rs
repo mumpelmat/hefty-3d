@@ -122,6 +122,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "InvalidSectionPlane" => {
             "That section plane isn't valid. Place it again on a face or the ground."
         }
+        "UnknownSectionPlane" => "That section plane no longer exists — it may have been deleted.",
         "DegenerateUvFrame" => {
             "That texture position isn't valid. Drag the handle further before releasing it."
         }

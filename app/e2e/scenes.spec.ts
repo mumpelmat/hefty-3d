@@ -131,7 +131,7 @@ test('Page Down / Page Up cycle Scenes with wrap; delete asks and Escape dismiss
   await expect(rows(page)).toHaveCount(1)
 })
 
-test('the section plane persists across save/reload and a Scene restores it', async ({ page }) => {
+test('the section plane persists across save/reload and a Scene turns it back on', async ({ page }) => {
   await boot(page)
   // Drive the real tool: activate Section Plane and click the ground.
   await page.getByRole('radiogroup', { name: 'Tools' }).getByRole('radio', { name: 'Section Plane' }).click()
@@ -143,18 +143,17 @@ test('the section plane persists across save/reload and a Scene restores it', as
   await page.waitForFunction(() => window.__hew_test!.getSectionState() !== null)
   const before = await page.evaluate(() => window.__hew_test!.getSectionState())
 
-  // Capture a Scene with the plane; then delete the plane; activate → back.
+  // Capture a Scene with the plane cutting; then turn the cut off. A Scene
+  // names the planes it turns on (section-planes.md), so activating it
+  // turns this one back on, where it is.
+  expect(before?.active).toBe(true)
   await page.getByRole('button', { name: 'Add Scene' }).first().click()
   await page.keyboard.press('Escape')
-  await page.keyboard.press('Space') // back to Select
-  await page.getByRole('radiogroup', { name: 'Tools' }).getByRole('radio', { name: 'Section Plane' }).click()
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  await page.keyboard.press('Delete')
-  await page.waitForFunction(() => window.__hew_test!.getSectionState() === null)
+  await page.evaluate(() => window.__hew_test!.toggleSectionActive())
+  await page.waitForFunction(() => window.__hew_test!.getSectionState()?.active === false)
   await rows(page).first().click()
-  await page.waitForFunction(() => window.__hew_test!.getSectionState() !== null)
+  await page.waitForFunction(() => window.__hew_test!.getSectionState()?.active === true)
   const restored = await page.evaluate(() => window.__hew_test!.getSectionState())
-  expect(restored?.active).toBe(before?.active)
   expect(restored?.origin.map((v) => Math.round(v * 1e6) / 1e6)).toEqual(before?.origin.map((v) => Math.round(v * 1e6) / 1e6))
 
   // Save/reload round trip keeps the plane and the Scene.

@@ -67,7 +67,6 @@ function makeApi(): ViewportApi {
     getCameraState: vi.fn().mockReturnValue({ projection: 'perspective', fovDeg: 45, eye: [1, 1, 1], target: [0, 0, 0], up: [0, 0, 1] }),
     setHidden: vi.fn(),
     refreshSketches: vi.fn(),
-    setSectionPlane: vi.fn(),
     tweenCameraState: vi.fn((_s: unknown, _ms: number, done?: (c: boolean) => void) => done?.(true)),
     captureFrame: vi.fn().mockReturnValue({ width: 0, height: 0, pixels: new Uint8Array() }),
   } as unknown as ViewportApi
@@ -86,6 +85,7 @@ function setup(scene: Scene, api: ViewportApi = makeApi()) {
     display: { grid: true, axes: true, guides: true } as DisplayStateJson,
     setDisplay: vi.fn(),
     setViewStyle: vi.fn(),
+    syncSectionPlanes: vi.fn(),
     setHiddenState: vi.fn(),
     exitAllContexts: vi.fn(),
     markDirty: vi.fn(),
@@ -128,7 +128,8 @@ describe('useScenesController', () => {
     expect(api.refreshSketches).toHaveBeenCalledTimes(1)
     expect(deps.setDisplay).toHaveBeenCalledWith({ grid: false, axes: true, guides: true })
     expect(deps.setViewStyle).toHaveBeenCalledWith({ background: [255, 255, 255], sky: null, ground: null, axes: false })
-    expect(api.setSectionPlane).toHaveBeenCalledWith({ origin: [0, 0, 1], normal: [0, 0, 1], active: true })
+    // The kernel turned the Scene's planes on and off; the app shows them.
+    expect(deps.syncSectionPlanes).toHaveBeenCalledTimes(1)
     expect(api.tweenCameraState).toHaveBeenCalled()
     expect((api.tweenCameraState as ReturnType<typeof vi.fn>).mock.calls[0][1]).toBe(600)
     expect(hook.result.current.activeSid).toBe(1)
@@ -200,7 +201,7 @@ describe('useScenesController', () => {
     expect(deps.setViewStyle).not.toHaveBeenCalled()
     expect(deps.setHiddenState).not.toHaveBeenCalled()
     expect(api.setHidden).not.toHaveBeenCalled()
-    expect(api.setSectionPlane).not.toHaveBeenCalled()
+    expect(deps.syncSectionPlanes).not.toHaveBeenCalled()
     expect(api.tweenCameraState).toHaveBeenCalled()
     expect(resolved.free).toHaveBeenCalled()
   })

@@ -524,12 +524,21 @@ fn a_cut_slid_along_its_own_plane_keeps_its_plane() {
 
 #[test]
 fn a_cut_a_scene_still_holds_is_kept_when_the_models_cut_moves() {
-    // Guard. The scene holds the plane at 0.5 m; the model's cut moves to
-    // 0.75 m. Both planes stay and the scene still shows its own.
+    // Guard. The scene holds the plane at 0.5 m; the model now cuts with
+    // another plane at 0.75 m and the first is off. A Scene names its
+    // planes (section-planes.md), so both planes stay and the scene still
+    // shows its own.
     for target in TARGETS {
         let label = format!("{target:?}");
         let doc = build(Some(z_cut(0.5)), &[sc("S").cut(z_cut(0.5))]);
-        let (bytes, saved) = move_cut(&doc, target, z_cut(0.75));
+        let bytes = export_bytes(&doc, target);
+        let (mut d, src) = open(&bytes);
+        let held_id = d.section_planes()[0].id;
+        let to = z_cut(0.75);
+        d.add_section_plane(None, to.origin, to.normal, true)
+            .unwrap();
+        d.set_section_plane_active(held_id, false).unwrap();
+        let saved = resave(&d, &bytes, &src);
         assert_heights(&format!("{label} before"), &bytes, &[0.5]);
         assert_heights(&label, &saved.export.bytes, &[0.5, 0.75]);
         let (back, _) = open(&saved.export.bytes);
@@ -542,6 +551,24 @@ fn a_cut_a_scene_still_holds_is_kept_when_the_models_cut_moves() {
             opt_same(&back.section_plane(), &Some(z_cut(0.75)), false),
             "{label}: the model's cut is {:?}",
             back.section_plane()
+        );
+    }
+}
+
+/// A Scene names the plane it turns on: moving that plane moves the
+/// Scene's cut with it, and the file keeps the one plane.
+#[test]
+fn a_scene_follows_the_plane_it_names_when_the_plane_moves() {
+    for target in TARGETS {
+        let label = format!("{target:?}");
+        let doc = build(Some(z_cut(0.5)), &[sc("S").cut(z_cut(0.5))]);
+        let (_, saved) = move_cut(&doc, target, z_cut(0.75));
+        assert_heights(&label, &saved.export.bytes, &[0.75]);
+        let (back, _) = open(&saved.export.bytes);
+        let held = back.scenes()[0].section.flatten();
+        assert!(
+            opt_same(&held, &Some(z_cut(0.75)), false),
+            "{label}: the scene's cut is {held:?}"
         );
     }
 }

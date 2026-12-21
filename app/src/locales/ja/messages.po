@@ -1627,6 +1627,10 @@ msgstr ""
 msgid "Activate Scene failed: {reason}"
 msgstr ""
 
+#: src/i18n/historyLabels.ts
+msgid "Activate section cut"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "Activate the next Scene in the list."
 msgstr ""
@@ -3815,6 +3819,10 @@ msgstr ""
 msgid "Datum"
 msgstr ""
 
+#: src/i18n/historyLabels.ts
+msgid "Deactivate section cut"
+msgstr ""
+
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "Debug"
@@ -4021,6 +4029,10 @@ msgstr ""
 
 #: src/scenes/useScenesController.ts
 msgid "Delete Scene failed: {reason}"
+msgstr ""
+
+#: src/i18n/historyLabels.ts
+msgid "Delete section plane"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
@@ -7620,6 +7632,10 @@ msgid "Move Scene failed: {reason}"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
+msgid "Move section plane"
+msgstr ""
+
+#: src/i18n/historyLabels.ts
 msgid "Move sketch off its plane"
 msgstr ""
 
@@ -9934,6 +9950,10 @@ msgid "Rename material {name}"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
+msgid "Rename section plane"
+msgstr ""
+
+#: src/i18n/historyLabels.ts
 msgid "Rename tag"
 msgstr ""
 
@@ -10757,6 +10777,7 @@ msgstr ""
 msgid "section plane"
 msgstr ""
 
+#: src/i18n/historyLabels.ts
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr ""
@@ -12260,6 +12281,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "That section plane isn't valid. Place it again on a face or the ground."
+msgstr ""
+
+#: src/kernelErrors.ts
+msgid "That section plane no longer exists — it may have been deleted."
 msgstr ""
 
 #: src/kernelErrors.ts

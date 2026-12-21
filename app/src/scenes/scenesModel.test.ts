@@ -14,6 +14,9 @@ import {
   parseSecondsInput,
   sceneIndex,
   parseCameraJson,
+  parseSectionPlanesJson,
+  readSectionPlanes,
+  sectionPlanesForScene,
 } from './scenesModel'
 
 const CAM = { projection: 'perspective', fovDeg: 45, eye: [4, -6, 3], target: [0, 0, 0], up: [0, 0, 1] }
@@ -174,5 +177,36 @@ describe('parseDisplayJson', () => {
       axes: true,
       guides: true,
     })
+  })
+})
+
+describe('section planes', () => {
+  const A = { id: 1, name: 'Section Plane 1', origin: [0, 0, 1], normal: [0, 0, 1], active: true }
+  const B = { id: 2, name: 'Section Plane 2', origin: [1, 0, 0], normal: [1, 0, 0], active: false }
+
+  it('parses the kernel list and drops malformed entries', () => {
+    expect(parseSectionPlanesJson([A, { ...B, id: 'x' }, { ...B, name: 3 }, B])).toEqual([A, B])
+    expect(parseSectionPlanesJson({})).toEqual([])
+  })
+
+  it('reads the list from the kernel, empty when the read fails', () => {
+    expect(readSectionPlanes({ section_planes_json: () => JSON.stringify([A, B]) })).toEqual([A, B])
+    expect(readSectionPlanes({ section_planes_json: () => 'not json' })).toEqual([])
+  })
+
+  it('reads the planes a Scene turns on', () => {
+    const scenes = parseScenesJson(JSON.stringify([{ sid: 1, name: 'S', props: PROP_SECTION, sectionPlanes: [2] }]))
+    expect(scenes[0].sectionPlanes).toEqual([2])
+    expect(parseScenesJson(JSON.stringify([{ sid: 1, name: 'S', props: PROP_SECTION }]))[0].sectionPlanes).toBeUndefined()
+  })
+
+  it('works out a Scene\'s planes without the kernel: its list turns planes on, several at once', () => {
+    const planes = parseSectionPlanesJson([A, B])
+    expect(sectionPlanesForScene(planes, [1, 2], null).map((p) => p.active)).toEqual([true, true])
+    expect(sectionPlanesForScene(planes, [], null).map((p) => p.active)).toEqual([false, false])
+    // A Scene without a list shows its one plane by value.
+    const one = { origin: [0, 0, 2] as [number, number, number], normal: [0, 0, 1] as [number, number, number], active: true }
+    expect(sectionPlanesForScene(planes, undefined, one)).toEqual([one])
+    expect(sectionPlanesForScene(planes, undefined, null)).toEqual([])
   })
 })

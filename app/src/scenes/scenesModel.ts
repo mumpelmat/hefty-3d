@@ -93,6 +93,9 @@ export interface SceneEntry {
   viewStyle?: ViewStyleJson
   /** `null` = captured with no plane; absent = not captured. */
   section?: SectionPlaneJson | null
+  /** The ids of the section planes the Scene turns on (section-planes.md);
+   *  absent when its sections are not captured as a list. */
+  sectionPlanes?: number[]
 }
 
 /** `Scene.scene_drift()`'s answer. */
@@ -184,6 +187,49 @@ export function parseSectionJson(v: unknown): SectionPlaneJson | undefined {
   return { origin: o.origin, normal: o.normal, active: o.active }
 }
 
+/** One entry of `Scene.section_planes_json()` (section-planes.md). */
+export interface SectionPlaneEntryJson extends SectionPlaneJson {
+  id: number
+  name: string
+}
+
+/** Parse `Scene.section_planes_json()`; malformed entries are dropped. */
+export function parseSectionPlanesJson(v: unknown): SectionPlaneEntryJson[] {
+  if (!Array.isArray(v)) return []
+  const out: SectionPlaneEntryJson[] = []
+  for (const e of v) {
+    const plane = parseSectionJson(e)
+    if (plane === undefined) continue
+    const o = e as Record<string, unknown>
+    if (typeof o.id !== 'number' || !Number.isInteger(o.id) || typeof o.name !== 'string') continue
+    out.push({ ...plane, id: o.id, name: o.name })
+  }
+  return out
+}
+
+/** The document's section planes, read from the kernel; none when the
+ *  read fails. */
+export function readSectionPlanes(scene: { section_planes_json(): string }): SectionPlaneEntryJson[] {
+  try {
+    return parseSectionPlanesJson(JSON.parse(scene.section_planes_json()))
+  } catch {
+    return []
+  }
+}
+
+/** The section planes a Scene shows, worked out without writing to the
+ *  kernel (Shop Mode): the planes it turns on are active, every other one
+ *  is off. A Scene without a list shows its one plane by value. */
+export function sectionPlanesForScene(
+  planes: readonly SectionPlaneEntryJson[],
+  on: readonly number[] | undefined,
+  section: SectionPlaneJson | null,
+): (SectionPlaneJson & { id?: number; name?: string })[] {
+  if (on === undefined) return section === null ? [] : [section]
+  const set = new Set(on)
+  return planes.map((p) => ({ ...p, active: set.has(p.id) }))
+}
+
 /**
  * Parse `Scene.scenes_json()`. Malformed entries are dropped rather than
  * thrown on — the kernel wrote this JSON, so a shape mismatch is a version
@@ -239,6 +285,9 @@ export function parseScenesJson(json: string): SceneEntry[] {
         const section = parseSectionJson(o.section)
         if (section !== undefined) entry.section = section
       }
+    }
+    if (Array.isArray(o.sectionPlanes) && o.sectionPlanes.every((id) => typeof id === 'number' && Number.isInteger(id))) {
+      entry.sectionPlanes = o.sectionPlanes as number[]
     }
     out.push(entry)
   }

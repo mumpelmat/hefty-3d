@@ -192,12 +192,44 @@ describe('SectionManager', () => {
     expect(plane.active).toBe(true)
   })
 
-  it('place() again REPLACES the previous section (one at a time — DESIGN §1)', () => {
+  it('place() again ADDS a section beside the first and makes it current', () => {
     const mgr = new SectionManager()
-    mgr.place([0, 0, 0], [0, 0, 1])
+    const first = mgr.place([0, 0, 0], [0, 0, 1])
     const second = mgr.place([5, 0, 0], [1, 0, 0])
     expect(mgr.current).toEqual(second)
-    expect(mgr.current?.origin).toEqual([5, 0, 0])
+    expect(mgr.all).toHaveLength(2)
+    expect(mgr.others()).toEqual([first])
+  })
+
+  it('setAll() mirrors the kernel list and keeps the current plane by id', () => {
+    const mgr = new SectionManager()
+    const a: SectionPlane = { id: 1, name: 'A', origin: [0, 0, 1], normal: [0, 0, 1], active: true }
+    const b: SectionPlane = { id: 2, name: 'B', origin: [1, 0, 0], normal: [1, 0, 0], active: true }
+    mgr.setAll([a, b], 2)
+    expect(mgr.current?.name).toBe('B')
+    mgr.setAll([a, { ...b, origin: [3, 0, 0] }], null)
+    expect(mgr.current?.origin).toEqual([3, 0, 0])
+    // The current plane is gone: the first active one takes over, else the
+    // first, else none.
+    mgr.setAll([{ ...a, active: false }, { id: 3, origin: [0, 1, 0], normal: [0, 1, 0], active: true }], null)
+    expect(mgr.current?.id).toBe(3)
+    mgr.setAll([{ ...a, active: false }], null)
+    expect(mgr.current?.id).toBe(1)
+    mgr.setAll([], null)
+    expect(mgr.current).toBeNull()
+  })
+
+  it('selectOther() makes another plane current', () => {
+    const mgr = new SectionManager()
+    mgr.setAll(
+      [
+        { id: 1, origin: [0, 0, 1], normal: [0, 0, 1], active: true },
+        { id: 2, origin: [1, 0, 0], normal: [1, 0, 0], active: false },
+      ],
+      1,
+    )
+    expect(mgr.selectOther(0)?.id).toBe(2)
+    expect(mgr.others().map((p) => p.id)).toEqual([1])
   })
 
   it('offset() moves the current plane and returns it', () => {
@@ -227,12 +259,12 @@ describe('SectionManager', () => {
     expect(mgr.toggleActive()).toBeNull()
   })
 
-  it('setPlane() replaces the current plane outright (drag-offset commit)', () => {
+  it('setPlane() replaces the current plane outright (drag-offset commit), keeping its id', () => {
     const mgr = new SectionManager()
-    mgr.place([0, 0, 0], [0, 0, 1])
+    mgr.setAll([{ id: 4, name: 'Cut', origin: [0, 0, 0], normal: [0, 0, 1], active: true }], 4)
     const committed: SectionPlane = { origin: [0, 0, 7], normal: [0, 0, 1], active: true }
-    expect(mgr.setPlane(committed)).toEqual(committed)
-    expect(mgr.current).toEqual(committed)
+    expect(mgr.setPlane(committed)).toEqual({ ...committed, id: 4, name: 'Cut' })
+    expect(mgr.current?.origin).toEqual([0, 0, 7])
   })
 
   it('delete() clears the section — the model returns to whole', () => {

@@ -327,7 +327,21 @@ fn scene_to_json(s: &kernel::Scene) -> serde_json::Value {
             Some(p) => section_to_json(p),
         };
     }
+    if let Some(on) = &s.section_planes {
+        v["sectionPlanes"] = serde_json::json!(on.iter().copied().collect::<Vec<u64>>());
+    }
     v
+}
+
+/// One section plane as `{id, name, origin, normal, active}` JSON.
+pub(crate) fn section_plane_to_json(p: &kernel::SectionPlane) -> serde_json::Value {
+    serde_json::json!({
+        "id": p.id,
+        "name": p.name,
+        "origin": [p.origin.x, p.origin.y, p.origin.z],
+        "normal": [p.normal.x, p.normal.y, p.normal.z],
+        "active": p.active,
+    })
 }
 
 fn opt_camera(json: Option<String>) -> Result<Option<CameraState>, ApiError> {
@@ -518,6 +532,141 @@ impl Scene {
         self.ensure_not_busy()?;
         self.doc.clear_section_plane();
         recording::record(recording::RecordedCall::ClearSectionPlane);
+        Ok(())
+    }
+
+    // ------------------------------------------------------ section planes
+
+    /// Every section plane (docs/dev/design/section-planes.md) as a JSON
+    /// array of `{id, name, origin, normal, active}`, in the order they
+    /// were placed. Any number may be active at once.
+    pub fn section_planes_json(&self) -> String {
+        serde_json::Value::Array(
+            self.doc
+                .section_planes()
+                .iter()
+                .map(section_plane_to_json)
+                .collect(),
+        )
+        .to_string()
+    }
+
+    /// Places a section plane and returns its id. `name` empty or absent
+    /// falls back to "Section Plane N". `normal` must be unit length and
+    /// point at the side the cut removes. One undo step.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_section_plane(
+        &mut self,
+        name: Option<String>,
+        ox: f64,
+        oy: f64,
+        oz: f64,
+        nx: f64,
+        ny: f64,
+        nz: f64,
+        active: bool,
+    ) -> Result<u32, ApiError> {
+        self.ensure_not_busy()?;
+        let id = self
+            .doc
+            .add_section_plane(
+                name.clone(),
+                Point3::new(ox, oy, oz),
+                Vec3::new(nx, ny, nz),
+                active,
+            )
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::AddSectionPlane {
+            name,
+            origin: [ox, oy, oz],
+            normal: [nx, ny, nz],
+            active,
+        });
+        Ok(id as u32)
+    }
+
+    /// Puts a plane at a new origin and normal (the Section Plane tool's
+    /// drag). `normal` must be unit length and point at the side the cut
+    /// removes. One undo step (none when nothing changes).
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_section_plane(
+        &mut self,
+        id: u32,
+        ox: f64,
+        oy: f64,
+        oz: f64,
+        nx: f64,
+        ny: f64,
+        nz: f64,
+    ) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let patch = kernel::SectionPlanePatch {
+            name: None,
+            origin: Some(Point3::new(ox, oy, oz)),
+            normal: Some(Vec3::new(nx, ny, nz)),
+        };
+        self.doc
+            .update_section_plane(u64::from(id), patch)
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::MoveSectionPlane {
+            id,
+            origin: [ox, oy, oz],
+            normal: [nx, ny, nz],
+        });
+        Ok(())
+    }
+
+    /// Renames a plane; an empty name falls back to "Section Plane N".
+    /// One undo step (none when the name is unchanged).
+    pub fn rename_section_plane(&mut self, id: u32, name: String) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let patch = kernel::SectionPlanePatch {
+            name: Some(name.clone()),
+            origin: None,
+            normal: None,
+        };
+        self.doc
+            .update_section_plane(u64::from(id), patch)
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::RenameSectionPlane { id, name });
+        Ok(())
+    }
+
+    /// Moves a plane through `affine` (row-major 3×4), as Move and Rotate
+    /// do: the origin moves, the normal turns and keeps the side the cut
+    /// removes. One undo step.
+    pub fn transform_section_plane(&mut self, id: u32, affine: &[f64]) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let rows: &[f64; 12] = affine.try_into().map_err(|_| {
+            ApiError("BadAffine: transform must be 12 floats (row-major 3x4)".to_string())
+        })?;
+        let t = kernel::Transform::from_affine(rows);
+        self.doc
+            .transform_section_plane(u64::from(id), &t)
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::TransformSectionPlane { id, affine: *rows });
+        Ok(())
+    }
+
+    /// Turns a plane on or off; the other planes keep their state. One
+    /// undo step (none when the plane already has that state).
+    pub fn set_section_plane_active(&mut self, id: u32, active: bool) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        self.doc
+            .set_section_plane_active(u64::from(id), active)
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::SetSectionPlaneActive { id, active });
+        Ok(())
+    }
+
+    /// Deletes a plane. A Scene that turned it on keeps the id as a stale
+    /// reference until an undo brings the plane back. One undo step.
+    pub fn remove_section_plane(&mut self, id: u32) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        self.doc
+            .remove_section_plane(u64::from(id))
+            .map_err(doc_err)?;
+        recording::record(recording::RecordedCall::RemoveSectionPlane { id });
         Ok(())
     }
 
@@ -802,6 +951,53 @@ mod display_json_tests {
             )
             .is_err(),
             "a negative width is refused"
+        );
+    }
+
+    /// The section plane calls: several planes, several active at once,
+    /// each edit one undo step, and a Scene naming the planes it turns on.
+    #[test]
+    fn section_planes_cross_the_boundary() {
+        let mut s = Scene::new();
+        let a = s
+            .add_section_plane(None, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, true)
+            .unwrap();
+        let b = s
+            .add_section_plane(Some("Side".into()), 2.0, 0.0, 0.0, 1.0, 0.0, 0.0, true)
+            .unwrap();
+        let list: serde_json::Value = serde_json::from_str(&s.section_planes_json()).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 2);
+        assert_eq!(list[1]["name"], "Side");
+        assert_eq!(list[0]["active"], true);
+        assert_eq!(list[1]["active"], true, "both cut at once");
+
+        let sid = s.add_scene(None, PROP_SECTION, None, None, None).unwrap();
+        let scenes: serde_json::Value = serde_json::from_str(&s.scenes_json()).unwrap();
+        assert_eq!(scenes[0]["sid"], sid);
+        assert_eq!(scenes[0]["sectionPlanes"], serde_json::json!([a, b]));
+
+        s.rename_section_plane(a, "Front".into()).unwrap();
+        s.move_section_plane(a, 0.0, 0.0, 2.0, 0.0, 0.0, 1.0)
+            .unwrap();
+        s.transform_section_plane(
+            b,
+            &[1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+        )
+        .unwrap();
+        s.set_section_plane_active(a, false).unwrap();
+        s.remove_section_plane(b).unwrap();
+        let list: serde_json::Value = serde_json::from_str(&s.section_planes_json()).unwrap();
+        assert_eq!(list[0]["name"], "Front");
+        assert_eq!(list[0]["origin"], serde_json::json!([0.0, 0.0, 2.0]));
+        assert_eq!(list.as_array().unwrap().len(), 1);
+        s.scene_undo().unwrap();
+        let list: serde_json::Value = serde_json::from_str(&s.section_planes_json()).unwrap();
+        assert_eq!(list[1]["origin"], serde_json::json!([3.0, 0.0, 0.0]));
+
+        assert!(
+            s.remove_section_plane(99)
+                .is_err_and(|e| e.0.contains("UnknownSectionPlane")),
+            "a stale id is refused by its code"
         );
     }
 

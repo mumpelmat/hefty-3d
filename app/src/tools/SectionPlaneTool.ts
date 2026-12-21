@@ -14,8 +14,11 @@
  *   1. **Place** (idle stage, click NOT on the current widget): resolves a
  *      plane from the hovered face (`face_plane`, coincident with + normal
  *      to it) or, off any face, an axis-aligned horizontal plane at the
- *      ground (Z=0, DESIGN §1) under the cursor. Always REPLACES the
- *      current section (one at a time — DESIGN §1) via `onPlace`. The tool
+ *      ground (Z=0, DESIGN §1) under the cursor. ADDS a section beside
+ *      the others (any number may exist and cut at once,
+ *      section-planes.md) via `onPlace`, and the new one becomes current.
+ *      A click on ANOTHER plane's widget makes that plane current instead
+ *      (`onPickOther`); a click on the current widget then toggles it. The tool
  *      STAYS ACTIVE after placing (it does NOT spring back to Select) so the
  *      user can immediately sweep, toggle, or delete the section — the
  *      natural inspect-tool flow, and what lets Delete target the section
@@ -95,6 +98,33 @@ export type OnSectionToggle = () => void
 export type OnSectionDelete = () => void
 export type OnSectionCancelOffset = () => void
 export type GetCurrentSectionPlane = () => SectionPlane | null
+/** Whether `ray` hits the widget of a section plane other than the current
+ *  one; with `select`, that plane also becomes current. */
+export type OnSectionPickOther = (ray: Ray, select: boolean) => boolean
+
+/**
+ * The distance along `ray` to the rectangle `coverage` describes on
+ * `plane` (the widget's own shape), or null when the ray is parallel to the
+ * plane, points away from it, or lands outside the rectangle.
+ */
+export function widgetHitDistance(ray: Ray, plane: SectionPlane, coverage: SectionWidgetCoverage): number | null {
+  const hitPoint = rayPlaneIntersect(ray.origin, ray.direction, plane.origin, plane.normal)
+  if (hitPoint === null) return null
+  const basis = facePlaneBasis(plane.normal)
+  if (basis === null) return null
+  const dx = hitPoint[0] - plane.origin[0]
+  const dy = hitPoint[1] - plane.origin[1]
+  const dz = hitPoint[2] - plane.origin[2]
+  const pu = dx * basis.u[0] + dy * basis.u[1] + dz * basis.u[2]
+  const pv = dx * basis.v[0] + dy * basis.v[1] + dz * basis.v[2]
+  const inside =
+    pu >= coverage.offsetU - coverage.halfU &&
+    pu <= coverage.offsetU + coverage.halfU &&
+    pv >= coverage.offsetV - coverage.halfV &&
+    pv <= coverage.offsetV + coverage.halfV
+  if (!inside) return null
+  return Math.hypot(hitPoint[0] - ray.origin[0], hitPoint[1] - ray.origin[1], hitPoint[2] - ray.origin[2])
+}
 export type OnToast = (message: string, code?: string) => void
 
 /** Net world-space movement (meters) along the plane's normal that turns a
@@ -190,6 +220,7 @@ export class SectionPlaneTool implements Tool {
   private onToggle: OnSectionToggle
   private onDelete: OnSectionDelete
   private onCancelOffset: OnSectionCancelOffset
+  private onPickOther: OnSectionPickOther
   private onToast: OnToast
   private onMeasurementCb: OnMeasurement
 
@@ -218,7 +249,9 @@ export class SectionPlaneTool implements Tool {
     onCancelOffset: OnSectionCancelOffset,
     onToast: OnToast,
     onMeasurement: OnMeasurement = () => { /* no-op */ },
+    onPickOther: OnSectionPickOther = () => false,
   ) {
+    this.onPickOther = onPickOther
     this.wasmScene = wasmScene
     this.preview = previewGroup
     this.getCurrentPlane = getCurrentPlane
@@ -318,7 +351,7 @@ export class SectionPlaneTool implements Tool {
     }
 
     this.lastSnap = snap
-    if (snap === null || this._hitWidget(ray) !== null) {
+    if (snap === null || this._hitWidget(ray) !== null || this.onPickOther(ray, false)) {
       // Hovering the widget (or off the model entirely) previews nothing —
       // a widget hover is the more specific gesture (§ module doc point 2).
       this._clearPreview()
@@ -356,6 +389,14 @@ export class SectionPlaneTool implements Tool {
     if (hit !== null) {
       this.typed = ''
       this.stage = { kind: 'offsetting', basePlane: hit.plane, baseDistance: hit.distanceAlongNormal, delta: 0 }
+      this._clearPreview()
+      return
+    }
+
+    // Another plane's widget: that plane becomes the one this tool edits
+    // (sweep, click to toggle, Delete), and nothing is placed.
+    if (this.onPickOther(ray, true)) {
+      this.typed = ''
       this._clearPreview()
       return
     }
@@ -498,23 +539,9 @@ export class SectionPlaneTool implements Tool {
    * the hit falls outside the rectangle.
    */
   private _rayHitsWidgetPlane(ray: Ray, plane: SectionPlane): boolean {
-    const hitPoint = rayPlaneIntersect(ray.origin, ray.direction, plane.origin, plane.normal)
-    if (hitPoint === null) return false
-    const basis = facePlaneBasis(plane.normal)
-    if (basis === null) return false
     const coverage = this.getWidgetCoverage()
     if (coverage === null) return false
-    const dx = hitPoint[0] - plane.origin[0]
-    const dy = hitPoint[1] - plane.origin[1]
-    const dz = hitPoint[2] - plane.origin[2]
-    const pu = dx * basis.u[0] + dy * basis.u[1] + dz * basis.u[2]
-    const pv = dx * basis.v[0] + dy * basis.v[1] + dz * basis.v[2]
-    return (
-      pu >= coverage.offsetU - coverage.halfU &&
-      pu <= coverage.offsetU + coverage.halfU &&
-      pv >= coverage.offsetV - coverage.halfV &&
-      pv <= coverage.offsetV + coverage.halfV
-    )
+    return widgetHitDistance(ray, plane, coverage) !== null
   }
 
   /**

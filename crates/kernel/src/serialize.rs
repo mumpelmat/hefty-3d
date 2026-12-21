@@ -5147,8 +5147,13 @@ pub(crate) struct DocSaveData {
     /// each Scene's hidden node/tag sids to the live rows above, so a
     /// reference to a deleted entity never reaches the file.
     pub scenes: Vec<crate::scenes::Scene>,
-    /// The document's section plane (manifest v16+), or `None`.
+    /// The document's section plane (manifest v16+), or `None`: the
+    /// baseline view of the section planes.
     pub section_plane: Option<crate::scenes::SectionPlaneState>,
+    /// The `hefty-section-planes` text (`section_planes.rs`), or `None`
+    /// when the baseline keys say everything. Written by `carry.rs`, never
+    /// by the baseline writer.
+    pub section_planes: Option<String>,
 }
 
 /// Encodes a complete document into `.hew` zip bytes (HEW_FILE_FORMAT.md):
@@ -7659,6 +7664,9 @@ fn decode_scene(dto: &SceneDto, format_version: u32) -> Result<crate::scenes::Sc
             .as_ref()
             .map(|v| v.iter().copied().collect()),
         section,
+        // The planes the Scene turns on are `hefty-section-planes`' (or
+        // read from `section`): the load settles them (`section_planes.rs`).
+        section_planes: None,
         // `render_mode` and `tangent_edges` are `hefty-scene-view`'s: the
         // load moves them in from the carried keys (`carry.rs`).
         display: dto

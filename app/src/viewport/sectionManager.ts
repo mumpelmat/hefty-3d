@@ -1,10 +1,9 @@
 /**
- * sectionManager — session/app-layer state for the non-destructive Section
- * Plane (DESIGN §2). A `SectionPlane` is a plain data
- * record, exactly like the current editing context or camera state: created,
- * mutated, and dropped entirely in the app, never serialized to `.hew` and
- * never undo-wired (v0.3.0 is session-only — DESIGN §8). Exactly one section
- * exists at a time; placing a new one replaces the previous (DESIGN §1).
+ * sectionManager — the viewport's mirror of the document's section planes
+ * (docs/dev/design/section-planes.md). The kernel owns them as model data
+ * (undoable, saved); this module holds the copy the renderer and the
+ * Section Plane tool read, and which plane is current. Any number of
+ * planes may exist and cut at once; placing one adds it.
  *
  * This module is pure data/logic — no three.js, no DOM, fully testable in
  * Node/vitest. `SceneRenderer` (rendering) and `SectionPlaneTool` (gesture)
@@ -24,7 +23,22 @@ export interface SectionPlane {
   origin: [number, number, number]
   normal: [number, number, number]
   active: boolean
+  /** The kernel's id for the plane; absent on one just placed here, until
+   *  the kernel's list comes back. */
+  id?: number
+  /** The plane's name in the document. */
+  name?: string
 }
+
+/** What a person did to the section planes, as the viewport reports it to
+ *  the app (which writes it to the kernel). `select` changes which plane
+ *  the tool edits and nothing in the document. */
+export type SectionChange =
+  | { kind: 'place'; plane: SectionPlane }
+  | { kind: 'update'; plane: SectionPlane }
+  | { kind: 'active'; plane: SectionPlane }
+  | { kind: 'delete'; plane: SectionPlane }
+  | { kind: 'select'; plane: SectionPlane | null }
 
 /** Normalize a 3-vector; degenerate (near-zero) input falls back to +Z
  * (the ground-plane default DESIGN §1 specifies for an empty-ground click). */
@@ -88,55 +102,108 @@ export function rescaleSectionPlane(plane: SectionPlane, factor: number): Sectio
 }
 
 /**
- * Session-only manager: holds at most one `SectionPlane`. Not undo-wired —
- * view state, like the camera and overlay toggles (DESIGN §2). Owned by the
- * Viewport for the lifetime of one mounted viewport; a fresh document does
- * NOT need to reset it explicitly (there is nothing document-derived in a
- * `SectionPlane` — an object handle is never stored), though the Viewport
- * clears it on unmount along with every other session overlay.
+ * The viewport's mirror of the document's section planes
+ * (docs/dev/design/section-planes.md): every plane, any number of them
+ * active at once, and the CURRENT one, which the Section Plane tool edits
+ * (sweep, toggle, delete). The kernel owns the planes; the app writes each
+ * committed change there and gives the list back through `setAll`. A plane
+ * placed here has no `id` until the kernel's list comes back.
  */
 export class SectionManager {
-  private plane: SectionPlane | null = null
+  private planes: SectionPlane[] = []
+  private index: number | null = null
 
-  /** The current section, or null if none is placed. */
+  /** The current section (the one the tool edits), or null. */
   get current(): SectionPlane | null {
-    return this.plane
+    return this.index === null ? null : (this.planes[this.index] ?? null)
   }
 
-  /** Place a new section (or replace the existing one — DESIGN §1: "placing
-   * a new one replaces the previous"). Returns the new plane. */
+  /** Every plane, in the kernel's order. */
+  get all(): readonly SectionPlane[] {
+    return this.planes
+  }
+
+  /** Every plane but the current one. */
+  others(): SectionPlane[] {
+    return this.planes.filter((_, i) => i !== this.index)
+  }
+
+  /** Replace the whole list (the kernel's) and make the plane with
+   *  `currentId` current. Without one, the current plane stays current by
+   *  id while it is still there; else the first active plane, else the
+   *  first plane, becomes current (a loaded document's cut is the one the
+   *  tool and View ▸ Section Cut act on). */
+  setAll(planes: readonly SectionPlane[], currentId: number | null): void {
+    const keep = currentId ?? this.current?.id ?? null
+    this.planes = planes.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] }))
+    let i = keep === null ? -1 : this.planes.findIndex((p) => p.id === keep)
+    if (i < 0) i = this.planes.findIndex((p) => p.active)
+    if (i < 0 && this.planes.length > 0) i = 0
+    this.index = i >= 0 ? i : null
+  }
+
+  /** Make `plane` (one of `others()`, by its place there) current. */
+  selectOther(otherIndex: number): SectionPlane | null {
+    const indices = this.planes.map((_, i) => i).filter((i) => i !== this.index)
+    const i = indices[otherIndex]
+    if (i === undefined) return null
+    this.index = i
+    return this.current
+  }
+
+  /** Place a new section beside the others and make it current. Returns
+   * the new plane. */
   place(origin: readonly [number, number, number], normal: readonly [number, number, number]): SectionPlane {
-    this.plane = createSectionPlane(origin, normal)
-    return this.plane
+    const plane = createSectionPlane(origin, normal)
+    this.planes.push(plane)
+    this.index = this.planes.length - 1
+    return plane
   }
 
-  /** Set the current plane to `plane` outright and return it — used to
-   * commit a drag-offset gesture whose intermediate frames were only
-   * previewed, not written here (see `SectionPlaneTool`). Unconditional:
-   * it establishes the section whether or not one already existed. */
+  /** Set the current plane to `plane` outright (keeping its id) and return
+   * it — used to commit a drag-offset gesture whose intermediate frames
+   * were only previewed (see `SectionPlaneTool`). Without a current plane
+   * it is added as a new one. */
   setPlane(plane: SectionPlane): SectionPlane {
-    this.plane = plane
-    return this.plane
+    if (this.index === null) {
+      this.planes.push(plane)
+      this.index = this.planes.length - 1
+    } else {
+      const id = this.planes[this.index].id
+      const name = this.planes[this.index].name
+      this.planes[this.index] = { ...plane, ...(id !== undefined ? { id } : {}), ...(name !== undefined ? { name } : {}) }
+    }
+    return this.current!
   }
 
   /** Offset the current plane by `distance` meters along its normal.
-   * Returns the new plane, or null if no section exists. */
+   * Returns the new plane, or null if no section is current. */
   offset(distance: number): SectionPlane | null {
-    if (this.plane === null) return null
-    this.plane = offsetSectionPlane(this.plane, distance)
-    return this.plane
+    if (this.index === null) return null
+    this.planes[this.index] = offsetSectionPlane(this.planes[this.index], distance)
+    return this.current
   }
 
   /** Toggle the current plane's active flag. Returns the new plane, or null
-   * if no section exists. */
+   * if no section is current. */
   toggleActive(): SectionPlane | null {
-    if (this.plane === null) return null
-    this.plane = toggleSectionPlaneActive(this.plane)
-    return this.plane
+    if (this.index === null) return null
+    this.planes[this.index] = toggleSectionPlaneActive(this.planes[this.index])
+    return this.current
   }
 
-  /** Remove the section entirely — "the model returns to whole" (DESIGN §1). */
-  delete(): void {
-    this.plane = null
+  /** Remove the current section; no plane is current afterwards. Returns
+   *  the removed plane, or null. */
+  delete(): SectionPlane | null {
+    if (this.index === null) return null
+    const [gone] = this.planes.splice(this.index, 1)
+    this.index = null
+    return gone ?? null
+  }
+
+  /** Forget every plane (a new document). */
+  clear(): void {
+    this.planes = []
+    this.index = null
   }
 }

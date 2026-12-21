@@ -640,6 +640,28 @@ pub enum RecordedCall {
     },
     /// `clear_section_plane()`.
     ClearSectionPlane,
+    /// `add_section_plane(name, ox, oy, oz, nx, ny, nz, active)` — a
+    /// section plane (docs/dev/design/section-planes.md), model data.
+    AddSectionPlane {
+        name: Option<String>,
+        origin: [f64; 3],
+        normal: [f64; 3],
+        active: bool,
+    },
+    /// `move_section_plane(id, ox, oy, oz, nx, ny, nz)`.
+    MoveSectionPlane {
+        id: u32,
+        origin: [f64; 3],
+        normal: [f64; 3],
+    },
+    /// `rename_section_plane(id, name)`.
+    RenameSectionPlane { id: u32, name: String },
+    /// `transform_section_plane(id, affine)`.
+    TransformSectionPlane { id: u32, affine: [f64; 12] },
+    /// `set_section_plane_active(id, active)`.
+    SetSectionPlaneActive { id: u32, active: bool },
+    /// `remove_section_plane(id)`.
+    RemoveSectionPlane { id: u32 },
     /// `set_view_style_json(json)` — the document's view style
     /// (`kernel::ViewStyle`, manifest v19): persisted view state, same
     /// rationale as [`RecordedCall::SetCameraState`]. `None` clears it.

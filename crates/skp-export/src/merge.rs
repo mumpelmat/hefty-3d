@@ -4096,7 +4096,7 @@ impl<'d> Author<'d> {
             let on = (n.dot(s.origin.to_vec()) * 39.37007874015748 + d).abs() < 1e-4;
             on && (n + s.normal).length() < 1e-6
         };
-        let doc_plane = self.doc.section_plane();
+        let doc_plane = crate::model_cut(self.doc);
         let kept = self.kept_scene_cuts(root);
         // The cut the document opened with, when it is a scene's own plane
         // inside a component and that scene still shows it from the

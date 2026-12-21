@@ -1596,6 +1596,10 @@ msgstr "Szene aktivieren fehlgeschlagen: {errorText}"
 msgid "Activate Scene failed: {reason}"
 msgstr "Szene aktivieren fehlgeschlagen: {reason}"
 
+#: src/i18n/historyLabels.ts
+msgid "Activate section cut"
+msgstr "Schnitt aktivieren"
+
 #: src/palette/registry.ts
 msgid "Activate the next Scene in the list."
 msgstr "Die nächste Szene in der Liste aktivieren."
@@ -3743,6 +3747,10 @@ msgstr "Dunkel"
 msgid "Datum"
 msgstr "Geodätisches Datum"
 
+#: src/i18n/historyLabels.ts
+msgid "Deactivate section cut"
+msgstr "Schnitt deaktivieren"
+
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "Debug"
@@ -3950,6 +3958,10 @@ msgstr "Objekt löschen"
 #: src/scenes/useScenesController.ts
 msgid "Delete Scene failed: {reason}"
 msgstr "Szene löschen fehlgeschlagen: {reason}"
+
+#: src/i18n/historyLabels.ts
+msgid "Delete section plane"
+msgstr "Schnittebene löschen"
 
 #: src/i18n/historyLabels.ts
 msgid "Delete sketch"
@@ -7534,6 +7546,10 @@ msgid "Move Scene failed: {reason}"
 msgstr "Szene verschieben fehlgeschlagen: {reason}"
 
 #: src/i18n/historyLabels.ts
+msgid "Move section plane"
+msgstr "Schnittebene verschieben"
+
+#: src/i18n/historyLabels.ts
 msgid "Move sketch off its plane"
 msgstr "Skizze aus ihrer Ebene verschieben"
 
@@ -9796,6 +9812,10 @@ msgid "Rename material {name}"
 msgstr "Material {name} umbenennen"
 
 #: src/i18n/historyLabels.ts
+msgid "Rename section plane"
+msgstr "Schnittebene umbenennen"
+
+#: src/i18n/historyLabels.ts
 msgid "Rename tag"
 msgstr "Tag umbenennen"
 
@@ -10615,6 +10635,7 @@ msgstr "Schnitt"
 msgid "section plane"
 msgstr "Schnittebene"
 
+#: src/i18n/historyLabels.ts
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Schnittebene"
@@ -12075,6 +12096,10 @@ msgstr "Diese Szene existiert nicht mehr – sie wurde möglicherweise gelöscht
 #: src/kernelErrors.ts
 msgid "That section plane isn't valid. Place it again on a face or the ground."
 msgstr "Diese Schnittebene ist ungültig. Platzieren Sie sie erneut auf einer Fläche oder dem Boden."
+
+#: src/kernelErrors.ts
+msgid "That section plane no longer exists — it may have been deleted."
+msgstr "Diese Schnittebene gibt es nicht mehr – sie wurde vielleicht gelöscht."
 
 #: src/kernelErrors.ts
 msgid "That selection has no solids to combine. Pick a solid object or a group of solids."

@@ -1,8 +1,8 @@
 //! Scenes (docs/design/scenes.md): named, saved views of a document — the
 //! camera, the hidden-object set, the hidden-tag set, the section plane, and
-//! the editor's display toggles — restored in one step. Also the document's
-//! single **section plane** as persisted view state (design §4), which a
-//! Scene captures by value.
+//! the editor's display toggles — restored in one step. A Scene remembers
+//! which section planes it turns on (`section_planes.rs`), and keeps its
+//! cut by value in step for the one-plane readers.
 //!
 //! Everything here is **view state, outside undo history** (design §3.1,
 //! §5): the same club as [`Document::set_camera_state`],
@@ -170,7 +170,14 @@ pub struct Scene {
     pub hidden_nodes: Option<BTreeSet<u64>>,
     /// Stable ids of hidden tag-registry entries (same full-set posture).
     pub hidden_tags: Option<BTreeSet<u64>>,
+    /// The Scene's cut as the baseline `scenes[].section` key holds it:
+    /// kept in step with `section_planes` (`section_planes.rs`), for the
+    /// readers of the one-plane model.
     pub section: Option<Option<SectionPlaneState>>,
+    /// The ids of the section planes the Scene turns on (`Some` exactly
+    /// when the section is captured; `section_planes.rs`). An id no plane
+    /// has is a stale reference, counted by [`SceneDrift::stale_refs`].
+    pub section_planes: Option<BTreeSet<u64>>,
     pub display: Option<DisplayState>,
     /// How the view is shown (`style.rs`): the backdrop and the axes a
     /// SketchUp scene's style sets. Captured with the display property
@@ -269,29 +276,6 @@ pub fn sections_match(a: Option<SectionPlaneState>, b: Option<SectionPlaneState>
 }
 
 impl Document {
-    // ------------------------------------------------------- section plane
-
-    /// The document's section plane (design §4), or `None` when none is
-    /// placed. View state: persisted (manifest v16+), never undoable.
-    pub fn section_plane(&self) -> Option<SectionPlaneState> {
-        self.section_plane
-    }
-
-    /// Places or moves the section plane. Refuses a non-unit or non-finite
-    /// normal / non-finite origin (rule 4: typed refusal, no silent
-    /// normalization). View state, NOT undoable, dirties nothing by itself
-    /// (the app treats it like the camera).
-    pub fn set_section_plane(&mut self, plane: SectionPlaneState) -> Result<(), DocumentError> {
-        validate_section_plane(&plane)?;
-        self.section_plane = Some(plane);
-        Ok(())
-    }
-
-    /// Removes the section plane.
-    pub fn clear_section_plane(&mut self) {
-        self.section_plane = None;
-    }
-
     // -------------------------------------------------------------- scenes
 
     /// Every Scene, in tab order.
@@ -376,6 +360,7 @@ impl Document {
             hidden_nodes: None,
             hidden_tags: None,
             section: None,
+            section_planes: None,
             display: None,
             view_style: None,
             transition_s: None,
@@ -439,6 +424,7 @@ impl Document {
         }
         if !props.section {
             scene.section = None;
+            scene.section_planes = None;
         }
         if !props.display {
             scene.display = None;
@@ -550,8 +536,18 @@ impl Document {
                 self.set_node_user_hidden(node, true);
             }
         }
-        if let Some(section) = resolved.section {
-            self.section_plane = section;
+        match (&scene.section_planes, scene.section) {
+            (Some(set), _) => {
+                for p in &mut self.section_planes {
+                    p.active = set.contains(&p.id);
+                }
+                self.refresh_scene_sections();
+            }
+            (None, Some(Some(p))) => {
+                let _ = self.set_section_plane(p);
+            }
+            (None, Some(None)) => self.clear_section_plane(),
+            (None, None) => {}
         }
         if let Some(style) = resolved.view_style {
             self.set_view_style(Some(style));
@@ -613,8 +609,24 @@ impl Document {
             }
             props.hidden_nodes = captured_live != live_hidden;
         }
-        if let Some(captured) = scene.section {
-            props.section = !sections_match(captured, self.section_plane);
+        match (&scene.section_planes, scene.section) {
+            (Some(set), _) => {
+                let live: BTreeSet<u64> = self.section_planes.iter().map(|p| p.id).collect();
+                let active: BTreeSet<u64> = self
+                    .section_planes
+                    .iter()
+                    .filter(|p| p.active)
+                    .map(|p| p.id)
+                    .collect();
+                let captured_live: BTreeSet<u64> =
+                    set.iter().copied().filter(|id| live.contains(id)).collect();
+                stale += set.len() - captured_live.len();
+                props.section = captured_live != active;
+            }
+            (None, Some(captured)) => {
+                props.section = !sections_match(captured, self.section_plane());
+            }
+            (None, None) => {}
         }
         Ok(SceneDrift {
             props,
@@ -677,7 +689,14 @@ impl Document {
             scene.hidden_tags = Some(self.hidden_tag_sids());
         }
         if props.section {
-            scene.section = Some(self.section_plane);
+            scene.section_planes = Some(
+                self.section_planes
+                    .iter()
+                    .filter(|p| p.active)
+                    .map(|p| p.id)
+                    .collect(),
+            );
+            scene.section = Some(self.section_plane());
         }
     }
 

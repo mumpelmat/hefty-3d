@@ -14,6 +14,12 @@ describe('historyLabel (English must match the kernel renderer)', () => {
     expect(historyLabel(k('lock'), 'x')).toBe('Lock')
     expect(historyLabel(k('unlock'), 'x')).toBe('Unlock')
     expect(historyLabel(k('update-from-library'), 'x')).toBe('Update from Library')
+    expect(historyLabel(k('section-plane'), 'x')).toBe('Section plane')
+    expect(historyLabel(k('move-section-plane'), 'x')).toBe('Move section plane')
+    expect(historyLabel(k('rename-section-plane'), 'x')).toBe('Rename section plane')
+    expect(historyLabel(k('activate-section-plane'), 'x')).toBe('Activate section cut')
+    expect(historyLabel(k('deactivate-section-plane'), 'x')).toBe('Deactivate section cut')
+    expect(historyLabel(k('delete-section-plane'), 'x')).toBe('Delete section plane')
   })
 
   it('labeled, repeat and bundle', () => {

@@ -20,6 +20,7 @@ import Viewport, {
   type RescaleConfirmInfo,
   type FlyState,
 } from './viewport/Viewport'
+import type { SectionChange, SectionPlane } from './viewport/sectionManager'
 import { toggledRenderMode, type RenderMode } from './viewport/SceneRenderer'
 import { InferenceTooltip } from './viewport/InferenceTooltip'
 import { AnnotationEditor } from './viewport/AnnotationEditor'
@@ -247,7 +248,7 @@ import { getMeasurementsPosition, subscribeMeasurementsPosition, getShowPartAxes
 import { useViewSetting } from './settings/useViewSetting'
 import { getSceneTransitions, setSceneTransitions, subscribe as subscribeSceneTransitions } from './settings/sceneTransitions'
 import { useScenesController } from './scenes/useScenesController'
-import { parseCameraJson, parseSectionJson, parseViewStyleJson, type DisplayStateJson, type SectionPlaneJson, type ViewStyleJson } from './scenes/scenesModel'
+import { parseCameraJson, parseSectionJson, parseViewStyleJson, readSectionPlanes, type DisplayStateJson, type SectionPlaneEntryJson, type ViewStyleJson } from './scenes/scenesModel'
 import type { SceneSource } from './print/printJob'
 import * as diagnosticLog from './log/diagnosticLog'
 import * as inputRecorder from './recording/inputRecorder'
@@ -447,17 +448,20 @@ const OPEN_FILE_LABELS = {
 } as const
 /* oxlint-enable lingui/no-unlocalized-strings */
 
-/** The section plane the kernel holds for a just-loaded document
- * (docs/design/scenes.md §4). Read it BEFORE `notifyLoaded`, whose "new
- * document, clean view state" reset deletes the viewport's plane and,
- * through handleSectionChanged, would otherwise clear the kernel's too. */
-function readLoadedSection(scene: Scene): SectionPlaneJson | null {
-  try {
-    const json = scene.section_plane_json()
-    return json === undefined ? null : (parseSectionJson(JSON.parse(json)) ?? null)
-  } catch {
-    return null
-  }
+/** Whether the viewport shows exactly the kernel's section planes
+ *  (section-planes.md): same ids, names, positions and states, in order. */
+function sameSectionPlanes(kernel: readonly SectionPlaneEntryJson[], shown: readonly SectionPlane[]): boolean {
+  if (kernel.length !== shown.length) return false
+  return kernel.every((k, i) => {
+    const v = shown[i]
+    return (
+      v.id === k.id &&
+      v.name === k.name &&
+      v.active === k.active &&
+      v.origin.every((c, j) => c === k.origin[j]) &&
+      v.normal.every((c, j) => c === k.normal[j])
+    )
+  })
 }
 
 /** The user's own `.hew` behind a load, for applyLoadedBytes to keep should
@@ -1114,12 +1118,10 @@ export default function App() {
   const [parallelProjection, setParallelProjection] = useState(false)
   /** View ▸ Section Cut's check/enabled state — a RENDER CACHE of the
    * section manager's own truth, never toggled directly by this component.
-   * Populated only by `handleSectionChanged` re-reading
-   * `viewportApi.current?.getSectionState()` (D3, section-plane-polish);
-   * unlike showAxes/showGrid/showGuides (which this component itself owns
-   * and pushes DOWN into the viewport), the section's existence/active flag
-   * is owned by the viewport's session-only SectionManager and pulled UP
-   * here, so it can never independently drift from kernel/session truth. */
+   * Populated only by `syncSectionPlanes` re-reading the current plane
+   * (`viewportApi.current?.getSectionState()`) after it pushed the
+   * kernel's planes into the viewport, so it can never drift from the
+   * document. */
   const [sectionPlaneMenuState, setSectionPlaneMenuState] = useState<{ checked: boolean; exists: boolean }>({
     checked: false,
     exists: false,
@@ -2663,6 +2665,21 @@ export default function App() {
     // subscriber hears of it.
     if (sceneRef.current !== null) pumpEvents(sceneRef.current)
   }, [armAutosaveTick])
+  // The kernel owns the section planes (section-planes.md); the viewport's
+  // SectionManager mirrors them. Push the kernel's list into the viewport
+  // when it differs from what is shown (an undo, a redo, a load, a Scene),
+  // or always with `currentId` (the plane just placed becomes current),
+  // then re-read the menu state.
+  const syncSectionPlanes = useCallback((currentId: number | null = null) => {
+    const api = viewportApi.current
+    if (api === null) return
+    const scene = sceneRef.current
+    const planes = scene === null ? [] : readSectionPlanes(scene)
+    if (currentId !== null || !sameSectionPlanes(planes, api.getSectionPlanes())) api.setSectionPlanes(planes, currentId)
+    const current = api.getSectionState()
+    setSectionPlaneMenuState({ checked: current !== null && current.active, exists: current !== null })
+  }, [])
+
   const scenesToast = useCallback((message: string) => handleToastRef.current?.(message), [])
   // A Scene's view style lands in the viewport the way a loaded
   // document's does (the kernel already made it the document's own).
@@ -2679,6 +2696,7 @@ export default function App() {
     display: scenesDisplay,
     setDisplay: scenesSetDisplay,
     setViewStyle: scenesSetViewStyle,
+    syncSectionPlanes,
     setHiddenState: scenesSetHiddenState,
     exitAllContexts: handleExitToModel,
     markDirty: scenesMarkDirty,
@@ -2794,7 +2812,9 @@ export default function App() {
     viewportApi.current?.documentChanged?.()
     // The warning about data an edit would drop reads after the change landed.
     if (!suppressDirtyRef.current) newerWarnRef.current?.()
-  }, [activeContext, trimContextPath, armAutosaveTick, pruneSelection])
+    // An undo or redo can bring back, move or remove a section plane.
+    syncSectionPlanes()
+  }, [activeContext, trimContextPath, armAutosaveTick, pruneSelection, syncSectionPlanes])
 
   /** Re-tessellate + re-render after a kernel mutation committed OUTSIDE a
    *  tool — a tray panel calling a `Scene` method directly (material/
@@ -2825,31 +2845,38 @@ export default function App() {
     if (api !== null && api.sessionStack().length > 0) api.refreshSessionScope()
   }, [handleDocumentChanged])
 
-  // Re-derive the View ▸ Section Cut menu state from the section
-  // manager's own truth (`getSectionState`) — called by the viewport
-  // whenever a section is placed/offset-committed/toggled/deleted, or a
-  // fresh document clears it (Viewport's `onSectionChanged`). Deliberately
-  // NOT a toggle: this always re-READS live state rather than flipping a
-  // local boolean, so it can never drift from what the session actually
-  // holds (D3, section-plane-polish).
-  const handleSectionChanged = useCallback(() => {
-    const state = viewportApi.current?.getSectionState() ?? null
-    setSectionPlaneMenuState({ checked: state !== null && state.active, exists: state !== null })
-    // The kernel owns the persisted plane (docs/design/scenes.md §4); the
-    // viewport's SectionManager is its mirror. Every committed change lands
-    // here, so this is the one write-through point. View state — never
-    // dirties, like the camera.
-    const scene = sceneRef.current
-    if (scene !== null) {
-      try {
-        if (state === null) scene.clear_section_plane()
-        else scene.set_section_plane(state.origin[0], state.origin[1], state.origin[2], state.normal[0], state.normal[1], state.normal[2], state.active)
-      } catch {
-        /* a non-unit normal from a degenerate placement — the viewport keeps its own copy; nothing persists */
+  // A section-plane edit from the viewport (place, move, turn on or off,
+  // delete) is written to the kernel as one undo step; selecting a plane
+  // writes nothing. No change at all (a fresh document, a rescale) just
+  // re-reads the kernel's planes. Either way the viewport ends up showing
+  // the kernel's list.
+  const handleSectionChanged = useCallback(
+    (change?: SectionChange) => {
+      const scene = sceneRef.current
+      let currentId: number | null = null
+      let wrote = false
+      if (scene !== null && change !== undefined && change.kind !== 'select') {
+        const p = change.plane
+        try {
+          if (change.kind === 'place') {
+            currentId = scene.add_section_plane(undefined, p.origin[0], p.origin[1], p.origin[2], p.normal[0], p.normal[1], p.normal[2], p.active)
+            wrote = true
+          } else if (p.id !== undefined) {
+            if (change.kind === 'update') scene.move_section_plane(p.id, p.origin[0], p.origin[1], p.origin[2], p.normal[0], p.normal[1], p.normal[2])
+            else if (change.kind === 'active') scene.set_section_plane_active(p.id, p.active)
+            else scene.remove_section_plane(p.id)
+            wrote = true
+          }
+        } catch (err) {
+          handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined)
+        }
       }
-    }
-    scenesRef.current.refreshDrift()
-  }, [])
+      syncSectionPlanes(currentId)
+      if (wrote) handleDocumentChanged()
+      scenesRef.current.refreshDrift()
+    },
+    [syncSectionPlanes, handleDocumentChanged],
+  )
 
   // Semantic test harness `window.__hew_test`, installed only in
   // debug/test builds (dev server, or a build with VITE_HEW_TEST=1 for the
@@ -3850,19 +3877,16 @@ export default function App() {
   // shared by every load: a `.hew` (applyLoadedBytes), and an open or an
   // import, once its document has been swapped in.
 
-  // The section cut and view style the document holds. `section` comes from
-  // `readLoadedSection`, called before `notifyLoaded`.
-  const applyLoadedView = useCallback((scene: Scene, section: SectionPlaneJson | null) => {
-    // Re-establish the loaded plane in the viewport (fires onSectionChanged →
-    // writes the same plane back into the kernel; idempotent).
-    if (section !== null) viewportApi.current?.setSectionPlane(section)
+  // The section planes and view style the document holds.
+  const applyLoadedView = useCallback((scene: Scene) => {
+    syncSectionPlanes()
     // The document's view style (kernel `ViewStyle`): a `.skp`'s backdrop
     // and axes follow the file; a document without one is shown Hew's way.
     const styleJson = scene.view_style_json()
     const style = styleJson === undefined ? null : parseViewStyleJson(JSON.parse(styleJson))
     viewportApi.current?.setViewStyle(style)
     if (style !== null) setShowAxes(style.axes)
-  }, [])
+  }, [syncSectionPlanes])
 
   // Restore the saved camera view (docs/design/camera.md §5) if the
   // document carries one; absent (every pre-v13 file, or a v13+ document
@@ -3984,7 +4008,6 @@ export default function App() {
     // document reuses, so stale ids would silently hide (and un-pick) unrelated
     // objects after a load. (No-op if the viewport isn't mounted yet.)
     viewportApi.current?.setHidden([], [])
-    const loadedSection = readLoadedSection(scene)
     // Suppress dirty-marking while notifyLoaded triggers handleDocumentChanged;
     // the caller will commit the authoritative afterOpen state (dirty=false).
     suppressDirtyRef.current = true
@@ -3997,7 +4020,7 @@ export default function App() {
     // above), so hidden-by-default tags/nodes take effect on first render
     // instead of waiting for the user to touch an eye toggle.
     pushUnionHiddenRef.current(seededHiddenKeys, seededHiddenTagPaths)
-    applyLoadedView(scene, loadedSection)
+    applyLoadedView(scene)
     // Revert keeps the view it had; otherwise the saved view, or a fit.
     frameLoadedDocument(scene, keptCamera !== undefined)
     // A document with Scenes opens on its first Scene (docs/design/scenes.md
@@ -4347,7 +4370,7 @@ export default function App() {
       // The imported document is the live one: reset what the app keeps for
       // a document, then tessellate and seed hidden state from the
       // registries the import populated (hidden .skp layers, groups and
-      // components come up hidden). A `.skp` brings its section cut and view
+      // components come up hidden). A `.skp` brings its section planes and view
       // style along (`applyLoadedView`, in the reset).
       resetForLoadedDocumentRef.current(scene, null, undefined, { announce: false }, undefined)
       // The earlier document is gone: so is its autosave snapshot.

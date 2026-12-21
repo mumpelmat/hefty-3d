@@ -207,6 +207,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   DuplicateSceneName: msg`A Scene with that name already exists. Choose a different name.`,
   EmptySceneName: msg`A Scene needs a name.`,
   InvalidSectionPlane: msg`That section plane isn't valid. Place it again on a face or the ground.`,
+  UnknownSectionPlane: msg`That section plane no longer exists — it may have been deleted.`,
   DegenerateUvFrame: msg`That texture position isn't valid. Drag the handle further before releasing it.`,
   InvalidMaterialPbr: msg`Metallic and roughness must each be between 0 and 100%.`,
   InvalidTextureSize: msg`A texture's tile width and height must each be a length above zero.`,

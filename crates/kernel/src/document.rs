@@ -1133,6 +1133,12 @@ pub fn render_history_label(kind: &HistoryKind) -> String {
         "guide" => "Guide".to_string(),
         "delete-guide" => "Delete guide".to_string(),
         "delete-guides" => format!("Delete {}", count_label(count("count"), "guide")),
+        "section-plane" => "Section plane".to_string(),
+        "move-section-plane" => "Move section plane".to_string(),
+        "rename-section-plane" => "Rename section plane".to_string(),
+        "activate-section-plane" => "Activate section cut".to_string(),
+        "deactivate-section-plane" => "Deactivate section cut".to_string(),
+        "delete-section-plane" => "Delete section plane".to_string(),
         "add-annotation" => annotation_word(text("what")).to_string(),
         "edit-annotation" => format!("Edit {}", annotation_word(text("what")).to_lowercase()),
         "delete-annotation" => format!("Delete {}", annotation_word(text("what")).to_lowercase()),
@@ -1533,6 +1539,7 @@ fn audit_exempt(action: &DocAction) -> Vec<EntityRef> {
         | DocAction::DeletedGuide { .. }
         | DocAction::DeletedGuides { .. }
         | DocAction::TransformedGuide { .. }
+        | DocAction::SectionPlanes { .. }
         | DocAction::DuplicatedGuides { .. }
         | DocAction::CreatedAnnotation { .. }
         | DocAction::DeletedAnnotation { .. }
@@ -2091,6 +2098,10 @@ enum DocAction {
         /// SESSION rescale — the world (and its axes frame) is not what is
         /// being resized, so both arms leave the axes alone.
         axes_origin: Option<Point3>,
+        /// The section planes' PRE-scale list (`section_planes.rs`): a
+        /// whole-document rescale moves their origins like any world
+        /// position. `None` for a SESSION rescale, which leaves them alone.
+        section_planes: Option<Vec<crate::section_planes::SectionPlane>>,
     },
     /// `set_axes` swapped the document's movable drawing axes (tool-parity
     /// design §4). Unlike every geometry-bearing action above, there is no
@@ -2417,6 +2428,13 @@ enum DocAction {
         guide: GuideId,
         before: Guide,
         after: Guide,
+    },
+    /// A section plane edit (`section_planes.rs`): undo writes `before`
+    /// back, redo `after`, the whole plane list each time.
+    SectionPlanes {
+        before: Vec<crate::section_planes::SectionPlane>,
+        after: Vec<crate::section_planes::SectionPlane>,
+        edit: crate::section_planes::SectionPlaneEdit,
     },
     /// `duplicate_guide_array` created copies of a construction guide (a
     /// Move+copy, or its ×N / /N array) in one step. Undo hides them all;
@@ -3432,6 +3450,7 @@ impl DocAction {
             | DocAction::DeletedGuide { .. }
             | DocAction::DeletedGuides { .. }
             | DocAction::TransformedGuide { .. }
+            | DocAction::SectionPlanes { .. }
             | DocAction::DuplicatedGuides { .. }
             | DocAction::CreatedAnnotation { .. }
             | DocAction::DeletedAnnotation { .. }
@@ -3596,6 +3615,7 @@ impl DocAction {
             | DocAction::DeletedGuide { .. }
             | DocAction::DeletedGuides { .. }
             | DocAction::TransformedGuide { .. }
+            | DocAction::SectionPlanes { .. }
             | DocAction::DuplicatedGuides { .. }
             | DocAction::CreatedAnnotation { .. }
             | DocAction::DeletedAnnotation { .. }
@@ -4229,6 +4249,8 @@ pub enum DocumentError {
     /// A section plane's normal is not unit length, or a coordinate is not
     /// finite (docs/design/scenes.md §4) — refused, never normalized.
     InvalidSectionPlane,
+    /// The id names no section plane of this document (`section_planes.rs`).
+    UnknownSectionPlane,
     /// The face handle is not present in the target object ( paint).
     UnknownFace,
     /// The edge handle is not present in the target object (face and edge
@@ -4605,6 +4627,9 @@ impl std::fmt::Display for DocumentError {
             DocumentError::DuplicateTag => write!(f, "a tag with that path already exists"),
             DocumentError::InvalidTagPath => write!(f, "tag path is empty or nested under itself"),
             DocumentError::UnknownScene => write!(f, "no such scene in this document"),
+            DocumentError::UnknownSectionPlane => {
+                write!(f, "no such section plane in this document")
+            }
             DocumentError::DuplicateSceneName => write!(f, "a scene with that name already exists"),
             DocumentError::EmptySceneName => write!(f, "a scene name must not be empty"),
             DocumentError::InvalidSectionPlane => {
@@ -5198,10 +5223,13 @@ pub struct Document {
     /// order. View state outside undo history like `camera`/`tag_meta`/
     /// `user_hidden_*`; the editing methods live in `scenes.rs`.
     pub(crate) scenes: Vec<crate::scenes::Scene>,
-    /// The document's one section plane (docs/design/scenes.md §4;
-    /// manifest v16+): non-undoable, persisted view state, captured by value
-    /// into Scenes. `None` when no plane is placed.
-    pub(crate) section_plane: Option<crate::scenes::SectionPlaneState>,
+    /// The section planes (`section_planes.rs`, docs/dev/design/
+    /// section-planes.md): model data, edited in undo steps. The baseline
+    /// `section_plane` key (manifest v16+) is their baseline view.
+    pub(crate) section_planes: Vec<crate::section_planes::SectionPlane>,
+    /// The id the next section plane gets (its own counter, not the shared
+    /// sid counter).
+    pub(crate) next_section_plane_id: u64,
     /// How the document asks to be shown (`style.rs`; manifest v19+):
     /// `None` for Hew's own look. View state outside undo history, like
     /// `camera`.
@@ -6641,7 +6669,8 @@ impl Document {
             sids: self.sids.clone(),
             attrs: self.attrs.clone(),
             scenes: self.scenes.clone(),
-            section_plane: self.section_plane,
+            section_plane: self.section_plane(),
+            section_planes: self.section_planes_feature_text(),
         }
     }
 
@@ -7510,7 +7539,7 @@ impl Document {
         // Decode validated shapes; Scene references are checked against the
         // sids restored above (a dangling one is a typed error, never
         // dropped — the WRITER prunes, the reader rejects).
-        doc.section_plane = raw.section_plane;
+        let baseline_section_plane = raw.section_plane;
         {
             let node_sids: BTreeSet<u64> = doc
                 .sids
@@ -7596,6 +7625,9 @@ impl Document {
                 doc.adopt_scene_view();
             }
         }
+        // ── Section planes: the baseline keys, and `hefty-section-planes` ─
+        let feature = doc.adopt_section_planes();
+        doc.settle_section_planes(baseline_section_plane, feature);
 
         // Undo/redo stacks are empty by construction (Document::new() gives empty).
         Ok(doc)
@@ -7662,6 +7694,20 @@ impl Document {
         }
     }
 
+    /// Takes the `hefty-section-planes` data that passed its check out of
+    /// the carried data: this build reads the feature, so the planes own it
+    /// and a save writes it from them.
+    fn adopt_section_planes(&mut self) -> Option<crate::section_planes::SectionPlanesFeature> {
+        if self.carry.is_empty() {
+            return None;
+        }
+        let taken = crate::carry::CarryTable::take_section_planes(self.carry_mut());
+        if taken.is_some() && !self.carry.is_empty() {
+            self.take_load_fingerprints();
+        }
+        taken
+    }
+
     /// One imported scene (`ImportSceneRecipe`): a `Scene` whose captured
     /// hidden sets come from the recipe, not from the document's current
     /// hide state. A name the document already uses gets a numeric suffix.
@@ -7724,9 +7770,14 @@ impl Document {
             if hidden_tags.is_some() {
                 scene.hidden_tags = hidden_tags;
             }
-            if let Some(section) = recipe.section {
-                scene.section = Some(section);
+        }
+        // The captured cut by value names a plane, or adds an inactive one.
+        if let Some(section) = recipe.section {
+            let set = self.match_or_add_plane(section);
+            if let Some(scene) = self.scenes.iter_mut().find(|s| s.sid == sid) {
+                scene.section_planes = Some(set);
             }
+            self.refresh_scene_sections();
         }
         Ok(sid)
     }
@@ -8109,8 +8160,8 @@ impl Document {
                 self.view_style = Some(style);
             }
             if let Some(section) = section {
-                match crate::scenes::validate_section_plane(&section) {
-                    Ok(()) => self.section_plane = Some(section),
+                match self.set_section_plane(section) {
+                    Ok(()) => {}
                     Err(e) => skipped.push(SkippedMesh {
                         name: "section plane".into(),
                         reason: e.to_string(),
@@ -12814,6 +12865,23 @@ impl Document {
             guides_touched: vec![guide],
             ..Default::default()
         })
+    }
+
+    /// Records a section plane edit already made (`section_planes.rs`):
+    /// `before` is the plane list before it. Clears the redo stack.
+    pub(crate) fn record_section_planes(
+        &mut self,
+        before: Vec<crate::section_planes::SectionPlane>,
+        edit: crate::section_planes::SectionPlaneEdit,
+    ) {
+        self.refresh_scene_sections();
+        self.undo.push(DocAction::SectionPlanes {
+            before,
+            after: self.section_planes.clone(),
+            edit,
+        });
+        self.commit_new_action();
+        self.debug_validate();
     }
 
     /// Copy one construction guide `count` times along `step` — the kernel
@@ -21554,6 +21622,12 @@ impl Document {
         // or the frame detaches from the geometry it anchors. `x`/`y` are
         // unit directions, unaffected by a uniform scale about the origin.
         self.axes.origin = scale.apply_point(self.axes.origin);
+        // Section planes are anchored in the model the same way.
+        let pre_section_planes = self.section_planes.clone();
+        for p in &mut self.section_planes {
+            p.origin = scale.apply_point(p.origin);
+        }
+        self.refresh_scene_sections();
 
         self.undo.push(DocAction::Rescale {
             factor,
@@ -21563,6 +21637,7 @@ impl Document {
             guides: pre_guides,
             instances: pre_instances,
             axes_origin: Some(pre_axes_origin),
+            section_planes: Some(pre_section_planes),
         });
         self.commit_new_action();
         self.debug_validate();
@@ -21760,6 +21835,7 @@ impl Document {
             guides: pre_guides,
             instances: pre_instances,
             axes_origin: None,
+            section_planes: None,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -30654,6 +30730,17 @@ impl Document {
             DocAction::DeletedGuide { .. } => k("delete-guide"),
             DocAction::DeletedGuides { guides } => k("delete-guides").count("count", guides.len()),
             DocAction::TransformedGuide { .. } => k("move-guide"),
+            DocAction::SectionPlanes { edit, .. } => {
+                use crate::section_planes::SectionPlaneEdit as E;
+                k(match edit {
+                    E::Add => "section-plane",
+                    E::Move => "move-section-plane",
+                    E::Rename => "rename-section-plane",
+                    E::Activate => "activate-section-plane",
+                    E::Deactivate => "deactivate-section-plane",
+                    E::Delete => "delete-section-plane",
+                })
+            }
             DocAction::DuplicatedGuides { guides } => k("copy-guides").count("count", guides.len()),
             DocAction::CreatedAnnotation { annotation } => {
                 k("add-annotation").text("what", self.annotation_label(*annotation))
@@ -32218,6 +32305,7 @@ impl Document {
                 guides,
                 instances,
                 axes_origin,
+                section_planes,
             } => {
                 // Undo a rescale: restore every entity's RECORDED pre-scale
                 // state verbatim (never a recomputed `1/factor` inverse —
@@ -32228,6 +32316,10 @@ impl Document {
                 // restore there.
                 if let Some(origin) = axes_origin {
                     self.axes.origin = *origin;
+                }
+                if let Some(planes) = section_planes {
+                    self.section_planes = planes.clone();
+                    self.refresh_scene_sections();
                 }
                 let mut objects_touched = Vec::with_capacity(objects.len());
                 for (id, obj) in objects {
@@ -33076,6 +33168,11 @@ impl Document {
                     guides_touched: vec![guide],
                     ..Default::default()
                 }
+            }
+            DocAction::SectionPlanes { before, .. } => {
+                self.section_planes = before.clone();
+                self.refresh_scene_sections();
+                DocChange::default()
             }
             DocAction::DuplicatedGuides { guides } => {
                 for &id in guides {
@@ -34248,6 +34345,7 @@ impl Document {
                 guides,
                 instances,
                 axes_origin,
+                section_planes,
             } => {
                 // Redo a rescale: re-apply the recorded factor/anchor to
                 // the SAME recorded pre-scale snapshot — deterministic
@@ -34258,6 +34356,16 @@ impl Document {
                 let scale = rescale_transform(*factor, *anchor);
                 if let Some(origin) = axes_origin {
                     self.axes.origin = scale.apply_point(*origin);
+                }
+                if let Some(planes) = section_planes {
+                    self.section_planes = planes
+                        .iter()
+                        .map(|p| crate::section_planes::SectionPlane {
+                            origin: scale.apply_point(p.origin),
+                            ..p.clone()
+                        })
+                        .collect();
+                    self.refresh_scene_sections();
                 }
                 let mut objects_touched = Vec::with_capacity(objects.len());
                 for (id, obj) in objects {
@@ -35141,6 +35249,11 @@ impl Document {
                     guides_touched: vec![guide],
                     ..Default::default()
                 }
+            }
+            DocAction::SectionPlanes { after, .. } => {
+                self.section_planes = after.clone();
+                self.refresh_scene_sections();
+                DocChange::default()
             }
             DocAction::DuplicatedGuides { guides } => {
                 for &id in guides {

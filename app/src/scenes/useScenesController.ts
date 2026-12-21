@@ -39,7 +39,6 @@ import {
   parseDisplayJson,
   parseDriftJson,
   parseScenesJson,
-  parseSectionJson,
   sceneIndex, parseViewStyleJson, type ViewStyleJson, } from './scenesModel'
 import type { CameraStateJson, DisplayStateJson, SceneDrift, SceneEntry } from './scenesModel'
 
@@ -65,6 +64,9 @@ export interface ScenesControllerDeps {
   setDisplay: (d: DisplayStateJson) => void
   /** Apply a Scene's view style (backdrop and axes; the kernel already holds it as the document's). */
   setViewStyle: (style: ViewStyleJson) => void
+  /** Show the kernel's section planes in the viewport (a Scene that saved
+   *  its sections turned planes on and off in the kernel). */
+  syncSectionPlanes: () => void
   /** Replace App's hidden-state React sets after an activation (panel eyes). */
   setHiddenState: (next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => void
   /** Exit every open group/component edit context (root "Model" crumb). */
@@ -147,6 +149,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     display,
     setDisplay,
     setViewStyle,
+    syncSectionPlanes,
     setHiddenState,
     exitAllContexts,
     markDirty,
@@ -168,6 +171,8 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
   setDisplayRef.current = setDisplay
   const setViewStyleRef = useRef(setViewStyle)
   setViewStyleRef.current = setViewStyle
+  const syncSectionPlanesRef = useRef(syncSectionPlanes)
+  syncSectionPlanesRef.current = syncSectionPlanes
   const setHiddenStateRef = useRef(setHiddenState)
   setHiddenStateRef.current = setHiddenState
   const exitAllContextsRef = useRef(exitAllContexts)
@@ -335,11 +340,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
           const style = parseViewStyleJson(JSON.parse(vj))
           if (style !== null) setViewStyleRef.current(style)
         }
-        if (resolved.has_section()) {
-          const sj = resolved.section_json()
-          const plane = sj === undefined ? null : (parseSectionJson(JSON.parse(sj)) ?? null)
-          api?.setSectionPlane(plane)
-        }
+        if (resolved.has_section()) syncSectionPlanesRef.current()
         const cj = resolved.camera_json()
         if (cj !== undefined && api !== null) {
           const cam = parseCameraJson(JSON.parse(cj))

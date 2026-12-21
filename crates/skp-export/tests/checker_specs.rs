@@ -781,17 +781,23 @@ fn up() -> Vec3 {
     v(0.0, 0.0, 1.0)
 }
 
-/// A box cut by `model`, with one scene whose cut is `scene`.
+/// A box cut by `model`, with one scene whose cut is `scene`. A scene
+/// turns on a plane of the model, so the scene's cut is a plane of its own,
+/// turned off once the scene has it.
 fn cut_document(model: SectionPlaneState, scene: SectionPlaneState) -> Document {
     let mut doc = one_board(0.0);
-    doc.set_section_plane(scene).unwrap();
+    let own = doc
+        .add_section_plane(None, scene.origin, scene.normal, scene.active)
+        .unwrap();
     let props = SceneProps {
         section: true,
         ..SceneProps::NONE
     };
     doc.add_scene(Some("Cut".into()), props, None, None, None)
         .unwrap();
-    doc.set_section_plane(model).unwrap();
+    doc.set_section_plane_active(own, false).unwrap();
+    doc.add_section_plane(None, model.origin, model.normal, model.active)
+        .unwrap();
     doc
 }
 

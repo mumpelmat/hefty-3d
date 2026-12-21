@@ -338,7 +338,8 @@ export interface HewTestHarness {
   getSelectedAnnotations(): string[]
   /** Render mode (View ▸ X-ray / Wireframe), through `ViewportApi.setRenderMode`. */
   setRenderMode(mode: 'shaded' | 'xray' | 'wireframe'): void
-  /** Place a session section plane (`ViewportApi.setSectionPlane`); normal points at the removed side. */
+  /** Set or clear the document's section plane (the first active one, else
+   *  the first) through the kernel; normal points at the removed side. */
   setSectionPlane(plane: { origin: Vec3; normal: Vec3; active: boolean } | null): void
   /** Camera ▸ Parallel Projection toggle (`ViewportApi.toggleProjection`) and the live projection. */
   toggleProjection(): void
@@ -2021,9 +2022,11 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       api.setRenderMode(mode)
     },
     setSectionPlane: (plane) => {
-      const api = deps.getViewportApi()
-      if (api === null) throw new Error('__hew_test: viewport not ready')
-      api.setSectionPlane(plane)
+      const scene = deps.getScene()
+      if (scene === null || deps.getViewportApi() === null) throw new Error('__hew_test: viewport not ready')
+      if (plane === null) scene.clear_section_plane()
+      else scene.set_section_plane(plane.origin[0], plane.origin[1], plane.origin[2], plane.normal[0], plane.normal[1], plane.normal[2], plane.active)
+      deps.reconcile()
     },
     toggleProjection: () => {
       const api = deps.getViewportApi()

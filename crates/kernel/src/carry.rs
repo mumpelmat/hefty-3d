@@ -420,12 +420,33 @@ pub(crate) const SCENE_RENDER_MODE_KEY: &str = "render_mode";
 /// The key on a scene entry that holds its tangent edges ([`SCENE_VIEW`]).
 pub(crate) const SCENE_TANGENT_EDGES_KEY: &str = "tangent_edges";
 
+/// `hefty-section-planes`: the top-level `section_planes`, every section
+/// plane of the document (id, name, origin, normal, active) and by Scene
+/// sid the planes each Scene turns on (`section_planes.rs`). `keep`, as
+/// document-owned data is. The baseline keys `section_plane` and
+/// `scenes[].section` are still written, so a build that cannot read the
+/// key shows the cut it understands; when such a build changed those keys,
+/// this build's load lets them win. Written only when the planes say more
+/// than the baseline keys.
+pub const SECTION_PLANES: FeatureDef = FeatureDef {
+    name: "hefty-section-planes",
+    since: "1.6.0",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["manifest.section_planes"],
+    label_key: "hefty-section-planes",
+    validate: Some(validate_section_planes),
+};
+
+/// The top-level key [`SECTION_PLANES`] claims.
+pub(crate) const SECTION_PLANES_KEY: &str = "section_planes";
+
 /// The features this build writes (D26), in ascending name order. Every
 /// entry must be named in `HEW_FILE_FORMAT.md`, apply `readonly` only to
 /// objects, groups and components, and never claim a `block:` under
 /// `keep`; the `d26_registry_self_test` spec checks each.
 #[cfg(not(feature = "format-probe"))]
-pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW];
+pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW, SECTION_PLANES];
 
 /// The features this build writes (D26): under `format-probe`, the released
 /// ones and the probe features of D28 (see `carry_probe.rs`).
@@ -2000,7 +2021,18 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
-    if items.is_empty() && own.is_empty() && own_view.is_empty() {
+    // The planes this build writes; a carried `section_planes` (a leftover)
+    // gives way to them.
+    let own_planes = data.section_planes.clone();
+    if own_planes.is_some() {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Document, CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty() && k == SECTION_PLANES_KEY)
+            }
+            _ => true,
+        });
+    }
+    if items.is_empty() && own.is_empty() && own_view.is_empty() && own_planes.is_none() {
         return serialize::write_container(
             &baseline,
             &built.geometry_buffers,
@@ -2117,6 +2149,15 @@ pub(crate) fn write_document(
                 raw,
             },
         ));
+    }
+
+    if let Some(raw) = own_planes {
+        features.insert(SECTION_PLANES.name);
+        top.push(Member {
+            key: SECTION_PLANES_KEY.to_string(),
+            key_raw: SECTION_PLANES_KEY.to_string(),
+            raw,
+        });
     }
 
     // Top-level post-baseline keys: the carried ones, `features` and
@@ -2493,7 +2534,11 @@ impl Document {
             GEOMETRY_FORMAT_VERSION,
             include_document_id,
         );
-        if self.carry.is_empty() && !writes_blend_sides(&data) && !writes_scene_view(&data) {
+        if self.carry.is_empty()
+            && !writes_blend_sides(&data)
+            && !writes_scene_view(&data)
+            && data.section_planes.is_none()
+        {
             return serialize::encode_document(data);
         }
         let built = serialize::build_document(&data);
@@ -3019,6 +3064,25 @@ fn writes_scene_view(data: &DocSaveData) -> bool {
     })
 }
 
+// ═══════════════════════════════════════════════════════ section planes
+
+/// [`SECTION_PLANES`]'s `validate`: the item is the top-level key itself
+/// and reads as `SectionPlanesFeature::parse` reads it.
+fn validate_section_planes(
+    _doc: &Document,
+    _objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    owner.is_none()
+        && path.is_empty()
+        && key == SECTION_PLANES_KEY
+        && crate::section_planes::SectionPlanesFeature::parse(raw).is_some()
+}
+
 /// The declaration this build writes for a feature it knows.
 fn declaration(def: &FeatureDef) -> String {
     let claims: Vec<String> = def
@@ -3059,23 +3123,53 @@ impl CarryTable {
         })
     }
 
+    /// Takes out the `hefty-section-planes` item that passed its
+    /// `validate`, as [`Self::take_blend_sides`] does.
+    pub(crate) fn take_section_planes(
+        &mut self,
+    ) -> Option<crate::section_planes::SectionPlanesFeature> {
+        self.take_known_keys(SECTION_PLANES.name, |data| match data {
+            CarriedData::Key { path, key, raw, .. }
+                if path.is_empty() && key == SECTION_PLANES_KEY =>
+            {
+                crate::section_planes::SectionPlanesFeature::parse(raw)
+            }
+            _ => None,
+        })
+        .into_iter()
+        .find(|(k, _)| *k == CarryKey::Document)
+        .map(|(_, f)| f)
+    }
+
     /// Takes out every item of the known feature `name` that is no
     /// leftover and that `pick` reads, by the `sid` of its owner. Nothing
     /// when this build or the file reads the feature as unknown.
     fn take_known<T>(
         &mut self,
         name: &str,
-        mut pick: impl FnMut(&CarriedData) -> Option<T>,
+        pick: impl FnMut(&CarriedData) -> Option<T>,
     ) -> Vec<(u64, T)> {
+        self.take_known_keys(name, pick)
+            .into_iter()
+            .filter_map(|(k, v)| match k {
+                CarryKey::Sid(s) => Some((s, v)),
+                CarryKey::Document => None,
+            })
+            .collect()
+    }
+
+    /// [`Self::take_known`] for every owner, the document's too.
+    fn take_known_keys<T>(
+        &mut self,
+        name: &str,
+        mut pick: impl FnMut(&CarriedData) -> Option<T>,
+    ) -> Vec<(CarryKey, T)> {
         if known_feature(name).is_none() || !self.features.get(name).is_some_and(|d| d.known) {
             return Vec::new();
         }
         let mut out = Vec::new();
         let keys: Vec<CarryKey> = self.rows.keys().copied().collect();
         for key in keys {
-            let CarryKey::Sid(sid) = key else {
-                continue;
-            };
             let row = self.rows.get_mut(&key).expect("a key of the table");
             let mut i = row.items.len();
             while i > 0 {
@@ -3087,7 +3181,7 @@ impl CarryTable {
                 let Some(value) = pick(&item.data) else {
                     continue;
                 };
-                out.push((sid, value));
+                out.push((key, value));
                 row.items.remove(i);
                 // A leftover later in the row moves down one.
                 self.leftovers = std::mem::take(&mut self.leftovers)
@@ -3385,7 +3479,7 @@ mod probe_wall_tests {
     use super::*;
 
     /// The features a release writes.
-    const RELEASED: &[&str] = &["blend-sides", "hefty-scene-view"];
+    const RELEASED: &[&str] = &["blend-sides", "hefty-scene-view", "hefty-section-planes"];
 
     /// D28 production wall. Without `format-probe` the registry holds the
     /// released features only, no probe is known and `load_masked` does

@@ -604,7 +604,7 @@ by itself make the file 34.
 Hew 1.5.1 defines no feature of its own, so it writes container 34 only
 when it saves a file that arrived with data from a newer Hew. The first
 defined feature is `blend-sides`, from Hew 1.6.0; Hefty 1.6.0 adds
-`hefty-scene-view` (Defined features, below).
+`hefty-scene-view` and `hefty-section-planes` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -760,6 +760,7 @@ data. Saving to `.skp` and every export write none of it.
 |---|---|---|---|---|
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
+| `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
 
 `blend-sides` records which face each edge of an asymmetric chamfer or a
 custom profile treats as side A (§4.3, `blend_sides`). A file that holds
@@ -792,6 +793,50 @@ applying the Scene there leaves the render mode and the tangent edges as
 they are. Hew 1.5.0 and older refuse the container. A reader that knows
 the feature and finds a value it cannot read, or the keys on a Scene
 without `display`, keeps the item as a leftover.
+
+`hefty-section-planes` records every section plane of the document and
+which plane each Scene turns on (§4.13, §4.14). A file that holds it is
+container 34 with `needs_hew` `"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-section-planes": { "since": "1.6.0", "rule": "keep",
+                                        "claims": ["manifest.section_planes"] } }
+```
+
+The top-level key holds the planes and the Scene sets:
+
+```json
+"section_planes": {
+  "planes": [{ "id": 1, "name": "Section Plane 1", "origin": [0, 0, 0.5],
+               "normal": [0, 0, 1], "active": true }],
+  "scenes": [{ "sid": 12, "on": [1] }]
+}
+```
+
+- `planes[]`: `id` a positive integer unique among the planes (its own id
+  space, not a `sid`), `name` non-empty, `origin` and `normal` as in
+  §4.13 with the same validation, `active` a boolean. Any number of
+  planes may be active; each removes the side its normal points at.
+- `scenes[]`: per Scene that captures the section, by its `sid`, the ids
+  of the planes it turns on. An id no plane has is a stale reference,
+  counted and never an error; a Scene listed twice makes the item a
+  leftover.
+
+A writer still writes the baseline keys from the planes: `section_plane`
+is the first active plane, else the first plane turned off, and each
+Scene's `section` is the first plane it turns on, else that same plane
+turned off, else `null` when there are no planes. It writes the feature only when the
+planes say more than those keys, so a file with one plane, as every file
+before it has, keeps its bytes. Hew 1.5.1 keeps the key, as it keeps
+every top-level key, and shows the cut it understands. A reader that
+knows the feature lets the baseline keys win where they disagree with it,
+because then an older build changed them: a different `section_plane` is
+written into the plane it stands for (and its absence removes that
+plane), and a Scene whose `section` differs from what its set says is
+read from its `section` again. A file without the feature reads its one
+plane as "Section Plane 1" and matches each Scene's captured active cut to
+it, or to an inactive plane of its own when it differs. A value the
+reader cannot read keeps the item as a leftover.
 
 #### Data no feature claims
 
@@ -2160,8 +2205,9 @@ document's axes.
 
 ### 4.13 Section plane
 
-`section_plane` (manifest v16+, optional) is the document's one
-non-destructive clipping plane (docs/design/scenes.md §4): `origin` (world
+`section_plane` (manifest v16+, optional) is the document's
+non-destructive clipping plane (docs/design/scenes.md §4) as a build
+without `hefty-section-planes` sees it: `origin` (world
 xyz), `normal` (world xyz, **unit length**, pointing at the side the cut
 removes), and `active` (whether it is currently cutting; a placed-but-
 inactive plane keeps its position). Omitted entirely when no plane is
@@ -2173,12 +2219,13 @@ within the section-normal tolerance of 1, or any non-finite coordinate
 carries the key at all (a version-gated field smuggled into an older file
 — see the field-by-version table in §2).
 
-**Not undoable.** Like `camera` (§4.11), the section plane is view state:
-placing, moving, toggling, or deleting it never enters the document's
-undo/redo history. It is captured **by value** into Scenes (§4.14) — a
-deliberate departure from SketchUp's plane-as-entity model, so a document
-needs no plane list to hold "assembled / section A / section B" as three
-Scenes on one plane.
+In Hew 1.5.1 and older the section plane is view state captured **by
+value** into Scenes (§4.14) and never enters undo/redo history. Hefty
+1.6.0 holds any number of named planes as model data (feature
+`hefty-section-planes`, §2 Defined features), any number of them active
+at once: placing, moving, renaming, activating and deleting one are undo
+steps, and a Scene remembers which planes it turns on. This key is then the planes' baseline
+view: the first active plane, else the first plane turned off.
 
 ### 4.14 Scenes
 
@@ -2213,7 +2260,9 @@ entirely when empty. Each entry:
   - `section` — either `null` (captured: **no** plane placed) or a
     section-plane object with the §4.13 shape and validation (captured:
     this plane, by value). This is the one place JSON `null` and absence
-    mean different things.
+    mean different things. With `hefty-section-planes` the Scene turns on
+    planes by id, and this key holds that plane by value for older
+    readers (§2 Defined features).
   - `display` — `{grid, axes, guides}` booleans, the editor's display
     toggles; opaque to the file format's readers other than the app.
     Two keys beside it on the scene entry (container 34, feature
@@ -2248,8 +2297,8 @@ posture as `camera`, `axes`' cousins in the view-state family (§4.10,
 §4.11, §4.13). Unlike those, an app treats Scene edits as document
 changes for its dirty flag (a lost Scene is real work lost). Activation
 writes the captured tag `hidden` flags, per-node `hidden` flags, and
-`section_plane` back into the document; the camera and display are
-handed to the app.
+`section_plane` back into the document (with `hefty-section-planes`, which
+plane is active); the camera and display are handed to the app.
 
 Thumbnails are never stored: they are derived at runtime, and GPU output
 is not deterministic (§1).

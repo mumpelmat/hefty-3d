@@ -2370,7 +2370,7 @@ impl<'d> Author<'d> {
     /// pid by its geometry.
     fn section_planes(&mut self, root: &mut RunBuf) -> Vec<(SectionPlaneState, u32)> {
         let mut planes: Vec<(SectionPlaneState, u32)> = Vec::new();
-        let doc_plane = self.doc.section_plane();
+        let doc_plane = model_cut(self.doc);
         let scene_planes: Vec<SectionPlaneState> = self
             .doc
             .scenes()
@@ -3358,6 +3358,24 @@ pub(crate) fn skp_plane(s: &SectionPlaneState) -> [f64; 4] {
     let n = -s.normal;
     let d = -(n.x * inches(s.origin.x) + n.y * inches(s.origin.y) + n.z * inches(s.origin.z));
     [n.x, n.y, n.z, d]
+}
+
+/// The model's own cut, the one plane SketchUp's root keeps
+/// (section-planes.md, phase 1): the first active plane, else the first
+/// plane no Scene turns on. A plane only a Scene names goes out with that
+/// Scene, as the Scene's cut, and is not a model plane of its own.
+pub(crate) fn model_cut(doc: &Document) -> Option<SectionPlaneState> {
+    let planes = doc.section_planes();
+    let named = |id: u64| {
+        doc.scenes()
+            .iter()
+            .any(|s| s.section_planes.as_ref().is_some_and(|on| on.contains(&id)))
+    };
+    planes
+        .iter()
+        .find(|p| p.active)
+        .or_else(|| planes.iter().find(|p| !named(p.id)))
+        .map(|p| p.state())
 }
 
 fn same_plane(a: &SectionPlaneState, b: &SectionPlaneState) -> bool {

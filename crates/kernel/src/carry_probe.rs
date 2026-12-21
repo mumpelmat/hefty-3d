@@ -115,6 +115,7 @@ pub static FEATURES: &[FeatureDef] = &[
         validate: None,
     },
     crate::carry::SCENE_VIEW,
+    crate::carry::SECTION_PLANES,
 ];
 
 /// `format-probe-ref`'s `validate`: the item is a key whose value is the

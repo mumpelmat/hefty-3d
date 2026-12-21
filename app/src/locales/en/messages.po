@@ -1627,6 +1627,10 @@ msgstr "Activate Scene failed: {errorText}"
 msgid "Activate Scene failed: {reason}"
 msgstr "Activate Scene failed: {reason}"
 
+#: src/i18n/historyLabels.ts
+msgid "Activate section cut"
+msgstr "Activate section cut"
+
 #: src/palette/registry.ts
 msgid "Activate the next Scene in the list."
 msgstr "Activate the next Scene in the list."
@@ -3819,6 +3823,10 @@ msgstr "Dark"
 msgid "Datum"
 msgstr "Datum"
 
+#: src/i18n/historyLabels.ts
+msgid "Deactivate section cut"
+msgstr "Deactivate section cut"
+
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "Debug"
@@ -4026,6 +4034,10 @@ msgstr "Delete object"
 #: src/scenes/useScenesController.ts
 msgid "Delete Scene failed: {reason}"
 msgstr "Delete Scene failed: {reason}"
+
+#: src/i18n/historyLabels.ts
+msgid "Delete section plane"
+msgstr "Delete section plane"
 
 #: src/i18n/historyLabels.ts
 msgid "Delete sketch"
@@ -7626,6 +7638,10 @@ msgid "Move Scene failed: {reason}"
 msgstr "Move Scene failed: {reason}"
 
 #: src/i18n/historyLabels.ts
+msgid "Move section plane"
+msgstr "Move section plane"
+
+#: src/i18n/historyLabels.ts
 msgid "Move sketch off its plane"
 msgstr "Move sketch off its plane"
 
@@ -9940,6 +9956,10 @@ msgid "Rename material {name}"
 msgstr "Rename material {name}"
 
 #: src/i18n/historyLabels.ts
+msgid "Rename section plane"
+msgstr "Rename section plane"
+
+#: src/i18n/historyLabels.ts
 msgid "Rename tag"
 msgstr "Rename tag"
 
@@ -10763,6 +10783,7 @@ msgstr "Section Cut"
 msgid "section plane"
 msgstr "section plane"
 
+#: src/i18n/historyLabels.ts
 #: src/scenes/scenesModel.ts
 msgid "Section plane"
 msgstr "Section plane"
@@ -12267,6 +12288,10 @@ msgstr "That Scene no longer exists — it may have been deleted."
 #: src/kernelErrors.ts
 msgid "That section plane isn't valid. Place it again on a face or the ground."
 msgstr "That section plane isn't valid. Place it again on a face or the ground."
+
+#: src/kernelErrors.ts
+msgid "That section plane no longer exists — it may have been deleted."
+msgstr "That section plane no longer exists — it may have been deleted."
 
 #: src/kernelErrors.ts
 msgid "That selection has no solids to combine. Pick a solid object or a group of solids."

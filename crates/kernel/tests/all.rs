@@ -213,6 +213,7 @@ mod saved_mark_specs;
 mod scan_seam_specs;
 mod scene_view_specs;
 mod scenes_specs;
+mod section_planes_specs;
 mod serialize_specs;
 mod session_boolean_fold_specs;
 mod session_draft_scope_specs;

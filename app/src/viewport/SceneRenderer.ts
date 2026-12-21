@@ -157,6 +157,15 @@ const SKETCH_REGION_OPACITY = 0.4
  * shape via `SceneRenderer.currentSectionWidgetCoverage()` so the clickable
  * region always matches what's actually drawn.
  */
+/** The three.js clip plane for a section plane: three.js keeps the side its
+ *  normal points at, a section removes the side ITS normal points at, so
+ *  the clip plane takes the negated normal (see `setSectionPlane`). */
+function clipPlaneOf(plane: SectionPlane): THREE.Plane {
+  const clipNormal = new THREE.Vector3(-plane.normal[0], -plane.normal[1], -plane.normal[2])
+  const origin = new THREE.Vector3(plane.origin[0], plane.origin[1], plane.origin[2])
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(clipNormal, origin)
+}
+
 export interface SectionWidgetCoverage {
   halfU: number
   halfV: number
@@ -4419,10 +4428,10 @@ export class SceneRenderer {
     const hover = this.hover
     if (hover === null) return
 
-    const plane = this.sectionClipPlane
+    const clips = this._allClipPlanes()
     const edgeMaterial = new THREE.LineBasicMaterial({
       color: EDGE_COLOR_SELECTED,
-      clippingPlanes: plane !== null ? [plane] : null,
+      clippingPlanes: clips.length > 0 ? clips : null,
     })
     this.hoverEdgeMaterial = edgeMaterial
     const addEdges = (positions: ArrayLike<number>, matrixWorld: THREE.Matrix4): void => {
@@ -5284,7 +5293,7 @@ export class SceneRenderer {
   /** The active section clip plane(s) as the face materials carry them —
    * for an override material that must cut the same way. */
   getSectionClipPlanes(): THREE.Plane[] {
-    return this.sectionClipPlane === null ? [] : [this.sectionClipPlane]
+    return [...this._allClipPlanes()]
   }
 
   /** Apply the context fade to all objects, instances, and sketches. */
@@ -5507,13 +5516,13 @@ export class SceneRenderer {
    * `_applyIsolation`/`_applyHidden` reassert their own state on rebuild.
    */
   private _reassertSectionClip(): void {
-    const plane = this.sectionClipPlane
-    const planes = plane !== null ? [plane] : null
+    const all = this._allClipPlanes()
+    const planes = all.length > 0 ? all : null
     this._forEachSolidMaterial((m) => {
       m.clippingPlanes = planes
       const naturalSide = m.userData.naturalSide as THREE.Side | undefined
       if (naturalSide !== undefined) {
-        (m as THREE.MeshPhongMaterial).side = plane !== null ? THREE.DoubleSide : naturalSide
+        (m as THREE.MeshPhongMaterial).side = planes !== null ? THREE.DoubleSide : naturalSide
       }
     })
     if (this.hoverEdgeMaterial !== null) this.hoverEdgeMaterial.clippingPlanes = planes
@@ -5548,9 +5557,37 @@ export class SceneRenderer {
    */
   private _rebuildSectionCut(): void {
     this._clearSectionCut()
-    const plane = this.sectionClipPlane
-    if (plane === null) return
+    const clips = this._allClipPlanes()
+    if (clips.length === 0) return
     const out: number[] = []
+    for (const plane of clips) {
+      const own: number[] = []
+      this._cutWith(plane, own)
+      // A plane's profile where another active plane cuts it away is gone
+      // too (a segment is kept when both its ends are kept).
+      const others = clips.filter((c) => c !== plane)
+      for (let i = 0; i < own.length; i += 6) {
+        const keep = others.every(
+          (c) =>
+            c.normal.x * own[i] + c.normal.y * own[i + 1] + c.normal.z * own[i + 2] + c.constant >= -1e-9 &&
+            c.normal.x * own[i + 3] + c.normal.y * own[i + 4] + c.normal.z * own[i + 5] + c.constant >= -1e-9,
+        )
+        if (keep) for (let k = 0; k < 6; k++) out.push(own[i + k])
+      }
+    }
+    if (out.length === 0) return
+    this.sectionCutLines = this.fatLines.makeSegments(new Float32Array(out), {
+      color: this.sectionCutColor,
+      widthPx: this.sectionCutWidthPx,
+      // A face lying in the plane on the kept side is coincident with its
+      // neighbors' cut lines; the bias settles that tie for the line.
+      depthBias: DEPTH_BIAS.SKETCH_LINE,
+    })
+    this.sectionCutGroup.add(this.sectionCutLines)
+  }
+
+  /** The cut profile of every drawn solid through `plane`, into `out`. */
+  private _cutWith(plane: THREE.Plane, out: number[]): void {
     this.objectsGroup.updateWorldMatrix(true, true)
     this.instancesGroup.updateWorldMatrix(true, true)
     for (const [id, g] of this.objectGroups) {
@@ -5574,15 +5611,6 @@ export class SceneRenderer {
         cutTrianglesInto(out, b.mesh.geometry, world, plane)
       }
     }
-    if (out.length === 0) return
-    this.sectionCutLines = this.fatLines.makeSegments(new Float32Array(out), {
-      color: this.sectionCutColor,
-      widthPx: this.sectionCutWidthPx,
-      // A face lying in the plane on the kept side is coincident with its
-      // neighbors' cut lines; the bias settles that tie for the line.
-      depthBias: DEPTH_BIAS.SKETCH_LINE,
-    })
-    this.sectionCutGroup.add(this.sectionCutLines)
   }
 
   private _clearSectionCut(): void {
@@ -5648,9 +5676,7 @@ export class SceneRenderer {
       // below. So build the clip plane with the NEGATED section normal: it
       // keeps `-sectionNormal` (interior) and discards `+sectionNormal`
       // (near/outer).
-      const clipNormal = new THREE.Vector3(-clipping.normal[0], -clipping.normal[1], -clipping.normal[2])
-      const origin = new THREE.Vector3(clipping.origin[0], clipping.origin[1], clipping.origin[2])
-      this.sectionClipPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(clipNormal, origin)
+      this.sectionClipPlane = clipPlaneOf(clipping)
     }
     this._reassertSectionClip()
     this._markSectionCutDirty()
@@ -5789,6 +5815,7 @@ export class SceneRenderer {
     // Every geometry rebuild and hide/reveal lands here; the cut profile
     // follows the same changes.
     this._markSectionCutDirty()
+    if (this.otherSectionPlanes.length > 0) this._rebuildOtherSectionWidgets()
     if (this.currentSectionPlane === null) return
     this._rebuildSectionWidget(this.currentSectionPlane)
   }
@@ -5908,12 +5935,20 @@ export class SceneRenderer {
   private _rebuildSectionWidget(plane: SectionPlane | null): void {
     this._disposeSectionWidget()
     if (plane === null) return
+    const built = this._makeSectionWidget(plane)
+    if (built === null) return
+    this.sectionWidgetCoverageCache = built.coverage
+    this.sectionGroup.add(built.group)
+    this.sectionWidget = built.group
+  }
 
+  /** The widget group for `plane` (see `_rebuildSectionWidget`) and the
+   *  coverage it was sized to, or null for a degenerate normal. */
+  private _makeSectionWidget(plane: SectionPlane): { group: THREE.Group; coverage: SectionWidgetCoverage } | null {
     const basis = facePlaneBasis(plane.normal)
-    if (basis === null) return
+    if (basis === null) return null
     const { u, v } = basis
     const coverage = this._coverageFromBasis(plane.origin, u, v)
-    this.sectionWidgetCoverageCache = coverage
     const { halfU, halfV, offsetU, offsetV } = coverage
     // Representative scale for the dash pattern and arrow, which have no
     // natural notion of separate U/V sizes — the smaller half-extent keeps
@@ -6022,9 +6057,78 @@ export class SceneRenderer {
     // `debugSectionWidgetCorners()` — test/E2E only, so a plain stash on
     // userData rather than a dedicated field.
     group.userData.localCorners = worldCorners
+    return { group, coverage }
+  }
 
-    this.sectionGroup.add(group)
-    this.sectionWidget = group
+  // ── The other section planes ─────────────────────────────────────────────
+  // Any number of section planes may exist and cut at once (section-
+  // planes.md). The one the Section Plane tool edits goes through the path
+  // above (`setSectionPlane`, its in-place offset sweep and hit-test); the
+  // others are drawn by `setOtherSectionPlanes`, and every active one adds
+  // its clip plane to the solid materials.
+
+  /** The section planes besides the one being edited. */
+  private otherSectionPlanes: SectionPlane[] = []
+  /** Their widgets, in the same order. */
+  private otherSectionWidgets: Array<{ group: THREE.Group; coverage: SectionWidgetCoverage } | null> = []
+  /** The clip planes of the active ones. */
+  private otherClipPlanes: THREE.Plane[] = []
+
+  /** Draws the section planes besides the one being edited, and cuts with
+   *  every active one. */
+  setOtherSectionPlanes(planes: readonly SectionPlane[]): void {
+    this.otherSectionPlanes = [...planes]
+    this.otherClipPlanes = planes.filter((p) => p.active).map(clipPlaneOf)
+    this._rebuildOtherSectionWidgets()
+    this._reassertSectionClip()
+    this._markSectionCutDirty()
+  }
+
+  /** Index into the planes last given to `setOtherSectionPlanes` of the one
+   *  whose widget `rayHits` says is hit nearest, or -1. `rayHits` answers
+   *  for one widget: the distance along the ray to its rectangle, or null. */
+  otherSectionPlaneHit(rayHits: (plane: SectionPlane, coverage: SectionWidgetCoverage) => number | null): number {
+    let best = -1
+    let bestT = Infinity
+    this.otherSectionPlanes.forEach((plane, i) => {
+      const w = this.otherSectionWidgets[i]
+      if (w === null || w === undefined) return
+      const t = rayHits(plane, w.coverage)
+      if (t !== null && t < bestT) {
+        bestT = t
+        best = i
+      }
+    })
+    return best
+  }
+
+  /** How many other planes have a widget drawn. Test/E2E only. */
+  debugOtherSectionWidgetCount(): number {
+    return this.otherSectionWidgets.filter((w) => w !== null).length
+  }
+
+  private _rebuildOtherSectionWidgets(): void {
+    for (const w of this.otherSectionWidgets) {
+      if (w === null) continue
+      w.group.traverse((child) => {
+        if (child instanceof THREE.Mesh || child instanceof THREE.LineSegments) {
+          child.geometry.dispose()
+          if (child.material instanceof THREE.Material) child.material.dispose()
+        }
+      })
+      this.sectionGroup.remove(w.group)
+    }
+    this.otherSectionWidgets = this.otherSectionPlanes.map((p) => {
+      const built = this._makeSectionWidget(p)
+      if (built !== null) this.sectionGroup.add(built.group)
+      return built
+    })
+  }
+
+  /** Every clip plane the solids carry: the edited plane's, when it cuts,
+   *  and every other active plane's. */
+  private _allClipPlanes(): THREE.Plane[] {
+    return this.sectionClipPlane === null ? this.otherClipPlanes : [this.sectionClipPlane, ...this.otherClipPlanes]
   }
 
   /** The theme-tuned dim opacity for whatever is NOT the active editing

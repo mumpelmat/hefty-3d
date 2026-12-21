@@ -592,6 +592,8 @@ impl Document {
                 }
             }
             DocAction::TransformedGuide { guide, .. } => b.guide(Modified, *guide),
+            // Section planes are no entities of the change sets (yet).
+            DocAction::SectionPlanes { .. } => {}
             DocAction::DuplicatedGuides { guides } => {
                 for g in guides {
                     b.guide(Added, *g);

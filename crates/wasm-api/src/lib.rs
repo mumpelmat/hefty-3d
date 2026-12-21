@@ -16491,6 +16491,34 @@ impl Scene {
                 ClearSectionPlane => {
                     self.clear_section_plane()?;
                 }
+                AddSectionPlane {
+                    name,
+                    origin,
+                    normal,
+                    active,
+                } => {
+                    self.add_section_plane(
+                        name, origin[0], origin[1], origin[2], normal[0], normal[1], normal[2],
+                        active,
+                    )?;
+                }
+                MoveSectionPlane { id, origin, normal } => {
+                    self.move_section_plane(
+                        id, origin[0], origin[1], origin[2], normal[0], normal[1], normal[2],
+                    )?;
+                }
+                RenameSectionPlane { id, name } => {
+                    self.rename_section_plane(id, name)?;
+                }
+                TransformSectionPlane { id, affine } => {
+                    self.transform_section_plane(id, &affine)?;
+                }
+                SetSectionPlaneActive { id, active } => {
+                    self.set_section_plane_active(id, active)?;
+                }
+                RemoveSectionPlane { id } => {
+                    self.remove_section_plane(id)?;
+                }
                 SetViewStyle { json } => {
                     self.set_view_style_json(json)?;
                 }
@@ -22278,9 +22306,12 @@ mod tests {
         scene
             .set_scene_description(a, "Everything.".to_string())
             .unwrap();
-        // Drift, then a second Scene without the section, then apply the first.
+        // Drift, then a second Scene without the section, then apply the first
+        // (which turns its plane back on).
         scene.set_tag_hidden("Hardware".to_string(), false).unwrap();
-        scene.clear_section_plane().unwrap();
+        scene
+            .set_section_plane(0.5, 0.5, 1.0, 0.0, 0.0, 1.0, false)
+            .unwrap();
         let b = scene
             .add_scene(
                 Some("Cam only".to_string()),
