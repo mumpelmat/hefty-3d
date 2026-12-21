@@ -151,7 +151,7 @@ test('dock: selecting an object swaps the context chip and verb set', async ({ p
 // Unified Export dialog
 // ---------------------------------------------------------------------------
 
-test('export: File ▸ Export… opens ONE dialog with a glTF/STL/3MF/USDZ/SVG/SketchUp format select', async ({ page }) => {
+test('export: File ▸ Export… opens ONE dialog with a glTF/STL/3MF/USDZ/SVG/SketchUp/PNG/JPEG format select', async ({ page }) => {
   const menuBar = page.getByTestId('menu-bar')
   await menuBar.getByRole('button', { name: 'File' }).click()
 
@@ -166,14 +166,16 @@ test('export: File ▸ Export… opens ONE dialog with a glTF/STL/3MF/USDZ/SVG/S
   const select = dialog.locator('#export-format-select')
   await expect(select).toHaveValue('glb')
   const options = select.locator('option')
-  // Six formats; SketchUp is one entry, its versions are in the Version select.
-  await expect(options).toHaveCount(6)
+  // Eight formats; SketchUp is one entry, its versions are in the Version select.
+  await expect(options).toHaveCount(8)
   await expect(options.nth(0)).toContainText('glTF')
   await expect(options.nth(1)).toContainText('STL')
   await expect(options.nth(2)).toContainText('3MF')
   await expect(options.nth(3)).toContainText('USDZ')
   await expect(options.nth(4)).toContainText('SVG')
   await expect(options.nth(5)).toContainText('SketchUp (.skp)')
+  await expect(options.nth(6)).toContainText('PNG')
+  await expect(options.nth(7)).toContainText('JPEG')
 
   // Format is switchable.
   await select.selectOption('stl')

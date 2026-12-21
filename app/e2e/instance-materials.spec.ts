@@ -93,7 +93,7 @@ test('paint one placement, then a member face inside another', async ({ page }) 
   })
 
   // ---- 1. The real Paint tool at the top level paints the placement.
-  const swatch = page.getByTitle('Instance Red')
+  const swatch = page.getByTitle('Instance Red', { exact: true })
   if (!(await swatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }
@@ -179,7 +179,7 @@ test('a plain click on a selected placement paints the whole selection in one un
     return { first: instance, second, third, box, red }
   })
 
-  const swatch = page.getByTitle('Fill Red')
+  const swatch = page.getByTitle('Fill Red', { exact: true })
   if (!(await swatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }

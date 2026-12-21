@@ -5,8 +5,8 @@
  *
  *  - Offset a rectangle on a box top outward past the edge: the loop splits
  *    into a face part and a free part.
- *  - Edit Vertex drags a vertex of a drawing on a face (a solid's own corner
- *    is not a drawing vertex).
+ *  - Edit Vertex drags a vertex of a drawing on a face, and reshapes a
+ *    solid's own corner as one undo step.
  *  - Push/Pull the free part of a straddling rectangle (a new object) and its
  *    face part (the box grows), in either order.
  */
@@ -133,7 +133,7 @@ test('Offset outward past the top edge splits into a face part and a free part',
   expect(await stateHash(page)).toBe(hashBefore)
 })
 
-test('Edit Vertex drags a drawn vertex on a face; a solid corner is not pickable', async ({ page }) => {
+test('Edit Vertex drags a drawn vertex on a face; a solid corner reshapes the solid', async ({ page }) => {
   await drawRectOnTop(page, [0.25, 0.25, 0.5], [0.75, 0.75, 0.5])
   const probe = [0.78, 0.8, 4] as V3
   const faceAt = (p: V3) => page.evaluate((p) => window.__hew_test!.pickFace(p, [0, 0, -1]), p)
@@ -143,10 +143,15 @@ test('Edit Vertex drags a drawn vertex on a face; a solid corner is not pickable
 
   await pickTool(page, 'Edit Vertex')
 
-  // The box's own corner picks nothing: the next click is a no-op.
+  // The box's own corner picks up: the next click reshapes the box, which
+  // stays one object, and one undo puts it back.
   const hash0 = await stateHash(page)
   await click(page, [0, 0, 0.5])
   await click(page, [0.1, 0.05, 0.5])
+  expect(await lastError(page)).toBeNull()
+  expect(await stateHash(page)).not.toBe(hash0)
+  expect(await objectCount(page)).toBe(1)
+  await page.evaluate(() => window.__hew_test!.undo())
   expect(await stateHash(page)).toBe(hash0)
 
   // The rectangle's corner moves, taking its two edges along.

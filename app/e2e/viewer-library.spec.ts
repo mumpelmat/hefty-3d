@@ -427,7 +427,7 @@ test('a material item has no "View in 3D" in the pane or the menu', async ({ pag
   // A saved material: a real swatch in the Materials tray, saved from its palette.
   await page.evaluate(() => window.__hew_test!.addMaterial('Oak', 180, 130, 70, 255))
   await page.getByText('Materials', { exact: true }).first().click()
-  await page.getByTitle('Oak').click()
+  await page.getByTitle('Oak', { exact: true }).click()
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click()
   const prompt = page.getByRole('dialog', { name: 'Save to Library' })
   if (await prompt.isVisible().catch(() => false)) {
