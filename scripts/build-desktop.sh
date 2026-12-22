@@ -27,11 +27,11 @@
 # build flavor and the content security policy). A production build: a set
 # HEW_PREVIEW is refused, as the release refuses it.
 #
-# Signing. Without credentials the macOS app is ad-hoc signed (first open:
-# right-click ▸ Open) and the Windows installer unsigned (SmartScreen asks
-# once). To sign the Mac build, export APPLE_SIGNING_IDENTITY (and for
-# notarization APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID) before running; the
-# Tauri CLI picks them up.
+# Signing. Without credentials the macOS app is ad-hoc signed (a downloaded
+# copy is allowed once in System Settings ▸ Privacy & Security) and the
+# Windows installer unsigned (SmartScreen asks once). To sign the Mac build,
+# export APPLE_SIGNING_IDENTITY (and for notarization APPLE_ID,
+# APPLE_PASSWORD, APPLE_TEAM_ID) before running; the Tauri CLI picks them up.
 #
 # Prerequisites: Node (.node-version), pnpm, rustup (the pinned toolchain
 # installs itself), wasm-pack (scripts/install-wasm-pack.sh). On a Mac,
@@ -118,6 +118,10 @@ prepare() {
 
 # ── macOS ───────────────────────────────────────────────────────────────
 build_mac() {
+  # Without an identity, sign ad hoc (`-`). Left unset, the Tauri CLI signs
+  # nothing, and macOS calls a downloaded copy of that bundle damaged, with no
+  # way to open it anyway.
+  export APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}"
   local bin="$TAURI_DIR/binaries"
   mkdir -p "$bin"
   local target_args=()
@@ -136,8 +140,9 @@ build_mac() {
     node shells/tauri/scripts/stage-cli-sidecar.mjs
   fi
 
+  # macOS ships bash 3.2, where an empty array counts as unset under `set -u`.
   say "Hefty.app and .dmg ($MAC, v$VERSION)"
-  (cd shells/tauri && node scripts/tauri-policy.mjs build "${target_args[@]}" --bundles app,dmg --config "$BUNDLE_CONF")
+  (cd shells/tauri && node scripts/tauri-policy.mjs build ${target_args[@]+"${target_args[@]}"} --bundles app,dmg --config "$BUNDLE_CONF")
 
   local bundle_dir="$TAURI_DIR/target/release/bundle"
   [ "$MAC" = universal ] && bundle_dir="$TAURI_DIR/target/universal-apple-darwin/release/bundle"

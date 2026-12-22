@@ -22,8 +22,9 @@
 # there). For each build the commit must be pushed: the script checks and
 # says so. Uncommitted changes here are not part of the build.
 #
-# The apps are not signed: on a Mac the first open is right-click ▸ Open,
-# on Windows SmartScreen asks once (More info ▸ Run anyway).
+# The apps carry no developer signature: a Mac asks to allow the first open in
+# System Settings ▸ Privacy & Security, on Windows SmartScreen asks once
+# (More info ▸ Run anyway).
 #
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,7 +39,7 @@ while [ $# -gt 0 ]; do
     --version=*) VERSION="${1#--version=}"; shift ;;
     --mac-only) WINDOWS=false; shift ;;
     --windows-only) MAC=false; shift ;;
-    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "build-on-github: unknown argument '$1' (see --help)" >&2; exit 2 ;;
   esac
 done
