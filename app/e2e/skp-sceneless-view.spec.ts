@@ -138,6 +138,27 @@ test('a sceneless .skp saved with the axes hidden opens with them hidden', async
   expect(await axesMenuItemText(page)).not.toContain('\u2713')
 })
 
+/** The camera once it has come to rest: an orbit and a wheel zoom coast on
+ *  for some frames, and a slow machine draws few of them in a second. */
+async function restingCamera(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = ''
+        let still = 0
+        const look = (): void => {
+          const now = JSON.stringify(window.__hew_test!.getCameraState())
+          still = now === last ? still + 1 : 0
+          last = now
+          if (still >= 10) resolve()
+          else requestAnimationFrame(look)
+        }
+        look()
+      }),
+  )
+  return page.evaluate(() => window.__hew_test!.getCameraState()!)
+}
+
 test('a sceneless .skp opens at the view saved in the file, and stays clean', async ({ page }) => {
   await boot(page)
   await openViaMenu(page, 'box.skp', fixture(BOX))
@@ -151,7 +172,7 @@ test('a sceneless .skp opens at the view saved in the file, and stays clean', as
   await page.mouse.up({ button: 'middle' })
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 240)
   await page.waitForTimeout(800)
-  const left = await page.evaluate(() => window.__hew_test!.getCameraState()!)
+  const left = await restingCamera(page)
   await page.keyboard.press('ControlOrMeta+s')
   const saveAnyway = page.getByRole('button', { name: /^save( anyway)?$/i })
   await page.waitForTimeout(500)
@@ -163,7 +184,7 @@ test('a sceneless .skp opens at the view saved in the file, and stays clean', as
   await page.waitForFunction(() => window.__hew_test?.isReady() === true, null, { timeout: 20_000 })
   await openViaMenu(page, 'box.skp', saved)
   await page.waitForTimeout(800)
-  const opened = await page.evaluate(() => window.__hew_test!.getCameraState()!)
+  const opened = await restingCamera(page)
   // The eye is where it was left. (The orbit target may move along the view
   // direction on open, so it is not compared.)
   for (let i = 0; i < 3; i++) expect(opened.eye[i]).toBeCloseTo(left.eye[i], 3)
