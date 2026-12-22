@@ -92,8 +92,10 @@ async function allMenuText(page: Page): Promise<string> {
     if (/settings/i.test(label)) continue
     await trigger.click()
     seen.push(await bar.innerText())
+    // Escape closes an open menu, and About Hefty behind the mark left of
+    // File. No click on the bar's edge: the mark stands there.
     await page.keyboard.press('Escape')
-    await bar.click({ position: { x: 2, y: 2 } }).catch(() => undefined)
+    await expect(page.getByTestId('about-dialog')).toHaveCount(0)
   }
   return seen.join('\n')
 }
