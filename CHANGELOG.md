@@ -1,8 +1,11 @@
 # Changelog
 
-Installers for macOS, Windows, and Linux and the self-hosting tarball
-are on each version's [GitHub release page](https://github.com/hew3d/hew/releases).
-The same build runs in the browser at [app.hew3d.com](https://app.hew3d.com).
+Hefty is an unofficial fork of [Hew](https://github.com/hew3d/hew). Its
+installers for macOS, Windows, and Linux and the self-hosting tarball are on
+this fork's [release page](https://github.com/mumpelmat/hefty-3d/releases).
+Hefty's first version is 1.6.0; everything up to 1.5.2 below is Hew's own
+history, with installers on
+[Hew's release page](https://github.com/hew3d/hew/releases).
 
 A newer Hew always opens documents saved by an older one. From 1.5.1
 on, the reverse holds too: an older Hew opens a file saved by a newer
@@ -12,6 +15,42 @@ than they are. A release that stops older versions from opening its
 files altogether says so under **Changed**.
 
 ## [Unreleased]
+
+The next release is Hefty 1.6.0. What this fork adds comes first, then what
+it takes over from Hew after 1.5.2.
+
+### Added in Hefty
+
+- **Move reshapes solids.** Inside an object open for editing, Move takes its corners, edges, and whole faces. The faces around them fold where they have to, and the object stays a watertight solid. A move that would make it pass through itself shows red before the click.
+- **Parts have their own axes.** Inside an open object, group, or component, axis locks, snapping, and drawing planes follow that part's axes. The Drawing Axes tool sets the axes of an object or group, and they are saved with it.
+- **Reference edge.** Rest the cursor on an edge for a second during Move, Rotate, or a drawing tool, and the gesture snaps parallel to it. Drawing tools also snap square to it, and in Move `Shift` locks the direction.
+- **Any number of section planes**, several cutting at once. Select, move, rotate, copy, and delete them like anything else, each as an undo step. Object Info names a plane and shows whether it cuts; a double-click turns its cut on or off. Scenes name the planes they turn on.
+- The corners of a section plane's frame are snap points for every tool but Section Plane.
+- **View ▸ Section Planes** hides the planes' frames and leaves every cut as it is.
+- **View ▸ Ambient Occlusion** shades corners and creases softly in the Shaded view, in exported pictures and Scene thumbnails too.
+- **View ▸ Display Bar** shows a strip with the display options and the projection.
+- **Assistant** (View ▸ Assistant): a chat with Claude that reads the open model and answers questions about it. It changes nothing. It uses your own API key, held in memory only. On the desktop, Connect Claude Desktop sets Hefty up there.
+- Export writes PNG and JPEG pictures, one per Scene if you like.
+- Object ▸ Reverse Faces turns an open object's surfaces over, paint included.
+- Materials can be recolored, colorized, and given a new picture or tile size. The palette takes materials from the Library and saves to it, and an empty Library offers a set of basic materials.
+- Browse the catalog in the Library lists the sources of the Hefty catalog.
+- Help ▸ About Hefty, also behind the mark left of File.
+
+### Changed in Hefty
+
+- The app is called Hefty, with its own mark and its own settings and Library folder, so it runs beside an installed Hew. `.hew` files open in both.
+- Move picks up a drawn corner with nothing selected, and its lines follow. Moving or rotating a selected line keeps its length and stretches the lines meeting it, so a closed shape stays closed. A selected line used to move alone.
+- A Scene keeps the render mode and tangent edges as well.
+- A typed rectangle size shows as `4.3 m × 5.3 m` in the Measurements box. It used to show the comma as typed.
+- A section of the side tray is as tall as its content, and long ones share what is left. Object Info sets short values side by side.
+- Object Info adds a tag through one field: pick one the model has, or type a new one. It used to be a **+** button and a plain text field.
+- The previews of Push/Pull, Move, Rotate, and Scale keep their edges at full strength.
+- The expand, collapse, and add controls in the tray are larger.
+- Updates come from Hefty's own releases. Report Bug saves a file or opens an issue in this fork's repository, and sends nothing to the Hew project. Open on Phone needs a server of your own (Settings ▸ Advanced).
+
+### Fixed in Hefty
+
+- In the web app, the document name no longer runs into the menus when the window is narrow or the menu names are long.
 
 ### Added
 

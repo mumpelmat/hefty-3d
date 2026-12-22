@@ -166,58 +166,85 @@ holds the exhaustive references AI agents work from.
 
 ## Changes in this fork
 
-This fork branches from upstream Hew 1.5.2 at commit `30bb5310`. Version
-1.6.0 of the fork carries the following changes, made by Mattes Buskies in
-December 2026; the full list is in the Git history after that commit.
+This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
+Version 1.6.0 of the fork carries the following changes, made by Mattes
+Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
+and the Git history after that commit records each.
 
 **Editing like SketchUp**
-- Move picks up a drawn corner with nothing selected and its lines follow;
-  Move on selected lines stretches the lines meeting them.
 - Inside an object open for editing, Move takes its corners, edges and whole
   faces. The faces around them fold where needed and the object stays a
   watertight solid; a move that would make it pass through itself shows red
   before the click.
+- Move picks up a drawn corner with nothing selected and its lines follow.
+  Moving or rotating a selected line keeps its length and stretches the lines
+  meeting it, so a closed shape stays closed.
 - Objects and groups keep their own axes. Inside an open part, arrow locks,
   axis snapping and drawing planes follow that part's axes, so a rotated box
-  is edited along its own lengths. The Axes tool sets a part's axes, and they
-  are saved with the part.
+  is edited along its own lengths. The Drawing Axes tool sets a part's axes,
+  and they are saved with the part.
 - Reference edge: resting on an edge for one second during Move, Copy,
   Rotate or a drawing tool makes it the reference. The gesture then snaps
-  parallel to it (Shift locks the direction), and the reference goes away
-  when the gesture ends.
+  parallel to it, and a drawing tool also square to it. In Move, Shift locks
+  the direction. The reference goes away when the gesture ends.
+- A typed rectangle size reads as it is meant: `4.3 m × 5.3 m`.
 - Object > Reverse Faces turns an open object's surfaces over.
 
-**Materials and export**
+**Section planes**
+- A model holds any number of section planes, and several cut at once.
+- Planes are selected, moved, rotated, copied and deleted like anything else,
+  each as an undo step. Object Info names a plane, and a double-click turns
+  its cut on or off.
+- The corners of a plane's frame are snap points, so a plane can be set
+  exactly on the model.
+- View > Section Planes hides the frames and leaves every cut as it is.
+- Scenes name the planes they turn on.
+
+**Display**
+- View > Ambient Occlusion shades corners and creases softly, in pictures and
+  Scene thumbnails too.
+- View > Display Bar shows a strip with the display options and the
+  projection.
+- Scenes also keep the render mode and tangent edges.
+- The Export dialog writes PNG and JPEG images, optionally one per Scene.
+- Tool previews keep their contours.
+
+**Materials and Library**
 - Materials can be recolored, colorized and given a new picture or tile size.
 - The material palette reaches the Library, and an empty Library offers a set
   of basic materials (colors, glass, metals, brick, tiles, wood, concrete,
   grass).
-- The Export dialog writes PNG and JPEG images, optionally one per Scene.
-
-**Assistant and interface**
-- View > Assistant: a read-only chat with Claude about the open model, using
-  the user's own API key, held in memory only.
-- The desktop app can connect Hew to Claude Desktop as an MCP server.
-- Larger expand, collapse and add controls in the side tray.
-
-**Name, look and services**
-- The app is called Hefty, with its own mark, app icons and the desktop
-  identifier `io.github.mumpelmat.hefty`, so it installs beside Hew. The
-  `.hew` file format, the plugin API and the plugin list stay Hew's and are
-  compatible both ways.
-- Help > About Hefty names the original project and links to this fork's
-  source.
-- Hefty uses none of the Hew project's services: updates come from this
-  fork's releases, Report Bug opens an issue here instead of uploading, and
-  Open on Phone works with a self-hosted relay only. The one exception is
-  the plugin list, which stays Hew's.
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.
 
+**Interface**
+- A section of the side tray is as tall as its content, and Object Info sets
+  short values side by side, so there is little left to scroll.
+- One field adds a tag: pick one the model has, or type a new one.
+- Larger expand, collapse and add controls in the side tray.
+
+**Assistant**
+- View > Assistant: a read-only chat with Claude about the open model, using
+  the user's own API key, held in memory only.
+- The desktop app can connect Hefty to Claude Desktop as an MCP server.
+
+**Name, look and services**
+- The app is called Hefty, with its own mark, app icons and the desktop
+  identifier `io.github.mumpelmat.hefty`, so it installs beside Hew. The
+  `.hew` file format, the plugin API and the plugin list stay Hew's. Files
+  open in both; an older Hew keeps what Hefty adds to a file and shows the
+  first section plane.
+- Help > About Hefty, also behind the mark left of the File menu, names the
+  original project and links to this fork's source.
+- Hefty uses none of the Hew project's services: updates come from this
+  fork's releases, Report Bug opens an issue here instead of uploading, and
+  Open on Phone works with a self-hosted relay only. The one exception is
+  the plugin list, which stays Hew's.
+
 **Build**
 - `scripts/build-on-github.sh` builds the macOS and Windows desktop apps on
-  GitHub Actions.
+  GitHub Actions; `scripts/build-desktop.sh` builds them on your own machine.
 
 ## Contributing
 
