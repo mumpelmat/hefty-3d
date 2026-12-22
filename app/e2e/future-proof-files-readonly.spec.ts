@@ -104,7 +104,7 @@ test('step 11: Push/Pull on the loose read-only box is refused, with no Unlock b
 test('step 11: the read-only box cannot be renamed in Object Info', async ({ page }) => {
   expect(await openFixture(page, 'readonly')).toBe(true)
   await select(page, topCentre(0))
-  const name = page.getByText('Name', { exact: true }).last().locator('xpath=following-sibling::input[1]')
+  const name = page.getByRole('textbox', { name: 'Name', exact: true })
   await expect(name).toHaveAttribute('readonly', '')
 })
 

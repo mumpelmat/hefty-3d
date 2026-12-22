@@ -48,7 +48,7 @@ test('step 8: renaming and hiding tied boxes shows no warning', async ({ page })
   // Select box 1 with a real click on its top face, then rename it in Object Info's Name field.
   const b1 = await boundsOf(page, boxes[0].id)
   await clickWorld(page, [(b1[0] + b1[3]) / 2, (b1[1] + b1[4]) / 2, b1[5]])
-  const name = page.getByText('Name', { exact: true }).last().locator('xpath=following-sibling::input[1]')
+  const name = page.getByRole('textbox', { name: 'Name', exact: true })
   await name.click()
   await name.fill('Renamed box')
   await name.press('Enter')

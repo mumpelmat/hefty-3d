@@ -66,6 +66,9 @@ const ACTION_STYLE: React.CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
+/** One line across both of Object Info's columns, the label in front. */
+const ROW_STYLE: React.CSSProperties = { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }
+
 interface Props {
   scene: WasmScene
   /** Bumped on any document change to re-read the levels. */
@@ -159,8 +162,8 @@ export function SmoothSection({ scene, docRev, objects, onGeometryChanged, onToa
   return (
     <>
       {showSmooth && (
-      <div data-smooth-section>
-        <div style={LABEL_STYLE}>Smooth</div>
+      <div data-smooth-section style={ROW_STYLE}>
+        <div style={{ ...LABEL_STYLE, marginBottom: 0 }}>Smooth</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <select
             aria-label="Smooth"
@@ -201,8 +204,7 @@ export function SmoothSection({ scene, docRev, objects, onGeometryChanged, onToa
       </div>
       )}
       {SOFTEN_OFFERED && (
-      <div data-soften-section>
-        <div style={LABEL_STYLE}>Soften edges</div>
+      <div data-soften-section style={ROW_STYLE}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-secondary, #ccc)' }}>
           <span>Soften edges under</span>
           <input

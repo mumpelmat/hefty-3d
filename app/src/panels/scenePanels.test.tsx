@@ -229,9 +229,8 @@ describe('ObjectInfoPanel', () => {
     expect(screen.queryByText('Pine')).not.toBeInTheDocument()
     expect(screen.queryByText(/\d\/3/)).not.toBeInTheDocument()
 
-    // + → type → Enter: one add_node_tag_many over the taggable selection.
-    fireEvent.click(screen.getByRole('button', { name: 'Add tag to all selected' }))
-    const input = screen.getByRole('textbox', { name: 'New tag for all selected' })
+    // Type → Enter: one add_node_tag_many over the taggable selection.
+    const input = screen.getByRole('combobox', { name: 'Add tag to all selected' })
     fireEvent.change(input, { target: { value: 'Walnut/Legs' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(add_node_tag_many).toHaveBeenCalledTimes(1)
@@ -923,7 +922,7 @@ describe('ObjectInfoPanel', () => {
     expect(onDocumentChanged).not.toHaveBeenCalled()
   })
 
-  it('has no "No tags" boilerplate — empty state is just the "+" button', () => {
+  it('has no "No tags" boilerplate — empty state is just the field', () => {
     render(
       <ObjectInfoPanel
         scene={makeScene({
@@ -940,12 +939,10 @@ describe('ObjectInfoPanel', () => {
       />,
     )
     expect(screen.queryByText(/no tags/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add tag' })).toBeInTheDocument()
-    // The add field is hidden until "+" is clicked.
-    expect(screen.queryByPlaceholderText('Structure/Roof')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Add tag' })).toHaveValue('')
   })
 
-  it('clicking "+" reveals a focused tag field; Enter commits split segments and closes it', () => {
+  it('Enter commits the typed tag as split segments and empties the field', () => {
     const scene = makeScene({
       object_name: () => undefined,
       node_tags: () => [],
@@ -964,17 +961,13 @@ describe('ObjectInfoPanel', () => {
         onSelectMany={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
-    const tagInput = screen.getByPlaceholderText('Structure/Roof')
-    expect(tagInput).toHaveFocus()
+    const tagInput = screen.getByRole('combobox', { name: 'Add tag' })
     fireEvent.change(tagInput, { target: { value: 'Mech/HVAC' } })
     fireEvent.keyDown(tagInput, { key: 'Enter' })
     expect((scene as any).add_node_tag).toHaveBeenCalledWith(0, 1n, ['Mech', 'HVAC'])
     expect(onTagsChanged).toHaveBeenCalledTimes(1)
     expect(onDocumentChanged).not.toHaveBeenCalled()
-    // Field closes after commit; the "+" affordance returns.
-    expect(screen.queryByPlaceholderText('Structure/Roof')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add tag' })).toBeInTheDocument()
+    expect(tagInput).toHaveValue('')
   })
 
   it('Escape cancels the tag field without committing', () => {
@@ -994,12 +987,11 @@ describe('ObjectInfoPanel', () => {
         onSelectMany={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
-    const tagInput = screen.getByPlaceholderText('Structure/Roof')
+    const tagInput = screen.getByRole('combobox', { name: 'Add tag' })
     fireEvent.change(tagInput, { target: { value: 'Half-typed' } })
     fireEvent.keyDown(tagInput, { key: 'Escape' })
     expect((scene as any).add_node_tag).not.toHaveBeenCalled()
-    expect(screen.queryByPlaceholderText('Structure/Roof')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Add tag' })).toHaveValue('')
   })
 
   // Mirrors dialogs.test.tsx's expectEscapeStopsPropagationToWindow: a
@@ -1024,8 +1016,7 @@ describe('ObjectInfoPanel', () => {
         onSelectMany={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
-    const tagInput = screen.getByPlaceholderText('Structure/Roof')
+    const tagInput = screen.getByRole('combobox', { name: 'Add tag' })
     const windowKeyDown = vi.fn()
     window.addEventListener('keydown', windowKeyDown)
     try {
@@ -1036,7 +1027,7 @@ describe('ObjectInfoPanel', () => {
     }
   })
 
-  it('blurring the empty tag field closes it without committing', () => {
+  it('blurring the empty tag field commits nothing', () => {
     const scene = makeScene({
       object_name: () => undefined,
       node_tags: () => [],
@@ -1053,10 +1044,9 @@ describe('ObjectInfoPanel', () => {
         onSelectMany={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
-    fireEvent.blur(screen.getByPlaceholderText('Structure/Roof'))
+    fireEvent.blur(screen.getByRole('combobox', { name: 'Add tag' }))
     expect((scene as any).add_node_tag).not.toHaveBeenCalled()
-    expect(screen.queryByPlaceholderText('Structure/Roof')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Add tag' })).toHaveValue('')
   })
 
   it('commits the edited name to the scene on blur', () => {

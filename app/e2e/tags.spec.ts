@@ -182,7 +182,7 @@ test('Object Info: tagging with a hidden tag hides the node; removing it shows t
   // Add the hidden tag to B through Object Info's own field: B must hide
   // at once, not on the next unrelated visibility resync.
   await page.evaluate((b) => window.__hew_test!.selectNodes([{ kind: 'object', id: b }]), ids.b)
-  await page.getByRole('button', { name: 'Add tag', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Add tag', exact: true }).click()
   await page.keyboard.type('Roof')
   await page.keyboard.press('Enter')
   await expect.poll(() => pickable(3.5)).toBe(false)

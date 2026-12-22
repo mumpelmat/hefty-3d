@@ -309,6 +309,8 @@ function booleanBusyLabel(op: number): string {
 /** Right-tray width: default/bounds (px) + localStorage persistence key.
  *  Default is sized so typical nested tag/outliner labels fit untruncated. */
 const TRAY_WIDTH_DEFAULT = 304
+/** Object Info's height for one selected solid. */
+const OBJECT_INFO_RESERVE = 250
 const TRAY_WIDTH_MIN = 220
 const TRAY_WIDTH_MAX = 560
 const TRAY_WIDTH_KEY = 'hew.trayWidth'
@@ -11421,7 +11423,7 @@ export default function App() {
           }}
         >
           <TrayHideRow onClick={hideTray} focusOnMount={trayToggleTakesFocus} />
-          <TraySection title={trayTitle.assistant} collapsed={!showAssistant} onToggle={() => setShowAssistant((v) => !v)}>
+          <TraySection fill title={trayTitle.assistant} collapsed={!showAssistant} onToggle={() => setShowAssistant((v) => !v)}>
             <AssistantPanel
               scene={state.scene}
               units={describeUnits(getLengthUnit())}
@@ -11430,7 +11432,7 @@ export default function App() {
               openExternal={openExternalUrl}
             />
           </TraySection>
-          <TraySection title={trayTitle.objectInfo} collapsed={!showObjectInfo} onToggle={() => setShowObjectInfo((v) => !v)}>
+          <TraySection reserve={OBJECT_INFO_RESERVE} title={trayTitle.objectInfo} collapsed={!showObjectInfo} onToggle={() => setShowObjectInfo((v) => !v)}>
             <ObjectInfoPanel
               scene={state.scene}
               docRev={docRev}

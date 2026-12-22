@@ -992,10 +992,8 @@ export function MaterialPalette({
 
       {/* Opacity */}
       <div style={{ borderTop: '1px solid var(--border-hairline, #444)', margin: '2px 0' }} />
-      <div style={{ fontWeight: 'bold', color: 'var(--text-tertiary, #aaa)', fontSize: '10px' }}>
-        {selectedMaterialInfo !== undefined ? t`Opacity — ${selectedName}` : t`Opacity`}
-      </div>
       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <span style={{ width: '58px', color: 'var(--text-tertiary, #aaa)', fontSize: '10px' }}>{t`Opacity`}</span>
         <input
           type="range"
           min="0"

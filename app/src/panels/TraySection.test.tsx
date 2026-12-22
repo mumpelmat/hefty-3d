@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, act } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TraySection } from './TraySection'
 
 describe('TraySection', () => {
@@ -48,6 +48,55 @@ function pointer(target: Element | Window, type: string, y: number, pointerId = 
   Object.defineProperty(event, 'pointerId', { value: pointerId })
   fireEvent(target, event)
 }
+
+describe('TraySection content height', () => {
+  /** Reports `contentHeight` to every observer, as the browser would. */
+  let notify: (() => void)[] = []
+  let contentHeight = 0
+  beforeEach(() => {
+    notify = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { notify.push(cb) }
+      observe(): void {}
+      disconnect(): void {}
+    })
+    // Every element measures as the content does, so what stands around the
+    // content is its padding alone (9 px).
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => contentHeight)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  const measured = (h: number): void => { contentHeight = h; act(() => notify.forEach((cb) => cb())) }
+  const section = (): HTMLElement => screen.getByRole('separator').parentElement!
+
+  it('is no taller than its content, and may be lower than the minimum for a short one', () => {
+    render(<TraySection title="Outliner" collapsed={false} onToggle={vi.fn()}>tree</TraySection>)
+    measured(400)
+    expect(section().style.maxHeight).toBe('409px')
+    expect(section().style.minHeight).toBe('100px')
+    measured(40)
+    expect(section().style.maxHeight).toBe('49px')
+    expect(section().style.minHeight).toBe('49px')
+  })
+
+  it('a reserve keeps the height while the content shrinks', () => {
+    render(<TraySection title="Object Info" reserve={250} collapsed={false} onToggle={vi.fn()}>info</TraySection>)
+    measured(10)
+    expect(section().style.maxHeight).toBe('250px')
+    measured(300)
+    expect(section().style.maxHeight).toBe('309px')
+    measured(10)
+    expect(section().style.maxHeight).toBe('309px')
+  })
+
+  it('content that fills its height has no limit', () => {
+    render(<TraySection title="Assistant" fill collapsed={false} onToggle={vi.fn()}>chat</TraySection>)
+    measured(40)
+    expect(section().style.maxHeight).toBe('')
+  })
+})
 
 describe('TraySection resizing', () => {
   it('keeps automatic sizing until resized, then grows and shrinks from its measured height', () => {
@@ -124,9 +173,10 @@ it.each(['pointerup', 'lostpointercapture', 'blur'])('stops a section drag on %s
 
 
 it('reports automatic height changes without locking the shared flex layout', () => {
-  let notifyResize = () => {}
+  const callbacks: (() => void)[] = []
+  const notifyResize = () => callbacks.forEach((cb) => cb())
   vi.stubGlobal('ResizeObserver', class {
-    constructor(callback: () => void) { notifyResize = callback }
+    constructor(callback: () => void) { callbacks.push(callback) }
     observe() {}
     disconnect() {}
   })

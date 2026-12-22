@@ -993,9 +993,15 @@ below.
 - Analytic curve snaps: the exact center, quadrant points, and
   tangent-from-anchor points of drawn circles and arcs, honoring each
   arc's actual angular range
-- Tray sections: a long section can be given more or less height by a drag
-  handle or the Up/Down arrow keys; sections keep their automatic height
-  until one is resized
+- Tray sections: a section is as tall as its content, and the ones that
+  want more than there is share what the others leave
+  (`app/src/panels/TraySection.tsx`). Object Info keeps the height it once
+  needed, so a click never moves the sections below it. Any section can be
+  given more or less height by a drag handle or the Up/Down arrow keys
+- Object Info sets short values side by side (Type and Geometry, Volume and
+  Surface area), with Locked in the name's row, and tags and materials flow
+  next to each other. One field adds a tag: pick one the model has from its
+  list, or type a new one (`app/src/panels/TagField.tsx`)
 - Construction guides — guide lines and points that participate in
   snapping and are saved with the model. Move and Rotate transform a
   guide like any selection (axis locks, typed and retyped values), and

@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-/** Sections share available space until resized; chosen heights survive collapse.
- * The tray scrolls when their combined minimum/chosen heights no longer fit. */
+/** Until resized, a section is as tall as its content, and the sections that
+ * want more than there is share what the others leave; chosen heights survive
+ * collapse. The tray scrolls when the minimum/chosen heights no longer fit. */
 const MIN_HEIGHT = 100
 // A generous ceiling keeps resize controls in a finite, accessible range.
 const MAX_HEIGHT = 10_000
 const KEYBOARD_STEP = 20
+const BODY_PADDING_BOTTOM = 9
 /** The expand/collapse caret's size relative to the header text. */
 export const CARET_SCALE = 2.5
 export interface TraySectionProps {
@@ -20,13 +22,24 @@ export interface TraySectionProps {
    *  consumer. Omitted for every other section, so their header markup and
    *  behavior stay unchanged. */
   headerRight?: React.ReactNode
+  /** The content fills whatever height it gets (the assistant's chat), so it
+   *  has no height of its own to stop at. */
+  fill?: boolean
+  /** Content that comes and goes with the selection (Object Info): room for
+   *  this much is kept from the start, and height once needed is kept too, so
+   *  a click never moves the sections below from under the pointer. */
+  reserve?: number
 }
 
-export function TraySection({ title, collapsed, onToggle, children, headerRight }: TraySectionProps) {
+export function TraySection({ title, collapsed, onToggle, children, headerRight, fill = false, reserve }: TraySectionProps) {
   const sectionRef = useRef<HTMLDivElement>(null)
   const stopDrag = useRef<(() => void) | null>(null)
   const [height, setHeight] = useState<number | null>(null)
   const bodyId = useId()
+  const contentRef = useRef<HTMLDivElement>(null)
+  /** The height that shows the whole content without scrolling, or null
+   *  while it is not known. */
+  const [fullHeight, setFullHeight] = useState<number | null>(null)
   const [automaticHeight, setAutomaticHeight] = useState(MIN_HEIGHT)
 
   useEffect(() => {
@@ -40,6 +53,21 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
     return () => observer.disconnect()
   }, [collapsed, height])
 
+  useEffect(() => {
+    const content = contentRef.current
+    const section = sectionRef.current
+    if (collapsed || fill || content === null || section === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      // Everything around the content: header, body padding, drag handle.
+      const body = content.parentElement!
+      const around = section.offsetHeight - body.offsetHeight + BODY_PADDING_BOTTOM
+      const full = Math.ceil(around + content.offsetHeight)
+      setFullHeight((before) => (reserve === undefined ? full : Math.max(full, before ?? 0, reserve)))
+    })
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [collapsed, fill, reserve])
+
   useEffect(() => () => stopDrag.current?.(), [collapsed])
 
   const resize = (next: number) => setHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, next)))
@@ -52,7 +80,8 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
         flexDirection: 'column',
         borderBottom: '1px solid var(--border-hairline)',
         boxSizing: 'border-box',
-        minHeight: collapsed ? 0 : MIN_HEIGHT,
+        minHeight: collapsed ? 0 : height === null && fullHeight !== null ? Math.min(MIN_HEIGHT, fullHeight) : MIN_HEIGHT,
+        maxHeight: collapsed || height !== null || fullHeight === null ? undefined : fullHeight,
         height: collapsed || height === null ? undefined : height,
         flex: collapsed || height !== null ? '0 0 auto' : '1 1 0px',
       }}
@@ -68,7 +97,7 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
             justifyContent: 'space-between',
             flex: '1 1 auto',
             minWidth: 0,
-            padding: '11px 13px',
+            padding: '7px 13px',
             background: 'transparent',
             border: 'none',
             cursor: 'pointer',
@@ -98,8 +127,8 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight 
         // `data-tray-section-body` lets App find this body to settle focus
         // inside it before a menu or shortcut collapses the section — see
         // App.tsx's blurFocusWithin.
-        <div id={bodyId} data-tray-section-body={title} style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', padding: '0 13px 13px' }}>
-          {children}
+        <div id={bodyId} data-tray-section-body={title} style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', padding: `0 13px ${BODY_PADDING_BOTTOM}px` }}>
+          {fill ? children : <div ref={contentRef}>{children}</div>}
         </div>
       )}
       {!collapsed && (

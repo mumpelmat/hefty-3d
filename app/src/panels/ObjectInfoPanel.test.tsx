@@ -834,6 +834,10 @@ describe('ObjectInfoPanel — Locked checkbox and read-only fields (OW-1)', () =
       top_level_nodes: () => [{ kind: 'object', id: 1n }, { kind: 'object', id: 2n }, { kind: 'group', id: 9n }],
       group_members: (id: bigint) => (id === 9n ? [{ kind: 'object', id: 3n }] : []),
       node_tags: (_k: number, id: bigint) => (id === 2n || id === 3n ? ['Walls'] : []),
+      object_ids: () => [1n, 2n, 3n],
+      group_ids: () => [9n],
+      instance_ids: () => [],
+      tag_meta_paths: () => [],
       node_parent: (_k: number, id: bigint) => (id === 3n ? 9n : undefined),
       object_solid: () => true,
       object_name: (id: bigint) => `Obj${id}`,
@@ -888,7 +892,7 @@ describe('ObjectInfoPanel — Locked checkbox and read-only fields (OW-1)', () =
     render(<ObjectInfoPanel {...baseProps} scene={lockScene(vi.fn())} selectedIds={[obj(3n)]} />)
     const row = screen.getByTestId('object-info-locked')
     expect((within(row).getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-    expect(within(row).getByText('Part of something that is locked.')).toBeTruthy()
+    expect(screen.getByText('Part of something that is locked.')).toBeTruthy()
     expect(screen.queryByLabelText('Add tag')).toBeNull()
   })
 
@@ -926,8 +930,7 @@ describe('ObjectInfoPanel — Locked checkbox and read-only fields (OW-1)', () =
     const onToast = vi.fn()
     const scene = { ...lockScene(vi.fn()), add_node_tag_many: add } as unknown as WasmScene
     render(<ObjectInfoPanel {...baseProps} onToast={onToast} scene={scene} selectedIds={[obj(1n), obj(2n)]} />)
-    fireEvent.click(screen.getByLabelText('Add tag to all selected'))
-    const input = screen.getByLabelText('New tag for all selected')
+    const input = screen.getByLabelText('Add tag to all selected')
     fireEvent.change(input, { target: { value: 'Roof' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(add).toHaveBeenCalledTimes(1)
