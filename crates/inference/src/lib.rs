@@ -1455,7 +1455,7 @@ impl DefMember {
                 source: SnapSource {
                     object: pl.member,
                     element: ElementRef::Face(face),
-                    instance: Some(pl.instance),
+                    instance: pl.instance,
                 },
             });
         }
@@ -1463,7 +1463,7 @@ impl DefMember {
             let source = SnapSource {
                 object: pl.member,
                 element: ElementRef::Face(rim.rep),
-                instance: Some(pl.instance),
+                instance: pl.instance,
             };
             centers.push(ScenePoint {
                 position: pl.pose.apply_point(rim.center),
@@ -1558,7 +1558,7 @@ impl DefGeometry {
             source: SnapSource {
                 object: pl.member,
                 element: ElementRef::Vertex(p.vertex),
-                instance: Some(pl.instance),
+                instance: pl.instance,
             },
         }
     }
@@ -1572,7 +1572,7 @@ impl DefGeometry {
             source: SnapSource {
                 object: pl.member,
                 element: ElementRef::Edge(s.edge),
-                instance: Some(pl.instance),
+                instance: pl.instance,
             },
         }
     }
@@ -1598,7 +1598,7 @@ impl DefGeometry {
             source: SnapSource {
                 object: pl.member,
                 element: ElementRef::Face(f.face),
-                instance: Some(pl.instance),
+                instance: pl.instance,
             },
         })
     }
@@ -1615,9 +1615,15 @@ pub type MemberSource<'a> = &'a dyn Fn(ObjectId) -> Option<&'a Object>;
 /// Registration order is the candidate enumeration order for placements, so
 /// it participates in ranking tie-breaks; callers drive registration from
 /// deterministic document iteration, keeping resolve results reproducible.
+///
+/// A world object registered with [`InferenceScene::add_object_deferred`] is
+/// a placement too: of itself, at identity, by no instance. Those stand
+/// before every instance's placements, where the baked world candidates
+/// stand in the enumeration order, so ties break the same either way.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Placement {
-    pub(crate) instance: InstanceId,
+    /// The placing instance; `None` for a world object placing itself.
+    pub(crate) instance: Option<InstanceId>,
     pub(crate) member: ObjectId,
     pub(crate) pose: Transform,
 }
@@ -2110,6 +2116,42 @@ impl InferenceScene {
         self.register(object, placement, id);
     }
 
+    /// [`Self::add_object`] at identity with the object's candidates left for
+    /// the first query that reaches its box, which extracts them through its
+    /// [`MemberSource`] ([`Self::resolve_from`], [`Self::pick_face_from`]).
+    /// Every answer is the one [`Self::add_object`] gives, ties included.
+    ///
+    /// A document of millions of faces would otherwise hold each of them a
+    /// second time for snapping, though a session's cursor reaches few.
+    pub fn add_object_deferred(&mut self, id: ObjectId, object: &Object) {
+        self.remove_object(id);
+        self.world_owners.insert(id);
+        self.member_owners.insert(id);
+        self.set_def_member_deferred(id, object);
+        self.placements.insert(
+            self.world_placement_count(),
+            Placement {
+                instance: None,
+                member: id,
+                pose: Transform::IDENTITY,
+            },
+        );
+    }
+
+    /// How many placements are world objects' own: they stand first.
+    fn world_placement_count(&self) -> usize {
+        self.placements.partition_point(|p| p.instance.is_none())
+    }
+
+    /// Who owns what placement `pi` places, for the pairings across owners.
+    fn placement_owner(&self, pi: usize) -> EdgeOwner {
+        let pl = &self.placements[pi];
+        match pl.instance {
+            None => EdgeOwner::World(pl.member),
+            Some(_) => EdgeOwner::Placement(pi),
+        }
+    }
+
     /// Registers (or re-registers) the shared definition-space snap geometry
     /// of one component-definition member. Replace semantics: any prior
     /// geometry for `member` is dropped, and existing placements of `member`
@@ -2205,7 +2247,7 @@ impl InferenceScene {
         self.instance_owners.insert(instance);
         self.member_owners.insert(member);
         self.placements.push(Placement {
-            instance,
+            instance: Some(instance),
             member,
             pose: *pose,
         });
@@ -2408,6 +2450,20 @@ impl InferenceScene {
         self.centers.retain(|c| !world(&c.source));
         self.quadrants.retain(|c| !world(&c.source));
         self.rims.retain(|r| !world(&r.source));
+        // A deferred object's own placement, and its geometry unless some
+        // instance places the same object as a member.
+        if self.member_owners.contains(&id) {
+            let mut placed = false;
+            self.placements.retain(|p| {
+                let own = p.member == id && p.instance.is_none();
+                placed |= p.member == id && !own;
+                !own
+            });
+            if !placed {
+                self.def_members.remove(&id);
+                self.member_owners.remove(&id);
+            }
+        }
     }
 
     /// Drops all placements registered for `instance` (across every
@@ -2427,7 +2483,7 @@ impl InferenceScene {
         if !self.instance_owners.remove(&instance) {
             return;
         }
-        self.placements.retain(|p| p.instance != instance);
+        self.placements.retain(|p| p.instance != Some(instance));
         *self.spatial.get_mut() = None;
     }
 
@@ -2452,6 +2508,12 @@ impl InferenceScene {
         self.centers.clear();
         self.quadrants.clear();
         self.rims.clear();
+        // A deferred object's geometry is its own, not a definition's.
+        for id in &self.world_owners {
+            if self.member_owners.contains(id) {
+                self.def_members.remove(id);
+            }
+        }
         self.world_owners.clear();
         self.instance_owners.clear();
         self.member_owners.clear();
@@ -2857,7 +2919,12 @@ impl InferenceScene {
         let mut placed_centers: Vec<ScenePoint> = Vec::new();
         let mut placed_quadrants: Vec<ScenePoint> = Vec::new();
         let mut placed_rims: Vec<SceneRim> = Vec::new();
-        for pl in &self.placements {
+        let rim_placements = match index {
+            Some(ix) => ix.placements_with_rims().to_vec(),
+            None => (0..self.placements.len()).collect(),
+        };
+        for pi in rim_placements {
+            let pl = &self.placements[pi];
             if let Some(dm) = self.def_members.get(&pl.member) {
                 dm.rims_at(
                     pl,
@@ -3044,7 +3111,7 @@ impl InferenceScene {
             if let Some((_, ang, _)) = near {
                 let owner = match k.checked_sub(world_segment_count) {
                     None => EdgeOwner::World(seg.source.object),
-                    Some(placed) => EdgeOwner::Placement(placed_segment_placements[placed]),
+                    Some(placed) => self.placement_owner(placed_segment_placements[placed]),
                 };
                 crossing_pool.push(CrossingEdge {
                     a: seg.a,
@@ -3357,7 +3424,7 @@ impl InferenceScene {
                 .chain(
                     placed_cone_ids
                         .iter()
-                        .map(|&(pi, _)| EdgeOwner::Placement(pi)),
+                        .map(|&(pi, _)| self.placement_owner(pi)),
                 )
                 .chain(
                     sketch_cone_ids
@@ -3380,7 +3447,7 @@ impl InferenceScene {
                 let placed_cone: Vec<(SceneFace, usize, (f64, f64))> = placed_cone_ids
                     .iter()
                     .filter_map(|&(pi, li)| {
-                        if !include(EdgeOwner::Placement(pi)) {
+                        if !include(self.placement_owner(pi)) {
                             return None;
                         }
                         let pl = &self.placements[pi];
@@ -3413,7 +3480,7 @@ impl InferenceScene {
                     plane: &f.plane,
                     boundary: &f.boundary,
                     holes: &f.holes,
-                    owner: EdgeOwner::Placement(*pi),
+                    owner: self.placement_owner(*pi),
                     face: PiercedFace::Object(f.source),
                     surface_facet: f.surface_facet,
                     key: *key,
@@ -8175,7 +8242,7 @@ mod tests {
 
         let geometry = DefGeometry::extract(&cube);
         let placement = Placement {
-            instance: InstanceId::default(),
+            instance: Some(InstanceId::default()),
             member: ObjectId::default(),
             pose,
         };
