@@ -18,6 +18,9 @@
 #   hew3d/gentoo-overlay — the Gentoo overlay git repo
 #   hew3d/homebrew-tap   — the Homebrew tap (`brew install --cask
 #                          hew3d/tap/hew`)
+# They belong to hew3d/hew, so every job runs in that repository only: a
+# fork's release publishes no packages.
+#
 # All three are rebuilt and republished wholesale on every run rather than
 # incrementally appended to: no persistent ostree object store or pacman
 # package history to grow unbounded, at the cost of not supporting
@@ -49,7 +52,7 @@ env:
 
 jobs:
   render:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,7 +65,7 @@ jobs:
           path: packaging/
 
   pacman:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     # x86_64 only — mainline Arch has no aarch64 port (Docker Hub's official
     # `archlinux` image is amd64-only for the same reason); see the
     # PKGBUILD comment.
@@ -94,7 +97,7 @@ jobs:
           path: pacman-out/
 
   flatpak:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: render
     runs-on: ubuntu-latest
     steps:
@@ -128,7 +131,7 @@ jobs:
           path: flatpak-out/
 
   gentoo-validate:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: render
     runs-on: ubuntu-latest
     container: gentoo/stage3:latest
@@ -142,7 +145,7 @@ jobs:
           packaging/scripts/validate-gentoo-ebuild.sh
 
   publish-pages:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: [pacman, flatpak]
     runs-on: ubuntu-latest
     steps:
@@ -192,7 +195,7 @@ jobs:
   # after the publish, never gates or undoes one, and a failure here is a
   # flag to look at the Flatpak channel (hence continue-on-error).
   flatpak-update-smoke:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: publish-pages
     continue-on-error: true
     runs-on: ubuntu-latest
@@ -210,7 +213,7 @@ jobs:
         run: packaging/scripts/smoke-flatpak-update.sh "$TAG"
 
   gentoo-publish:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: [render, gentoo-validate]
     runs-on: ubuntu-latest
     steps:
@@ -233,7 +236,7 @@ jobs:
           git push
 
   homebrew-validate:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     # Installs the rendered cask for real on a macOS runner — download,
     # checksum, the app, and the hew-cli link — then zaps it under a scratch
     # HOME, so a wrong digest, a moved sidecar, or an over-broad zap list
@@ -254,7 +257,7 @@ jobs:
           packaging/scripts/validate-homebrew-cask.sh "${TAG#v}"
 
   homebrew-publish:
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
+    if: ${{ github.repository == 'hew3d/hew' && !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-pre.') }}
     needs: [render, homebrew-validate]
     runs-on: ubuntu-latest
     steps:

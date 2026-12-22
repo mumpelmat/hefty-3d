@@ -27,7 +27,8 @@ run or pushed by hand.
 `packaging.yml` triggers on `release: published` (a release stays a draft
 until a human publishes it, so this never fires on its own) or manually via
 `workflow_dispatch` against an already-published tag, for testing without
-cutting a new release. Job graph:
+cutting a new release. Every job runs in `hew3d/hew` only, whose
+repositories it publishes to; in a fork the workflow skips. Job graph:
 
 1. **render** — renders the version and checksums into every template
    (`scripts/render-templates.sh`) and publishes the result as a build
