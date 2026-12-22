@@ -751,3 +751,60 @@ describe('snapJsToSnap — meeting_line', () => {
     expect(snap?.meetingLine).toBeUndefined()
   })
 })
+
+describe('SnapService - app points (section plane corners)', () => {
+  const corner: [number, number, number] = [0.01, 0, 1]
+  /** A scene whose kernel answers `hit`, or nothing, with identity axes. */
+  function sceneWith(hit?: { x: number; y: number; z: number; kind: string }): Scene {
+    const js = hit === undefined ? undefined : {
+      x: () => hit.x, y: () => hit.y, z: () => hit.z, kind: () => hit.kind,
+      direction: () => undefined, projected_from: () => undefined, meeting_line: () => undefined,
+      element: () => undefined, element_kind: () => undefined, pierces_face: () => false,
+      object: () => 1n, instance: () => undefined, sketch: () => undefined,
+      sketch_region: () => undefined, sketch_curve: () => undefined, free: () => {},
+    }
+    return { snap: vi.fn(() => js), axes: () => [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1] } as unknown as Scene
+  }
+  function service(scene: Scene, points: [number, number, number][] = [corner]): SnapService {
+    const svc = new SnapService(scene)
+    svc.setPointSource(() => points)
+    return svc
+  }
+
+  it('offers a corner near the cursor as an endpoint at its exact position', () => {
+    const { snap } = service(sceneWith()).resolve(DOWN, 800, PERSPECTIVE_45)
+    expect(snap).toMatchObject({ x: 0.01, y: 0, z: 1, kind: 'endpoint', elementKind: 'section-corner' })
+  })
+
+  it('a corner out of reach is not offered', () => {
+    const { snap } = service(sceneWith(), [[0.5, 0, 1]]).resolve(DOWN, 800, PERSPECTIVE_45)
+    expect(snap?.kind).toBe('ground')
+  })
+
+  it('beats an edge or a face behind it, not a nearer point or a face in front', () => {
+    const at = (x: number, z: number, kind: string) =>
+      service(sceneWith({ x, y: 0, z, kind })).resolve(DOWN, 800, PERSPECTIVE_45).snap
+    expect(at(0, 1, 'on-edge')?.elementKind).toBe('section-corner')
+    expect(at(0, 0, 'on-face')?.elementKind).toBe('section-corner')
+    expect(at(0, 2, 'on-face')?.kind).toBe('on-face')
+    expect(at(0, 1, 'endpoint')?.elementKind).toBeUndefined()
+  })
+
+  it('under an axis lock it lands on the locked line and keeps where the corner is', () => {
+    const { snap } = service(sceneWith()).resolve(DOWN, 800, PERSPECTIVE_45, [-3, 2, 0], 0)
+    expect(snap).toMatchObject({ y: 2, z: 0, projectedFrom: corner })
+    expect(snap?.x).toBeCloseTo(0.01)
+  })
+
+  it('a constraint plane leaves out corners off it', () => {
+    const plane = { point: [0, 0, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number] }
+    const svc = service(sceneWith())
+    expect(svc.resolve(DOWN, 800, PERSPECTIVE_45, undefined, undefined, undefined, plane).snap?.kind).toBe('plane')
+  })
+
+  it('a selection pick and a face-only hover never take one', () => {
+    const args = [undefined, undefined, undefined, undefined, undefined, undefined] as const
+    expect(service(sceneWith()).resolve(DOWN, 800, PERSPECTIVE_45, ...args, false, true).snap?.kind).toBe('ground')
+    expect(service(sceneWith()).resolve(DOWN, 800, PERSPECTIVE_45, ...args, true).snap?.kind).toBe('ground')
+  })
+})

@@ -1,9 +1,9 @@
 /**
  * DisplayBar — the optional strip under the menu bar with the display
  * options (View ▸ Display Bar): how faces draw (Shaded, X-ray, Wireframe),
- * what is shown over the model (Axes, Part Axes, Grid, Guides, Tangent
- * Edges), the section cut, and the camera (Parallel Projection and the
- * standard views).
+ * what is shown over the model (Axes, Part Axes, Grid, Guides, Section
+ * Planes, Tangent Edges), and the camera's projection. The standard views
+ * are not here: the view cube in the viewport has them.
  *
  * Every button runs the command its View or Camera menu item runs, through
  * the host's one command path (`onCommand`), so the Preview wall and a
@@ -23,10 +23,8 @@ import grid4x4Svg from '@material-symbols/svg-400/outlined/grid_4x4.svg?raw'
 import borderStyleSvg from '@material-symbols/svg-400/outlined/border_style.svg?raw'
 import shapeLineSvg from '@material-symbols/svg-400/outlined/shape_line.svg?raw'
 import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
-import contentCutSvg from '@material-symbols/svg-400/outlined/content_cut.svg?raw'
-import cropSquareSvg from '@material-symbols/svg-400/outlined/crop_square.svg?raw'
-import homeSvg from '@material-symbols/svg-400/outlined/home.svg?raw'
 import { InlineIcon } from './InlineIcon'
+import { TOOL_ICON_SVG } from '../tools/toolIcons'
 import { shortcutLabel } from '../keymap/keymap'
 import { useKeymap } from '../keymap/useKeymap'
 import type { RenderMode } from '../viewport/SceneRenderer'
@@ -40,14 +38,22 @@ export interface DisplayBarProps {
   showTangentEdges: boolean
   /** Ambient occlusion is on (drawn while the render mode is Shaded). */
   ambientOcclusion: boolean
-  /** The section cut clips (View ▸ Section Cut's check). */
-  sectionChecked: boolean
-  /** A section plane is placed; without one Section Cut has nothing to do. */
+  /** The section planes' frames are drawn (View ▸ Section Planes). */
+  showSectionPlanes: boolean
+  /** A section plane is placed; without one there is no frame to hide. */
   sectionExists: boolean
   parallelProjection: boolean
   /** Runs a command id, as a menu item or the palette would. */
   onCommand(id: string): void
 }
+
+/** The projection button: a square seen straight on (parallel), and the same
+ *  square running away from the eye (perspective). Drawn on the Material
+ *  Symbols grid at their line weight. */
+const SQUARE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill-rule="evenodd" d="M180-780h600v600H180zM240-720v480h480v-480z"/></svg>'
+const TRAPEZOID_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill-rule="evenodd" d="M300-780h360l200 600H100zM343-720 183-240h594L617-720z"/></svg>'
 
 const BAR_STYLE: React.CSSProperties = {
   display: 'flex',
@@ -81,8 +87,7 @@ function tip(label: string, command: string): string {
 interface BarButtonProps {
   command: string
   label: string
-  /** An icon; absent for a text button (the standard views). */
-  icon?: string
+  icon: string
   pressed?: boolean
   disabled?: boolean
   onRun(): void
@@ -96,7 +101,7 @@ function BarButton({ command, label, icon, pressed, disabled = false, onRun }: B
       type="button"
       data-display-command={command}
       aria-pressed={pressed}
-      aria-label={icon === undefined ? undefined : label}
+      aria-label={label}
       disabled={disabled}
       title={tip(label, command)}
       onClick={disabled ? undefined : onRun}
@@ -109,19 +114,16 @@ function BarButton({ command, label, icon, pressed, disabled = false, onRun }: B
         flexShrink: 0,
         height: '24px',
         minWidth: '26px',
-        padding: icon === undefined ? '0 7px' : '0 4px',
+        padding: '0 4px',
         border: on ? '1px solid var(--accent-border)' : '1px solid transparent',
         borderRadius: 'var(--radius-control, 6px)',
         background: on ? 'var(--accent-tint-18)' : hovered && !disabled ? 'var(--surface-hover)' : 'transparent',
         color: on ? 'var(--accent-text-strong)' : 'var(--text-secondary)',
         opacity: disabled ? 0.4 : 1,
         cursor: disabled ? 'default' : 'pointer',
-        fontFamily: 'var(--font-family-ui)',
-        fontSize: '12px',
-        whiteSpace: 'nowrap',
       }}
     >
-      {icon === undefined ? label : <InlineIcon svg={icon} size={17} />}
+      <InlineIcon svg={icon} size={17} />
     </button>
   )
 }
@@ -134,7 +136,7 @@ export function DisplayBar({
   showGuides,
   showTangentEdges,
   ambientOcclusion,
-  sectionChecked,
+  showSectionPlanes,
   sectionExists,
   parallelProjection,
   onCommand,
@@ -165,26 +167,20 @@ export function DisplayBar({
       <BarButton command="toggle-guides" label={t`Guides`} icon={borderStyleSvg} pressed={showGuides} onRun={run('toggle-guides')} />
       <BarButton command="toggle-tangent-edges" label={t`Tangent Edges`} icon={shapeLineSvg} pressed={showTangentEdges} onRun={run('toggle-tangent-edges')} />
 
-      <div style={DIVIDER_STYLE} />
       <BarButton
-        command="toggle-section-active" label={t`Section Cut`} icon={contentCutSvg}
-        pressed={sectionChecked} disabled={!sectionExists}
-        onRun={run('toggle-section-active')}
+        command="toggle-section-planes" label={t`Section Planes`} icon={TOOL_ICON_SVG['Section Plane']}
+        pressed={sectionExists && showSectionPlanes} disabled={!sectionExists}
+        onRun={run('toggle-section-planes')}
       />
 
       <div style={DIVIDER_STYLE} />
       <BarButton
-        command="toggle-parallel-projection" label={t`Parallel Projection`} icon={cropSquareSvg}
-        pressed={parallelProjection} onRun={run('toggle-parallel-projection')}
+        command="toggle-parallel-projection"
+        // The icon and the name say which projection is on now.
+        label={parallelProjection ? t`Parallel Projection` : t`Perspective`}
+        icon={parallelProjection ? SQUARE_SVG : TRAPEZOID_SVG}
+        onRun={run('toggle-parallel-projection')}
       />
-      <BarButton command="view-iso" label={t`Iso`} onRun={run('view-iso')} />
-      <BarButton command="view-top" label={t`Top`} onRun={run('view-top')} />
-      <BarButton command="view-front" label={t`Front`} onRun={run('view-front')} />
-      <BarButton command="view-right" label={t`Right`} onRun={run('view-right')} />
-      <BarButton command="view-back" label={t({ context: 'view', message: 'Back' })} onRun={run('view-back')} />
-      <BarButton command="view-left" label={t`Left`} onRun={run('view-left')} />
-      <BarButton command="view-bottom" label={t`Bottom`} onRun={run('view-bottom')} />
-      <BarButton command="view-home" label={t`Home`} icon={homeSvg} onRun={run('view-home')} />
     </div>
   )
 }

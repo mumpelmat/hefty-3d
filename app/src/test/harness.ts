@@ -348,6 +348,8 @@ export interface HewTestHarness {
   /** A world point on the rim of plane `id`'s widget (a Select click there
    *  takes the plane), or null. */
   sectionWidgetRimPoint(id: number): Vec3 | null
+  /** The four corners of plane `id`'s frame, or null while none is drawn. */
+  sectionWidgetCorners(id: number): Vec3[] | null
   /** Render mode (View ▸ X-ray / Wireframe), through `ViewportApi.setRenderMode`. */
   setRenderMode(mode: 'shaded' | 'xray' | 'wireframe'): void
   /** Set or clear the document's section plane (the first active one, else
@@ -2044,6 +2046,11 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')
       return api.sectionWidgetRimPoint(id)
+    },
+    sectionWidgetCorners: (id) => {
+      const api = deps.getViewportApi()
+      if (api === null) throw new Error('__hew_test: viewport not ready')
+      return api.sectionWidgetCorners(id)
     },
     setRenderMode: (mode) => {
       const api = deps.getViewportApi()

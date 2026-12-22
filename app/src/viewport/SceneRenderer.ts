@@ -5943,8 +5943,10 @@ export class SceneRenderer {
   }
 
   /** The widget group for `plane` (see `_rebuildSectionWidget`) and the
-   *  coverage it was sized to, or null for a degenerate normal. */
+   *  coverage it was sized to, or null for a degenerate normal or while
+   *  the planes are hidden. */
   private _makeSectionWidget(plane: SectionPlane): { group: THREE.Group; coverage: SectionWidgetCoverage } | null {
+    if (!this.sectionWidgetsVisible) return null
     const basis = facePlaneBasis(plane.normal)
     if (basis === null) return null
     const { u, v } = basis
@@ -6113,6 +6115,17 @@ export class SceneRenderer {
     const next = new Set(ids.map(Number))
     if (next.size === this.selectedSectionIds.size && [...next].every((id) => this.selectedSectionIds.has(id))) return
     this.selectedSectionIds = next
+    this._rebuildSectionWidget(this.currentSectionPlane)
+    this._rebuildOtherSectionWidgets()
+  }
+
+  /** View ▸ Section Planes. Off, no plane draws its frame, so none can be
+   *  picked, hovered or snapped to; every active one keeps cutting. */
+  private sectionWidgetsVisible = true
+
+  setSectionWidgetsVisible(visible: boolean): void {
+    if (visible === this.sectionWidgetsVisible) return
+    this.sectionWidgetsVisible = visible
     this._rebuildSectionWidget(this.currentSectionPlane)
     this._rebuildOtherSectionWidgets()
   }

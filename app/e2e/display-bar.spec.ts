@@ -61,21 +61,27 @@ test('View ▸ Display Bar shows the bar, and its buttons are the menu\'s switch
   await page.getByText('Grid').first().click()
   await expect(btn(page, 'toggle-grid')).toHaveAttribute('aria-pressed', 'false')
 
-  // The camera: parallel projection, then the top view looks straight down.
+  // The camera: one button for both projections, named after the one that is on.
+  await expect(btn(page, 'toggle-parallel-projection')).toHaveAttribute('aria-label', 'Perspective')
   await btn(page, 'toggle-parallel-projection').click()
   await expect.poll(() => page.evaluate(() => window.__hew_test!.getCameraState().projection)).toBe('parallel')
-  await btn(page, 'view-top').click()
-  await expect.poll(async () => {
-    const c = await page.evaluate(() => window.__hew_test!.getCameraState())
-    const d = [c.target[0] - c.eye[0], c.target[1] - c.eye[1], c.target[2] - c.eye[2]]
-    return Math.abs(d[2]) / Math.hypot(d[0], d[1], d[2])
-  }).toBeGreaterThan(0.999)
+  await expect(btn(page, 'toggle-parallel-projection')).toHaveAttribute('aria-label', 'Parallel Projection')
 
-  // No section plane is placed, so Section Cut has nothing to switch.
-  await expect(btn(page, 'toggle-section-active')).toBeDisabled()
+  // No section plane is placed, so there is no frame to hide.
+  await expect(btn(page, 'toggle-section-planes')).toBeDisabled()
 
   // The choice is kept across a reload.
   await page.reload()
   await ready(page)
   await expect(bar(page)).toBeVisible()
+})
+
+test('the mark left of File opens About Hefty', async ({ page }) => {
+  await page.goto('/')
+  await ready(page)
+  const mark = page.getByTestId('menu-app-icon')
+  const file = page.getByTestId('menu-bar').getByText('File', { exact: true })
+  expect((await mark.boundingBox())!.x).toBeLessThan((await file.boundingBox())!.x)
+  await mark.click()
+  await expect(page.getByRole('dialog', { name: /About Hefty/ })).toBeVisible()
 })

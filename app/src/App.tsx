@@ -1103,6 +1103,11 @@ export default function App() {
   const toggleXray = useCallback(() => setRenderMode((m) => toggledRenderMode(m, 'xray')), [])
   const toggleWireframe = useCallback(() => setRenderMode((m) => toggledRenderMode(m, 'wireframe')), [])
   const [showGuides, setShowGuides] = useState(true)
+  /** View ▸ Section Planes: whether the planes' frames are drawn. The cuts
+   *  do not depend on it. */
+  const [showSectionPlanes, setShowSectionPlanes] = useState(true)
+  // Hidden planes come back for the tool that places and sweeps them.
+  useEffect(() => { if (activeTool === 'Section Plane') setShowSectionPlanes(true) }, [activeTool])
   /** View ▸ Tangent Edges: thin lines on fillet rails and other tangent
    * joints. Default off; a Scene captures it and restores it. */
   const [tangentEdgesVisible, setTangentEdgesVisible] = useState(false)
@@ -8629,6 +8634,7 @@ export default function App() {
       case 'toggle-xray':         toggleXray(); break
       case 'toggle-wireframe':    toggleWireframe(); break
       case 'toggle-guides':       setShowGuides((v) => !v); break
+      case 'toggle-section-planes': setShowSectionPlanes((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
       case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
       case 'toggle-section-active': viewportApi.current?.toggleSectionActive(); break
@@ -9365,6 +9371,7 @@ export default function App() {
   useEffect(() => { viewportApi.current?.setPartAxesVisible(showPartAxes) }, [showPartAxes])
   useEffect(() => { viewportApi.current?.setRenderMode(renderMode) }, [renderMode])
   useEffect(() => { viewportApi.current?.setGuidesVisible(showGuides) }, [showGuides])
+  useEffect(() => { viewportApi.current?.setSectionPlanesVisible(showSectionPlanes) }, [showSectionPlanes])
   useEffect(() => { viewportApi.current?.setTangentEdgesVisible(tangentEdgesVisible) }, [tangentEdgesVisible])
 
   // Undo/redo availability (queried from scene each render for menu state)
@@ -9415,6 +9422,7 @@ export default function App() {
       'view-tangent-edges': tangentEdgesVisible,
       'view-ambient-occlusion': ambientOcclusionOn,
       'view-section-plane': sectionPlaneMenuState.checked,
+      'view-section-planes': showSectionPlanes,
       // Sections read "on screen", as in the web MenuBar (see its props).
       'win-model-info': showModelInfo && !trayCollapsed,
       'win-materials': showMaterials && !trayCollapsed,
@@ -9534,6 +9542,7 @@ export default function App() {
     showGuides,
     tangentEdgesVisible,
     sectionPlaneMenuState,
+    showSectionPlanes,
     showModelInfo,
     showMaterials,
     showComponents,
@@ -10701,6 +10710,8 @@ export default function App() {
         onDeleteGuides={() => { if (!pulseIfHeld()) viewportApi.current?.deleteAllGuides() }}
         sectionPlaneChecked={sectionPlaneMenuState.checked}
         sectionPlaneExists={sectionPlaneMenuState.exists}
+        showSectionPlanes={showSectionPlanes}
+        onToggleSectionPlanes={() => setShowSectionPlanes((v) => !v)}
         onToggleSectionActive={() => { if (!pulseIfHeld()) viewportApi.current?.toggleSectionActive() }}
         onDelete={deleteSelection}
         onEditAction={(id) => menuActionRef.current(id)}
@@ -10766,7 +10777,7 @@ export default function App() {
           showGuides={showGuides}
           showTangentEdges={tangentEdgesVisible}
           ambientOcclusion={ambientOcclusionOn}
-          sectionChecked={sectionPlaneMenuState.checked}
+          showSectionPlanes={showSectionPlanes}
           sectionExists={sectionPlaneMenuState.exists}
           parallelProjection={parallelProjection}
           onCommand={(id) => menuActionRef.current(id)}

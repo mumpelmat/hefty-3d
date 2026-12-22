@@ -486,3 +486,59 @@ test('Move carries a selected section plane; one undo puts it back', async ({ pa
     .poll(() => page.evaluate((p) => window.__hew_test!.getSectionPlanes().find((q) => q.id === p)?.origin[0], id))
     .toBeCloseTo(1.5, 6)
 })
+
+test('hiding the section planes takes their frames away and leaves the cut', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hew.displayBarShown', '1'))
+  const ctx = await setup(page)
+  const box = await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 2))
+  const id = await page.evaluate(() => window.__hew_test!.addSectionPlane([1.5, 1, 1], [1, 0, 0], true))
+  const rim = (await page.evaluate((p) => window.__hew_test!.sectionWidgetRimPoint(p), id))!
+  const info = () => page.evaluate((b) => window.__hew_test!.getSectionRenderInfo('object', b), box)
+  expect(await info()).toMatchObject({ widget: true, nodeClipCount: 1 })
+
+  const toggle = page.locator('[data-display-command="toggle-section-planes"]')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(async () => (await info()).widget).toBe(false)
+  expect((await info()).nodeClipCount).toBe(1)
+  expect(await page.evaluate(() => window.__hew_test!.getSectionPlanes()[0].active)).toBe(true)
+  // What is not drawn cannot be picked.
+  await page.evaluate(() => window.__hew_test!.selectObjects([]))
+  await clickWorld(page, ctx, rim[0], rim[1], rim[2])
+  expect(await page.evaluate(() => window.__hew_test!.getSelectedSections())).toEqual([])
+
+  // The tool that places and sweeps them brings them back.
+  await activateSectionTool(page)
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => (await info()).widget).toBe(true)
+})
+
+test('Move takes a section plane by its exact corner onto a corner of the model', async ({ page }) => {
+  const ctx = await setup(page)
+  await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 2))
+  const id = await page.evaluate(() => {
+    const h = window.__hew_test!
+    h.selectObjects([])
+    return h.addSectionPlane([1.5, 1, 1], [1, 0, 0], false)
+  })
+  const rim = (await page.evaluate((p) => window.__hew_test!.sectionWidgetRimPoint(p), id))!
+  const corners = (await page.evaluate((p) => window.__hew_test!.sectionWidgetCorners(p), id))!
+  expect(corners).toHaveLength(4)
+  await clickWorld(page, ctx, rim[0], rim[1], rim[2])
+  await expect.poll(() => page.evaluate(() => window.__hew_test!.getSelectedSections())).toEqual([String(id)])
+
+  // The upper corner nearest the camera, clicked 3 px beside it.
+  const grab = corners.reduce((a, b) => (b[1] + b[2] > a[1] + a[2] ? b : a))
+  const at = px(ctx, grab[0], grab[1], grab[2])
+  await page.keyboard.press('m')
+  await page.mouse.move(at.x + 3, at.y)
+  await page.mouse.down()
+  await page.mouse.up()
+  await clickWorld(page, ctx, 2, 2, 2)
+  const origin = () => page.evaluate((p) => window.__hew_test!.getSectionPlanes().find((q) => q.id === p)!.origin, id)
+  await expect.poll(async () => (await origin())[0]).toBeCloseTo(2, 9)
+  const o = await origin()
+  expect(o[1]).toBeCloseTo(1 + 2 - grab[1], 9)
+  expect(o[2]).toBeCloseTo(1 + 2 - grab[2], 9)
+})

@@ -62,7 +62,8 @@ test.describe('pseudo-locale boot', () => {
 
   test('switching the Language setting back to English re-renders live', async ({ page }) => {
     const menuBar = page.getByTestId('menu-bar')
-    await expect(menuBar.getByRole('button').first()).toContainText(PSEUDO_OPEN)
+    // The first button is the app's mark; File comes after it.
+    await expect(menuBar.getByRole('button').nth(1)).toContainText(PSEUDO_OPEN)
     await page.evaluate(() => {
       localStorage.setItem('hew.settings.language', 'en')
       window.dispatchEvent(new StorageEvent('storage', { key: 'hew.settings.language', newValue: 'en' }))

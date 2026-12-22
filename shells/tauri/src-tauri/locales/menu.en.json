@@ -95,6 +95,7 @@
   "view-tangent-edges": "Tangent Edges",
   "view-ambient-occlusion": "Ambient Occlusion",
   "view-section-plane": "Section Cut",
+  "view-section-planes": "Section Planes",
   "view-reset-axes": "Reset Drawing Axes",
   "view-xray": "X-ray",
   "view-wireframe": "Wireframe",

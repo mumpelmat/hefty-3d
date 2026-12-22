@@ -11,7 +11,7 @@ function props(over: Partial<DisplayBarProps> = {}): DisplayBarProps {
     showGuides: true,
     showTangentEdges: false,
     ambientOcclusion: false,
-    sectionChecked: false,
+    showSectionPlanes: true,
     sectionExists: true,
     parallelProjection: false,
     onCommand: vi.fn(),
@@ -31,9 +31,7 @@ describe('DisplayBar', () => {
     expect(button('toggle-axes')).toHaveAttribute('aria-pressed', 'true')
     expect(button('toggle-part-axes')).toHaveAttribute('aria-pressed', 'true')
     expect(button('toggle-tangent-edges')).toHaveAttribute('aria-pressed', 'false')
-    expect(button('toggle-parallel-projection')).toHaveAttribute('aria-pressed', 'true')
-    // The standard views act once; they hold no state.
-    expect(button('view-top')).not.toHaveAttribute('aria-pressed')
+    expect(button('toggle-section-planes')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Grid' })).toBe(button('toggle-grid'))
   })
 
@@ -42,8 +40,7 @@ describe('DisplayBar', () => {
     render(<DisplayBar {...props({ onCommand })} />)
     for (const id of [
       'toggle-xray', 'toggle-wireframe', 'toggle-axes', 'toggle-part-axes', 'toggle-grid', 'toggle-guides',
-      'toggle-tangent-edges', 'toggle-section-active', 'toggle-parallel-projection',
-      'view-iso', 'view-top', 'view-front', 'view-right', 'view-back', 'view-left', 'view-bottom', 'view-home',
+      'toggle-tangent-edges', 'toggle-section-planes', 'toggle-parallel-projection',
     ]) {
       fireEvent.click(button(id))
       expect(onCommand).toHaveBeenLastCalledWith(id)
@@ -63,11 +60,25 @@ describe('DisplayBar', () => {
     expect(onCommand).toHaveBeenLastCalledWith('toggle-wireframe')
   })
 
-  it('Section Cut is disabled while no section plane is placed', () => {
+  it('leaves the standard views to the view cube', () => {
+    render(<DisplayBar {...props()} />)
+    expect(document.querySelectorAll('[data-display-command^="view-"]')).toHaveLength(0)
+  })
+
+  it('the projection button names and draws the projection that is on', () => {
+    const { rerender } = render(<DisplayBar {...props({ parallelProjection: false })} />)
+    const perspective = button('toggle-parallel-projection').innerHTML
+    expect(screen.getByRole('button', { name: 'Perspective' })).toBe(button('toggle-parallel-projection'))
+    rerender(<DisplayBar {...props({ parallelProjection: true })} />)
+    expect(screen.getByRole('button', { name: 'Parallel Projection' })).toBe(button('toggle-parallel-projection'))
+    expect(button('toggle-parallel-projection').innerHTML).not.toBe(perspective)
+  })
+
+  it('Section Planes is disabled while no section plane is placed', () => {
     const onCommand = vi.fn()
     render(<DisplayBar {...props({ onCommand, sectionExists: false })} />)
-    expect(button('toggle-section-active')).toBeDisabled()
-    fireEvent.click(button('toggle-section-active'))
+    expect(button('toggle-section-planes')).toBeDisabled()
+    fireEvent.click(button('toggle-section-planes'))
     expect(onCommand).not.toHaveBeenCalled()
   })
 

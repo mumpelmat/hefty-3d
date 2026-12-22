@@ -93,7 +93,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'toggle-debug-log', 'toggle-display-bar', 'toggle-dock', 'toggle-fly', 'toggle-grid',
   'toggle-guides', 'toggle-library', 'toggle-materials', 'toggle-model-info',
   'toggle-object-info', 'toggle-parallel-projection', 'toggle-scenes',
-  'toggle-section-active', 'toggle-tags', 'toggle-tray', 'toggle-wireframe',
+  'toggle-section-active', 'toggle-section-planes', 'toggle-tags', 'toggle-tray', 'toggle-wireframe',
   'toggle-xray', 'tool-arc', 'tool-axes', 'tool-circle', 'tool-dimension',
   'tool-edit-vertex', 'tool-follow-me', 'tool-line', 'tool-look-around',
   'tool-move', 'tool-offset', 'tool-orbit', 'tool-paint', 'tool-pan',

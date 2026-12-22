@@ -273,6 +273,7 @@ function actionEntries(): PaletteEntry[] {
     { id: 'reset-axes', label: t`Reset Drawing Axes`, description: t`Reset the movable drawing axes back to world identity — inside an open part, take away the axes set for it.`, group: 'Actions', synonyms: [t`drawing axes`, t`origin`, t`reset axes`, t`part axes`] },
     { id: 'toggle-grid', label: t`Toggle Grid`, description: t`Show or hide the ground grid.`, group: 'Actions' },
     { id: 'toggle-guides', label: t`Toggle Guides`, description: t`Show or hide construction guides.`, group: 'Actions' },
+    { id: 'toggle-section-planes', label: t`Toggle Section Planes`, description: t`Show or hide the frames of the section planes. The cuts stay as they are.`, group: 'Actions', synonyms: [t`section plane`, t`hide section planes`, t`show section planes`] },
     { id: 'toggle-section-active', label: t`Section Cut`, description: t`Turn the placed section plane's clip on or off without removing it.`, group: 'Actions', synonyms: [t`section`, t`cut`, t`section plane`, t`cross-section`, t`active cut`, t`toggle section active`, t`toggle section`] },
     { id: 'toggle-xray', label: t`X-ray`, description: t`See through every face, so hidden edges show and can be snapped to. Turns Wireframe off.`, group: 'Actions', synonyms: [t`x ray`, t`transparent`, t`see through`, t`translucent`] },
     { id: 'toggle-wireframe', label: t`Wireframe`, description: t`Show only the edges. Faces are not drawn and cannot be clicked. Turns X-ray off.`, group: 'Actions', synonyms: [t`edges only`, t`lines only`, t`hidden line`] },

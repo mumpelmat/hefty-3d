@@ -226,6 +226,7 @@ describe('class by family (section 5)', () => {
       'toggle-ambient-occlusion',
       'toggle-part-axes',
       'toggle-section-active',
+      'toggle-section-planes',
       'scenes-transitions',
     ]
     const allowed = new Set([...LIVE, ...byProof])

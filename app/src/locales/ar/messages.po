@@ -2094,7 +2094,6 @@ msgid "Back"
 msgstr "رجوع"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2223,7 +2222,6 @@ msgid "Both copies are locked"
 msgstr "كلتا النسختين مقفلة"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -2545,6 +2543,11 @@ msgstr "اختر لكل عنصر"
 #: src/i18n/nativeMenu.ts
 msgid "Choose Library Folder"
 msgstr "اختيار مجلد المكتبة"
+
+#. Placeholder of the field that adds a tag: pick one from the list or type a new one
+#: src/panels/TagField.tsx
+msgid "Choose or type a tag"
+msgstr ""
 
 #: src/viewport/FilletOptions.tsx
 msgid "Choose the shape of the edge"
@@ -5282,7 +5285,6 @@ msgid "From your desktop…"
 msgstr "من سطح المكتب…"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -6034,6 +6036,10 @@ msgstr "إخفاء الآخرين"
 msgid "hide panels"
 msgstr "إخفاء اللوحات"
 
+#: src/palette/registry.ts
+msgid "hide section planes"
+msgstr ""
+
 #: src/panels/TagsPanel.tsx
 msgid "Hide tagged objects"
 msgstr "إخفاء الكائنات الموسومة"
@@ -6071,7 +6077,6 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "جوّف مجسّمًا مصمتًا حتى سماكة جدار معيّنة، مع ترك الأوجه التي تنقرها مفتوحة."
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "الرئيسية"
@@ -6393,7 +6398,6 @@ msgid "Invert Selection"
 msgstr "عكس التحديد"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6681,7 +6685,6 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "إبقاء هذا كما هو وإخفاؤه من هذه القائمة"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -7752,8 +7755,8 @@ msgid "New keyword"
 msgstr "كلمة مفتاحية جديدة"
 
 #: src/panels/ObjectInfoPanel.tsx
-msgid "New tag for all selected"
-msgstr "وسم جديد لكل المحدد"
+#~ msgid "New tag for all selected"
+#~ msgstr "وسم جديد لكل المحدد"
 
 #: src/library/sourceModel.ts
 #: src/panels/SourceMark.tsx
@@ -8439,8 +8442,8 @@ msgid "Opacity"
 msgstr "العتامة"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Opacity — {selectedName}"
-msgstr "العتامة — {selectedName}"
+#~ msgid "Opacity — {selectedName}"
+#~ msgstr "العتامة — {selectedName}"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Opacity (select a material swatch first)"
@@ -9006,6 +9009,7 @@ msgstr ""
 msgid "perspective"
 msgstr "منظور"
 
+#: src/panels/DisplayBar.tsx
 #: src/shop/ViewsSheet.tsx
 msgid "Perspective"
 msgstr "منظور"
@@ -10179,7 +10183,6 @@ msgid "Revolve has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «تدوير حول محور» الآن."
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10679,7 +10682,6 @@ msgstr "مقطع"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "قَطْع المقطع"
@@ -10705,6 +10707,12 @@ msgstr "لا توجد قيمة تُكتب لأداة «مستوى المقطع»
 
 #: src/panels/SectionPlaneInfo.tsx
 msgid "Section plane name"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Section Planes"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -11150,6 +11158,10 @@ msgid "Show or hide the floating action dock at the bottom of the viewport."
 msgstr "إظهار أو إخفاء شريط الإجراءات العائم أسفل منفذ الرؤية."
 
 #: src/palette/registry.ts
+msgid "Show or hide the frames of the section planes. The cuts stay as they are."
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Show or hide the ground grid."
 msgstr "إظهار أو إخفاء شبكة الأرضية."
 
@@ -11185,9 +11197,17 @@ msgstr "إظهار أو إخفاء الخطوط الرفيعة حيث تلتقي
 msgid "Show or hide the world axes."
 msgstr "إظهار أو إخفاء محاور العالم."
 
+#: src/palette/registry.ts
+msgid "show section planes"
+msgstr ""
+
 #: src/panels/TagsPanel.tsx
 msgid "Show tagged objects"
 msgstr "إظهار الكائنات الموسومة"
+
+#: src/panels/TagField.tsx
+msgid "Show tags"
+msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Show the materials saved in your Library"
@@ -11634,8 +11654,8 @@ msgstr "توقف."
 #. Example tag path shown as placeholder text
 #. Example tag path shown as placeholder text
 #: src/panels/ObjectInfoPanel.tsx
-msgid "Structure/Roof"
-msgstr "هيكل/سقف"
+#~ msgid "Structure/Roof"
+#~ msgstr "هيكل/سقف"
 
 #: src/io/savePanel.ts
 #: src/panels/ExportDialog.tsx
@@ -11751,6 +11771,7 @@ msgstr "الوسم: {tagLabel}"
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/TagField.tsx
 msgid "Tags"
 msgstr "الوسوم"
 
@@ -13471,6 +13492,10 @@ msgid "toggle section active"
 msgstr "تبديل تنشيط المقطع"
 
 #: src/palette/registry.ts
+msgid "Toggle Section Planes"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Tags"
 msgstr "تبديل إظهار الوسوم"
 
@@ -13535,7 +13560,6 @@ msgid "Tools"
 msgstr "أدوات"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx

@@ -1767,10 +1767,12 @@ below.
 - Display bar (View ▸ Display Bar, off until turned on, kept like the
   dock): a strip under the menu bar, or at the top of the window where the
   OS owns the menu bar, with Shaded / X-ray / Wireframe, Ambient
-  Occlusion, Axes, Part Axes, Grid, Guides, Tangent Edges, Section Cut,
-  Parallel Projection and the standard views. Each button runs its View or Camera menu item's command
+  Occlusion, Axes, Part Axes, Grid, Guides, Tangent Edges, Section Planes
+  and the projection, one button whose icon is a square (parallel) or a
+  trapezoid (perspective); the standard views are the view die's. Each
+  button runs its View or Camera menu item's command
   through the one command path, so the Preview wall and a held document
-  apply; Section Cut is disabled while no plane is placed
+  apply; Section Planes is disabled while no plane is placed
   (`app/src/panels/DisplayBar.tsx`)
 - One-gesture object interaction: with an empty selection, Move / Rotate /
   Scale act on whatever the first click lands on, and hovering highlights

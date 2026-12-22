@@ -117,7 +117,12 @@ as in SketchUp. A Scene naming a deleted plane is reported as drift.
    click, Object Info (Name, ID, Active). Move and Rotate carry selected
    planes as they carry several guides (the click is the base point or
    pivot), copies and ×N / /N arrays included, in the gesture's one undo
-   step (`app/src/tools/sectionCarry.ts`). Done.
+   step (`app/src/tools/sectionCarry.ts`). View ▸ Section Planes hides the
+   planes' frames and leaves every cut as it is; a hidden plane is not
+   picked, and the Section Plane tool shows them again. The corners of a
+   drawn frame are snap points for every other tool
+   (`SnapService.setPointSource`), so a plane can be moved or turned by an
+   exact point. Done.
 2. Planes inside groups and components (per-owner clipping), `.skp` import
    and export of every plane.
 3. Filled caps with color (stencil), Object Info Filled and color, Reverse

@@ -2137,7 +2137,6 @@ msgid "Back"
 msgstr "Back"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/shop/ViewsSheet.tsx
@@ -2266,7 +2265,6 @@ msgid "Both copies are locked"
 msgstr "Both copies are locked"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -2588,6 +2586,11 @@ msgstr "Choose for each item"
 #: src/i18n/nativeMenu.ts
 msgid "Choose Library Folder"
 msgstr "Choose Library Folder"
+
+#. Placeholder of the field that adds a tag: pick one from the list or type a new one
+#: src/panels/TagField.tsx
+msgid "Choose or type a tag"
+msgstr "Choose or type a tag"
 
 #: src/viewport/FilletOptions.tsx
 msgid "Choose the shape of the edge"
@@ -5353,7 +5356,6 @@ msgid "From your desktop…"
 msgstr "From your desktop…"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -6109,6 +6111,10 @@ msgstr "Hide Others"
 msgid "hide panels"
 msgstr "hide panels"
 
+#: src/palette/registry.ts
+msgid "hide section planes"
+msgstr "hide section planes"
+
 #: src/panels/TagsPanel.tsx
 msgid "Hide tagged objects"
 msgstr "Hide tagged objects"
@@ -6146,7 +6152,6 @@ msgid "Hollow out a solid to a wall thickness, leaving the faces you click open.
 msgstr "Hollow out a solid to a wall thickness, leaving the faces you click open."
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Home"
 msgstr "Home"
@@ -6468,7 +6473,6 @@ msgid "Invert Selection"
 msgstr "Invert Selection"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 msgid "Iso"
@@ -6756,7 +6760,6 @@ msgid "Leave this as it is and hide it from this list"
 msgstr "Leave this as it is and hide it from this list"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -7837,8 +7840,8 @@ msgid "New keyword"
 msgstr "New keyword"
 
 #: src/panels/ObjectInfoPanel.tsx
-msgid "New tag for all selected"
-msgstr "New tag for all selected"
+#~ msgid "New tag for all selected"
+#~ msgstr "New tag for all selected"
 
 #: src/library/sourceModel.ts
 #: src/panels/SourceMark.tsx
@@ -8524,8 +8527,8 @@ msgid "Opacity"
 msgstr "Opacity"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Opacity — {selectedName}"
-msgstr "Opacity — {selectedName}"
+#~ msgid "Opacity — {selectedName}"
+#~ msgstr "Opacity — {selectedName}"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Opacity (select a material swatch first)"
@@ -9115,6 +9118,7 @@ msgstr "Perpendicular to Edge"
 msgid "perspective"
 msgstr "perspective"
 
+#: src/panels/DisplayBar.tsx
 #: src/shop/ViewsSheet.tsx
 msgid "Perspective"
 msgstr "Perspective"
@@ -10292,7 +10296,6 @@ msgid "Revolve has no value to type right now."
 msgstr "Revolve has no value to type right now."
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
@@ -10792,7 +10795,6 @@ msgstr "section"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "Section Cut"
@@ -10819,6 +10821,12 @@ msgstr "Section Plane has no value to type right now."
 #: src/panels/SectionPlaneInfo.tsx
 msgid "Section plane name"
 msgstr "Section plane name"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Section Planes"
+msgstr "Section Planes"
 
 #: src/palette/registry.ts
 msgid "See replies and the status of bug reports you sent from this computer."
@@ -11267,6 +11275,10 @@ msgid "Show or hide the floating action dock at the bottom of the viewport."
 msgstr "Show or hide the floating action dock at the bottom of the viewport."
 
 #: src/palette/registry.ts
+msgid "Show or hide the frames of the section planes. The cuts stay as they are."
+msgstr "Show or hide the frames of the section planes. The cuts stay as they are."
+
+#: src/palette/registry.ts
 msgid "Show or hide the ground grid."
 msgstr "Show or hide the ground grid."
 
@@ -11306,9 +11318,17 @@ msgstr "Show or hide the thin lines where a rounded edge or corner meets a flat 
 msgid "Show or hide the world axes."
 msgstr "Show or hide the world axes."
 
+#: src/palette/registry.ts
+msgid "show section planes"
+msgstr "show section planes"
+
 #: src/panels/TagsPanel.tsx
 msgid "Show tagged objects"
 msgstr "Show tagged objects"
+
+#: src/panels/TagField.tsx
+msgid "Show tags"
+msgstr "Show tags"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Show the materials saved in your Library"
@@ -11782,8 +11802,8 @@ msgstr "Stopped."
 #. Example tag path shown as placeholder text
 #. Example tag path shown as placeholder text
 #: src/panels/ObjectInfoPanel.tsx
-msgid "Structure/Roof"
-msgstr "Structure/Roof"
+#~ msgid "Structure/Roof"
+#~ msgstr "Structure/Roof"
 
 #: src/io/savePanel.ts
 #: src/panels/ExportDialog.tsx
@@ -11899,6 +11919,7 @@ msgstr "Tag: {tagLabel}"
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/TagField.tsx
 msgid "Tags"
 msgstr "Tags"
 
@@ -13653,6 +13674,10 @@ msgid "toggle section active"
 msgstr "toggle section active"
 
 #: src/palette/registry.ts
+msgid "Toggle Section Planes"
+msgstr "Toggle Section Planes"
+
+#: src/palette/registry.ts
 msgid "Toggle Tags"
 msgstr "Toggle Tags"
 
@@ -13717,7 +13742,6 @@ msgid "Tools"
 msgstr "Tools"
 
 #: src/i18n/nativeMenu.ts
-#: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx

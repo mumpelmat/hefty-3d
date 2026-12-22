@@ -445,10 +445,10 @@ exports[`with no contributed props > the menu bar with Camera open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -519,10 +519,10 @@ exports[`with no contributed props > the menu bar with Draw open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -645,10 +645,10 @@ exports[`with no contributed props > the menu bar with Edit open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -727,10 +727,10 @@ exports[`with no contributed props > the menu bar with File open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -778,10 +778,10 @@ exports[`with no contributed props > the menu bar with Help open 1`] = `
 </div>
 </div>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -915,10 +915,10 @@ exports[`with no contributed props > the menu bar with Object open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -1065,10 +1065,10 @@ exports[`with no contributed props > the menu bar with Tools open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -1123,6 +1123,10 @@ exports[`with no contributed props > the menu bar with View open 1`] = `
 <span style="display: flex; align-items: center; gap: 6px;">
 <span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">
 </span>Section Cut</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
+<span style="display: flex; align-items: center; gap: 6px;">
+<span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">✓</span>Section Planes</span>
 </div>
 <div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
 <span style="display: flex; align-items: center; gap: 6px;">
@@ -1218,10 +1222,10 @@ exports[`with no contributed props > the menu bar with View open 1`] = `
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;
@@ -1263,10 +1267,10 @@ exports[`with no contributed props > the menu bar with a Window menu open 1`] = 
 <div style="position: relative; height: 100%;">
 <button style="padding: 0px 12px; height: 100%; display: flex; align-items: center; font-size: var(--font-size-menu-item, 13px); color: var(--text-tertiary, #ccc); background: none; cursor: pointer; border: medium; font-family: var(--font-family-ui); white-space: nowrap; border-radius: var(--radius-control, 0);">Help</button>
 </div>
-<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; max-width: 50%;">
+<div style="flex: 1 1 0%; min-width: 0px; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0px 12px;">
+<div style="display: flex; align-items: baseline; gap: var(--space-2, 6px); font-family: var(--font-family-ui); pointer-events: none; white-space: nowrap; overflow: hidden; min-width: 0px;">
 <span style="font-size: var(--font-size-titlebar-filename, 13px); font-weight: 600; color: var(--text-primary, #eee); overflow: hidden; text-overflow: ellipsis;">Untitled</span>
 </div>
-<div style="flex: 1 1 0%;">
 </div>
 </div>"
 `;

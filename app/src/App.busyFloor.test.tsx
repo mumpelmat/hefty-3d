@@ -444,6 +444,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'toggle-fly': return calls('viewport.toggleFlyLatched')
     case 'toggle-grid': return flips('showGrid')
     case 'toggle-guides': return flips('showGuides')
+    case 'toggle-section-planes': return flips('showSectionPlanes')
     case 'toggle-xray': return flips('xray')
     case 'toggle-wireframe': return flips('wireframe')
     case 'toggle-tangent-edges': return flips('showTangentEdges')

@@ -12,6 +12,7 @@
 
 import type { Scene, SnapJs } from '../wasm/pkg/wasm_api.js'
 import type { Snap } from '../tools/types'
+import { getDrawingAxes } from '../tools/drawingAxes'
 import {
   intersectGroundPlane,
   apertureForPixelRadius,
@@ -156,8 +157,33 @@ function snapJsToSnap(s: SnapJs): Snap {
   }
 }
 
+type P3 = [number, number, number]
+
+/** Kernel candidates that are exact points: nearer the cursor than an app
+ *  point, one of these keeps the snap. */
+const POINT_KINDS = new Set(['endpoint', 'center', 'quadrant', 'midpoint', 'intersection'])
+
+/** `elementKind` of a snap on a section plane's corner (`setPointSource`). */
+export const SECTION_CORNER = 'section-corner'
+
+/** How far off the ray `p` is, in the units of an aperture (a tangent under
+ *  perspective, meters under parallel projection), and how deep along it;
+ *  null for a point behind the eye. */
+function offRay(ray: Ray, p: P3, cylinder: boolean): { off: number; depth: number } | null {
+  const len = Math.hypot(...ray.direction)
+  if (!(len > 0)) return null
+  const d = ray.direction.map((c) => c / len)
+  const w = p.map((c, i) => c - ray.origin[i])
+  const depth = w[0] * d[0] + w[1] * d[1] + w[2] * d[2]
+  if (!cylinder && !(depth > 0)) return null
+  const perp = Math.hypot(...w.map((c, i) => c - depth * d[i]))
+  return { off: cylinder ? perp : perp / depth, depth }
+}
+
 export class SnapService {
   private scene: Scene
+  /** Points the app draws that the kernel does not know (`setPointSource`). */
+  private pointSource: (() => readonly P3[]) | null = null
   /** The last resolved snap, kept for magnetic hysteresis (see `resolve`). */
   private lastSnap: Snap | null = null
   /** Precision mode — see `setPrecision`. */
@@ -211,6 +237,67 @@ export class SnapService {
   /** Whether precision snapping is currently on. */
   isPrecision(): boolean {
     return this.precision
+  }
+
+  /**
+   * Points the kernel does not know but a tool may snap to: the corners of
+   * the section planes on screen. Read on every query, so a hidden or moved
+   * plane needs no notice. A point is offered as an `endpoint`, with
+   * `elementKind` naming what it is and no kernel handle.
+   */
+  setPointSource(source: (() => readonly P3[]) | null): void {
+    this.pointSource = source
+  }
+
+  /** The app point nearest the cursor within reach, or null: held points
+   *  reach as far as kernel points do before they let go. `rival` is the
+   *  kernel's own answer: an exact point nearer the cursor keeps the snap,
+   *  and a face in front hides the point. */
+  private appPoint(
+    ray: Ray,
+    viewportHeightPx: number,
+    basis: ApertureBasis,
+    apertureScale: number,
+    rival: Snap | null,
+    lock: { anchor: P3; direction: P3 } | null,
+    plane: { point: P3; normal: P3 } | undefined,
+  ): Snap | null {
+    const points = this.pointSource?.() ?? []
+    if (points.length === 0) return null
+    const cylinder = apertureModeFor(basis) === 'cylinder'
+    const reach = (px: number) => apertureForPixelRadius(basis, px * apertureScale, viewportHeightPx)
+    const held = this.lastSnap?.elementKind === SECTION_CORNER ? (this.lastSnap.projectedFrom ?? [this.lastSnap.x, this.lastSnap.y, this.lastSnap.z]) : null
+    const rivalAt = rival === null ? null : offRay(ray, rival.projectedFrom ?? [rival.x, rival.y, rival.z], cylinder)
+    let best: P3 | null = null
+    let bestOff = Infinity
+    for (const p of points) {
+      const at = offRay(ray, p, cylinder)
+      if (at === null) continue
+      const isHeld = held !== null && p.every((c, i) => c === held[i])
+      if (at.off > reach(isHeld ? SNAP_BREAK_RADIUS_PX : SNAP_RADIUS_PX) || at.off >= bestOff) continue
+      if (rival !== null && rivalAt !== null) {
+        if (POINT_KINDS.has(rival.kind) && rivalAt.off <= at.off) continue
+        if (rival.kind === 'on-face' && rivalAt.depth < at.depth - 1e-6) continue
+      }
+      if (plane !== undefined) {
+        const n = plane.normal
+        const off = (p[0] - plane.point[0]) * n[0] + (p[1] - plane.point[1]) * n[1] + (p[2] - plane.point[2]) * n[2]
+        if (Math.abs(off) > 1e-6 * Math.hypot(...n)) continue
+      }
+      best = p
+      bestOff = at.off
+    }
+    if (best === null) return null
+    if (lock !== null) {
+      // Onto the locked line, as the kernel projects its own candidates.
+      const { anchor: a, direction: d } = lock
+      const t = ((best[0] - a[0]) * d[0] + (best[1] - a[1]) * d[1] + (best[2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+      return {
+        x: a[0] + t * d[0], y: a[1] + t * d[1], z: a[2] + t * d[2],
+        kind: 'endpoint', elementKind: SECTION_CORNER, projectedFrom: [best[0], best[1], best[2]],
+      }
+    }
+    return { x: best[0], y: best[1], z: best[2], kind: 'endpoint', elementKind: SECTION_CORNER }
   }
 
   /** One kernel snap query at a given pixel aperture; null if the kernel
@@ -371,6 +458,23 @@ export class SnapService {
     if (facesOnly && acquired !== null && acquired.kind !== 'on-face') {
       acquired = null
     }
+
+    // An app point (a section plane's corner). Never for a selection pick or
+    // a face-only hover, which ask for geometry.
+    if (!facesOnly && !pick && this.pointSource !== null) {
+      const usable = lockDirection != null && Math.hypot(...lockDirection) > 0
+      const axes = usable || lockAxis === undefined ? null : getDrawingAxes(this.scene)
+      const direction = usable ? lockDirection : axes === null ? null : [axes.x, axes.y, axes.z][lockAxis!]
+      const lock = anchor !== undefined && direction !== null ? { anchor, direction } : null
+      const point = this.appPoint(
+        ray, viewportHeightPx, basis, apertureScale, acquired, lock, offPlanePoints ? undefined : constraintPlane,
+      )
+      if (point !== null) {
+        this.lastSnap = point
+        return { snap: point, fromKernel: true }
+      }
+    }
+
     if (acquired !== null && STICKY_KINDS.has(acquired.kind)) {
       this.lastSnap = acquired
       return { snap: acquired, fromKernel: true }
@@ -386,7 +490,7 @@ export class SnapService {
     //    STICKY_KINDS member, so a sticky point could only be resurrected
     //    here from a PRIOR (non-facesOnly) query's hold — never a valid
     //    result while facesOnly is asked for.
-    if (!facesOnly && this.lastSnap !== null && STICKY_KINDS.has(this.lastSnap.kind)) {
+    if (!facesOnly && this.lastSnap !== null && this.lastSnap.elementKind !== SECTION_CORNER && STICKY_KINDS.has(this.lastSnap.kind)) {
       const held = this.query(
         ray, SNAP_BREAK_RADIUS_PX * apertureScale, viewportHeightPx, basis, anchorArr, lockAxis, lockDirectionArr, constraintPlaneArr,
         offPlanePoints ?? false,

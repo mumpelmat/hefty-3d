@@ -1603,6 +1603,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "view-tangent-edges" => "toggle-tangent-edges",
         "view-ambient-occlusion" => "toggle-ambient-occlusion",
         "view-section-plane" => "toggle-section-active",
+        "view-section-planes" => "toggle-section-planes",
         "view-xray" => "toggle-xray",
         "view-wireframe" => "toggle-wireframe",
         "scenes-add" => "scenes-add",
@@ -5090,6 +5091,15 @@ fn main() {
                 None,
                 None,
             )?;
+            // Whether the planes' frames are drawn; the cuts stay as they are.
+            let view_section_planes = check_item(
+                handle,
+                &mut checks,
+                "view-section-planes",
+                lbl!("view-section-planes"),
+                None,
+                None,
+            )?;
             // Whole-model render modes: independent checkable toggles, no
             // accelerators (SketchUp binds none), per window, never saved.
             let view_xray = check_item(
@@ -5314,6 +5324,7 @@ fn main() {
                 .item(&view_tangent_edges)
                 .item(&view_ambient_occlusion)
                 .item(&view_section_plane)
+                .item(&view_section_planes)
                 .item(&view_xray)
                 .item(&view_wireframe)
                 .item(&PredefinedMenuItem::separator(handle)?)

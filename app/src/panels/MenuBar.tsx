@@ -33,6 +33,7 @@ import { PREVIEW_TAG } from '../preview/copy'
 import { BAKE_SMOOTH_ACTION, SMOOTH_LEVEL_ACTIONS, SOFTEN_EDGES_ACTION, actionOffered } from '../curveActions'
 import { shortcutLabel } from '../keymap/keymap'
 import { useKeymap } from '../keymap/useKeymap'
+import { HeftyMark } from '../brand/HeftyMark'
 import type { StandardView } from '../viewport/Viewport'
 import { MENU } from '../health/healthCopy'
 import { isComposingKey } from '../input/keyboard'
@@ -233,6 +234,10 @@ export interface MenuBarProps {
    * dispatch this command has always used; only its menu location moved
    * (from Tools) in section-plane-polish. */
   onToggleSectionActive?: () => void
+  /** Whether the section planes' frames are drawn (View ▸ Section Planes).
+   *  Hiding them leaves every cut as it is. */
+  showSectionPlanes?: boolean
+  onToggleSectionPlanes?: () => void
   /** Delete the current selection — whole Object/Group/Instance nodes only (Edit ▸ Delete). */
   onDelete?: () => void
   /** Run a menu command by action id — the Object menu's object commands
@@ -1069,6 +1074,8 @@ export function MenuBar({
   showAxes = true,
   showGrid = true,
   showGuides = true,
+  showSectionPlanes = true,
+  onToggleSectionPlanes,
   showTangentEdges = false,
   onToggleAxes,
   showPartAxes = false,
@@ -1284,6 +1291,29 @@ export function MenuBar({
         if (e.target === e.currentTarget) close()
       }}
     >
+      {/* The app's own mark, left of File: it opens About Hefty. */}
+      {onAbout !== undefined && (
+        <button
+          type="button"
+          data-testid="menu-app-icon"
+          title={t`About Hefty`}
+          aria-label={t`About Hefty`}
+          onClick={withClose(onAbout)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            height: '100%',
+            padding: '0 6px',
+            paddingInlineStart: '10px',
+            border: 'none',
+            background: 'none',
+            cursor: 'pointer',
+          }}
+        >
+          <HeftyMark size={17} />
+        </button>
+      )}
+
       {/* File menu */}
       <div style={{ position: 'relative', height: '100%' }}>
         <MenuTrigger id="file" label={t`File`} openMenu={openMenu} onToggle={toggle} onActivate={activate} />
@@ -1711,6 +1741,12 @@ export function MenuBar({
               onClick={withClose(() => onToggleSectionActive?.())}
             />
             <CheckMenuItem
+              label={t`Section Planes`} command="toggle-section-planes"
+              shortcut={sc('toggle-section-planes')}
+              checked={showSectionPlanes}
+              onClick={withClose(() => onToggleSectionPlanes?.())}
+            />
+            <CheckMenuItem
               label={t`X-ray`} command="toggle-xray"
               shortcut={sc('toggle-xray')}
               checked={xray}
@@ -2110,57 +2146,52 @@ export function MenuBar({
         )}
       </div>
 
-      {/* Document name + save-state indicator — centered in bar (hidden when
-          a custom TitleBar above already shows it, e.g. the Linux/Windows
-          borderless shells). Web build only reaches here; it follows the
-          same Windows/Linux name+indicator split, `02_app_shell.md`. */}
-      {!hideTitle && (
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 'var(--space-2, 6px)',
-            fontFamily: 'var(--font-family-ui)',
-            pointerEvents: 'none',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            maxWidth: '50%',
-          }}
-        >
-          <span
+      {/* The rest of the bar: dead space, so clicking it also leaves menu
+          mode. The document name + save-state indicator stand centered in it,
+          so they never run into the menus (hidden when a custom TitleBar
+          above already shows them, e.g. the Linux/Windows borderless shells). */}
+      <div
+        style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 12px' }}
+        onMouseDown={close}
+      >
+        {!hideTitle && (
+          <div
             style={{
-              fontSize: 'var(--font-size-titlebar-filename, 13px)',
-              fontWeight: 600,
-              color: 'var(--text-primary, #eee)',
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 'var(--space-2, 6px)',
+              fontFamily: 'var(--font-family-ui)',
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
               overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              minWidth: 0,
             }}
           >
-            {name}
-          </span>
-          {saveState !== '' && (
             <span
               style={{
-                fontSize: 'var(--font-size-titlebar-meta, 11px)',
-                color: 'var(--text-section, #888)',
-                flexShrink: 0,
+                fontSize: 'var(--font-size-titlebar-filename, 13px)',
+                fontWeight: 600,
+                color: 'var(--text-primary, #eee)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              {saveState}
+              {name}
             </span>
-          )}
-        </div>
-      )}
-
-      {/* Spacer — dead space, so clicking it also leaves menu mode (it has
-          zero height today, letting clicks fall through to the bar's own
-          handler, but a future height would swallow them). (The resting
-          command-palette field lived here on Windows/Linux/Web until moved
-          to the top of the tool rail on every platform — see ToolRail.tsx.) */}
-      <div style={{ flex: 1 }} onMouseDown={close} />
+            {saveState !== '' && (
+              <span
+                style={{
+                  fontSize: 'var(--font-size-titlebar-meta, 11px)',
+                  color: 'var(--text-section, #888)',
+                  flexShrink: 0,
+                }}
+              >
+                {saveState}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Beta build cue (beta web app only): a passive label, not a control —
           no handler, not focusable. The tooltip carries the full version. */}

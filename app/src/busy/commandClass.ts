@@ -148,6 +148,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   // ---- Display toggles ----
   'toggle-grid': 'live',
   'toggle-guides': 'live',
+  'toggle-section-planes': 'live',
   'toggle-xray': 'live',
   'toggle-wireframe': 'live',
   'toggle-tangent-edges': 'live',

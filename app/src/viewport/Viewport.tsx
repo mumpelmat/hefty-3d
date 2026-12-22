@@ -1331,6 +1331,8 @@ export interface ViewportApi {
   /** A world point on the rim of section plane `id`'s widget, where a
    *  Select click takes the plane; null when it draws none. Test/E2E. */
   sectionWidgetRimPoint: (id: number) => [number, number, number] | null
+  /** The four corners of plane `id`'s frame in the world, or null. */
+  sectionWidgetCorners: (id: number) => [number, number, number][] | null
   /**
    * Re-pose the camera at the default home view, `scale`× the meter-scale
    * distance (the welcome screen's unit choice re-frames a blank document —
@@ -1397,6 +1399,9 @@ export interface ViewportApi {
   getAmbientOcclusionInfo: () => { on: boolean; drawn: boolean }
   /** Show/hide all construction guides (View ▸ Guides). */
   setGuidesVisible: (visible: boolean) => void
+  /** View ▸ Section Planes: draw the planes' frames or not. The cuts stay as
+   *  they are; a hidden plane is not picked and not snapped to. */
+  setSectionPlanesVisible: (visible: boolean) => void
   /** Show/hide thin tangent-edge lines (View ▸ Tangent Edges). */
   setTangentEdgesVisible: (visible: boolean) => void
   /** Test hook: tangent-edge line counts and visibility. */
@@ -3393,6 +3398,13 @@ export default function Viewport({
 
     // ------------------------------------------------------------------ snap + tool
     const snapService = new SnapService(wasmScene)
+    // The corners of the section planes on screen, for every tool but the
+    // one that sweeps them.
+    snapService.setPointSource(() =>
+      toolController.activeToolName === 'Section Plane'
+        ? []
+        : sceneRenderer.sectionWidgets().flatMap((w) => (w.plane.id === undefined ? [] : sectionWidgetOutline(BigInt(w.plane.id)) ?? [])),
+    )
 
     // Scratch vector reused for the camera-forward axis (avoids per-pick alloc).
     const cameraForwardV = new THREE.Vector3()
@@ -3808,14 +3820,15 @@ export default function Viewport({
     }
 
     /** Every guide, annotation and section plane on screen: the guides
-     *  while View ▸ Guides is on, and in either case none on a hidden tag. */
+     *  while View ▸ Guides is on, the planes while View ▸ Section Planes
+     *  is, and in either case none on a hidden tag. */
     function shownGuidesAndAnnotations(): SelItem[] {
       const out: SelItem[] = []
       if (sceneRenderer.guidesGroup.visible) {
         for (const id of wasmScene.guide_ids()) out.push({ kind: 'guide', id })
       }
       for (const id of shownAnnotationIds(wasmScene)) out.push({ kind: 'annotation', id })
-      for (const p of sectionManager.all) if (p.id !== undefined) out.push({ kind: 'section', id: BigInt(p.id) })
+      for (const { plane } of sceneRenderer.sectionWidgets()) if (plane.id !== undefined) out.push({ kind: 'section', id: BigInt(plane.id) })
       return out
     }
 
@@ -8580,6 +8593,12 @@ export default function Viewport({
       scheduleRender()
     }
 
+    function setSectionPlanesVisible(visible: boolean): void {
+      sceneRenderer.setSectionWidgetsVisible(visible)
+      refreshAcquireHover(undefined, true)
+      scheduleRender()
+    }
+
     function setGuidesVisible(visible: boolean): void {
       sceneRenderer.setGuidesVisible(visible)
       // Hidden guides must not snap or flash a cue — gate inference too.
@@ -8983,7 +9002,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
