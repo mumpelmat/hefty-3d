@@ -3696,6 +3696,15 @@ pub struct Scene {
     /// its census, so the preview line and the hover's highlight points
     /// share one census. Dropped on every reconcile.
     census_cache: std::cell::RefCell<Option<CensusEntry>>,
+    /// Each plane's drawing as last listed ([`Scene::plane_units_all_json`],
+    /// which the app reads after every edit): a plane nothing changed on is
+    /// not arranged again.
+    plane_units_memo: std::cell::RefCell<kernel::PlaneUnitsMemo>,
+    /// The objects that take part on each plane some object carries drawing
+    /// on, found in one pass by [`Scene::plane_units_all_json`] for the
+    /// single planes the app lists right after it. Dropped by any change
+    /// (`reconcile`, a resync, a load).
+    plane_participants: std::cell::RefCell<Option<draft_api::PlaneParticipants>>,
     /// The app's display length format, as the live bridge last reported
     /// it ([`Scene::set_display_units`]): what an API `.skp` export opens in.
     api_display_units: Option<String>,
@@ -3800,6 +3809,7 @@ impl Scene {
         // An owned sketch lives, dies, and moves with its owner, so every
         // touched object's drawing is re-registered too.
         let mut completed = change.clone();
+        self.plane_participants.borrow_mut().take();
         self.doc.complete_change(&mut completed);
         let change = &completed;
         // Movable drawing axes (tool-parity design §4): re-push the
@@ -4181,6 +4191,8 @@ impl Scene {
             health_cache: std::collections::BTreeMap::new(),
             rim_cache: Default::default(),
             census_cache: Default::default(),
+            plane_units_memo: Default::default(),
+            plane_participants: Default::default(),
             api_display_units: None,
             skp_source: None,
             pending_skp_source: None,
@@ -5220,6 +5232,7 @@ impl Scene {
         self.health_cache.clear();
         self.rim_cache.borrow_mut().clear();
         self.census_cache.borrow_mut().take();
+        self.plane_participants.borrow_mut().take();
         self.inference = self.inference.fresh_with_view_settings();
         self.inference.set_axes_frame(self.inference_axes());
         self.inference
@@ -17582,6 +17595,7 @@ impl Scene {
         self.health_cache.clear();
         self.rim_cache.borrow_mut().clear();
         self.census_cache.borrow_mut().take();
+        self.plane_participants.borrow_mut().take();
         self.face_range_cache = SecondaryMap::new();
         self.inference = self.inference.fresh_with_view_settings();
         // Hidden sets key by dense ids the new document reuses; drop them so a

@@ -52,6 +52,7 @@ it takes over from Hew after 1.5.2.
 
 - Large models need much less memory to open: a plant of 34,500 objects and 3 million faces, which used to end in "out of memory", opens.
 - Snapping stays quick in crowded models. A ray through a plant of 34,500 objects could take seconds, and turning the view waited for it.
+- The Outliner lists a model with many drawn lines quickly, and an edit lists only what it changed. In a plant of 34,500 objects this took half a minute after opening and after every edit.
 - The desktop app opens SketchUp files of 350 MB and more. It converts them first, and Save then asks where to put the `.hew` file.
 - In the web app, the document name no longer runs into the menus when the window is narrow or the menu names are long.
 
