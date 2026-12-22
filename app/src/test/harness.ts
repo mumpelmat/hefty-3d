@@ -363,6 +363,10 @@ export interface HewTestHarness {
   /** Tangent-edge LineSegments in the viewport: how many exist, how many are
    *  visible, and their total segment count (View ▸ Tangent Edges). */
   getTangentEdgeInfo(): { lines: number; visible: number; segments: number }
+  /** How the world objects are drawn (`worldBatches.ts`): how many rest in
+   *  merged buffers, are drawn on their own, or not at all. `strays` are
+   *  resting ones that do not look like their buffer: always 0. */
+  getWorldBatchInfo(): { active: boolean; chunks: number; resting: number; single: number; hidden: number; strays: number }
   /** View ▸ Ambient Occlusion: whether it is on, and whether the last
    *  frame drew it (only the Shaded render mode does). */
   getAmbientOcclusionInfo(): { on: boolean; drawn: boolean }
@@ -2091,6 +2095,11 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')
       return api.getTangentEdgeInfo()
+    },
+    getWorldBatchInfo: () => {
+      const api = deps.getViewportApi()
+      if (api === null) throw new Error('__hew_test: viewport not ready')
+      return api.getWorldBatchInfo()
     },
 
     getAmbientOcclusionInfo: () => {

@@ -51,6 +51,7 @@ it takes over from Hew after 1.5.2.
 ### Fixed in Hefty
 
 - Large models need much less memory to open: a plant of 34,500 objects and 3 million faces, which used to end in "out of memory", opens.
+- Turning the view stays smooth in very large models: from 2,000 objects on, those that look alike are drawn together. The plant of 34,500 objects turns at 60 frames a second on a current MacBook Pro. An edit there takes one or two seconds, where it rebuilt the picture of the whole model before.
 - Snapping stays quick in crowded models. A ray through a plant of 34,500 objects could take seconds, and turning the view waited for it.
 - The Outliner lists a model with many drawn lines quickly, and an edit lists only what it changed. In a plant of 34,500 objects this took half a minute after opening and after every edit.
 - The desktop app opens SketchUp files of 350 MB and more. It converts them first, and Save then asks where to put the `.hew` file.
