@@ -3266,6 +3266,10 @@ msgstr "Определяет, как отображаются длины (нап
 msgid "Conversation"
 msgstr ""
 
+#: src/panels/ImportingOverlay.tsx
+msgid "Converting this large file. This can take a few minutes."
+msgstr ""
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Coordinate system"
 msgstr "Система координат"
@@ -13074,6 +13078,10 @@ msgstr "Эта фигура касается другой фигуры в точ
 #: src/library/sourceMessages.ts
 msgid "This site is limiting requests right now. Try again later."
 msgstr "Сайт сейчас ограничивает запросы. Повторите попытку позже."
+
+#: src/App.tsx
+msgid "This SketchUp file is too large to open directly, so Hefty converted it. Save keeps the model as a Hefty file; the SketchUp file stays as it is."
+msgstr ""
 
 #: src/panels/SkpLossNotice.tsx
 msgid "This SketchUp format left out:"

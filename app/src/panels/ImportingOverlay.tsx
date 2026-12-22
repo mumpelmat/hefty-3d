@@ -29,9 +29,11 @@ import { getBusyPulse, subscribeBusyPulse } from '../api/busyState'
  * being built from them; `finishing` the one step that completes the
  * document (health, guides, drawing, scenes); `source` the one step that
  * keeps the file for saving back; `view` the viewport getting ready.
+ * `convert` stands before `view` alone: the desktop shell turning a file too
+ * large for the kernel into a `.hew`, which reports no progress.
  */
 export interface OpenProgress {
-  phase: 'read' | 'shapes' | 'objects' | 'finishing' | 'source' | 'view'
+  phase: 'convert' | 'read' | 'shapes' | 'objects' | 'finishing' | 'source' | 'view'
   done: number
   total: number
   /** Shapes built so far (the `shapes` phase). */
@@ -56,6 +58,7 @@ interface ImportingOverlayProps {
  * shapes 18 s, objects 6 s, finishing 5 s, source 4 s, view 6 s),
  * rounded. */
 const PHASE_SPAN: Record<OpenProgress['phase'], [number, number]> = {
+  convert: [0.05, 0.86],
   read: [0, 0.2],
   shapes: [0.2, 0.56],
   objects: [0.56, 0.68],
@@ -94,6 +97,8 @@ function formatBytes(n: number): string {
 /** The line under the bar: what is happening and how far it has come. */
 export function openProgressText(p: OpenProgress): string {
   switch (p.phase) {
+    case 'convert':
+      return t`Converting this large file. This can take a few minutes.`
     case 'read':
       if (p.bytes !== undefined) {
         const size = formatBytes(p.bytes)

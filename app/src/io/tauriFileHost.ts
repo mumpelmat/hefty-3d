@@ -77,6 +77,18 @@ function imageFormat(name: string): 'png' | 'jpeg' | null {
   return null
 }
 
+/** Whether the shell should convert the `.skp` at `path` before it is opened
+ *  (`skp_needs_convert`). False from a shell without the command. */
+export async function skpNeedsConvert(path: string): Promise<boolean> {
+  if (!/\.skp$/i.test(path)) return false
+  const { invoke } = await import('@tauri-apps/api/core')
+  try {
+    return (await invoke<boolean>('skp_needs_convert', { path })) === true
+  } catch {
+    return false
+  }
+}
+
 /**
  * Given a picked import-format path and its already-read bytes, dispatch to
  * the matching `ImportPick` kind, stamped with the path it came from.
@@ -314,6 +326,10 @@ export class TauriFileHost implements FileHost {
       write: true,
     })
     if (filePath === null) return null
+
+    if (await skpNeedsConvert(filePath)) {
+      return { kind: 'skp', name: basename(filePath), bytes: new Uint8Array(0), path: filePath, handle: filePath, convert: true }
+    }
 
     const fileBuf = await invoke<ArrayBuffer>('read_file', { path: filePath })
     const fileBytes = new Uint8Array(fileBuf)

@@ -51,6 +51,7 @@ it takes over from Hew after 1.5.2.
 ### Fixed in Hefty
 
 - Large models need much less memory to open: a plant of 34,500 objects and 3 million faces, which used to end in "out of memory", opens.
+- The desktop app opens SketchUp files of 350 MB and more. It converts them first, and Save then asks where to put the `.hew` file.
 - In the web app, the document name no longer runs into the menus when the window is narrow or the menu names are long.
 
 ### Added

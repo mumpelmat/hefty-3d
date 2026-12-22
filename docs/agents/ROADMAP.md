@@ -1584,7 +1584,11 @@ below.
   none of them, a moved object exactly one. A one-time notice names what
   a `.skp` could not hold exactly, with a "Save a .hew copy" button. The
   desktop app registers as an alternate `.skp` handler on macOS (Open
-  With), not the default
+  With), not the default. A `.skp` of 350 MB or more, which the web
+  kernel's 4 GB of memory cannot read, opens in the desktop app through
+  the bundled `hew-cli`: converted to `.hew` in a temporary file and
+  opened as a document with no file of its own, so Save asks where to put
+  it (`shells/tauri/src-tauri/src/skp_convert.rs`)
 - **Make Solid** (`kernel::health`, `kernel::repair`): an import report
   states neutrally how many objects came in solid and how many are panels,
   sheets and open shapes (normal in SketchUp models, which work as they

@@ -118,7 +118,7 @@ fn claude_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
 }
 
 /// The `hew-cli` beside this app's binary, when it is there.
-fn cli_path() -> Option<PathBuf> {
+pub(crate) fn cli_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let name = if cfg!(windows) {
         "hew-cli.exe"

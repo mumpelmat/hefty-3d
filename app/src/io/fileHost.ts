@@ -106,7 +106,9 @@ export interface ImportReport {
 export type ImportPick =
   | { kind: 'dae'; name: string; bytes: Uint8Array; images: Record<string, ImageEntry>; path?: string }
   | { kind: 'gltf'; name: string; bytes: Uint8Array; path?: string }
-  | { kind: 'skp'; name: string; bytes: Uint8Array; path?: string; handle?: unknown }
+  /** `convert`: a file too large for the app's kernel, which the desktop
+   *  shell turns into a `.hew` first (`skp_convert.rs`); `bytes` is empty. */
+  | { kind: 'skp'; name: string; bytes: Uint8Array; path?: string; handle?: unknown; convert?: true }
   | { kind: 'stl'; name: string; bytes: Uint8Array; path?: string }
 
 /**

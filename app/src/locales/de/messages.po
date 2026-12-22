@@ -3304,6 +3304,10 @@ msgstr "Legt fest, wie Längen angezeigt werden (z. B. die Live-Messung des Vers
 msgid "Conversation"
 msgstr "Unterhaltung"
 
+#: src/panels/ImportingOverlay.tsx
+msgid "Converting this large file. This can take a few minutes."
+msgstr "Diese große Datei wird umgewandelt. Das kann einige Minuten dauern."
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Coordinate system"
 msgstr "Koordinatensystem"
@@ -13251,6 +13255,10 @@ msgstr "Diese Form berührt eine andere Form in einem Punkt und kann daher nicht
 #: src/library/sourceMessages.ts
 msgid "This site is limiting requests right now. Try again later."
 msgstr ""
+
+#: src/App.tsx
+msgid "This SketchUp file is too large to open directly, so Hefty converted it. Save keeps the model as a Hefty file; the SketchUp file stays as it is."
+msgstr "Diese SketchUp-Datei ist zu groß, um sie direkt zu öffnen. Hefty hat sie deshalb umgewandelt. „Speichern“ legt das Modell als Hefty-Datei ab, die SketchUp-Datei bleibt unverändert."
 
 #: src/panels/SkpLossNotice.tsx
 msgid "This SketchUp format left out:"

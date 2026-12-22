@@ -4608,6 +4608,49 @@ export default function App() {
     }
   }, [toastOpenFailure, clearRecoverySnapshot, noteDocumentEvent, holdOpen, savesSettled])
 
+  // A `.skp` too large for the kernel (desktop): the shell turns it into a
+  // `.hew` with the `hew-cli` beside the app, which is not held to the
+  // kernel's 4 GB, and that opens here. The document keeps the file's name
+  // but is not bound to it: Save asks where, and the `.skp` stays as it is.
+  const openConvertedSkp = useCallback(async (name: string, path: string): Promise<boolean> => {
+    const release = holdOpen()
+    if (release === null) return false
+    try {
+      flushSync(() => {
+        setImportingName(name)
+        setReportOpened(true)
+        setIsImporting(true)
+        setOpenProgress({ phase: 'convert', done: 0, total: 0 })
+      })
+      await savesSettled()
+      const { invoke } = await import('@tauri-apps/api/core')
+      let bytes: Uint8Array
+      try {
+        bytes = new Uint8Array(await invoke<ArrayBuffer>('convert_skp', { path }))
+      } catch (err: unknown) {
+        const reason = err instanceof Error ? err.message : String(err)
+        LogStore.log.warn('app', `Converting a large SKP failed: ${reason}`)
+        toastOpenFailure(t`Open failed: ${ph({ reason })}`, true)
+        return false
+      }
+      flushSync(() => setOpenProgress({ phase: 'view', done: 0, total: 1 }))
+      await nextPaint()
+      const discardsUnsaved = docSessionRef.current.dirty
+      if (!applyLoadedBytes(bytes, { name, label: OPEN_FILE_LABELS.skp })) return false
+      setDocSession(afterPartialOpen(name, Date.now()))
+      if (discardsUnsaved) void clearRecoverySnapshot()
+      lastReportedPathRef.current = null
+      invoke('set_document_path', { path: null }).catch(() => { /* older shell — ignore */ })
+      invoke('push_recent', { path }).catch(() => { /* ignore */ })
+      handleToast(t`This SketchUp file is too large to open directly, so Hefty converted it. Save keeps the model as a Hefty file; the SketchUp file stays as it is.`, undefined, { persistent: true })
+      return true
+    } finally {
+      setIsImporting(false)
+      setOpenProgress(null)
+      release()
+    }
+  }, [applyLoadedBytes, clearRecoverySnapshot, handleToast, holdOpen, savesSettled, toastOpenFailure])
+
   // The unified Open dialog: ONE picker accepting `.hew` plus every import
   // format, dispatching on the extension the user picked (see
   // fileHost.ts's openAny doc comment). A `.hew` pick applies directly; every
@@ -4711,6 +4754,10 @@ export default function App() {
 
       // A `.skp` picked through Open becomes the document's own file.
       if (pick.kind === 'skp') {
+        if (pick.convert === true && pick.path !== undefined) {
+          await openConvertedSkp(pick.name, pick.path)
+          return
+        }
         await runOpenSkp(scene, { name: pick.name, bytes: pick.bytes, handle: pick.handle ?? null })
         return
       }
@@ -4719,7 +4766,7 @@ export default function App() {
     } finally {
       openInFlightRef.current = false
     }
-  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runImportPick, runOpenSkp, pulseIfHeld])
+  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, pulseIfHeld])
 
   // File ▸ Import…'s explicit, import-only dialog (no `.hew` in its filter) —
   // kept alongside the unified Open dialog above for users who specifically
@@ -5447,6 +5494,12 @@ export default function App() {
       takeClaim()
       let landed = false
       try {
+        const { skpNeedsConvert } = await import('./io/tauriFileHost')
+        if (await skpNeedsConvert(path)) {
+          if (pulseIfHeld()) return false
+          landed = await openConvertedSkp(basenameOf(path), path)
+          return landed
+        }
         const buf = await readFile()
         if (pulseIfHeld()) return false
         landed = await runOpenSkp(scene, { name: basenameOf(path), bytes: new Uint8Array(buf), handle: path })
@@ -5472,7 +5525,7 @@ export default function App() {
       return false
     }
     return runImportPick(scene, pick)
-  }, [applyLoadedBytes, clearRecoverySnapshot, runImportPick, runOpenSkp, toastOpenFailure, bindLibraryItemForPath, withoutNoteOrReport, documentWritesSettled, pulseIfHeld])
+  }, [applyLoadedBytes, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, toastOpenFailure, bindLibraryItemForPath, withoutNoteOrReport, documentWritesSettled, pulseIfHeld])
 
   // File ▸ Revert to Saved, after its confirmation (and the live API's
   // `hew.doc.revert`, which asks none): read the saved file again, load it

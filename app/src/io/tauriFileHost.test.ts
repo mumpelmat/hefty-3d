@@ -40,6 +40,29 @@ describe('TauriFileHost.openImage', () => {
   })
 })
 
+describe('TauriFileHost.openAny of a SketchUp file', () => {
+  const PATH = '/Users/someone/plant.skp'
+
+  it('one too large for the kernel is handed on unread, to be converted', async () => {
+    mockInvoke.mockImplementation((cmd: string) => Promise.resolve(cmd === 'pick_open_path' ? PATH : true))
+    const pick = await new TauriFileHost().openAny()
+    expect(pick).toMatchObject({ kind: 'skp', name: 'plant.skp', path: PATH, handle: PATH, convert: true })
+    expect(mockInvoke).toHaveBeenLastCalledWith('skp_needs_convert', { path: PATH })
+    expect(mockInvoke.mock.calls.map(([cmd]) => cmd as string)).not.toContain('read_file')
+  })
+
+  it.each([
+    ['the shell says it fits', () => Promise.resolve(false)],
+    ['the shell does not know the question', () => Promise.reject(new Error('command not found'))],
+  ])('is read as before when %s', async (_why, answer) => {
+    mockInvoke.mockImplementation((cmd: string) =>
+      cmd === 'pick_open_path' ? Promise.resolve(PATH) : cmd === 'skp_needs_convert' ? answer() : Promise.resolve(new Uint8Array([5]).buffer))
+    const pick = await new TauriFileHost().openAny()
+    expect(pick).toMatchObject({ kind: 'skp', bytes: new Uint8Array([5]) })
+    expect(pick).not.toHaveProperty('convert')
+  })
+})
+
 describe('TauriFileHost.exportBinary start folder (Save PDF)', () => {
   const pdf = { description: 'PDF', ext: 'pdf', mime: 'application/pdf' }
   const filters = [{ name: 'PDF', extensions: ['pdf'] }]

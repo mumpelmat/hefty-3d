@@ -58,6 +58,7 @@ mod print;
 mod qr;
 // The native save panel with the format list (and its options) in it.
 mod save_panel;
+mod skp_convert;
 // The "Open on Phone" relay client + the server setting it is bound to
 // (Settings ▸ Advanced ▸ Server) — see its module doc for why the requests
 // live in Rust rather than behind an HTTP plugin scope.
@@ -4103,6 +4104,8 @@ fn main() {
             claude_desktop::claude_desktop_status,
             claude_desktop::claude_desktop_connect,
             claude_desktop::claude_desktop_disconnect,
+            skp_convert::skp_needs_convert,
+            skp_convert::convert_skp,
             report_client::report_submit,
             follow::follow_list,
             follow::follow_check,
