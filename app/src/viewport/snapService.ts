@@ -74,6 +74,10 @@ export const SOFT_AXIS_BREAK_APERTURE_SCALE = SNAP_BREAK_RADIUS_PX / SNAP_RADIUS
  */
 export const COARSE_POINTER_APERTURE_SCALE = 2
 
+/** Half a frame at 60 Hz: what a snap may cost while the camera is dragged
+ * (`SnapService.isCostly`). */
+const SNAP_FRAME_BUDGET_MS = 8
+
 /** Snap kinds that are discrete/linear inference targets worth holding onto
  * with hysteresis. Excludes the broad-area 'ground' and 'on-face' snaps, where
  * "resistance" has no meaning (any point on the face/ground is equally valid). */
@@ -188,6 +192,8 @@ export class SnapService {
   private lastSnap: Snap | null = null
   /** Precision mode — see `setPrecision`. */
   private precision = false
+  /** How long the kernel took over the last `resolve`, in milliseconds. */
+  private lastCostMs = 0
 
   constructor(scene: Scene) {
     this.scene = scene
@@ -247,6 +253,15 @@ export class SnapService {
    */
   setPointSource(source: (() => readonly P3[]) | null): void {
     this.pointSource = source
+  }
+
+  /**
+   * Whether the last `resolve` took longer than a frame can spare. In a very
+   * large model a ray through a dense spot does; a camera drag asks this
+   * before it re-resolves a snap on every frame that nobody is waiting for.
+   */
+  isCostly(): boolean {
+    return this.lastCostMs > SNAP_FRAME_BUDGET_MS
   }
 
   /** The app point nearest the cursor within reach, or null: held points
@@ -318,6 +333,7 @@ export class SnapService {
     pick?: boolean,
     seeThroughPoints?: boolean,
   ): Snap | null {
+    const started = performance.now()
     try {
       const [ox, oy, oz] = ray.origin
       const [dx, dy, dz] = ray.direction
@@ -342,6 +358,8 @@ export class SnapService {
     } catch (err) {
       console.warn('[SnapService] scene.snap() threw unexpectedly:', err)
       return null
+    } finally {
+      this.lastCostMs += performance.now() - started
     }
   }
 
@@ -436,6 +454,7 @@ export class SnapService {
      */
     fallbackPlane?: { point: [number, number, number]; normal: [number, number, number] },
   ): { snap: Snap | null; fromKernel: boolean } {
+    this.lastCostMs = 0
     const anchorArr = anchor !== undefined ? new Float64Array(anchor) : null
     const lockDirectionArr = lockDirection != null ? new Float64Array(lockDirection) : null
     const constraintPlaneArr =
