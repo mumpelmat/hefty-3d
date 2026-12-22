@@ -768,9 +768,10 @@ below.
 - `Sketch::move_edges_stretching` and wasm `draft_stretch_edges`: moving
   selected lines with the lines meeting them stretching to follow
   (SketchUp's Move on lines), a solid's boundary corners pinned and a line
-  stretched to nothing welding away. Move uses it for an in-plane
-  translation of selected lines (SketchUp's way); Rotate, Scale, Flip,
-  every copy and a move off the plane still take the lines alone,
+  stretched to nothing welding away. Move and Rotate use it for selected
+  lines that stay in their plane (SketchUp's way), so a turned line keeps
+  its length and a closed shape stays closed; Scale, Flip, every copy
+  and a move off the plane still take the lines alone,
   detached at their ends (unified-drafting §8)
 
 ### Curves and curved surfaces
