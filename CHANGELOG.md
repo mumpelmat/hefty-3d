@@ -16,8 +16,10 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
-The next release is Hefty 1.6.0. What this fork adds comes first, then what
-it takes over from Hew after 1.5.2.
+## [1.6.0] (2026-12-22) - The First Hefty Release
+
+Hefty 1.6.0 is the first release of this fork. What Hefty adds comes first,
+then what it takes over from Hew after 1.5.2.
 
 ### Added in Hefty
 
@@ -90,9 +92,6 @@ it takes over from Hew after 1.5.2.
 - A typed `0` in Push/Pull and Offset turns red with "Type a distance other than 0." when you press `Enter` or pause for half a second, and nothing is committed. It used to be refused after `Enter` with "Move more before committing". Keep typing, `0.5` for example, and the red clears.
 - A number typed while the active tool has nothing to apply it to shows in red with a reason such as "Select has no value to type right now." The digits used to be ignored or to switch tools one key at a time. A single `1` to `6` with nothing typed still switches tools.
 - Position Texture ends its session when the model changes under it, for example by an undo. The pins go away and a note beside the cursor reads "Position Texture ended because the model changed. Click the face to start again." The pins used to stay on screen until you next moved the mouse, clicked, or typed.
-
-### Fixed
-
 - A tag nested under a hidden tag is written hidden in a file saved as SketchUp 2021 or older, where Hew writes tags flat, and a scene that hides a tag hides the tags nested under it. Both used to come out visible in SketchUp.
 
 ## [1.5.2] (2026-12-05) - The "Safe Keeping" Release
