@@ -57,8 +57,8 @@
 # TAURI_SIGNING_PRIVATE_KEY (independent of OS code signing). OS signing
 # (Apple notarization, SignPath) is added later by supplying the documented
 # secrets — macOS builds are ad-hoc signed and Windows installers unsigned
-# until then, which draft smoke tests must expect (right-click-open /
-# SmartScreen "More info").
+# until then, which draft smoke tests must expect (System Settings ▸ Privacy
+# & Security ▸ Open Anyway / SmartScreen "More info").
 #
 # The tagged commit is assumed CI-green — this workflow builds and bundles;
 # it does not re-run the verify gate.
@@ -129,8 +129,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The Intel runner: the arm64 pool behind `macos-latest` often
+          # assigns a fork no runner. The app is universal either way.
           - name: macos-universal
-            os: macos-latest
+            os: macos-26-intel
             args: --target universal-apple-darwin --bundles app,dmg
           - name: windows-x64
             os: windows-latest
@@ -298,9 +300,10 @@ jobs:
       # Apple code signing + notarization (RR9). Exported through GITHUB_ENV
       # only when the secrets exist: `env:` on a step always materializes
       # unset secrets as empty strings, and an empty APPLE_SIGNING_IDENTITY
-      # would send codesign chasing an identity named "" instead of falling
-      # back to ad-hoc signing. With no secrets set, this step is a no-op and
-      # the macOS build stays ad-hoc signed (the pre-RR9 posture). tauri-action
+      # would send codesign chasing an identity named "". With no secrets set,
+      # the identity is `-`, which signs ad hoc. It has to be named: left
+      # unset, the Tauri CLI does not sign the bundle, and macOS calls a
+      # downloaded copy damaged, with no way to open it anyway. tauri-action
       # imports the .p12 into a throwaway keychain; notarization (and
       # stapling) engage only when the App Store Connect API-key trio exists.
       - name: Stage Apple signing credentials
@@ -324,6 +327,7 @@ jobs:
             } >> "$GITHUB_ENV"
             echo "::notice::Apple code signing enabled."
           else
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
             echo "::notice::APPLE_CERTIFICATE not set — macOS build will be ad-hoc signed."
           fi
           if [ -n "$API_KEY_CONTENT" ]; then
@@ -1093,7 +1097,7 @@ jobs:
           if [ "$APPLE_SIGNED" = "true" ]; then
             MAC_NOTE="The macOS disk image is signed and notarized; one universal app"
           else
-            MAC_NOTE="One universal macOS app"
+            MAC_NOTE="The macOS app is not notarized, so macOS blocks its first start: allow it in **System Settings → Privacy & Security → Open Anyway**. One universal app"
           fi
 
           cat > body.md <<EOF

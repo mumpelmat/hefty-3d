@@ -43,7 +43,8 @@ env:
 jobs:
   macos:
     if: inputs.macos
-    runs-on: macos-latest
+    # Intel, as in release.yml: `macos-latest` often assigns a fork no runner.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
