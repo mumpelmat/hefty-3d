@@ -16,6 +16,10 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Added in Hefty
+
+- A [materials cookbook](docs/MATERIALS_COOKBOOK.md) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.
+
 ## [1.6.0] (2026-12-22) - The First Hefty Release
 
 Hefty 1.6.0 is the first release of this fork. What Hefty adds comes first,

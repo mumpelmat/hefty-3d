@@ -152,6 +152,7 @@ holds the exhaustive references AI agents work from.
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What works now and where Hew is going |
 | [docs/INTEROP.md](docs/INTEROP.md) | Import/export formats and their limits |
 | [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) | Running your own Hew web app and relay |
+| [docs/MATERIALS_COOKBOOK.md](docs/MATERIALS_COOKBOOK.md) | Making tiles, wood, metal, and concrete for the Library, by yourself or with an AI |
 | [docs/API_GUIDE.md](docs/API_GUIDE.md) | Driving Hew from a program or an AI agent — start here |
 | [docs/API_REFERENCE.gen.md](docs/API_REFERENCE.gen.md) | Every API command: parameters, results, refusals |
 

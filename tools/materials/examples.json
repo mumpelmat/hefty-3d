@@ -1,0 +1,56 @@
+{
+  "materials": [
+    {
+      "name": "Porcelain tile 60 x 60, warm gray",
+      "collection": "Tiles/Floor",
+      "keywords": ["tile", "porcelain", "gray", "floor"],
+      "use": "floor",
+      "seed": 1,
+      "pattern": { "type": "tiles", "piece": [0.597, 0.597], "columns": 3, "rows": 3, "joint": 0.003, "joint_color": "#8f8b84", "tone_spread": 0.02 },
+      "surface": { "type": "stone", "color": "#b9b3a9", "contrast": 0.7, "speckle": 0.4 },
+      "roughness": 0.55
+    },
+    {
+      "name": "Metro tile 20 x 10, white",
+      "collection": "Tiles/Wall",
+      "keywords": ["tile", "metro", "subway", "white", "wall"],
+      "use": "wall",
+      "seed": 2,
+      "pattern": { "type": "tiles", "piece": [0.198, 0.098], "columns": 4, "rows": 8, "joint": 0.002, "joint_color": "#a9a7a2", "shift": 0.5, "tone_spread": 0.012 },
+      "surface": { "type": "ceramic", "color": "#eceae4" },
+      "roughness": 0.2
+    },
+    {
+      "name": "Oak planks, natural",
+      "collection": "Wood/Floor",
+      "keywords": ["wood", "oak", "planks", "parquet", "floor"],
+      "use": "floor",
+      "seed": 3,
+      "pattern": { "type": "planks", "piece": [0.18, 1.8], "columns": 10, "rows": 1, "joint": 0.002, "joint_color": "#5a4430", "shift": 0.3, "tone_spread": 0.035 },
+      "surface": { "type": "wood", "color": "#cfab7c", "dark": "#94693d" },
+      "pixels": 2048,
+      "roughness": 0.65
+    },
+    {
+      "name": "Stainless steel, brushed",
+      "collection": "Metal",
+      "keywords": ["metal", "steel", "stainless", "brushed"],
+      "use": "wall",
+      "seed": 4,
+      "size": [0.5, 0.5],
+      "surface": { "type": "brushed", "color": "#c9cbcd" },
+      "metallic": 0.3,
+      "roughness": 0.35
+    },
+    {
+      "name": "Exposed concrete with tie holes",
+      "collection": "Concrete",
+      "keywords": ["concrete", "exposed", "formwork", "tie holes", "wall"],
+      "use": "wall",
+      "seed": 5,
+      "pattern": { "type": "panels", "piece": [1.196, 2.396], "columns": 2, "rows": 1, "joint": 0.004, "joint_color": "#77756f", "tone_spread": 0.02, "holes": [2, 3], "hole_diameter": 0.03 },
+      "surface": { "type": "concrete", "color": "#a9a7a1" },
+      "roughness": 0.9
+    }
+  ]
+}
