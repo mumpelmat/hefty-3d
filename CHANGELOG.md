@@ -20,6 +20,10 @@ files altogether says so under **Changed**.
 
 - A [materials cookbook](docs/MATERIALS_COOKBOOK.md) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.
 
+### Fixed in Hefty
+
+- The basic materials Stainless steel, Aluminium, and Copper were much too dark. They are lighter now and read as metal. Metals already in a Library or a model keep their old values.
+
 ## [1.6.0] (2026-12-22) - The First Hefty Release
 
 Hefty 1.6.0 is the first release of this fork. What Hefty adds comes first,

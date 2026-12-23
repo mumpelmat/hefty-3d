@@ -13,6 +13,7 @@ import { setupI18n } from '@lingui/core'
 import init, { Scene, read_item_summary_json } from '../wasm/pkg/wasm_api.js'
 import { STARTER_MATERIALS, buildStarterItems, starterId } from './starterMaterials'
 import { brick, encodePng } from './proceduralTextures'
+import { phongLook } from '../viewport/pbrLook'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
@@ -57,6 +58,16 @@ describe('starter materials', () => {
     expect(info.has_texture()).toBe(true)
     info.free()
     doc.free()
+  })
+
+  it('keeps the metals bright enough to read as metal', () => {
+    const metals = STARTER_MATERIALS.filter((m) => (m.pbr?.[0] ?? 0) > 0)
+    expect(metals).toHaveLength(3)
+    for (const m of metals) {
+      const [r, g, b] = m.color
+      const look = phongLook([r / 255, g / 255, b / 255], ...m.pbr!)
+      expect(look.diffuseScale, m.name.message).toBeGreaterThanOrEqual(0.65)
+    }
   })
 
   it('is deterministic', () => {

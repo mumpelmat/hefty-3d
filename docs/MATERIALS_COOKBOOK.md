@@ -290,8 +290,8 @@ white and pure black, because shading doesn't show on them: stay between
 ## Metal
 
 Hefty shows metal in a simplified way, without reflections, and `metallic`
-darkens the color. At 1 the color is almost black. **Use 0.2 to 0.4**, and a
-lighter color than you would expect.
+darkens the color. At 1 only a fifth of the color is left. **Use 0.2 to 0.4**,
+and a lighter color than you would expect.
 
 | Kind | `color` | `metallic` | `roughness` |
 | --- | --- | --- | --- |
@@ -521,7 +521,7 @@ publish the folder as
 | Pieces are too large or small | Check `piece`: it is in meters, so 60 cm is `0.6` |
 | A spot repeats like a grid | More `columns` and `rows`, less `contrast`, or a larger `size` |
 | Single boards or tiles stick out | Lower `tone_spread`, or try another `seed` |
-| Metal is almost black | `metallic` of 0.2 to 0.4, and a lighter `color` |
+| Metal is much too dark | `metallic` of 0.2 to 0.4, and a lighter `color` |
 | It looks washed out or flat | A darker `color`. Bright faces in the sun come close to white. |
 | It flickers or blurs at a distance | Wider joints, less fine detail, a smaller `size` |
 | `it does not repeat` | The picture has a seam. Leave out `"seamless": true`. |

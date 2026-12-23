@@ -32,7 +32,9 @@ interface StarterMaterial {
   color: [number, number, number]
   /** Opacity 0..1 (glass). */
   alpha?: number
-  /** Metallic and roughness 0..1. */
+  /** Metallic and roughness 0..1. The viewport has no reflections and takes
+   *  diffuse light away as metallic rises (viewport/pbrLook.ts), so a metal
+   *  stays at 0.2 to 0.4: at 1 it draws far too dark. */
   pbr?: [number, number]
   /** A picture and the meters it covers. */
   texture?: { draw: () => RgbImage; size: number }
@@ -57,9 +59,9 @@ export const STARTER_MATERIALS: readonly StarterMaterial[] = [
   { key: '0d', name: msg`Light blue`, color: [150, 190, 225] },
   { key: '10', name: msg`Clear glass`, color: [200, 225, 235], alpha: 0.3 },
   { key: '11', name: msg`Tinted glass`, color: [90, 130, 140], alpha: 0.5 },
-  { key: '20', name: msg`Stainless steel`, color: [190, 192, 195], pbr: [1, 0.3] },
-  { key: '21', name: msg`Aluminium`, color: [210, 212, 215], pbr: [1, 0.45] },
-  { key: '22', name: msg`Copper`, color: [184, 115, 51], pbr: [1, 0.35] },
+  { key: '20', name: msg`Stainless steel`, color: [201, 203, 205], pbr: [0.3, 0.35] },
+  { key: '21', name: msg`Aluminium`, color: [212, 214, 216], pbr: [0.25, 0.45] },
+  { key: '22', name: msg`Copper`, color: [207, 132, 85], pbr: [0.3, 0.35] },
   { key: '30', name: msg`Brick`, color: [255, 255, 255], texture: { draw: brick, size: 0.5 } },
   { key: '31', name: msg`Ceramic tiles`, color: [255, 255, 255], texture: { draw: tiles, size: 0.6 } },
   { key: '32', name: msg`Oak`, color: [255, 255, 255], texture: { draw: wood, size: 0.5 } },
