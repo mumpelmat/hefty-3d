@@ -70,6 +70,15 @@ updates from there themselves. The original Hew, without this fork's
 changes, is at [hew3d.com/download](https://hew3d.com/download) and runs in
 the browser at [app.hew3d.com](https://app.hew3d.com).
 
+Hefty is not signed with an Apple or Microsoft certificate yet, so your
+system asks once before it runs it:
+
+- **macOS:** Drag Hefty to Applications and open it. macOS blocks it. Close
+  the message, go to **System Settings → Privacy & Security**, scroll down,
+  and click **Open Anyway**. After that, Hefty opens as usual.
+- **Windows:** If SmartScreen warns, choose **More info**, then **Run
+  anyway**.
+
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what's shipped and what's
 planned.
 
