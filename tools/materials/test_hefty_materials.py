@@ -104,11 +104,11 @@ class Pictures(unittest.TestCase):
         # pixels, and a half one on each side that this leaves out.
         self.assertEqual(dark.tolist(), [*range(0, 12), *range(488, 512), *range(988, 1000)])
 
-    def test_a_wall_picture_is_turned_and_its_size_with_it(self):
-        r = recipe(use="wall", size=[0.8, 0.4])
+    def test_a_turned_picture_swaps_its_sides_and_its_size(self):
+        r = recipe(turn=True, size=[0.8, 0.4])
         upright = hm.draw(r)
         self.assertEqual(upright.size, (512, 256))
-        self.assertEqual(hm.as_hefty_lays_it(r, upright).size, (256, 512))
+        self.assertEqual(hm.turned(r, upright).size, (256, 512))
         self.assertEqual(r.world_size(), (0.4, 0.8))
         self.assertEqual(recipe(size=[0.8, 0.4]).world_size(), (0.8, 0.4))
 
@@ -127,7 +127,7 @@ class Refusals(unittest.TestCase):
         self.refused("does not fit the pattern", size=[1, 1], pattern=tiles())
         self.refused("thinner than one pixel", size=None, pattern=tiles(piece=[0.998, 0.998], joint=0.002))
         self.refused("surface.source is missing", surface={"type": "image", "file": "a.png"})
-        self.refused("use must be", use="ceiling")
+        self.refused("turn must be", turn="wall")
 
     def test_two_materials_of_one_name_are_refused(self):
         with tempfile.TemporaryDirectory() as t:
@@ -147,7 +147,7 @@ class Library(unittest.TestCase):
     def test_a_second_build_renews_the_items(self):
         plain = {"type": "plain", "color": "#b87333"}
         recipes = [
-            recipe(name="Wall tile", use="wall", size=None, pattern=tiles(), collection="Tiles/Wall", keywords=["tile"]),
+            recipe(name="Wall tile", size=None, pattern=tiles(), collection="Tiles/Wall", keywords=["tile"]),
             recipe(name="Copper", size=None, surface=plain, metallic=0.3, roughness=0.4, opacity=0.5),
         ]
         with tempfile.TemporaryDirectory() as t:

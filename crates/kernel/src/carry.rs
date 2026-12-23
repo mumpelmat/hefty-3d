@@ -441,12 +441,31 @@ pub const SECTION_PLANES: FeatureDef = FeatureDef {
 /// The top-level key [`SECTION_PLANES`] claims.
 pub(crate) const SECTION_PLANES_KEY: &str = "section_planes";
 
+/// `hefty-texture-axes`: `objects[].texture_axes`, where a texture lies on
+/// the faces of an Object that have no UV frame (`texture_axes.rs`). An
+/// Object that shows a texture so and has no such key lies as files wrote
+/// it before the feature. `keep`: a build that cannot read the key draws
+/// the picture the old way round, and when it moves the Object the key goes
+/// on saying which way is up.
+pub const TEXTURE_AXES: FeatureDef = FeatureDef {
+    name: "hefty-texture-axes",
+    since: "1.6.1",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["objects.texture_axes"],
+    label_key: "hefty-texture-axes",
+    validate: Some(validate_texture_axes),
+};
+
+/// The key [`TEXTURE_AXES`] claims on an object entry.
+pub(crate) const TEXTURE_AXES_KEY: &str = "texture_axes";
+
 /// The features this build writes (D26), in ascending name order. Every
 /// entry must be named in `HEW_FILE_FORMAT.md`, apply `readonly` only to
 /// objects, groups and components, and never claim a `block:` under
 /// `keep`; the `d26_registry_self_test` spec checks each.
 #[cfg(not(feature = "format-probe"))]
-pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW, SECTION_PLANES];
+pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW, SECTION_PLANES, TEXTURE_AXES];
 
 /// The features this build writes (D26): under `format-probe`, the released
 /// ones and the probe features of D28 (see `carry_probe.rs`).
@@ -2032,7 +2051,23 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
-    if items.is_empty() && own.is_empty() && own_view.is_empty() && own_planes.is_none() {
+    // The axes this build writes from its Objects; a carried `texture_axes`
+    // (a leftover) on the same object gives way to them.
+    let own_axes = own_texture_axes(data, &built.manifest);
+    if !own_axes.is_empty() {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Sid(s), CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty() && k == TEXTURE_AXES_KEY && own_axes.iter().any(|(o, _)| o == s))
+            }
+            _ => true,
+        });
+    }
+    if items.is_empty()
+        && own.is_empty()
+        && own_view.is_empty()
+        && own_planes.is_none()
+        && own_axes.is_empty()
+    {
         return serialize::write_container(
             &baseline,
             &built.geometry_buffers,
@@ -2130,6 +2165,22 @@ pub(crate) fn write_document(
             Member {
                 key: BLEND_SIDES_KEY.to_string(),
                 key_raw: BLEND_SIDES_KEY.to_string(),
+                raw,
+            },
+        ));
+    }
+
+    if !own_axes.is_empty() {
+        features.insert(TEXTURE_AXES.name);
+    }
+    for (sid, raw) in own_axes {
+        entry_keys.push((
+            "objects",
+            sid,
+            Vec::new(),
+            Member {
+                key: TEXTURE_AXES_KEY.to_string(),
+                key_raw: TEXTURE_AXES_KEY.to_string(),
                 raw,
             },
         ));
@@ -2538,6 +2589,7 @@ impl Document {
             && !writes_blend_sides(&data)
             && !writes_scene_view(&data)
             && data.section_planes.is_none()
+            && texture_axes_rows(&data).is_empty()
         {
             return serialize::encode_document(data);
         }
@@ -3083,6 +3135,68 @@ fn validate_section_planes(
         && crate::section_planes::SectionPlanesFeature::parse(raw).is_some()
 }
 
+// ════════════════════════════════════════════════════════ texture axes
+
+/// [`TEXTURE_AXES`]'s `validate`: the item is the key itself on an object
+/// entry and reads as `TextureAxes::parse` reads it.
+fn validate_texture_axes(
+    _doc: &Document,
+    objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    path.is_empty()
+        && key == TEXTURE_AXES_KEY
+        && owner.and_then(|s| objects.id(s)).is_some()
+        && crate::texture_axes::TextureAxes::parse(raw).is_some()
+}
+
+/// The `texture_axes` text of each object a save writes, by its place in
+/// the manifest's `objects`: every one that shows a texture through axes a
+/// file without the key would not give it.
+fn texture_axes_rows(data: &DocSaveData) -> Vec<(usize, String)> {
+    let textured: BTreeSet<MaterialId> = data
+        .materials
+        .iter()
+        .filter(|(_, m)| m.texture.is_some())
+        .map(|(id, _)| *id)
+        .collect();
+    if textured.is_empty() {
+        return Vec::new();
+    }
+    let placements: Vec<_> = data
+        .instances
+        .iter()
+        .map(|&(_, def, _, _, _, owner, m)| (def, owner, m))
+        .collect();
+    let given = crate::document::texture_axes::textured_definitions(&placements, &textured);
+    data.world_objects
+        .iter()
+        .map(|(_, o)| (o, false))
+        .chain(
+            data.def_objects
+                .iter()
+                .map(|(_, o, def)| (o, given.contains(def))),
+        )
+        .enumerate()
+        .filter_map(|(i, (o, inherits))| {
+            let text = o.texture_axes().to_text()?;
+            crate::document::texture_axes::shows_axes(o, &textured, inherits).then_some((i, text))
+        })
+        .collect()
+}
+
+/// [`texture_axes_rows`] by the `sid` of each object entry of `manifest`.
+fn own_texture_axes(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String)> {
+    texture_axes_rows(data)
+        .into_iter()
+        .filter_map(|(i, text)| Some((manifest.objects.get(i)?.sid?, text)))
+        .collect()
+}
+
 /// The declaration this build writes for a feature it knows.
 fn declaration(def: &FeatureDef) -> String {
     let claims: Vec<String> = def
@@ -3139,6 +3253,20 @@ impl CarryTable {
         .into_iter()
         .find(|(k, _)| *k == CarryKey::Document)
         .map(|(_, f)| f)
+    }
+
+    /// Takes out every `hefty-texture-axes` item that passed its
+    /// `validate`, by the `sid` of the object that owns it, as
+    /// [`Self::take_blend_sides`] does.
+    pub(crate) fn take_texture_axes(&mut self) -> Vec<(u64, crate::texture_axes::TextureAxes)> {
+        self.take_known(TEXTURE_AXES.name, |data| match data {
+            CarriedData::Key { path, key, raw, .. }
+                if path.is_empty() && key == TEXTURE_AXES_KEY =>
+            {
+                crate::texture_axes::TextureAxes::parse(raw)
+            }
+            _ => None,
+        })
     }
 
     /// Takes out every item of the known feature `name` that is no
@@ -3479,7 +3607,12 @@ mod probe_wall_tests {
     use super::*;
 
     /// The features a release writes.
-    const RELEASED: &[&str] = &["blend-sides", "hefty-scene-view", "hefty-section-planes"];
+    const RELEASED: &[&str] = &[
+        "blend-sides",
+        "hefty-scene-view",
+        "hefty-section-planes",
+        "hefty-texture-axes",
+    ];
 
     /// D28 production wall. Without `format-probe` the registry holds the
     /// released features only, no probe is known and `load_masked` does

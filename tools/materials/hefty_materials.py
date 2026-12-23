@@ -35,7 +35,7 @@ class RecipeError(Exception):
 # ── Reading a recipe ────────────────────────────────────────────────────
 
 RECIPE_KEYS = {
-    "name", "collection", "keywords", "use", "size", "pixels", "seed", "pattern",
+    "name", "collection", "keywords", "turn", "size", "pixels", "seed", "pattern",
     "surface", "metallic", "roughness", "opacity",
 }
 PATTERN_KEYS = {
@@ -107,9 +107,9 @@ class Recipe:
         if (not isinstance(self.keywords, list) or len(self.keywords) > 32
                 or not all(isinstance(k, str) and 0 < len(k) <= 64 for k in self.keywords)):
             raise RecipeError("keywords must be a list of up to 32 words")
-        self.use = raw.get("use", "floor")
-        if self.use not in ("floor", "wall"):
-            raise RecipeError('use must be "floor" or "wall"')
+        self.turn = raw.get("turn", False)
+        if not isinstance(self.turn, bool):
+            raise RecipeError("turn must be true or false")
         self.seed = int(number(raw, "seed", 1, 0, 2**31, "recipe"))
         self.metallic = number(raw, "metallic", 0, 0, 1, "recipe")
         self.roughness = number(raw, "roughness", 1, 0, 1, "recipe")
@@ -171,8 +171,8 @@ class Recipe:
                 raise RecipeError("pattern.holes must be [columns, rows] of holes in one panel")
 
     def world_size(self):
-        """The size Hefty needs. It lays a picture on a wall a quarter turn round."""
-        return self.size[::-1] if self.use == "wall" else self.size
+        """The size of the picture as Hefty gets it."""
+        return self.size[::-1] if self.turn else self.size
 
     def file_name(self):
         slug = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")
@@ -479,9 +479,9 @@ def preview(picture):
     return out
 
 
-def as_hefty_lays_it(recipe, picture):
-    """A wall picture turned, so it stands upright once Hefty has laid it."""
-    return picture.transpose(Image.Transpose.ROTATE_90) if recipe.use == "wall" else picture
+def turned(recipe, picture):
+    """The picture as Hefty gets it: a quarter turn round if the recipe says so."""
+    return picture.transpose(Image.Transpose.ROTATE_90) if recipe.turn else picture
 
 
 def encode(picture):
@@ -504,9 +504,9 @@ def make(recipes, out):
             continue
         picture = draw(r)
         errors, warnings = check(picture, r.pattern["type"] != "none" and r.joint > 0)
-        (pictures / f"{r.file_name()}.jpg").write_bytes(encode(as_hefty_lays_it(r, picture)))
+        (pictures / f"{r.file_name()}.jpg").write_bytes(encode(turned(r, picture)))
         preview(picture).save(previews / f"{r.file_name()}.jpg", quality=90)
-        print(f"{'FAIL ' if errors else 'ok   '} {r.name}: {r.size[0]:.4g} x {r.size[1]:.4g} m, {picture.width} x {picture.height} pixels, for a {r.use}")
+        print(f"{'FAIL ' if errors else 'ok   '} {r.name}: {r.size[0]:.4g} x {r.size[1]:.4g} m, {picture.width} x {picture.height} pixels{', turned' if r.turn else ''}")
         for e in errors:
             print(f"      error: {e}")
         for w in warnings:

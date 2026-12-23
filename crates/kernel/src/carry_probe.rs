@@ -116,6 +116,7 @@ pub static FEATURES: &[FeatureDef] = &[
     },
     crate::carry::SCENE_VIEW,
     crate::carry::SECTION_PLANES,
+    crate::carry::TEXTURE_AXES,
 ];
 
 /// `format-probe-ref`'s `validate`: the item is a key whose value is the

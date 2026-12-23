@@ -3207,7 +3207,12 @@ fn d28_the_probes_cover_the_claim_forms_and_rule_cells() {
     let released: Vec<_> = released.iter().map(|d| d.name).collect();
     assert_eq!(
         released,
-        ["blend-sides", "hefty-scene-view", "hefty-section-planes"]
+        [
+            "blend-sides",
+            "hefty-scene-view",
+            "hefty-section-planes",
+            "hefty-texture-axes"
+        ]
     );
     let claims: Vec<&str> = defs.iter().flat_map(|d| d.claims.iter().copied()).collect();
     let any = |f: &dyn Fn(&str) -> bool| claims.iter().any(|c| f(c));

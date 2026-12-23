@@ -20,6 +20,12 @@ files altogether says so under **Changed**.
 
 - A materials cookbook (`docs/MATERIALS_COOKBOOK.md`) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.
 
+### Changed in Hefty
+
+- **Textures stand upright on walls.** Rows of bricks run level and boards stand on end, as in SketchUp. On floors the top of the picture points along the green axis. Solids with a texture in an existing file keep the look they have. They change once you repaint them completely.
+- **A pattern moves with its solid.** Move, Rotate, and mirroring carry the texture along. Before, it stayed in place and slid over the solid. Scale keeps the tiles at their real size.
+- A file with textured solids of this kind now needs Hew 1.5.1 or later to open. Hew and Hefty 1.6.0 open it and draw those textures the old way.
+
 ### Fixed in Hefty
 
 - The basic materials Stainless steel, Aluminium, and Copper were much too dark. They are lighter now and read as metal. Metals already in a Library or a model keep their old values.

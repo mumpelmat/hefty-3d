@@ -2124,7 +2124,7 @@ impl<'d> Author<'d> {
                 .and_then(|(id, tex)| {
                     let frame = f
                         .uv_frame
-                        .unwrap_or_else(|| planar_frame(n, tex.world_size));
+                        .unwrap_or_else(|| obj.texture_axes().projection(n).frame(tex.world_size));
                     let corners: Vec<Point3> = obj
                         .loop_half_edges(f.outer_loop)
                         .map(|h| verts[he[h].origin].position)
@@ -3032,19 +3032,6 @@ fn rim_circle(wall: &kernel::SurfaceRef, pa: Point3, pb: Point3) -> Option<kerne
     let center = axis_point + axis * ha;
     let on = |p: Point3| ((p - center).length() - radius).abs() <= tol;
     (on(pa) && on(pb)).then_some(kernel::CurveGeom { center, radius })
-}
-
-/// Hew's own placement of a texture on a face without a UV frame: the
-/// planar projection onto the face's plane basis, one tile per
-/// `world_size` (the tessellator's rule, as a frame).
-fn planar_frame(n: kernel::Vec3, world_size: [f64; 2]) -> kernel::UvFrame {
-    let (u, v) = tessellate::plane_basis(n);
-    kernel::UvFrame::new(
-        u * (1.0 / world_size[0]),
-        v * (1.0 / world_size[1]),
-        0.0,
-        0.0,
-    )
 }
 
 /// What an export says when a texture's position on a face painted through

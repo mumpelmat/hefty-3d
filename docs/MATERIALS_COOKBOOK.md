@@ -63,11 +63,11 @@ name.
    large floor. Show more pieces, so the picture repeats less often.
 5. **Up to 2048 pixels.** 1024 is right for most. Very fine lines flicker or
    blur at a distance.
-6. **Say what it is for.** On a floor the picture's top points along the red
-   axis. On a wall Hefty lays it a quarter turn round, so rows of tiles would
-   stand on end. The script turns pictures for walls by itself. A material
-   made for walls is turned the wrong way on a floor, and the other way round.
-   If you need both, make two materials.
+6. **Up is up.** On a wall and on a slope the picture's top points up. On a
+   floor it points along the green axis. Draw rows of tiles level and grain
+   from bottom to top. This needs a Hefty newer than 1.6.0, which lays
+   pictures on walls on their side. A solid with a texture from an older file
+   keeps its old lay.
 7. **The origin is known.** Use pictures you drew, generated, or have a license
    for, and write down where they come from. No logos, brands, or product
    names.
@@ -104,8 +104,8 @@ This writes to `materials-out`:
 
 | Folder or file | Holds |
 | --- | --- |
-| `pictures/` | the pictures Hefty gets, already turned for walls |
-| `previews/` | each picture three by three, upright, to look at |
+| `pictures/` | the pictures Hefty gets |
+| `previews/` | each picture three by three, to look at |
 | `CREDITS.md` | where each picture comes from |
 
 An `error` stops the build and says what to change. A `warning` doesn't.
@@ -139,14 +139,14 @@ it is `/Applications/Hefty.app/Contents/MacOS/hew-cli`, on Windows
 ## Recipe fields
 
 A file holds `{"materials": [ … ]}`. All lengths are in meters, and all
-sizes are as you see the material upright.
+sizes are as you see the material on a wall.
 
 | Field | Meaning | If left out |
 | --- | --- | --- |
 | `name` | Name in the Library. Say what it is, the size, and the color. | required |
 | `collection` | Folder in the Library, such as `Tiles/Floor` | none |
 | `keywords` | Words to find it by | none |
-| `use` | `floor` or `wall`. Also use `floor` for tabletops and `wall` for fronts and doors. | `floor` |
+| `turn` | `true` lays the finished picture a quarter turn round, for lying boards or grain across. | `false` |
 | `size` | What the picture covers, `[width, height]`. Only without a pattern; a pattern works it out. | |
 | `pixels` | Length of the longer side, 256 to 2048 | 1024 |
 | `seed` | Any whole number. The same recipe and seed give the same picture. | 1 |
@@ -217,7 +217,6 @@ white and pure black, because shading doesn't show on them: stay between
       "name": "Marble tile 60 x 120, white",
       "collection": "Tiles/Wall",
       "keywords": ["tile", "marble", "white", "wall"],
-      "use": "wall",
       "seed": 11,
       "pixels": 2048,
       "pattern": { "type": "tiles", "piece": [0.598, 1.198], "columns": 4, "rows": 2, "joint": 0.002, "joint_color": "#bdbbb6", "tone_spread": 0.01 },
@@ -251,10 +250,10 @@ white and pure black, because shading doesn't show on them: stay between
 - **Floors:** `planks`, boards of 0.12 to 0.22 × 1.2 to 2.2 m, joint 1 to 2 mm
   in a dark brown, `roughness` 0.5 to 0.8. Use 10 columns, 1 row, and a
   `shift` of 0.3, so end joints don't form stairs.
-- **Boards on a wall:** `planks` with `"use": "wall"` stand upright. For lying
-  boards use `floor`: a wall turns it.
+- **Boards on a wall:** `planks` stand upright. For lying boards add
+  `"turn": true`.
 - **Furniture and veneer:** no pattern, `size` of about `[1.2, 2.4]`, and
-  `wood`. Upright grain on fronts needs `"use": "wall"`.
+  `wood`. The grain stands upright on fronts. `"turn": true` lays it across.
 - Code draws a calm, even grain. For knots and strong figure, use a picture
   from an image generator as the surface.
 - If floors look striped, lower `tone_spread` to 0.02.
@@ -266,7 +265,6 @@ white and pure black, because shading doesn't show on them: stay between
       "name": "Walnut veneer, upright grain",
       "collection": "Wood/Furniture",
       "keywords": ["wood", "walnut", "veneer", "furniture"],
-      "use": "wall",
       "seed": 21,
       "pixels": 2048,
       "size": [1.2, 2.4],
@@ -306,7 +304,7 @@ and a lighter color than you would expect.
 
 - Smooth, painted, and polished metal needs no picture: use `plain`.
 - Brushed metal is `brushed` with a `size` of about `[0.5, 0.5]`. The brushing
-  runs up the picture. With `"use": "wall"` it stands upright on a wall.
+  runs up the picture, so it stands upright on a wall.
 - Weathering steel is `stone` with `"contrast": 2` and `"speckle": 1`.
 - A picture can't hold reflections. Don't draw them in: they would stay put
   while the view turns.
@@ -342,7 +340,7 @@ and a lighter color than you would expect.
 | Exposed concrete, formwork panels | `panels` of about 1.2 × 2.4 m, joint 3 to 5 mm, `holes` `[2, 3]`, `hole_diameter` 0.03, `pores` 0.4 |
 | Precast, smooth | no pattern, `size` `[2, 2]`, `contrast` 0.6, `pores` 0.1 |
 | Screed, polished floor | no pattern, `size` `[3, 3]`, `contrast` 1.3, `pores` 0, `roughness` 0.35 |
-| Board-marked | `planks` of 0.1 × 2 m with `"use": "wall"`, joint 2 mm, `joint_color` a little darker than the concrete, `tone_spread` 0.03 |
+| Board-marked | `planks` of 0.1 × 2 m, joint 2 mm, `joint_color` a little darker than the concrete, `tone_spread` 0.03 |
 | Concrete tile, paving | `tiles` of 0.4 × 0.4 m, joint 3 to 5 mm, `pores` 0.8 |
 
 Light concrete is around `#b9b7b1`, ordinary `#a9a7a1`, dark `#7f7e7a`. Keep
@@ -356,7 +354,6 @@ the gray slightly warm. A blue gray looks like plastic. `roughness` is 0.85 to
       "name": "Board-marked concrete",
       "collection": "Concrete",
       "keywords": ["concrete", "board-marked", "formwork", "wall"],
-      "use": "wall",
       "seed": 41,
       "pixels": 2048,
       "pattern": { "type": "planks", "piece": [0.098, 1.998], "columns": 20, "rows": 1, "joint": 0.002, "joint_color": "#85837d", "shift": 0.35, "tone_spread": 0.03 },
@@ -445,9 +442,7 @@ before you use it.
 
 ## Without the script
 
-The picture then has to repeat by itself, and you turn it for walls yourself:
-**for a wall, turn the finished picture a quarter turn counterclockwise and
-swap width and height.**
+The picture then has to repeat by itself.
 
 ### Over MCP
 
@@ -517,7 +512,7 @@ publish the folder as
 
 | What you see | What to do |
 | --- | --- |
-| Tiles or boards run the wrong way | Change `use` from `floor` to `wall`, or back |
+| Tiles or boards run the wrong way | Add `"turn": true`, or take it out |
 | Pieces are too large or small | Check `piece`: it is in meters, so 60 cm is `0.6` |
 | A spot repeats like a grid | More `columns` and `rows`, less `contrast`, or a larger `size` |
 | Single boards or tiles stick out | Lower `tone_spread`, or try another `seed` |

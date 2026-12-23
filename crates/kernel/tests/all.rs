@@ -241,6 +241,7 @@ mod tag_many_specs;
 mod tag_rename_specs;
 mod takes_part_specs;
 mod tangent_loop_specs;
+mod texture_axes_specs;
 mod transaction_specs;
 mod transform_exact_specs;
 mod triangulate_equality_specs;
