@@ -488,6 +488,18 @@ export function parseLengthToMeters(
 }
 
 /**
+ * Parse the text of a field that holds ONE length, a dialog's input. No pair
+ * can be typed there, so the decimal separator of the interface language is
+ * read beside `.`, and the value `formatLengthIn` put in the field reads back.
+ */
+export function parseLengthField(
+  input: string,
+  format: LengthFormat = getLengthUnit(),
+): number | null {
+  return parseLengthWith(input, format, intlLocale())
+}
+
+/**
  * Parse a typed dimensions string (Rectangle VCB) into `[width, depth]` in
  * METERS. Each component goes through `parseLengthToMeters`, so components
  * may carry explicit units and mix them freely — "1cm,100mm", "5',23\"" —

@@ -12,6 +12,7 @@
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { i18n } from '@lingui/core'
 import type { FontFaceEntry, FontProvider, FontProviderSet } from '../text/fontSources'
 import type { LoadedFont } from '../text/fonts'
 
@@ -359,6 +360,25 @@ describe('TextDialog size boxes at a coarse Precision', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'OK' })).toBeEnabled())
     } finally {
       setPrecision(3, 'm')
+    }
+  })
+
+  it('takes its own defaults, and a typed comma, where the interface writes a decimal comma', async () => {
+    setLengthUnit('m')
+    i18n.load('de', {})
+    i18n.activate('de')
+    const onPlace = vi.fn()
+    try {
+      const { container } = render(<TextDialog onPlace={onPlace} onCancel={vi.fn()} />)
+      const height = container.querySelector<HTMLInputElement>('#text-3d-height')!
+      expect(height.value).toContain(',')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'OK' })).toBeEnabled())
+      fireEvent.change(height, { target: { value: '0,0625' } })
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+      expect(onPlace.mock.calls[0][0].heightMeters).toBeCloseTo(0.0625, 12)
+    } finally {
+      i18n.load('en', {})
+      i18n.activate('en')
     }
   })
 })

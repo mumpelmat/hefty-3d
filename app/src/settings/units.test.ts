@@ -1,5 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
+import { i18n } from '@lingui/core'
 import {
+  parseLengthField,
   formatLengthIn,
   formatAreaIn,
   formatLengthLimitIn,
@@ -594,6 +596,44 @@ describe('parseDimensionsToMeters', () => {
     expect(parseDimensionsToMeters('3,0', 'm')).toBeNull()
     expect(parseDimensionsToMeters('3,-4', 'm')).toBeNull()
     expect(parseDimensionsToMeters('-1cm,2cm', 'm')).toBeNull()
+  })
+})
+
+describe('parseLengthField — a field that holds one length', () => {
+  const inLocale = (locale: string): void => {
+    i18n.load(locale, {})
+    i18n.activate(locale)
+  }
+  afterEach(() => inLocale('en'))
+
+  it('reads the decimal comma where the interface writes one, and the point too', () => {
+    inLocale('de')
+    expect(parseLengthField('100,0', 'mm')).toBeCloseTo(0.1, 12)
+    expect(parseLengthField('100.0', 'mm')).toBeCloseTo(0.1, 12)
+    expect(parseLengthField('1,5 cm', 'mm')).toBeCloseTo(0.015, 12)
+    expect(parseLengthField('1,2,3', 'mm')).toBeNull()
+    // The Measurements box keeps the comma for a pair, in every language.
+    expect(parseLengthToMeters('100,0', 'mm')).toBeNull()
+  })
+
+  it('refuses a comma where the interface writes a point', () => {
+    inLocale('en')
+    expect(parseLengthField('100.0', 'mm')).toBeCloseTo(0.1, 12)
+    expect(parseLengthField('100,0', 'mm')).toBeNull()
+  })
+
+  it('reads back every value formatLengthIn puts in a field', () => {
+    for (const locale of ['en', 'de', 'ru', 'ja', 'ar']) {
+      inLocale(locale)
+      for (const format of ['m', 'cm', 'mm', 'dec_in', 'frac_in', 'arch'] as const) {
+        for (const meters of [0.1, 0.005, 0.0254, 0.297, 1.5, 1234.5]) {
+          const text = formatLengthIn(meters, format, 'exact')
+          const back = parseLengthField(text, format)
+          expect(back, `${locale} ${format} ${text}`).not.toBeNull()
+          expect(Math.abs(back! - meters), `${locale} ${format} ${text}`).toBeLessThan(0.002)
+        }
+      }
+    }
   })
 })
 

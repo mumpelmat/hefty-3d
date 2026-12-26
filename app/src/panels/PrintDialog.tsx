@@ -25,7 +25,7 @@ import {
   type PrintController,
   type PrintControllerProps,
 } from '../print/usePrintController'
-import { formatLengthIn, LENGTH_SYSTEM_OF, parseLengthToMeters, type LengthFormat } from '../settings/units'
+import { formatLengthIn, LENGTH_SYSTEM_OF, parseLengthField, type LengthFormat } from '../settings/units'
 import { isComposingKey } from '../input/keyboard'
 import { useIsRtl } from '../i18n/direction'
 import { useBusyReason } from './busyReason'
@@ -293,8 +293,8 @@ function DesktopPrintDialog({ c, onClose }: { c: PrintController; onClose: () =>
   }
   const commitCustomPaper = (): void => {
     if (!paperDirty) return
-    const wM = parseLengthToMeters(paperWText, paperFmt)
-    const hM = parseLengthToMeters(paperHText, paperFmt)
+    const wM = parseLengthField(paperWText, paperFmt)
+    const hM = parseLengthField(paperHText, paperFmt)
     const err = c.applyCustomPaper(wM === null ? NaN : wM * 1000, hM === null ? NaN : hM * 1000)
     setPaperErr(err)
     if (err === null) setPaperDirty(false)

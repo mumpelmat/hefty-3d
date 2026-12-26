@@ -39,7 +39,7 @@ import {
   type FontProviderSet,
 } from '../text/fontSources'
 import { validateGlyphOutlines } from '../text/outlineValidation'
-import { formatLengthIn, getLengthUnit, getLengthUnitSuffix, parseLengthToMeters } from '../settings/units'
+import { formatLengthIn, getLengthUnit, getLengthUnitSuffix, parseLengthField } from '../settings/units'
 import { isComposingKey } from '../input/keyboard'
 import { getBusy, pulseBusy } from '../api/busyState'
 import { useBusyReason } from './busyReason'
@@ -208,7 +208,8 @@ const STYLE_SELECT_STYLE: React.CSSProperties = {
 
 /** Height/depth default to a sign-scale 100 mm and 5 mm — a legible
  *  starting point for the maker use case the design doc targets; any typed
- *  length grammar (`parseLengthToMeters`) is accepted, matching the VCB. */
+ *  length grammar (`parseLengthField`) is accepted, with the decimal separator
+ *  of the interface language beside the point. */
 const DEFAULT_HEIGHT_M = 0.1
 const DEFAULT_DEPTH_M = 0.005
 
@@ -439,7 +440,7 @@ export function TextDialog({ onPlace, onCancel }: TextDialogProps) {
       setOutlineWarning(null)
       return
     }
-    const heightMeters = parseLengthToMeters(heightText) ?? DEFAULT_HEIGHT_M
+    const heightMeters = parseLengthField(heightText) ?? DEFAULT_HEIGHT_M
     const warnings = validateGlyphOutlines(selectedFont.font, text, heightMeters)
     if (warnings.length === 0) {
       setOutlineWarning(null)
@@ -467,8 +468,8 @@ export function TextDialog({ onPlace, onCancel }: TextDialogProps) {
   }, [handleKeyDown])
 
   const unit = getLengthUnitSuffix(getLengthUnit())
-  const heightMeters = parseLengthToMeters(heightText)
-  const depthMeters = parseLengthToMeters(depthText)
+  const heightMeters = parseLengthField(heightText)
+  const depthMeters = parseLengthField(depthText)
   const canPlace =
     text.trim() !== '' &&
     selectedFont !== null &&

@@ -3,7 +3,7 @@
  * with the lengths that produced it so "1 in = 2 ft" prints as typed, plus
  * the preset ladders per unit family, custom-entry parsing, and Fit.
  */
-import { LENGTH_SYSTEM_OF, formatLengthIn, parseLengthToMeters, type LengthFormat, type LengthSystem } from '../settings/units'
+import { LENGTH_SYSTEM_OF, formatLengthIn, parseLengthField, type LengthFormat, type LengthSystem } from '../settings/units'
 
 export interface PrintScale {
   /** Length on paper, meters. */
@@ -114,8 +114,8 @@ export function scaleDisplay(s: PrintScale): string {
  * ratio is outside [MIN_RATIO, MAX_RATIO].
  */
 export function parseCustomScale(paperText: string, modelText: string, format: LengthFormat, opts: { unbounded?: boolean } = {}): PrintScale | null {
-  const paper = parseLengthToMeters(paperText, format)
-  const model = parseLengthToMeters(modelText, format)
+  const paper = parseLengthField(paperText, format)
+  const model = parseLengthField(modelText, format)
   if (paper === null || model === null) return null
   if (!(paper > 0) || !(model > 0)) return null
   const r = paper / model

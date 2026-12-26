@@ -95,6 +95,8 @@ describe('smoothActions', () => {
   it('reads the angle field', () => {
     expect(parseSoftenDegrees('20')).toBe(20)
     expect(parseSoftenDegrees(' 12.5° ')).toBe(12.5)
+    expect(parseSoftenDegrees('12,5')).toBe(12.5)
+    expect(parseSoftenDegrees('1,2,5')).toBeNull()
     expect(parseSoftenDegrees('0')).toBeNull()
     expect(parseSoftenDegrees('180')).toBeNull()
     expect(parseSoftenDegrees('abc')).toBeNull()

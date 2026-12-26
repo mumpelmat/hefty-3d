@@ -9,7 +9,7 @@
 import { createElement, Fragment, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { isTauri } from '../io/fileHost'
-import { formatLength, getLengthUnit, parseLengthToMeters } from '../settings/units'
+import { formatLength, getLengthUnit, parseLengthField } from '../settings/units'
 import { AskSheet, type AskField, type AskSheetProps } from './AskSheet'
 import type { AskAnswer, AskRequest, OpenUrlRequest, PluginSheets } from './hostCore'
 import { OpenUrlSheet } from './OpenUrlSheet'
@@ -17,7 +17,7 @@ import { OpenUrlSheet } from './OpenUrlSheet'
 /** The person's length units, read at each use. */
 const appLengths: AskSheetProps['lengths'] = {
   format: (meters) => formatLength(meters),
-  parse: (text) => parseLengthToMeters(text, getLengthUnit()),
+  parse: (text) => parseLengthField(text, getLengthUnit()),
 }
 
 /** Opens `url` in the person's browser. On the web it must run inside the
