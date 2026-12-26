@@ -19,8 +19,9 @@
 //!   Anything else fails the gate.
 //!
 //! The files are a reduced stream: the future-file kit's baseline
-//! documents, its ten fixtures, and probe files in which this tree knows
-//! the probe features (so it writes them with its own writer).
+//! documents, its ten fixtures, a Scene and a textured solid with this
+//! fork's own features, and probe files in which this tree knows the probe
+//! features (so it writes them with its own writer).
 
 #![allow(clippy::unwrap_used)]
 
@@ -120,6 +121,42 @@ fn blank_app_version(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 // ───────────────────────────────────────────────────────────── the stream
 
+/// A Scene that captured the clay view (`hefty-clay-view`).
+fn clay_scene() -> kernel::Document {
+    let mut doc = kernel::Document::new();
+    ff::board(&mut doc, 0.0);
+    let display = kernel::DisplayState {
+        render_mode: Some(kernel::RenderMode::Shaded),
+        tangent_edges: Some(true),
+        clay: Some(kernel::ClayView::OpaqueOnly),
+        ..kernel::DisplayState::toggles(true, false, true)
+    };
+    let props = kernel::SceneProps::ALL;
+    doc.add_scene(Some("Clay".into()), props, None, Some(display), None)
+        .expect("the Scene is added");
+    doc
+}
+
+/// A solid with a texture on every face (`hefty-texture-axes`).
+fn textured_wall() -> kernel::Document {
+    let mut doc = kernel::Document::new();
+    let wall = ff::board(&mut doc, 0.0);
+    let brick = doc.add_material(kernel::Material::textured(
+        "Brick",
+        kernel::Rgba8::rgb(255, 255, 255),
+        kernel::Texture {
+            image: vec![1, 2, 3],
+            format: kernel::ImageFormat::Png,
+            world_size: [0.5, 0.25],
+        },
+    ));
+    let faces: Vec<_> = doc.object(wall).unwrap().faces().keys().collect();
+    for f in faces {
+        doc.paint_face(wall, f, Some(brick)).expect("paint");
+    }
+    doc
+}
+
 /// One file this tree writes. The stream is reduced and deterministic.
 /// (`document_fuzz`'s carry ops are the full oracle, D29; this is the
 /// cross-release slice of it.)
@@ -141,6 +178,10 @@ fn stream() -> Vec<(String, Vec<u8>)> {
     }
     push("rich".into(), &ff::rich().doc);
     push("empty".into(), &kernel::Document::new());
+
+    // The features of this fork that a Scene and a painted solid write.
+    push("clay-scene".into(), &clay_scene());
+    push("texture-axes".into(), &textured_wall());
 
     // The ten fixtures (unknown `future-` features), carried through this
     // tree's loader and written back out by its writer. The two this tree
@@ -463,6 +504,14 @@ fn the_previous_release_reads_or_is_deliberately_shut_out() {
     let g = gate();
     let files = stream();
     assert!(files.len() >= 10, "the stream is not empty");
+    for (name, feature) in [
+        ("clay-scene", "hefty-clay-view"),
+        ("texture-axes", "hefty-texture-axes"),
+    ] {
+        let (_, bytes) = files.iter().find(|(n, _)| n == name).unwrap();
+        let written = raw::scan(bytes).unwrap();
+        assert!(written.feature_names().contains(&feature), "{name}");
+    }
     let mut failures = Vec::new();
     let mut tally = Tally::default();
     let mut seen: BTreeSet<u32> = BTreeSet::new();
