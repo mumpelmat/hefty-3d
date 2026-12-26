@@ -55,6 +55,31 @@ export interface IsolationView {
   fade: IsolationFade
 }
 
+/** How `resolveIsolation` treats what surrounds the targets. */
+export interface IsolationOptions {
+  /** Isolation of what is open for editing (`editIsolationTargets`): the rest
+   *  of a containing group is hidden and not faded, what the person hid stays
+   *  hidden, and no target at all is a view too (a part with nothing but
+   *  drawing in it), so the rest stays away. */
+  edit?: boolean
+}
+
+/**
+ * What Isolate While Editing shows: the innermost thing open for editing.
+ * `context` is the path of entered nodes, `members` the direct members of the
+ * innermost open session frame (null without a session). Null when nothing is
+ * open. A definition member entered through a placement keeps its placement.
+ */
+export function editIsolationTargets(context: readonly NodeRef[], members: readonly NodeRef[] | null): IsolationTarget[] | null {
+  const deepest = context[context.length - 1]
+  if (deepest !== undefined) {
+    if (deepest.kind !== 'object') return [deepest]
+    return [context.filter((n) => n.kind === 'instance').pop() ?? deepest]
+  }
+  if (members === null) return null
+  return members.filter((n) => n.kind === 'object' || n.kind === 'group' || n.kind === 'instance')
+}
+
 const EMPTY_SET: ReadonlySet<bigint> = new Set()
 
 /** The most context instances drawn faded. Each faded instance is
@@ -104,7 +129,9 @@ export function resolveIsolation(
   targets: readonly IsolationTarget[],
   baseline?: IsolationBaseline,
   baseHidden?: { objects: ReadonlySet<bigint> | readonly bigint[]; instances: ReadonlySet<bigint> | readonly bigint[] },
+  opts: IsolationOptions = {},
 ): IsolationView | null {
+  const edit = opts.edit === true
   const userHiddenObjects = new Set<bigint>(baseHidden?.objects ?? [])
   const userHiddenInstances = new Set<bigint>(baseHidden?.instances ?? [])
   const allObjects = Array.from(scene.object_ids())
@@ -124,7 +151,7 @@ export function resolveIsolation(
     return s
   }
   const kept = targets.filter((t) => targetExists(t, live, expanded))
-  if (kept.length === 0) return null
+  if (kept.length === 0 && !edit) return null
 
   const groupMembers = (groupId: bigint): NodeRef[] => scene.group_members(groupId).map((m) => nodeRefFromJs(m as { kind: string; id: bigint }))
 
@@ -179,6 +206,12 @@ export function resolveIsolation(
   if (baseline !== undefined) {
     for (const o of allObjects) if (!baseline.objects.has(o)) shownObjects.add(o)
     for (const i of allInstances) if (!baseline.instances.has(i)) shownInstances.add(i)
+  }
+
+  if (edit) {
+    explicitObjects.clear()
+    explicitInstances.clear()
+    contextGroups.clear()
   }
 
   // The rest of each containing group: faded, never full.

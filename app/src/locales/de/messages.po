@@ -5123,6 +5123,10 @@ msgstr "Ohne gedrückte Taste durch das Modell fliegen: Maus oder ein Finger auf
 msgid "flythrough"
 msgstr "Durchflug"
 
+#: src/palette/registry.ts
+msgid "focus"
+msgstr "Fokus"
+
 #: src/settings/SettingsWindow.tsx
 msgid "Folders"
 msgstr "Ordner"
@@ -6032,6 +6036,10 @@ msgid "hide panels"
 msgstr "Bereiche ausblenden"
 
 #: src/palette/registry.ts
+msgid "hide rest of model"
+msgstr "Rest des Modells ausblenden"
+
+#: src/palette/registry.ts
 msgid "hide section planes"
 msgstr "Schnittebenen ausblenden"
 
@@ -6046,6 +6054,14 @@ msgstr "Linien auf Kanten ausblenden, die sich weniger als um diesen Winkel bieg
 #: src/palette/curveEntries.ts
 msgid "Hide the lines on gentle edges of the selected objects so curved shapes look smooth."
 msgstr "Linien auf flachen Kanten der ausgewählten Objekte ausblenden, damit gekrümmte Formen glatt aussehen."
+
+#: src/palette/registry.ts
+msgid "hide the rest"
+msgstr "Rest ausblenden"
+
+#: src/palette/registry.ts
+msgid "Hide the rest of the model while a group, component or object is open for editing."
+msgstr "Blendet den Rest des Modells aus, solange eine Gruppe, eine Komponente oder ein Objekt zum Bearbeiten geöffnet ist."
 
 #: src/palette/registry.ts
 msgid "hide tray"
@@ -6434,6 +6450,21 @@ msgstr "Iso · vorne links"
 #: src/viewport/ViewDie.tsx
 msgid "Iso · front right"
 msgstr "Iso · vorne rechts"
+
+#: src/palette/registry.ts
+msgid "isolate"
+msgstr "isolieren"
+
+#: src/panels/ContextualDock.tsx
+msgid "Isolate"
+msgstr "Isolieren"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/ContextualDock.tsx
+#: src/panels/MenuBar.tsx
+msgid "Isolate While Editing"
+msgstr "Beim Bearbeiten isolieren"
 
 #: src/shop/ShopApp.tsx
 msgid "Isolated"
@@ -11052,6 +11083,10 @@ msgstr "Darstellungsleiste einblenden"
 msgid "show dock"
 msgstr "Leiste einblenden"
 
+#: src/palette/registry.ts
+msgid "show everything"
+msgstr "alles anzeigen"
+
 #: src/health/healthCopy.ts
 #: src/viewport/IsolationBar.tsx
 msgid "Show everything"
@@ -11422,6 +11457,10 @@ msgstr "Volumenkörper"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Solid"
 msgstr "Volumenkörper"
+
+#: src/palette/registry.ts
+msgid "solo"
+msgstr "solo"
 
 #: src/panels/NewerDataBar.tsx
 msgid "Some are shown approximately."

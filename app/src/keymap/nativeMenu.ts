@@ -89,7 +89,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'tool-path-array', 'tool-project', 'tool-revolve', 'tool-shell',
   'edit-lock', 'edit-unlock-selected', 'edit-unlock-all',
   'edit-unlink', 'edit-unlink-all', 'toggle-part-axes', 'tool-flip',
-  'toggle-ambient-occlusion', 'toggle-assistant', 'toggle-axes', 'toggle-changes', 'toggle-compact-rail', 'toggle-components',
+  'toggle-ambient-occlusion', 'toggle-isolate-edit', 'toggle-assistant', 'toggle-axes', 'toggle-changes', 'toggle-compact-rail', 'toggle-components',
   'toggle-debug-log', 'toggle-display-bar', 'toggle-dock', 'toggle-fly', 'toggle-grid',
   'toggle-guides', 'toggle-library', 'toggle-materials', 'toggle-model-info',
   'toggle-object-info', 'toggle-parallel-projection', 'toggle-scenes',

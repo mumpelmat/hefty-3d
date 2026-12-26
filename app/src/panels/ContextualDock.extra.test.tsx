@@ -73,3 +73,17 @@ describe('ContextualDock extra verbs', () => {
     expect(chip('a').querySelector('img')).toBeNull()
   })
 })
+
+describe('ContextualDock Isolate toggle', () => {
+  it('is there only while something is open for editing, and shows its state', () => {
+    const onRun = vi.fn()
+    const { rerender } = render(<ContextualDock selectedIds={[]} onRun={onRun} />)
+    expect(order()).not.toContain('toggle-isolate-edit')
+    rerender(<ContextualDock selectedIds={[]} onRun={onRun} isolating={false} />)
+    expect(chip('toggle-isolate-edit').getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(chip('toggle-isolate-edit'))
+    expect(onRun).toHaveBeenCalledWith('toggle-isolate-edit')
+    rerender(<ContextualDock selectedIds={[obj(1n)]} onRun={onRun} isolating />)
+    expect(chip('toggle-isolate-edit').getAttribute('aria-pressed')).toBe('true')
+  })
+})

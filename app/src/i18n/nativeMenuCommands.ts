@@ -72,6 +72,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'view-guides': 'toggle-guides',
   'view-tangent-edges': 'toggle-tangent-edges',
   'view-ambient-occlusion': 'toggle-ambient-occlusion',
+  'view-isolate-edit': 'toggle-isolate-edit',
   'view-section-plane': 'toggle-section-active',
   'view-section-planes': 'toggle-section-planes',
   'view-xray': 'toggle-xray',

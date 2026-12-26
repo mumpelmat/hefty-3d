@@ -104,6 +104,7 @@ None of this does anything under Parallel Projection — a parallel view has no 
 - The **Outliner** and **Tags** panels have per-object and per-tag visibility toggles ([Organizing your model](/learn/organizing/)).
 - **Scenes** save a whole view — camera, hidden objects and tags, section cut, and these toggles — and bring it back in one click ([Scenes](/learn/scenes/)).
 - When you double-click into a group, component, or object to edit it, the rest of the scene dims so your editing context is unmistakable. Press `Esc` to step back out one level.
+- **View ▸ Isolate While Editing** hides the rest instead of dimming it. While something is open, only its own parts are drawn, picked, and snapped to, and stepping out brings everything back. Parts you hid yourself stay hidden, and loose lines stay visible but dimmed. **Isolate** in the dock at the bottom does the same while something is open. The setting stays on until you turn it off there, in the menu, or with **Show everything**.
 
 ## Looking inside with a Section Plane
 

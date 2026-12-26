@@ -85,7 +85,7 @@ import { MakeSolidWizard } from './panels/MakeSolidWizard'
 import { MakeSolidSketches, selectedSketchIds } from './panels/MakeSolidSketches'
 import { BADGE_TOOLTIP_LIST, MENU, badgeText, importLogSplit, type WizardScope } from './health/healthCopy'
 import { IsolationBar } from './viewport/IsolationBar'
-import type { IsolationTarget } from './viewport/isolation'
+import { editIsolationTargets, sameTargets, type IsolationTarget } from './viewport/isolation'
 import { EMPTY_SUMMARY, objectHealthStates, readHealthSummary, summarize, type HealthOverlay, type HealthScope } from './health/healthReport'
 import { UnsavedChangesDialog, type UnsavedChangesDecision } from './panels/UnsavedChangesDialog'
 import { parseHistoryEntries } from './panels/changesModel'
@@ -319,6 +319,8 @@ const TRAY_COLLAPSED_KEY = 'hew.trayCollapsed'
 const DOCK_HIDDEN_KEY = 'hew.dockHidden'
 const DISPLAY_BAR_SHOWN_KEY = 'hew.displayBarShown'
 const AMBIENT_OCCLUSION_KEY = 'hew.ambientOcclusion'
+/** View ▸ Isolate While Editing, persisted. */
+const ISOLATE_ON_EDIT_KEY = 'hew.isolateOnEdit'
 const clampTrayWidth = (w: number): number =>
   Math.min(TRAY_WIDTH_MAX, Math.max(TRAY_WIDTH_MIN, Math.round(w)))
 /** The system clipboard's text (desktop shell), for a native Paste that a
@@ -1122,6 +1124,14 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem(AMBIENT_OCCLUSION_KEY, ambientOcclusionOn ? '1' : '0')
   }, [ambientOcclusionOn])
+  /** View ▸ Isolate While Editing: the rest of the model is hidden while a
+   *  part is open for editing. App-wide, off until chosen. */
+  const [isolateOnEdit, setIsolateOnEdit] = useState<boolean>(
+    () => window.localStorage.getItem(ISOLATE_ON_EDIT_KEY) === '1',
+  )
+  useEffect(() => {
+    window.localStorage.setItem(ISOLATE_ON_EDIT_KEY, isolateOnEdit ? '1' : '0')
+  }, [isolateOnEdit])
   /** Camera ▸ Parallel Projection checkbox state (docs/design/camera.md §1)
    * — a RENDER CACHE of the rig's own truth, mirroring showAxes/showGrid's
    * pattern but populated from Viewport's `onProjectionChange` callback
@@ -2177,6 +2187,9 @@ export default function App() {
    *  isolated). Its window closing or its scope changing ends only that one,
    *  never the wizard's. */
   const panelOwnsIsolationRef = useRef(false)
+  /** Whether the isolation on screen is Isolate While Editing's. Any other
+   *  one asked for takes its place, and it returns when that one ends. */
+  const editOwnsIsolationRef = useRef(false)
   /** The viewport's isolation changed (Escape, a document change, the API). */
   const handleIsolationChange = useCallback(
     (shown: number | null) => {
@@ -2185,6 +2198,7 @@ export default function App() {
       // wizard's open-edge overlay and its selection go with it.
       if (shown === null) {
         panelOwnsIsolationRef.current = false
+        editOwnsIsolationRef.current = false
         if (wizardOverlayRef.current !== null) handleWizardOverlay(null)
         setWizardIsolationLost((n) => n + 1)
       }
@@ -2203,6 +2217,7 @@ export default function App() {
   const handleIsolate = useCallback(
     (targets: IsolationTarget[], opts?: { frame?: boolean }) => {
       panelOwnsIsolationRef.current = false
+      editOwnsIsolationRef.current = false
       viewportApi.current?.isolate(targets, opts)
       syncKernelHidden()
     },
@@ -2235,6 +2250,12 @@ export default function App() {
     viewportApi.current?.clearIsolation()
     syncKernelHidden()
   }, [syncKernelHidden])
+  /** The isolation bar's Show everything. Isolate While Editing would hide
+   *  the rest again at once, so there it turns the setting off. */
+  const handleShowEverything = useCallback(() => {
+    if (editOwnsIsolationRef.current) setIsolateOnEdit(false)
+    else handleClearIsolation()
+  }, [handleClearIsolation])
   /** Model Health ends its own isolation only (see panelOwnsIsolationRef). */
   const handlePanelClearIsolation = useCallback(() => {
     if (panelOwnsIsolationRef.current) handleClearIsolation()
@@ -3018,6 +3039,7 @@ export default function App() {
       getViewportApi: () => viewportApi.current,
       isolate: (targets) => {
         panelOwnsIsolationRef.current = false
+        editOwnsIsolationRef.current = false
         const n = viewportApi.current?.isolate(targets) ?? 0
         syncKernelHidden()
         return n
@@ -3421,6 +3443,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [docRev, sessionStack],
   )
+
+  // Isolate While Editing: what is open for editing is isolated, and follows
+  // the context (a part opened inside it, its close, an undo of either).
+  // Another isolation on screen is left alone until it ends.
+  const editTargets = useMemo(
+    () => (isolateOnEdit ? editIsolationTargets(activeContext, sessionStack.length > 0 ? sessionMembers ?? [] : null) : null),
+    [isolateOnEdit, activeContext, sessionStack, sessionMembers],
+  )
+  useEffect(() => {
+    const api = viewportApi.current
+    if (api === null) return
+    if (editTargets === null) {
+      if (editOwnsIsolationRef.current) handleClearIsolation()
+      return
+    }
+    if (isolatedCount !== null && !editOwnsIsolationRef.current) return
+    if (editOwnsIsolationRef.current && sameTargets(api.getIsolation() ?? [], editTargets)) return
+    api.isolate(editTargets, { frame: false, edit: true })
+    editOwnsIsolationRef.current = true
+    syncKernelHidden()
+  }, [editTargets, isolatedCount, docGeneration, handleClearIsolation, syncKernelHidden])
 
   // The hit leaf outlives only the selection it produced: any other route to
   // a different selection (Outliner, Object Info, palette, marquee, script)
@@ -8692,6 +8735,7 @@ export default function App() {
       case 'toggle-section-planes': setShowSectionPlanes((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
       case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
+      case 'toggle-isolate-edit': setIsolateOnEdit((v) => !v); break
       case 'toggle-section-active': viewportApi.current?.toggleSectionActive(); break
       case 'edit-delete-guides':  viewportApi.current?.deleteAllGuides(); break
       case 'zoom-extents':        handleZoomExtentsRef.current(); break
@@ -9476,6 +9520,7 @@ export default function App() {
       'view-guides': showGuides,
       'view-tangent-edges': tangentEdgesVisible,
       'view-ambient-occlusion': ambientOcclusionOn,
+      'view-isolate-edit': isolateOnEdit,
       'view-section-plane': sectionPlaneMenuState.checked,
       'view-section-planes': showSectionPlanes,
       // Sections read "on screen", as in the web MenuBar (see its props).
@@ -9610,6 +9655,7 @@ export default function App() {
     dockHidden,
     displayBarShown,
     ambientOcclusionOn,
+    isolateOnEdit,
     showDebugLog,
     showLibrary,
     selectedIds,
@@ -10762,6 +10808,8 @@ export default function App() {
         onToggleTangentEdges={() => setTangentEdgesVisible((v) => !v)}
         ambientOcclusion={ambientOcclusionOn}
         onToggleAmbientOcclusion={() => setAmbientOcclusionOn((v) => !v)}
+        isolateWhileEditing={isolateOnEdit}
+        onToggleIsolateWhileEditing={() => setIsolateOnEdit((v) => !v)}
         onDeleteGuides={() => { if (!pulseIfHeld()) viewportApi.current?.deleteAllGuides() }}
         sectionPlaneChecked={sectionPlaneMenuState.checked}
         sectionPlaneExists={sectionPlaneMenuState.exists}
@@ -11154,7 +11202,7 @@ export default function App() {
           {isolatedCount !== null && (
             <IsolationBar
               count={isolatedCount}
-              onShowEverything={handleClearIsolation}
+              onShowEverything={handleShowEverything}
               rightInset={makeSolid !== null || makeSolidSketches !== null ? fixWizardWidth : 0}
             />
           )}
@@ -11235,6 +11283,7 @@ export default function App() {
               hoveringSketchRegion={hoveringSketchRegion}
               gates={{ canGroup: canGroupNow, canMakeComponent: canMakeComp || (menuGates?.canPromote ?? false), canBoolean, canSaveToLibrary: libraryStore().available(), canUnlink: menuGates?.canUnlink ?? false, canUnlinkAll: menuGates?.canUnlinkAll ?? false, linkedKind: menuGates?.linkedKind ?? null, presentedKind: menuGates?.presentedKind ?? null, canLock: menuGates?.canLock ?? false, canUnlock: menuGates?.canUnlock ?? false }}
               onRun={(id) => menuActionRef.current(id)}
+              isolating={sessionStack.length > 0 || activeContext.length > 0 ? isolateOnEdit : undefined}
               extraVerbs={pluginProps?.dockVerbs}
             />
           </div>

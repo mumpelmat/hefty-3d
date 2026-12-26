@@ -19,6 +19,7 @@ files altogether says so under **Changed**.
 ### Added in Hefty
 
 - A materials cookbook (`docs/MATERIALS_COOKBOOK.md`) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.
+- **View ▸ Isolate While Editing** hides the other solids while a group, component, or object is open for editing, so they can't be picked or snapped to. The dock has the same switch while something is open. It stays on until you turn it off.
 
 ### Changed in Hefty
 

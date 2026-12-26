@@ -91,6 +91,7 @@ function props(log: string[], open: boolean): MenuBarProps {
     onToggleSectionPlanes: run('toggle-section-planes'),
     onToggleTangentEdges: run('toggle-tangent-edges'),
     onToggleAmbientOcclusion: run('toggle-ambient-occlusion'),
+    onToggleIsolateWhileEditing: run('toggle-isolate-edit'),
     onDeleteGuides: run('edit-delete-guides'),
     sectionPlaneExists: open,
     onToggleSectionActive: run('toggle-section-active'),

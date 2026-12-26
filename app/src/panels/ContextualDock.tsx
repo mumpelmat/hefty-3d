@@ -19,6 +19,7 @@
  * `.hew-dock` opacity transition). Reduced motion drops both (index.css).
  */
 
+import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
 import { InlineIcon } from './InlineIcon'
@@ -35,6 +36,7 @@ import lockSvg from '@material-symbols/svg-400/outlined/lock.svg?raw'
 import lockOpenSvg from '@material-symbols/svg-400/outlined/lock_open.svg?raw'
 import textFieldsSvg from '@material-symbols/svg-400/outlined/text_fields.svg?raw'
 import bookmarkAddSvg from '@material-symbols/svg-400/outlined/bookmark_add.svg?raw'
+import filterCenterFocusSvg from '@material-symbols/svg-400/outlined/filter_center_focus.svg?raw'
 import joinSvg from '@material-symbols/svg-400/outlined/join.svg?raw'
 import joinLeftSvg from '@material-symbols/svg-400/outlined/join_left.svg?raw'
 import joinInnerSvg from '@material-symbols/svg-400/outlined/join_inner.svg?raw'
@@ -216,6 +218,9 @@ export interface ContextualDockProps {
    * Make Component) and the booleans — derived in App.tsx from the same
    * `menuGates` memo the Object menu uses. Omitted (tests, storybook-style mounts) = ungated. */
   gates?: DockGates
+  /** Isolate While Editing's state while a part is open for editing: the
+   *  dock then offers it as a toggle. Absent when nothing is open. */
+  isolating?: boolean
   /** Extra verbs, drawn after the first-party ones and run through `onRun`. */
   extraVerbs?: ExtraItem[]
 }
@@ -228,8 +233,10 @@ export function ContextualDock({
   activeToolId,
   hoveringSketchRegion = false,
   gates,
+  isolating,
   extraVerbs = [],
 }: ContextualDockProps) {
+  const { t } = useLingui()
   const busyReason = useBusyReason()
   const baseContext = deriveDockContext(selectedIds, others)
   // Hover only ever promotes 'empty' -> 'sketch' — any other context (an
@@ -309,6 +316,16 @@ export function ContextualDock({
           onRun={onRun}
         />
       ))}
+      {isolating !== undefined && (
+        <DockItem
+          id="toggle-isolate-edit"
+          label={t`Isolate`}
+          icon={<InlineIcon svg={filterCenterFocusSvg} size={21} />}
+          title={t`Isolate While Editing`}
+          selected={isolating}
+          onRun={onRun}
+        />
+      )}
       {extraVerbs.map((item) => (
         <ExtraVerbItem key={`extra:${item.id}`} item={item} held={busyReason !== undefined} onRun={onRun} />
       ))}

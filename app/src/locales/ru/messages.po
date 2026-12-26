@@ -5025,6 +5025,10 @@ msgstr "Облёт модели без зажатых кнопок: мышь и�
 msgid "flythrough"
 msgstr "облёт"
 
+#: src/palette/registry.ts
+msgid "focus"
+msgstr ""
+
 #: src/settings/SettingsWindow.tsx
 msgid "Folders"
 msgstr "Папки"
@@ -5922,6 +5926,10 @@ msgid "hide panels"
 msgstr "скрыть панели"
 
 #: src/palette/registry.ts
+msgid "hide rest of model"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "hide section planes"
 msgstr ""
 
@@ -5936,6 +5944,14 @@ msgstr "Скрывать линии на рёбрах с изгибом мень
 #: src/palette/curveEntries.ts
 msgid "Hide the lines on gentle edges of the selected objects so curved shapes look smooth."
 msgstr "Скрыть линии на пологих рёбрах выбранных объектов, чтобы изогнутые формы выглядели гладкими."
+
+#: src/palette/registry.ts
+msgid "hide the rest"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Hide the rest of the model while a group, component or object is open for editing."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "hide tray"
@@ -6320,6 +6336,21 @@ msgstr "Изометрия · спереди слева"
 #: src/viewport/ViewDie.tsx
 msgid "Iso · front right"
 msgstr "Изометрия · спереди справа"
+
+#: src/palette/registry.ts
+msgid "isolate"
+msgstr ""
+
+#: src/panels/ContextualDock.tsx
+msgid "Isolate"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/ContextualDock.tsx
+#: src/panels/MenuBar.tsx
+msgid "Isolate While Editing"
+msgstr ""
 
 #: src/shop/ShopApp.tsx
 msgid "Isolated"
@@ -10908,6 +10939,10 @@ msgstr ""
 msgid "show dock"
 msgstr "показать док"
 
+#: src/palette/registry.ts
+msgid "show everything"
+msgstr ""
+
 #: src/health/healthCopy.ts
 #: src/viewport/IsolationBar.tsx
 msgid "Show everything"
@@ -11278,6 +11313,10 @@ msgstr "тело"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Solid"
 msgstr "Тело"
+
+#: src/palette/registry.ts
+msgid "solo"
+msgstr ""
 
 #: src/panels/NewerDataBar.tsx
 msgid "Some are shown approximately."

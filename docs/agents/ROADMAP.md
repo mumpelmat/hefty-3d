@@ -1801,6 +1801,15 @@ below.
   standing clear of a wall casts no halo on it at any model scale.
   Scene thumbnails and image capture draw it too
   (`app/src/viewport/ambientOcclusion.ts`)
+- Isolate While Editing (View ▸ Isolate While Editing, the dock while a
+  part is open, the palette; off until turned on, kept across launches):
+  the innermost open group, component or object is isolated through the
+  viewport's one isolation (`viewport/isolation.ts`, `edit`), so the other
+  solids are neither drawn, picked nor snapped to, a containing group's
+  rest is hidden and not faded, and what the person hid stays hidden. It
+  follows the context and ends with it; Model Health's and Make Solid's
+  isolation go first and hand back to it. Free drawing, guides and
+  annotations have no hidden set and stay dimmed as in any edit
 - Display bar (View ▸ Display Bar, off until turned on, kept like the
   dock): a strip under the menu bar, or at the top of the window where the
   OS owns the menu bar, with Shaded / X-ray / Wireframe, Ambient

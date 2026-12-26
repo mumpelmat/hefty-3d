@@ -217,6 +217,9 @@ export interface MenuBarProps {
   /** Whether ambient occlusion is on (View ▸ Ambient Occlusion). */
   ambientOcclusion?: boolean
   onToggleAmbientOcclusion?: () => void
+  /** View ▸ Isolate While Editing. */
+  isolateWhileEditing?: boolean
+  onToggleIsolateWhileEditing?: () => void
   /** Delete every construction guide (Edit ▸ Delete Guide Lines). */
   onDeleteGuides?: () => void
   /** View ▸ Section Cut's check state: true only when a section is BOTH
@@ -1090,6 +1093,8 @@ export function MenuBar({
   onToggleTangentEdges,
   ambientOcclusion = false,
   onToggleAmbientOcclusion,
+  isolateWhileEditing = false,
+  onToggleIsolateWhileEditing,
   onDeleteGuides,
   sectionPlaneChecked = false,
   sectionPlaneExists = false,
@@ -1728,6 +1733,12 @@ export function MenuBar({
               label={t`Ambient Occlusion`} command="toggle-ambient-occlusion"
               checked={ambientOcclusion}
               onClick={withClose(() => onToggleAmbientOcclusion?.())}
+            />
+            <CheckMenuItem
+              label={t`Isolate While Editing`} command="toggle-isolate-edit"
+              shortcut={sc('toggle-isolate-edit')}
+              checked={isolateWhileEditing}
+              onClick={withClose(() => onToggleIsolateWhileEditing?.())}
             />
             {/* "Section Cut", not "Section Plane": the TOOL that places the
                 plane keeps that name under Tools; this toggle clips/unclips

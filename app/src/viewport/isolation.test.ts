@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_FADED_INSTANCES, effectiveHidden, sameView, isPickHidden, isolationBarText, isolationBaseline, resolveIsolation, sameTargets, type IsolationScene } from './isolation'
+import { MAX_FADED_INSTANCES, editIsolationTargets, effectiveHidden, sameView, isPickHidden, isolationBarText, isolationBaseline, resolveIsolation, sameTargets, type IsolationScene } from './isolation'
 
 /**
  * Document: world objects 1, 2, 3, 4; group 50 holds objects 2, 3 and instance 20;
@@ -93,6 +93,43 @@ describe('resolveIsolation', () => {
     expect(resolveIsolation(makeScene({ instances: [22n] }), [{ kind: 'member', object: 7n, instance: 22n }])).toBeNull()
     // A member that left its instance's definition is stale too.
     expect(resolveIsolation(makeScene(), [{ kind: 'member', object: 99n, instance: 22n }])).toBeNull()
+  })
+})
+
+describe('isolation of what is open for editing', () => {
+  const group = { kind: 'group' as const, id: 50n }
+  const obj = (id: bigint) => ({ kind: 'object' as const, id })
+
+  it('targets the innermost open thing: an entered node over the session frame, null at the top', () => {
+    expect(editIsolationTargets([], null)).toBeNull()
+    expect(editIsolationTargets([], [obj(2n), { kind: 'sketch', id: 9n }])).toEqual([obj(2n)])
+    expect(editIsolationTargets([obj(2n)], [obj(2n), obj(3n)])).toEqual([obj(2n)])
+    expect(editIsolationTargets([group], null)).toEqual([group])
+    // An object of a component entered through a placement keeps the placement.
+    expect(editIsolationTargets([{ kind: 'instance', id: 22n }, obj(7n)], null)).toEqual([{ kind: 'instance', id: 22n }])
+  })
+
+  it('hides the rest of the containing group instead of fading it', () => {
+    const view = resolveIsolation(makeScene(), [obj(2n)], undefined, undefined, { edit: true })!
+    expect(view.fade.objects.size).toBe(0)
+    expect(view.fade.instances.size).toBe(0)
+    expect(view.hiddenObjects.sort()).toEqual([1n, 3n, 4n])
+    expect(view.hiddenInstances.sort()).toEqual([20n, 21n, 22n, 23n])
+  })
+
+  it('leaves hidden what the person hid', () => {
+    const base = { objects: [3n], instances: [] }
+    const edit = resolveIsolation(makeScene(), [group], undefined, base, { edit: true })!
+    expect(effectiveHidden(base, edit).objects).toContain(3n)
+    const asked = resolveIsolation(makeScene(), [group], undefined, base)!
+    expect(effectiveHidden(base, asked).objects).not.toContain(3n)
+  })
+
+  it('a part with no solid in it still hides the rest', () => {
+    const view = resolveIsolation(makeScene(), [], undefined, undefined, { edit: true })!
+    expect(view.count).toBe(0)
+    expect(view.hiddenObjects.sort()).toEqual([1n, 2n, 3n, 4n])
+    expect(resolveIsolation(makeScene(), [])).toBeNull()
   })
 })
 

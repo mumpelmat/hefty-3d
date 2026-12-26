@@ -94,6 +94,7 @@
   "view-guides": "Guides",
   "view-tangent-edges": "Tangent Edges",
   "view-ambient-occlusion": "Ambient Occlusion",
+  "view-isolate-edit": "Isolate While Editing",
   "view-section-plane": "Section Cut",
   "view-section-planes": "Section Planes",
   "view-reset-axes": "Reset Drawing Axes",

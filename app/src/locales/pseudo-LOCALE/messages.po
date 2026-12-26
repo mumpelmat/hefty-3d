@@ -5203,6 +5203,10 @@ msgstr ""
 msgid "flythrough"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "focus"
+msgstr ""
+
 #: src/settings/SettingsWindow.tsx
 msgid "Folders"
 msgstr ""
@@ -6110,6 +6114,10 @@ msgid "hide panels"
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "hide rest of model"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "hide section planes"
 msgstr ""
 
@@ -6123,6 +6131,14 @@ msgstr ""
 
 #: src/palette/curveEntries.ts
 msgid "Hide the lines on gentle edges of the selected objects so curved shapes look smooth."
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "hide the rest"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Hide the rest of the model while a group, component or object is open for editing."
 msgstr ""
 
 #: src/palette/registry.ts
@@ -6511,6 +6527,21 @@ msgstr ""
 
 #: src/viewport/ViewDie.tsx
 msgid "Iso · front right"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "isolate"
+msgstr ""
+
+#: src/panels/ContextualDock.tsx
+msgid "Isolate"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/ContextualDock.tsx
+#: src/panels/MenuBar.tsx
+msgid "Isolate While Editing"
 msgstr ""
 
 #: src/shop/ShopApp.tsx
@@ -11194,6 +11225,10 @@ msgstr ""
 msgid "show dock"
 msgstr ""
 
+#: src/palette/registry.ts
+msgid "show everything"
+msgstr ""
+
 #: src/health/healthCopy.ts
 #: src/viewport/IsolationBar.tsx
 msgid "Show everything"
@@ -11607,6 +11642,10 @@ msgstr ""
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Solid"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "solo"
 msgstr ""
 
 #: src/panels/NewerDataBar.tsx

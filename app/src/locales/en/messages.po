@@ -5207,6 +5207,10 @@ msgstr "Fly through the model with no button held: the mouse or a trackpad finge
 msgid "flythrough"
 msgstr "flythrough"
 
+#: src/palette/registry.ts
+msgid "focus"
+msgstr "focus"
+
 #: src/settings/SettingsWindow.tsx
 msgid "Folders"
 msgstr "Folders"
@@ -6116,6 +6120,10 @@ msgid "hide panels"
 msgstr "hide panels"
 
 #: src/palette/registry.ts
+msgid "hide rest of model"
+msgstr "hide rest of model"
+
+#: src/palette/registry.ts
 msgid "hide section planes"
 msgstr "hide section planes"
 
@@ -6130,6 +6138,14 @@ msgstr "Hide the lines on edges that bend less than this angle, so curved shapes
 #: src/palette/curveEntries.ts
 msgid "Hide the lines on gentle edges of the selected objects so curved shapes look smooth."
 msgstr "Hide the lines on gentle edges of the selected objects so curved shapes look smooth."
+
+#: src/palette/registry.ts
+msgid "hide the rest"
+msgstr "hide the rest"
+
+#: src/palette/registry.ts
+msgid "Hide the rest of the model while a group, component or object is open for editing."
+msgstr "Hide the rest of the model while a group, component or object is open for editing."
 
 #: src/palette/registry.ts
 msgid "hide tray"
@@ -6518,6 +6534,21 @@ msgstr "Iso · front left"
 #: src/viewport/ViewDie.tsx
 msgid "Iso · front right"
 msgstr "Iso · front right"
+
+#: src/palette/registry.ts
+msgid "isolate"
+msgstr "isolate"
+
+#: src/panels/ContextualDock.tsx
+msgid "Isolate"
+msgstr "Isolate"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/ContextualDock.tsx
+#: src/panels/MenuBar.tsx
+msgid "Isolate While Editing"
+msgstr "Isolate While Editing"
 
 #: src/shop/ShopApp.tsx
 msgid "Isolated"
@@ -11200,6 +11231,10 @@ msgstr "show display bar"
 msgid "show dock"
 msgstr "show dock"
 
+#: src/palette/registry.ts
+msgid "show everything"
+msgstr "show everything"
+
 #: src/health/healthCopy.ts
 #: src/viewport/IsolationBar.tsx
 msgid "Show everything"
@@ -11614,6 +11649,10 @@ msgstr "solid"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Solid"
 msgstr "Solid"
+
+#: src/palette/registry.ts
+msgid "solo"
+msgstr "solo"
 
 #: src/panels/NewerDataBar.tsx
 msgid "Some are shown approximately."

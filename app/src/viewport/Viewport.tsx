@@ -153,7 +153,7 @@ import {
   type FovDragState,
 } from './fovDrag'
 import { shouldSkipToolSwitch } from './toolSwitchGuard'
-import { effectiveHidden, isPickHidden, isolationBaseline, resolveIsolation, sameTargets, sameView, type IsolationBaseline, type IsolationScene, type IsolationTarget, type IsolationView } from './isolation'
+import { effectiveHidden, isPickHidden, isolationBaseline, resolveIsolation, sameTargets, sameView, type IsolationBaseline, type IsolationOptions, type IsolationScene, type IsolationTarget, type IsolationView } from './isolation'
 import { worldBoundsForSelection } from '../panels/objectBounds'
 import type { Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
 import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, parallelSnap, type ReferenceEdge } from '../tools/referenceEdge'
@@ -1149,11 +1149,12 @@ export interface ViewportApi {
    * hovered, marqueed or snapped to — except the rest of a containing group
    * or component instance, which draws faded as context (and is just as
    * unpickable). Replaces any isolation already on. Frames the isolated set
-   * unless `opts.frame` is false. Never a document change: no undo entry,
+   * unless `opts.frame` is false; `opts.edit` is `IsolationOptions.edit`.
+   * Never a document change: no undo entry,
    * nothing saved, no `docRev`, the Outliner's eyes untouched. Returns the
    * number of objects shown (0 and no isolation when no target exists).
    */
-  isolate: (targets: IsolationTarget[], opts?: { frame?: boolean }) => number
+  isolate: (targets: IsolationTarget[], opts?: { frame?: boolean } & IsolationOptions) => number
   /** End isolation (Show everything). A no-op when none is active. */
   clearIsolation: () => void
   /** How many pixels on the viewport's right and left a window covers (the
@@ -1975,6 +1976,8 @@ export interface IsolationState {
   targets: IsolationTarget[]
   view: IsolationView
   baseline: IsolationBaseline
+  /** Isolate While Editing's (`IsolationOptions.edit`). */
+  edit: boolean
 }
 
 /** What the isolation controller reaches in the viewport around it. */
@@ -2000,7 +2003,7 @@ export interface IsolationControllerDeps {
  */
 export function createIsolationController(deps: IsolationControllerDeps): {
   state: () => IsolationState | null
-  isolate: (targets: IsolationTarget[], opts?: { frame?: boolean }) => number
+  isolate: (targets: IsolationTarget[], opts?: { frame?: boolean } & IsolationOptions) => number
   clear: () => void
   refresh: () => boolean
   rebase: () => void
@@ -2020,14 +2023,15 @@ export function createIsolationController(deps: IsolationControllerDeps): {
 
   /** Isolates `targets`, replacing any isolation on; 0 (and none) when no
    *  target exists. */
-  function isolate(targets: IsolationTarget[], opts?: { frame?: boolean }): number {
+  function isolate(targets: IsolationTarget[], opts?: { frame?: boolean } & IsolationOptions): number {
     const baseline = isolationBaseline(deps.scene)
-    const view = resolveIsolation(deps.scene, targets, baseline, deps.baseHidden())
+    const edit = opts?.edit === true
+    const view = resolveIsolation(deps.scene, targets, baseline, deps.baseHidden(), { edit })
     if (view === null) {
       clear()
       return 0
     }
-    assign({ targets: view.targets, view, baseline })
+    assign({ targets: view.targets, view, baseline, edit })
     deps.applyHidden()
     deps.onCountChange(view.count)
     if (opts?.frame !== false) deps.frame(view.targets)
@@ -2038,14 +2042,14 @@ export function createIsolationController(deps: IsolationControllerDeps): {
    *  changed. */
   function refresh(): boolean {
     if (state === null) return false
-    const view = resolveIsolation(deps.scene, state.targets, state.baseline, deps.baseHidden())
+    const view = resolveIsolation(deps.scene, state.targets, state.baseline, deps.baseHidden(), state)
     if (view === null) {
       clear()
       return true
     }
     if (sameView(view, state.view)) return false
     const countChanged = !sameTargets(view.targets, state.targets) || view.count !== state.view.count
-    assign({ targets: view.targets, view, baseline: state.baseline })
+    assign({ targets: view.targets, view, baseline: state.baseline, edit: state.edit })
     // Objects made while isolated are not in the baseline: they stay shown.
     deps.applyHidden()
     if (countChanged) deps.onCountChange(view.count)
@@ -2057,12 +2061,12 @@ export function createIsolationController(deps: IsolationControllerDeps): {
    *  caller does next. */
   function rebase(): void {
     if (state === null) return
-    const view = resolveIsolation(deps.scene, state.targets, state.baseline, deps.baseHidden())
+    const view = resolveIsolation(deps.scene, state.targets, state.baseline, deps.baseHidden(), state)
     if (view === null) {
       assign(null)
       deps.onCountChange(null)
     } else {
-      assign({ targets: view.targets, view, baseline: state.baseline })
+      assign({ targets: view.targets, view, baseline: state.baseline, edit: state.edit })
     }
   }
 
@@ -8475,7 +8479,7 @@ export default function Viewport({
       if (min[0] <= max[0]) zoomToWorldBounds(min, max)
     }
 
-    function isolate(targets: IsolationTarget[], opts?: { frame?: boolean }): number {
+    function isolate(targets: IsolationTarget[], opts?: { frame?: boolean } & IsolationOptions): number {
       return isolationCtl.isolate(targets, opts)
     }
 
@@ -12777,8 +12781,9 @@ export default function Viewport({
       // Esc ends view-only isolation ("Show everything") — unless a tool
       // gesture is armed, which consumes the key first (below). Isolation
       // outranks popping an editing context: it is the outermost, most
-      // recently asked-for view state.
-      if (ev.key === 'Escape' && isolationCtl.state() !== null && !toolHasArmedGesture(toolController.activeTool)) {
+      // recently asked-for view state. Isolate While Editing ends with the
+      // context itself, which this Escape goes on to pop.
+      if (ev.key === 'Escape' && isolationCtl.state()?.edit === false && !toolHasArmedGesture(toolController.activeTool)) {
         clearIsolation()
         return
       }
