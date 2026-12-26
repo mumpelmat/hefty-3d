@@ -1006,8 +1006,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
           VERSION: ${{ needs.create-release.outputs.version }}
-          # The macOS bullet must not promise a signature the desktop job
-          # only produces when the Apple secrets exist.
+          # The first-start section must not call the macOS app unsigned once
+          # the Apple secrets exist and the desktop job signs it.
           APPLE_SIGNED: ${{ secrets.APPLE_CERTIFICATE != '' }}
         run: |
           set -euo pipefail
@@ -1094,10 +1094,21 @@ jobs:
             UPDATE_NOTE="Desktop builds check for new versions."
           fi
 
+          # Installing an unsigned app stops at a system warning, so the way
+          # past it has a heading of its own right below the table. README.md
+          # has the same steps.
+          WIN_START="- **Windows:** If SmartScreen warns, choose **More info**, then **Run anyway**."
           if [ "$APPLE_SIGNED" = "true" ]; then
-            MAC_NOTE="The macOS disk image is signed and notarized; one universal app"
+            FIRST_START="The Windows installers are not signed with a Microsoft certificate yet, so Windows may ask once before it runs them.
+
+          $WIN_START"
+            MAC_NOTE="The macOS app is signed and notarized, one universal app for Apple Silicon and Intel."
           else
-            MAC_NOTE="The macOS app is not notarized, so macOS blocks its first start: allow it in **System Settings → Privacy & Security → Open Anyway**. One universal app"
+            FIRST_START="Hefty is not signed with an Apple or Microsoft certificate yet, so your system asks once before it runs it.
+
+          - **macOS:** Drag Hefty to Applications and open it. macOS blocks it. Close the message, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. After that, Hefty opens as usual.
+          $WIN_START"
+            MAC_NOTE="The macOS app is one universal app for Apple Silicon and Intel."
           fi
 
           cat > body.md <<EOF
@@ -1121,13 +1132,16 @@ jobs:
           | **hew-cli** — standalone, Windows | $(cli_cell "$CLI_WIN_X64" '.zip' cli-win-x64) | $(cli_cell "$CLI_WIN_ARM" '.zip' cli-win-arm64) |
           | **hew-cli** — standalone, Linux | $(cli_cell "$CLI_LIN_X64" '.tar.gz' cli-lin-x64) | $(cli_cell "$CLI_LIN_ARM" '.tar.gz' cli-lin-arm64) |
 
+          ### First start
+
+          $FIRST_START
+
+          ### Good to know
+
           - $MAC_NOTE
-            covers Apple Silicon and Intel.
           - The standalone \`hew-cli\` archives hold just the command-line
             tool, for scripts and CI; each has a \`.sha256\` file beside it
             (\`sha256sum -c\`). The desktop installers already include it.
-          - Windows installers are not code-signed yet, so SmartScreen may
-            warn on first run — choose **More info**, then **Run anyway**.
           - On Linux, mark the AppImage executable (\`chmod +x\`) before
             first run, or install the .deb/.rpm.
           - $UPDATE_NOTE The macOS and Windows
@@ -1163,8 +1177,15 @@ jobs:
           [cli-lin-arm64]: $(url "$CLI_LIN_ARM")
           EOF
 
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -F body=@body.md > /dev/null
+          # The tag goes along with the body: a draft edited without it can lose
+          # its tag and turn into `untagged-…`, and once published that way
+          # every link in the table and in latest.json is dead.
+          tag="$(gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -f tag_name="$TAG" -F body=@body.md --jq '.tag_name')"
+          if [ "$tag" != "$TAG" ]; then
+            echo "::error::The draft is tagged '$tag', not '$TAG', so its download links would not resolve."
+            exit 1
+          fi
           echo "::notice::Download table written to the release body."
 
   # hew3d.com. Cloudflare Pages builds the site from `site-live`, not from
