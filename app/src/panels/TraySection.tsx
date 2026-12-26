@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import arrowDropDownSvg from '@material-symbols/svg-400/outlined/arrow_drop_down.svg?raw'
+import arrowRightSvg from '@material-symbols/svg-400/outlined/arrow_right.svg?raw'
+import { InlineIcon } from './InlineIcon'
 
 /** Until resized, a section is as tall as its content, and the sections that
  * want more than there is share what the others leave; chosen heights survive
@@ -8,8 +11,8 @@ const MIN_HEIGHT = 100
 const MAX_HEIGHT = 10_000
 const KEYBOARD_STEP = 20
 const BODY_PADDING_BOTTOM = 9
-/** The expand/collapse caret's size relative to the header text. */
-export const CARET_SCALE = 2.5
+/** The expand/collapse caret's icon size; the triangle in it is 11 px. */
+const CARET_PX = 26
 export interface TraySectionProps {
   title: string
   collapsed: boolean
@@ -111,12 +114,16 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
         >
           <span>{title}</span>
           {/* Expand/collapse caret points along the reading direction, so it
-              mirrors with the row (index.css `.hew-flip-icon`). Drawn at
-              2.5 times the header text by a scale, which leaves the header's
-              height as it was: a taller header would squeeze the sections'
-              content on a small screen. */}
-          <span aria-hidden="true" className="hew-flip-icon" style={{ color: 'var(--text-section)', lineHeight: 1 }}>
-            <span style={{ display: 'inline-block', transform: `scale(${CARET_SCALE})` }}>{collapsed ? '▸' : '▾'}</span>
+              mirrors with the row (index.css `.hew-flip-icon`). It is drawn
+              larger than the box it sits in, which leaves the header's height
+              as it was: a taller header would squeeze the sections' content on
+              a small screen. */}
+          <span
+            aria-hidden="true"
+            className="hew-flip-icon"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '11px', height: '11px', flexShrink: 0, color: 'var(--text-section)' }}
+          >
+            <InlineIcon svg={collapsed ? arrowRightSvg : arrowDropDownSvg} size={CARET_PX} />
           </span>
         </button>
         {headerRight !== undefined && (

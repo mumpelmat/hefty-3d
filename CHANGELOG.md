@@ -32,6 +32,7 @@ files altogether says so under **Changed**.
 - Undoing a Push/Pull beside a chamfer no longer fails after an undo and a redo.
 - Placing 3D Text inside an open group no longer stops the app.
 - Dialogs read a decimal comma where the interface writes one. 3D Text refused its own defaults in German, so OK stayed off. The Measurements box still takes the comma between two sizes.
+- The Add Scene button and the arrows of the tray are the same size in the app and in the browser. In the app they were much too large.
 
 ## [1.6.0] (2026-12-22) - The First Hefty Release
 
