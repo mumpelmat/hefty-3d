@@ -3411,6 +3411,38 @@ fn a_carried_block_survives_a_drifting_session_close() {
     run_case(3, ops).unwrap();
 }
 
+/// Fuzz find: a push/pull beside an uneven chamfer, then a second chamfer.
+/// Undoing both, redoing both and undoing again refused the push's undo,
+/// because the redone push raises its walls under other handles.
+#[test]
+fn a_push_beside_an_uneven_chamfer_undoes_again_after_a_redo() {
+    let chamfer = |pick| blend_ops::UnevenChamfer {
+        pick,
+        size_frac: 0.05,
+        ratio: 0.3,
+        flip: false,
+        side: 0,
+        logical: false,
+    };
+    let ops = vec![
+        Op::ChamferUneven {
+            sel: 5662652573139496138,
+            chamfer: chamfer(1265300599691123449),
+        },
+        Op::Probe(carry_oracle::ProbeOp::Set {
+            owner: 5280894083086547387,
+            what: 1158351782190111330,
+            v: 0,
+        }),
+        Op::Probe(carry_oracle::ProbeOp::Touch { sel: 0, how: 0 }),
+        Op::ChamferUneven {
+            sel: 6896344932439301002,
+            chamfer: chamfer(127640262835504),
+        },
+    ];
+    run_case(4, ops).unwrap();
+}
+
 /// KB-41 (nightly fuzz): with a component, a group inside it, and a
 /// component inside that group all open, the
 /// innermost component's siblings render the OUTER frame's world objects through

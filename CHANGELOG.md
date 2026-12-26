@@ -29,6 +29,8 @@ files altogether says so under **Changed**.
 ### Fixed in Hefty
 
 - The basic materials Stainless steel, Aluminium, and Copper were much too dark. They are lighter now and read as metal. Metals already in a Library or a model keep their old values.
+- Undoing a Push/Pull beside a chamfer no longer fails after an undo and a redo.
+- Placing 3D Text inside an open group no longer stops the app.
 
 ## [1.6.0] (2026-12-22) - The First Hefty Release
 
