@@ -16,6 +16,8 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+## [1.6.1] (2026-12-26) - The "Clay Model" Release
+
 ### Added in Hefty
 
 - A materials cookbook (`docs/MATERIALS_COOKBOOK.md`) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.

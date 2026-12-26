@@ -3,7 +3,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Hefty is an unofficial fork of Hew, version 1.6.0, maintained by Mattes
+> **Hefty is an unofficial fork of Hew, version 1.6.1, maintained by Mattes
 > Buskies / NoFog Studio
 > ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
@@ -177,7 +177,7 @@ holds the exhaustive references AI agents work from.
 ## Changes in this fork
 
 This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
-Version 1.6.0 of the fork carries the following changes, made by Mattes
+Version 1.6.1 of the fork carries the following changes, made by Mattes
 Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
 and the Git history after that commit records each.
 
@@ -199,6 +199,8 @@ and the Git history after that commit records each.
   the direction. The reference goes away when the gesture ends.
 - A typed rectangle size reads as it is meant: `4.3 m × 5.3 m`.
 - Object > Reverse Faces turns an open object's surfaces over.
+- View > Isolate While Editing hides the other solids while a part is open
+  for editing.
 
 **Section planes**
 - A model holds any number of section planes, and several cut at once.
@@ -215,18 +217,23 @@ and the Git history after that commit records each.
   Scene thumbnails too.
 - View > Display Bar shows a strip with the display options and the
   projection.
-- Scenes also keep the render mode and tangent edges.
+- View > Clay Model shows every face in one matt light tone. See-through
+  materials stay as they are, or turn into clay too.
+- Scenes also keep the render mode, tangent edges and the clay view.
 - The Export dialog writes PNG and JPEG images, optionally one per Scene.
 - Tool previews keep their contours.
 
 **Materials and Library**
 - Materials can be recolored, colorized and given a new picture or tile size.
+- Textures stand upright on walls and move, turn and mirror with their solid.
 - The material palette reaches the Library, and an empty Library offers a set
   of basic materials (colors, glass, metals, brick, tiles, wood, concrete,
   grass).
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.
+- [docs/MATERIALS_COOKBOOK.md](docs/MATERIALS_COOKBOOK.md) shows how to make
+  materials for the Library, by hand or with an AI assistant.
 
 **Interface**
 - A section of the side tray is as tall as its content, and Object Info sets
