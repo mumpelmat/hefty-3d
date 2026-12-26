@@ -1603,6 +1603,8 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "view-guides" => "toggle-guides",
         "view-tangent-edges" => "toggle-tangent-edges",
         "view-ambient-occlusion" => "toggle-ambient-occlusion",
+        "view-clay" => "toggle-clay",
+        "view-clay-transparent" => "toggle-clay-transparent",
         "view-isolate-edit" => "toggle-isolate-edit",
         "view-section-plane" => "toggle-section-active",
         "view-section-planes" => "toggle-section-planes",
@@ -5077,6 +5079,22 @@ fn main() {
                 None,
                 None,
             )?;
+            let view_clay = check_item(
+                handle,
+                &mut checks,
+                "view-clay",
+                lbl!("view-clay"),
+                None,
+                None,
+            )?;
+            let view_clay_transparent = check_item(
+                handle,
+                &mut checks,
+                "view-clay-transparent",
+                lbl!("view-clay-transparent"),
+                None,
+                None,
+            )?;
             let view_isolate_edit = check_item(
                 handle,
                 &mut checks,
@@ -5335,6 +5353,8 @@ fn main() {
                 .item(&view_guides)
                 .item(&view_tangent_edges)
                 .item(&view_ambient_occlusion)
+                .item(&view_clay)
+                .item(&view_clay_transparent)
                 .item(&view_isolate_edit)
                 .item(&view_section_plane)
                 .item(&view_section_planes)

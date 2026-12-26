@@ -605,7 +605,7 @@ Hew 1.5.1 defines no feature of its own, so it writes container 34 only
 when it saves a file that arrived with data from a newer Hew. The first
 defined feature is `blend-sides`, from Hew 1.6.0; Hefty 1.6.0 adds
 `hefty-scene-view` and `hefty-section-planes`, and Hefty 1.6.1
-`hefty-texture-axes` (Defined features, below).
+`hefty-clay-view` and `hefty-texture-axes` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -760,6 +760,7 @@ data. Saving to `.skp` and every export write none of it.
 | Name | `since` | `rule` | `approx` | Claims |
 |---|---|---|---|---|
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
+| `hefty-clay-view` | `1.6.1` | `keep` | false | `scenes.clay` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 | `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
 | `hefty-texture-axes` | `1.6.1` | `keep` | false | `objects.texture_axes` |
@@ -795,6 +796,20 @@ applying the Scene there leaves the render mode and the tangent edges as
 they are. Hew 1.5.0 and older refuse the container. A reader that knows
 the feature and finds a value it cannot read, or the keys on a Scene
 without `display`, keeps the item as a leftover.
+
+`hefty-clay-view` records that a Scene which captures the display shows
+the clay view (§4.14, `clay`). A file that holds it is container 34 with
+`needs_hew` `"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-clay-view": { "since": "1.6.1", "rule": "keep",
+                                   "claims": ["scenes.clay"] } }
+```
+
+It is written only for a Scene captured with the clay view on. Hew 1.5.1
+and Hefty 1.6.0 keep the key with the Scene and show the Scene in the
+model's colours. A value a reader that knows the feature cannot read
+stays as a leftover.
 
 `hefty-section-planes` records every section plane of the document and
 which plane each Scene turns on (§4.13, §4.14). A file that holds it is
@@ -2329,6 +2344,11 @@ entirely when empty. Each entry:
     alone. They sit on the entry and not inside `display` because a
     claim names a key on the entry itself (Claims, §2), and a feature
     adds new keys beside a baseline field rather than inside it.
+    A third key beside them, `clay` (feature `hefty-clay-view`), is there
+    when the Scene shows the clay view: `"all"`, every face in clay, or
+    `"opaque_only"`, see-through materials left as they are. Absent, a
+    Scene with a `render_mode` shows without the clay view, and one
+    without leaves the clay view alone.
   - `view_style` (v19+) — the look the Scene restores along with its
     display toggles, the §4.15 shape: a `.skp` scene's saved style
     (backdrop and axes) opens here, and a Scene captured in Hew takes the

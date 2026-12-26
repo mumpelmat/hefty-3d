@@ -56,6 +56,7 @@ import type { SectionPlane } from './sectionManager'
 import { inlineTextQuaternion, TextBillboard } from './TextBillboard'
 import { applyGuideStipple, GUIDE_DEFAULT_STIPPLE } from './guideStipple'
 import { GUIDE_COLOR } from './guideColors'
+import { drawnAsClay, makeClayable, setClay, type ClayView } from './clayView'
 import { phongLook } from './pbrLook'
 import { windowFor, guideReach, guideSpanOf, stretchToUse, guideOverlayPositions, GUIDE_POINT_MARKER_HALF_SIZE, type GuideWindow } from './guideWindow'
 
@@ -2585,7 +2586,6 @@ export class SceneRenderer {
         })
         m.userData.baseOpacity = baseOpacity
         m.userData.baseColor = m.color.clone()
-        this._applyFaceMat(m, 1)
         if (info !== undefined) this._applyPbrLook(m, midStr, info, tex !== undefined)
         // Which palette entry this material renders — the hook that lets
         // `syncPaletteOpacity` re-read live palette state (alpha) in place
@@ -2633,6 +2633,8 @@ export class SceneRenderer {
     // button read white, its back paint drawn over its own front).
     for (const m of materials) {
       m.userData.naturalSide = m.side
+      makeClayable(m)
+      this._applyFaceMat(m, 1)
     }
 
     return materials
@@ -6269,6 +6271,20 @@ export class SceneRenderer {
     if (this._edgeColor() !== before) this._recolorPlainEdges()
   }
 
+  /** The clay view (`clayView.ts`), or null for the model's own colours. It
+   *  goes with every render mode; Wireframe has no faces to show it on. */
+  private clayView: ClayView | null = null
+
+  getClayView(): ClayView | null {
+    return this.clayView
+  }
+
+  setClayView(view: ClayView | null): void {
+    if (view === this.clayView) return
+    this.clayView = view
+    this._applyIsolation()
+  }
+
   /** Follow the applied theme for the plain edge color (see `edgeColorFor`).
    *  Cheap when nothing changed, so the viewport calls it every frame with
    *  the theme it applies to annotations. */
@@ -6430,9 +6446,13 @@ export class SceneRenderer {
    * in and turns depth write off (so edges and hidden geometry read through);
    * wireframe writes neither color nor depth, so faces vanish and do not hide
    * edges. Picking follows the mode in the kernel (`Scene.set_render_mode`).
+   * The clay view is settled here too: a see-through material it takes is
+   * opaque.
    */
   private _applyFaceMat(m: THREE.Material, factor: number): void {
-    const base = (m.userData.baseOpacity as number | undefined) ?? 1
+    const clay = drawnAsClay(m, this.clayView)
+    setClay(m, clay)
+    const base = clay ? 1 : ((m.userData.baseOpacity as number | undefined) ?? 1)
     const eff = factor * base * (this.renderMode === 'xray' ? XRAY_FACE_OPACITY : 1)
     m.opacity = eff
     // three compiles an OPAQUE variant (alpha forced to 1) of a material

@@ -102,6 +102,11 @@ function materialOf(part: THREE.Mesh | THREE.LineSegments, index: number): THREE
   return Array.isArray(m) ? m[index] : m
 }
 
+/** Whether the clay view covers the material's own look (`clayView.ts`). */
+function clayOf(m: THREE.Material): number {
+  return (m.userData.clay as { value: number } | undefined)?.value ?? 0
+}
+
 /** Whether two materials draw the same: everything `SceneRenderer` ever sets
  *  on the material of an object's faces or edges. */
 export function sameLook(a: THREE.Material, b: THREE.Material): boolean {
@@ -119,6 +124,7 @@ export function sameLook(a: THREE.Material, b: THREE.Material): boolean {
     if ((ca?.length ?? 0) !== (cb?.length ?? 0)) return false
     if (ca !== null && cb !== null && ca.some((p, i) => p !== cb[i])) return false
   }
+  if (clayOf(a) !== clayOf(b)) return false
   const pa = a as THREE.MeshPhongMaterial
   const pb = b as THREE.MeshPhongMaterial
   if (!pa.color.equals(pb.color)) return false

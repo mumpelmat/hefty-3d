@@ -2664,6 +2664,31 @@ msgid "Claude took too many steps and was stopped. Ask again, more narrowly."
 msgstr "Claude took too many steps and was stopped. Ask again, more narrowly."
 
 #: src/palette/registry.ts
+msgid "clay"
+msgstr "clay"
+
+#: src/palette/registry.ts
+msgid "clay glass"
+msgstr "clay glass"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay Model"
+msgstr "Clay Model"
+
+#: src/palette/registry.ts
+msgid "clay render"
+msgstr "clay render"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay: Keep Transparent Materials"
+msgstr "Clay: Keep Transparent Materials"
+
+#: src/palette/registry.ts
 msgid "clean up"
 msgstr "clean up"
 
@@ -5428,6 +5453,10 @@ msgid "Give this panel a thickness so it becomes solid"
 msgstr "Give this panel a thickness so it becomes solid"
 
 #: src/palette/registry.ts
+msgid "glass"
+msgstr "glass"
+
+#: src/palette/registry.ts
 msgid "glb"
 msgstr "glb"
 
@@ -6334,6 +6363,10 @@ msgstr "In the browser, Hefty talks to the server it was loaded from — there i
 #: src/settings/AdvancedPane.tsx
 msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
 msgstr "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
+
+#: src/palette/registry.ts
+msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
+msgstr "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
 
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
@@ -7616,6 +7649,10 @@ msgstr "Modify"
 msgid "molding"
 msgstr "molding"
 
+#: src/palette/registry.ts
+msgid "monochrome"
+msgstr "monochrome"
+
 #: src/panels/PrintDialog.tsx
 msgid "More pages"
 msgstr "More pages"
@@ -8000,6 +8037,10 @@ msgstr "No longer available"
 msgid "No matches for “{query}”."
 msgstr "No matches for “{query}”."
 
+#: src/palette/registry.ts
+msgid "no materials"
+msgstr "no materials"
+
 #: src/panels/LibraryDialog.tsx
 msgid "No materials here yet."
 msgstr "No materials here yet."
@@ -8081,6 +8122,10 @@ msgstr "No system fonts were found on this system."
 #: src/panels/TagsPanel.tsx
 msgid "No tags match"
 msgstr "No tags match"
+
+#: src/palette/registry.ts
+msgid "no textures"
+msgstr "no textures"
 
 #: src/palette/registry.ts
 msgid "noclip"
@@ -9272,6 +9317,10 @@ msgstr "Place instance"
 #: src/kernelErrors.ts
 msgid "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
 msgstr "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
+
+#: src/palette/registry.ts
+msgid "plaster"
+msgstr "plaster"
 
 #: src/palette/registry.ts
 msgid "plot"
@@ -10875,6 +10924,10 @@ msgstr "see through"
 msgid "See through every face, so hidden edges show and can be snapped to. Turns Wireframe off."
 msgstr "See through every face, so hidden edges show and can be snapped to. Turns Wireframe off."
 
+#: src/palette/registry.ts
+msgid "see-through"
+msgstr "see-through"
+
 #: src/tools/ArcTool.ts
 msgctxt "arc completion"
 msgid "Segment"
@@ -11230,6 +11283,10 @@ msgstr "show display bar"
 #: src/palette/registry.ts
 msgid "show dock"
 msgstr "show dock"
+
+#: src/palette/registry.ts
+msgid "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
+msgstr "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
 
 #: src/palette/registry.ts
 msgid "show everything"
@@ -13669,6 +13726,10 @@ msgid "Toggle Changes"
 msgstr "Toggle Changes"
 
 #: src/palette/registry.ts
+msgid "Toggle Clay Model"
+msgstr "Toggle Clay Model"
+
+#: src/palette/registry.ts
 msgid "Toggle Components"
 msgstr "Toggle Components"
 
@@ -14616,6 +14677,10 @@ msgstr "Where the desktop uploads and where the QR code points your phone. A sel
 #: src/library/starterMaterials.ts
 msgid "White"
 msgstr "White"
+
+#: src/palette/registry.ts
+msgid "white model"
+msgstr "white model"
 
 #: src/settings/units.ts
 msgid "Whole centimeters"

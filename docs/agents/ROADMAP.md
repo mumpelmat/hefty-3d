@@ -1081,9 +1081,9 @@ below.
   later rendering feature
 - Scenes: named, saved views of a document — the camera, which objects
   and tags are hidden, the section plane, and the display (the
-  grid/axes/guides toggles, the render mode and tangent edges; the last
-  two saved under the `hefty-scene-view` feature, HEW_FILE_FORMAT.md
-  Defined features), each independently capturable — restored in one step with an
+  grid/axes/guides toggles, the render mode, tangent edges and the clay
+  view; the last three saved under the `hefty-scene-view` and
+  `hefty-clay-view` features, HEW_FILE_FORMAT.md Defined features), each independently capturable — restored in one step with an
   animated camera move (View ▸ Scenes ▸ Scene Transitions to turn it off).
   Authored in the editor's Scenes tray section (add, update, rename,
   describe, reorder, delete; the active Scene shows a drift marker once
@@ -1801,6 +1801,14 @@ below.
   standing clear of a wall casts no halo on it at any model scale.
   Scene thumbnails and image capture draw it too
   (`app/src/viewport/ambientOcclusion.ts`)
+- Clay view (View ▸ Clay Model, the display bar and the palette; per
+  window, off in a new document, kept by Scenes): every face in one matt
+  tone, done in the face shader through one uniform per material
+  (`app/src/viewport/clayView.ts`), so a material keeps its colour,
+  picture and opacity and the exports are unchanged. See-through
+  materials stay as they are or turn into opaque clay (Clay: Keep
+  Transparent Materials, kept across launches). It goes with every render
+  mode and with ambient occlusion
 - Isolate While Editing (View ▸ Isolate While Editing, the dock while a
   part is open, the palette; off until turned on, kept across launches):
   the innermost open group, component or object is isolated through the
@@ -1813,7 +1821,7 @@ below.
 - Display bar (View ▸ Display Bar, off until turned on, kept like the
   dock): a strip under the menu bar, or at the top of the window where the
   OS owns the menu bar, with Shaded / X-ray / Wireframe, Ambient
-  Occlusion, Axes, Part Axes, Grid, Guides, Tangent Edges, Section Planes
+  Occlusion, the clay view and its glass, Axes, Part Axes, Grid, Guides, Tangent Edges, Section Planes
   and the projection, one button whose icon is a square (parallel) or a
   trapezoid (perspective); the standard views are the view die's. Each
   button runs its View or Camera menu item's command

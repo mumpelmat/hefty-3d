@@ -217,6 +217,12 @@ export interface MenuBarProps {
   /** Whether ambient occlusion is on (View ▸ Ambient Occlusion). */
   ambientOcclusion?: boolean
   onToggleAmbientOcclusion?: () => void
+  /** View ▸ Clay Model. */
+  clayModel?: boolean
+  onToggleClayModel?: () => void
+  /** View ▸ Clay: Keep Transparent Materials. */
+  clayKeepsTransparent?: boolean
+  onToggleClayKeepsTransparent?: () => void
   /** View ▸ Isolate While Editing. */
   isolateWhileEditing?: boolean
   onToggleIsolateWhileEditing?: () => void
@@ -1093,6 +1099,10 @@ export function MenuBar({
   onToggleTangentEdges,
   ambientOcclusion = false,
   onToggleAmbientOcclusion,
+  clayModel = false,
+  onToggleClayModel,
+  clayKeepsTransparent = false,
+  onToggleClayKeepsTransparent,
   isolateWhileEditing = false,
   onToggleIsolateWhileEditing,
   onDeleteGuides,
@@ -1733,6 +1743,19 @@ export function MenuBar({
               label={t`Ambient Occlusion`} command="toggle-ambient-occlusion"
               checked={ambientOcclusion}
               onClick={withClose(() => onToggleAmbientOcclusion?.())}
+            />
+            <CheckMenuItem
+              label={t`Clay Model`} command="toggle-clay"
+              shortcut={sc('toggle-clay')}
+              checked={clayModel}
+              onClick={withClose(() => onToggleClayModel?.())}
+            />
+            <CheckMenuItem
+              label={t`Clay: Keep Transparent Materials`} command="toggle-clay-transparent"
+              shortcut={sc('toggle-clay-transparent')}
+              checked={clayKeepsTransparent}
+              disabled={!clayModel}
+              onClick={withClose(() => onToggleClayKeepsTransparent?.())}
             />
             <CheckMenuItem
               label={t`Isolate While Editing`} command="toggle-isolate-edit"

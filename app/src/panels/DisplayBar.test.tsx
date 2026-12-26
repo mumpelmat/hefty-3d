@@ -11,6 +11,8 @@ function props(over: Partial<DisplayBarProps> = {}): DisplayBarProps {
     showGuides: true,
     showTangentEdges: false,
     ambientOcclusion: false,
+    clay: false,
+    clayKeepsTransparent: true,
     showSectionPlanes: true,
     sectionExists: true,
     parallelProjection: false,
@@ -45,6 +47,22 @@ describe('DisplayBar', () => {
       fireEvent.click(button(id))
       expect(onCommand).toHaveBeenLastCalledWith(id)
     }
+  })
+
+  it('shows the clay view, and what it does with glass only while it is on', () => {
+    const onCommand = vi.fn()
+    const { rerender } = render(<DisplayBar {...props({ onCommand })} />)
+    expect(button('toggle-clay')).toHaveAttribute('aria-pressed', 'false')
+    expect(button('toggle-clay-transparent')).toBeDisabled()
+    fireEvent.click(button('toggle-clay'))
+    expect(onCommand).toHaveBeenLastCalledWith('toggle-clay')
+    rerender(<DisplayBar {...props({ onCommand, clay: true })} />)
+    expect(button('toggle-clay')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('toggle-clay-transparent')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(button('toggle-clay-transparent'))
+    expect(onCommand).toHaveBeenLastCalledWith('toggle-clay-transparent')
+    rerender(<DisplayBar {...props({ onCommand, clay: true, clayKeepsTransparent: false })} />)
+    expect(button('toggle-clay-transparent')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('Shaded turns off the mode that is on, and does nothing when already shaded', () => {

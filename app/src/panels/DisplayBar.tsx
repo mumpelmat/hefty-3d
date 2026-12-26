@@ -22,6 +22,8 @@ import activityZoneSvg from '@material-symbols/svg-400/outlined/activity_zone.sv
 import grid4x4Svg from '@material-symbols/svg-400/outlined/grid_4x4.svg?raw'
 import borderStyleSvg from '@material-symbols/svg-400/outlined/border_style.svg?raw'
 import shapeLineSvg from '@material-symbols/svg-400/outlined/shape_line.svg?raw'
+import formatColorResetSvg from '@material-symbols/svg-400/outlined/format_color_reset.svg?raw'
+import windowSvg from '@material-symbols/svg-400/outlined/window.svg?raw'
 import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
 import { InlineIcon } from './InlineIcon'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
@@ -38,6 +40,9 @@ export interface DisplayBarProps {
   showTangentEdges: boolean
   /** Ambient occlusion is on (drawn while the render mode is Shaded). */
   ambientOcclusion: boolean
+  /** The clay view is on, and whether it leaves see-through materials be. */
+  clay: boolean
+  clayKeepsTransparent: boolean
   /** The section planes' frames are drawn (View ▸ Section Planes). */
   showSectionPlanes: boolean
   /** A section plane is placed; without one there is no frame to hide. */
@@ -136,6 +141,8 @@ export function DisplayBar({
   showGuides,
   showTangentEdges,
   ambientOcclusion,
+  clay,
+  clayKeepsTransparent,
   showSectionPlanes,
   sectionExists,
   parallelProjection,
@@ -159,6 +166,12 @@ export function DisplayBar({
       <BarButton command="toggle-xray" label={t`X-ray`} icon={opacitySvg} pressed={renderMode === 'xray'} onRun={run('toggle-xray')} />
       <BarButton command="toggle-wireframe" label={t`Wireframe`} icon={viewInArSvg} pressed={renderMode === 'wireframe'} onRun={run('toggle-wireframe')} />
       <BarButton command="toggle-ambient-occlusion" label={t`Ambient Occlusion`} icon={evShadowSvg} pressed={ambientOcclusion} onRun={run('toggle-ambient-occlusion')} />
+      <BarButton command="toggle-clay" label={t`Clay Model`} icon={formatColorResetSvg} pressed={clay} onRun={run('toggle-clay')} />
+      <BarButton
+        command="toggle-clay-transparent" label={t`Clay: Keep Transparent Materials`} icon={windowSvg}
+        pressed={clay && clayKeepsTransparent} disabled={!clay}
+        onRun={run('toggle-clay-transparent')}
+      />
 
       <div style={DIVIDER_STYLE} />
       <BarButton command="toggle-axes" label={t`Axes`} icon={myLocationSvg} pressed={showAxes} onRun={run('toggle-axes')} />

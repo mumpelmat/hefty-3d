@@ -3209,6 +3209,7 @@ fn d28_the_probes_cover_the_claim_forms_and_rule_cells() {
         released,
         [
             "blend-sides",
+            "hefty-clay-view",
             "hefty-scene-view",
             "hefty-section-planes",
             "hefty-texture-axes"

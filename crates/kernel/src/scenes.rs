@@ -53,7 +53,9 @@ pub struct SectionPlaneState {
 /// `render_mode` and `tangent_edges` are the `hefty-scene-view` feature's
 /// (`carry.rs`, HEW_FILE_FORMAT.md "Defined features"): `None` on a Scene
 /// captured before them, which leaves that part of the view alone on apply
-/// and never counts as drift.
+/// and never counts as drift. `clay` is `hefty-clay-view`'s: a Scene that
+/// captured the render mode without it was captured with the clay view off,
+/// one that captured neither leaves the clay view alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplayState {
     pub grid: bool,
@@ -61,10 +63,12 @@ pub struct DisplayState {
     pub guides: bool,
     pub render_mode: Option<RenderMode>,
     pub tangent_edges: Option<bool>,
+    pub clay: Option<ClayView>,
 }
 
 impl DisplayState {
-    /// The three baseline toggles, with nothing of `hefty-scene-view`.
+    /// The three baseline toggles, with nothing of `hefty-scene-view` or
+    /// `hefty-clay-view`.
     pub fn toggles(grid: bool, axes: bool, guides: bool) -> DisplayState {
         DisplayState {
             grid,
@@ -72,6 +76,7 @@ impl DisplayState {
             guides,
             render_mode: None,
             tangent_edges: None,
+            clay: None,
         }
     }
 
@@ -85,6 +90,36 @@ impl DisplayState {
             && self
                 .tangent_edges
                 .is_none_or(|t| live.tangent_edges == Some(t))
+            && (self.clay == live.clay || (self.clay.is_none() && self.render_mode.is_none()))
+    }
+}
+
+/// The clay view as a Scene captures it (`hefty-clay-view`): every face in
+/// one matt light tone, without colours, pictures or gloss.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClayView {
+    /// See-through materials turn into opaque clay as well.
+    All,
+    /// See-through materials keep their look.
+    OpaqueOnly,
+}
+
+impl ClayView {
+    /// The token the file and the app use.
+    pub fn token(self) -> &'static str {
+        match self {
+            ClayView::All => "all",
+            ClayView::OpaqueOnly => "opaque_only",
+        }
+    }
+
+    /// The view a token names, or `None`.
+    pub fn from_token(token: &str) -> Option<ClayView> {
+        match token {
+            "all" => Some(ClayView::All),
+            "opaque_only" => Some(ClayView::OpaqueOnly),
+            _ => None,
+        }
     }
 }
 

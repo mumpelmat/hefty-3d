@@ -141,7 +141,8 @@ pub use ops::{
 };
 pub use retrace::{FaceRetraceReport, RetracePath};
 pub use scenes::{
-    DisplayState, RenderMode, ResolvedScene, Scene, SceneDrift, SceneProps, SectionPlaneState,
+    ClayView, DisplayState, RenderMode, ResolvedScene, Scene, SceneDrift, SceneProps,
+    SectionPlaneState,
 };
 pub use section_planes::{SectionPlane, SectionPlaneEdit, SectionPlanePatch};
 pub use serialize::{

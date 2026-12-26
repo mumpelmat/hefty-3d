@@ -1,11 +1,12 @@
 //! Executable specs for `hefty-scene-view` (HEW_FILE_FORMAT.md, Defined
 //! features and §4.14): a Scene that captures the display also keeps the
-//! render mode and the tangent edges, on two keys of its entry.
+//! render mode and the tangent edges, on two keys of its entry; and for
+//! `hefty-clay-view`, the clay view on a third.
 
 use crate::common;
 
 use common::format_scan::{self as raw, scan};
-use kernel::{DisplayState, Document, RenderMode, SceneProps};
+use kernel::{ClayView, DisplayState, Document, RenderMode, SceneProps};
 use serde_json::{Value, json};
 
 const FEATURE: &str = "hefty-scene-view";
@@ -182,4 +183,101 @@ fn a_part_the_scene_did_not_capture_never_counts_as_drift() {
     let mut toggled = live(RenderMode::Xray, true);
     toggled.grid = false;
     assert!(drift(toggled));
+}
+
+const CLAY: &str = "hefty-clay-view";
+
+#[test]
+fn a_scene_keeps_its_clay_view_under_a_feature_of_its_own() {
+    for (clay, token) in [
+        (ClayView::All, "all"),
+        (ClayView::OpaqueOnly, "opaque_only"),
+    ] {
+        let captured = DisplayState {
+            clay: Some(clay),
+            ..view(Some(RenderMode::Shaded), Some(false))
+        };
+        let (doc, sid) = doc_with(Some(captured));
+        let bytes = doc.save();
+        assert_eq!(manifest(&bytes)["scenes"][0]["clay"], json!(token));
+
+        let s = scan(&bytes).unwrap();
+        assert_eq!(s.container, 34);
+        assert_eq!(s.needs_hew.as_deref(), Some("1.5.1"));
+        assert_eq!(s.feature_names(), [CLAY, FEATURE]);
+        let decl: Value = serde_json::from_str(&s.features[0].1).unwrap();
+        assert_eq!(decl["since"], "1.6.1", "{decl}");
+        assert_eq!(decl["rule"], "keep", "{decl}");
+        assert_eq!(decl["claims"], json!(["scenes.clay"]), "{decl}");
+
+        let loaded = Document::load(&bytes).expect("load");
+        assert_eq!(loaded.scene(sid).unwrap().display, Some(captured));
+        assert!(loaded.carry().is_empty(), "the Scene owns the data");
+        assert_eq!(loaded.save(), bytes, "round trip is byte-identical");
+    }
+}
+
+#[test]
+fn a_scene_captured_without_the_clay_view_writes_nothing_of_it() {
+    let (doc, _) = doc_with(Some(view(Some(RenderMode::Shaded), Some(false))));
+    let bytes = doc.save();
+    assert_eq!(scan(&bytes).unwrap().feature_names(), [FEATURE]);
+    assert!(manifest(&bytes)["scenes"][0].get("clay").is_none());
+}
+
+#[test]
+fn a_build_without_the_clay_view_shows_the_rest_of_the_scene_and_keeps_the_key() {
+    let shaded = view(Some(RenderMode::Shaded), Some(true));
+    let (doc, sid) = doc_with(Some(DisplayState {
+        clay: Some(ClayView::All),
+        ..shaded
+    }));
+    let bytes = doc.save();
+    let masked = Document::load_masked(&bytes, &[CLAY]).expect("loads masked");
+    assert_eq!(masked.scene(sid).unwrap().display, Some(shaded));
+    assert_eq!(masked.save(), bytes, "and writes the same bytes back");
+}
+
+#[test]
+fn a_clay_value_this_build_cannot_read_stays_a_leftover() {
+    let (doc, sid) = doc_with(Some(DisplayState {
+        clay: Some(ClayView::All),
+        ..view(Some(RenderMode::Shaded), None)
+    }));
+    let bytes = with_manifest(&doc.save(), |m| m["scenes"][0]["clay"] = json!("mud"));
+    let (loaded, report) = Document::load_with_report(&bytes).expect("load");
+    assert_eq!(loaded.scene(sid).unwrap().display.unwrap().clay, None);
+    assert_eq!(report.leftovers.len(), 1, "{report:?}");
+    assert_eq!(
+        manifest(&loaded.save())["scenes"][0]["clay"],
+        json!("mud"),
+        "kept as it was"
+    );
+}
+
+#[test]
+fn the_clay_view_counts_as_drift_once_a_scene_captures_the_view() {
+    let drift = |captured: DisplayState, live: DisplayState| {
+        let (doc, sid) = doc_with(Some(captured));
+        doc.scene_drift(sid, None, Some(&live))
+            .unwrap()
+            .props
+            .display
+    };
+    let off = view(Some(RenderMode::Shaded), Some(true));
+    let on = |clay| DisplayState {
+        clay: Some(clay),
+        ..off
+    };
+    assert!(!drift(on(ClayView::All), on(ClayView::All)));
+    assert!(drift(on(ClayView::All), on(ClayView::OpaqueOnly)));
+    assert!(drift(on(ClayView::All), off));
+    assert!(
+        drift(off, on(ClayView::All)),
+        "a Scene that kept its render mode was captured without clay"
+    );
+    assert!(
+        !drift(view(None, None), on(ClayView::All)),
+        "a Scene from before the feature says nothing about it"
+    );
 }

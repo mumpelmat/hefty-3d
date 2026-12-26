@@ -171,8 +171,14 @@ describe('parseDisplayJson', () => {
     })
   })
 
-  it('leaves out a render mode or tangent edges it cannot read', () => {
-    expect(parseDisplayJson({ grid: true, axes: true, guides: true, render_mode: 'sepia', tangent_edges: 'yes' })).toEqual({
+  it('reads the clay view a Scene shows', () => {
+    for (const clay of ['all', 'opaque_only'] as const) {
+      expect(parseDisplayJson({ grid: true, axes: true, guides: true, clay })).toEqual({ grid: true, axes: true, guides: true, clay })
+    }
+  })
+
+  it('leaves out a render mode, tangent edges or clay view it cannot read', () => {
+    expect(parseDisplayJson({ grid: true, axes: true, guides: true, render_mode: 'sepia', tangent_edges: 'yes', clay: 'mud' })).toEqual({
       grid: true,
       axes: true,
       guides: true,

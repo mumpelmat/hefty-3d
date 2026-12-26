@@ -94,6 +94,8 @@
   "view-guides": "Guides",
   "view-tangent-edges": "Tangent Edges",
   "view-ambient-occlusion": "Ambient Occlusion",
+  "view-clay": "Clay Model",
+  "view-clay-transparent": "Clay: Keep Transparent Materials",
   "view-isolate-edit": "Isolate While Editing",
   "view-section-plane": "Section Cut",
   "view-section-planes": "Section Planes",

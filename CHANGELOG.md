@@ -20,12 +20,13 @@ files altogether says so under **Changed**.
 
 - A materials cookbook (`docs/MATERIALS_COOKBOOK.md`) that an AI assistant can follow to make tiles, wood, metal, and concrete for the Library, with a script that draws the pictures, checks that they repeat without a seam, and saves the items.
 - **View ▸ Isolate While Editing** hides the other solids while a group, component, or object is open for editing, so they can't be picked or snapped to. The dock has the same switch while something is open. It stays on until you turn it off.
+- **View ▸ Clay Model** shows every face in one matt light tone, without colors, pictures, or gloss, to judge the form alone. Glass stays glass, or turns into clay too when you turn off **Clay: Keep Transparent Materials**. The display bar has both, Scenes keep the view, and ambient occlusion works with it. Exported models keep their materials.
 
 ### Changed in Hefty
 
 - **Textures stand upright on walls.** Rows of bricks run level and boards stand on end, as in SketchUp. On floors the top of the picture points along the green axis. Solids with a texture in an existing file keep the look they have. They change once you repaint them completely.
 - **A pattern moves with its solid.** Move, Rotate, and mirroring carry the texture along. Before, it stayed in place and slid over the solid. Scale keeps the tiles at their real size.
-- A file with textured solids of this kind now needs Hew 1.5.1 or later to open. Hew and Hefty 1.6.0 open it and draw those textures the old way.
+- A file with textured solids of this kind now needs Hew 1.5.1 or later to open. Hew and Hefty 1.6.0 open it and draw those textures the old way. They also open a file with a clay Scene and show that Scene in color.
 
 ### Fixed in Hefty
 

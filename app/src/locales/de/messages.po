@@ -2623,6 +2623,31 @@ msgid "Claude took too many steps and was stopped. Ask again, more narrowly."
 msgstr "Claude hat zu viele Schritte gebraucht und wurde angehalten. Fragen Sie noch einmal, enger gefasst."
 
 #: src/palette/registry.ts
+msgid "clay"
+msgstr "Clay"
+
+#: src/palette/registry.ts
+msgid "clay glass"
+msgstr "Clay-Glas"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay Model"
+msgstr "Clay-Modell"
+
+#: src/palette/registry.ts
+msgid "clay render"
+msgstr "Clay-Rendering"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay: Keep Transparent Materials"
+msgstr "Clay: Transparente Materialien beibehalten"
+
+#: src/palette/registry.ts
 msgid "clean up"
 msgstr "aufräumen"
 
@@ -5344,6 +5369,10 @@ msgid "Give this panel a thickness so it becomes solid"
 msgstr "Dieser Platte eine Dicke geben, damit sie zu einem Volumenkörper wird"
 
 #: src/palette/registry.ts
+msgid "glass"
+msgstr "Glas"
+
+#: src/palette/registry.ts
 msgid "glb"
 msgstr "glb"
 
@@ -6250,6 +6279,10 @@ msgstr "Im Browser kommuniziert Hefty mit dem Server, von dem es geladen wurde �
 #: src/settings/AdvancedPane.tsx
 msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
 msgstr "Im Browser kommuniziert Hefty mit dem Server, von dem es geladen wurde – hier gibt es nichts einzustellen. Die Desktop-App kann unter Einstellungen ▸ Erweitert auf einen selbst gehosteten Server verwiesen werden."
+
+#: src/palette/registry.ts
+msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
+msgstr "Lässt in der Clay-Ansicht Glas und andere durchsichtige Materialien, wie sie sind, oder zeigt auch sie als Clay. Schaltet die Clay-Ansicht ein, wenn sie aus ist."
 
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
@@ -7524,6 +7557,10 @@ msgstr "Ändern"
 msgid "molding"
 msgstr "Profilleiste"
 
+#: src/palette/registry.ts
+msgid "monochrome"
+msgstr "einfarbig"
+
 #: src/panels/PrintDialog.tsx
 msgid "More pages"
 msgstr ""
@@ -7904,6 +7941,10 @@ msgstr "Nicht mehr verfügbar"
 msgid "No matches for “{query}”."
 msgstr "Keine Treffer für „{query}“."
 
+#: src/palette/registry.ts
+msgid "no materials"
+msgstr "ohne Materialien"
+
 #: src/panels/LibraryDialog.tsx
 msgid "No materials here yet."
 msgstr "Hier gibt es noch keine Materialien."
@@ -7985,6 +8026,10 @@ msgstr "Auf diesem System wurden keine Systemschriften gefunden."
 #: src/panels/TagsPanel.tsx
 msgid "No tags match"
 msgstr "Keine passenden Tags"
+
+#: src/palette/registry.ts
+msgid "no textures"
+msgstr "ohne Texturen"
 
 #: src/palette/registry.ts
 msgid "noclip"
@@ -9132,6 +9177,10 @@ msgstr "Instanz platzieren"
 #: src/kernelErrors.ts
 msgid "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
 msgstr "Diese Instanz hier zu platzieren würde dazu führen, dass eine Komponente sich selbst enthält, direkt oder über eine andere Komponente. Wählen Sie eine andere Definition, oder lösen Sie die Instanz, die den Kreis schließt, auf bzw. machen Sie sie eindeutig."
+
+#: src/palette/registry.ts
+msgid "plaster"
+msgstr "Gips"
 
 #: src/palette/registry.ts
 msgid "plot"
@@ -10727,6 +10776,10 @@ msgstr "durchsehen"
 msgid "See through every face, so hidden edges show and can be snapped to. Turns Wireframe off."
 msgstr "Durch jede Fläche hindurchsehen, sodass verdeckte Kanten sichtbar sind und man daran einrasten kann. Schaltet Drahtgitter aus."
 
+#: src/palette/registry.ts
+msgid "see-through"
+msgstr "durchsichtig"
+
 #: src/tools/ArcTool.ts
 msgctxt "arc completion"
 msgid "Segment"
@@ -11082,6 +11135,10 @@ msgstr "Darstellungsleiste einblenden"
 #: src/palette/registry.ts
 msgid "show dock"
 msgstr "Leiste einblenden"
+
+#: src/palette/registry.ts
+msgid "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
+msgstr "Zeigt alle Flächen in einem matten, hellen Ton, ohne Farben, Bilder und Glanz, um nur die Form zu beurteilen."
 
 #: src/palette/registry.ts
 msgid "show everything"
@@ -13432,6 +13489,10 @@ msgid "Toggle Changes"
 msgstr "Änderungen umschalten"
 
 #: src/palette/registry.ts
+msgid "Toggle Clay Model"
+msgstr "Clay-Modell ein/aus"
+
+#: src/palette/registry.ts
 msgid "Toggle Components"
 msgstr "Komponenten umschalten"
 
@@ -14366,6 +14427,10 @@ msgstr "Wohin der Desktop hochlädt und wohin der QR-Code Ihr Telefon verweist. 
 #: src/library/starterMaterials.ts
 msgid "White"
 msgstr "Weiß"
+
+#: src/palette/registry.ts
+msgid "white model"
+msgstr "Weißmodell"
 
 #: src/settings/units.ts
 msgid "Whole centimeters"

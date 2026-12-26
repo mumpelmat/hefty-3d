@@ -11,6 +11,7 @@
  */
 
 import { plural, t } from '@lingui/core/macro'
+import type { ClayView } from '../viewport/clayView'
 
 export const PROP_CAMERA = 1
 export const PROP_HIDDEN_NODES = 2
@@ -67,6 +68,9 @@ export interface DisplayStateJson {
   render_mode?: SceneRenderMode
   /** Whether the Scene shows tangent edges; absent like `render_mode`. */
   tangent_edges?: boolean
+  /** The clay view the Scene shows. Absent beside a `render_mode` it was
+   *  off; absent without one, the Scene leaves it alone. */
+  clay?: ClayView
 }
 
 export interface SectionPlaneJson {
@@ -177,6 +181,7 @@ export function parseDisplayJson(v: unknown): DisplayStateJson | undefined {
     display.render_mode = o.render_mode
   }
   if (typeof o.tangent_edges === 'boolean') display.tangent_edges = o.tangent_edges
+  if (o.clay === 'all' || o.clay === 'opaque_only') display.clay = o.clay
   return display
 }
 

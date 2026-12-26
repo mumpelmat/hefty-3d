@@ -7667,7 +7667,8 @@ fn decode_scene(dto: &SceneDto, format_version: u32) -> Result<crate::scenes::Sc
         // The planes the Scene turns on are `hefty-section-planes`' (or
         // read from `section`): the load settles them (`section_planes.rs`).
         section_planes: None,
-        // `render_mode` and `tangent_edges` are `hefty-scene-view`'s: the
+        // `render_mode` and `tangent_edges` are `hefty-scene-view`'s, `clay`
+        // is `hefty-clay-view`'s: the
         // load moves them in from the carried keys (`carry.rs`).
         display: dto
             .display

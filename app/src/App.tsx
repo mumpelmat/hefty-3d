@@ -85,6 +85,7 @@ import { MakeSolidWizard } from './panels/MakeSolidWizard'
 import { MakeSolidSketches, selectedSketchIds } from './panels/MakeSolidSketches'
 import { BADGE_TOOLTIP_LIST, MENU, badgeText, importLogSplit, type WizardScope } from './health/healthCopy'
 import { IsolationBar } from './viewport/IsolationBar'
+import type { ClayView } from './viewport/clayView'
 import { editIsolationTargets, sameTargets, type IsolationTarget } from './viewport/isolation'
 import { EMPTY_SUMMARY, objectHealthStates, readHealthSummary, summarize, type HealthOverlay, type HealthScope } from './health/healthReport'
 import { UnsavedChangesDialog, type UnsavedChangesDecision } from './panels/UnsavedChangesDialog'
@@ -319,6 +320,8 @@ const TRAY_COLLAPSED_KEY = 'hew.trayCollapsed'
 const DOCK_HIDDEN_KEY = 'hew.dockHidden'
 const DISPLAY_BAR_SHOWN_KEY = 'hew.displayBarShown'
 const AMBIENT_OCCLUSION_KEY = 'hew.ambientOcclusion'
+/** View ▸ Clay: Keep Transparent Materials, persisted. */
+const CLAY_KEEPS_TRANSPARENT_KEY = 'hew.clayKeepsTransparent'
 /** View ▸ Isolate While Editing, persisted. */
 const ISOLATE_ON_EDIT_KEY = 'hew.isolateOnEdit'
 const clampTrayWidth = (w: number): number =>
@@ -1124,6 +1127,21 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem(AMBIENT_OCCLUSION_KEY, ambientOcclusionOn ? '1' : '0')
   }, [ambientOcclusionOn])
+  /** View ▸ Clay Model: per window like the render mode, and in a Scene's
+   *  display. What it does with see-through materials is a preference. */
+  const [clayOn, setClayOn] = useState(false)
+  const [clayKeepsTransparent, setClayKeepsTransparent] = useState<boolean>(
+    () => window.localStorage.getItem(CLAY_KEEPS_TRANSPARENT_KEY) !== '0',
+  )
+  useEffect(() => {
+    window.localStorage.setItem(CLAY_KEEPS_TRANSPARENT_KEY, clayKeepsTransparent ? '1' : '0')
+  }, [clayKeepsTransparent])
+  const clayView: ClayView | null = !clayOn ? null : clayKeepsTransparent ? 'opaque_only' : 'all'
+  const toggleClayTransparent = useCallback(() => {
+    setClayKeepsTransparent((v) => !v)
+    // From the palette the clay view may be off: the choice shows at once.
+    setClayOn(true)
+  }, [])
   /** View ▸ Isolate While Editing: the rest of the model is hidden while a
    *  part is open for editing. App-wide, off until chosen. */
   const [isolateOnEdit, setIsolateOnEdit] = useState<boolean>(
@@ -2672,8 +2690,9 @@ export default function App() {
       guides: showGuides,
       render_mode: renderMode,
       tangent_edges: tangentEdgesVisible,
+      ...(clayView !== null ? { clay: clayView } : {}),
     }),
-    [showGrid, showAxes, showGuides, renderMode, tangentEdgesVisible],
+    [showGrid, showAxes, showGuides, renderMode, tangentEdgesVisible, clayView],
   )
   const scenesSetDisplay = useCallback((d: DisplayStateJson) => {
     setShowGrid(d.grid)
@@ -2682,6 +2701,10 @@ export default function App() {
     // A Scene captured before Scenes kept these leaves them alone.
     if (d.render_mode !== undefined) setRenderMode(d.render_mode)
     if (d.tangent_edges !== undefined) setTangentEdgesVisible(d.tangent_edges)
+    // A Scene writes the clay view only when it is on: one that kept its
+    // render mode without it was captured with it off.
+    if (d.clay !== undefined) setClayKeepsTransparent(d.clay === 'opaque_only')
+    if (d.clay !== undefined || d.render_mode !== undefined) setClayOn(d.clay !== undefined)
   }, [])
   const scenesSetHiddenState = useCallback((next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => {
     if (next.hiddenKeys !== undefined) setHiddenKeys(next.hiddenKeys)
@@ -4080,7 +4103,10 @@ export default function App() {
     setDocGeneration((g) => g + 1)
     // A new document starts in normal rendering. Revert keeps the window as
     // it is, so it keeps the person's render mode too.
-    if (opts?.keepCamera !== true) setRenderMode('shaded')
+    if (opts?.keepCamera !== true) {
+      setRenderMode('shaded')
+      setClayOn(false)
+    }
     setWelcomeOpen(false)
     setSelection([])
     setActiveContext([])
@@ -8735,6 +8761,8 @@ export default function App() {
       case 'toggle-section-planes': setShowSectionPlanes((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
       case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
+      case 'toggle-clay': setClayOn((v) => !v); break
+      case 'toggle-clay-transparent': toggleClayTransparent(); break
       case 'toggle-isolate-edit': setIsolateOnEdit((v) => !v); break
       case 'toggle-section-active': viewportApi.current?.toggleSectionActive(); break
       case 'edit-delete-guides':  viewportApi.current?.deleteAllGuides(); break
@@ -9469,6 +9497,7 @@ export default function App() {
   useEffect(() => { viewportApi.current?.setGridVisible(showGrid) }, [showGrid])
   useEffect(() => { viewportApi.current?.setPartAxesVisible(showPartAxes) }, [showPartAxes])
   useEffect(() => { viewportApi.current?.setRenderMode(renderMode) }, [renderMode])
+  useEffect(() => { viewportApi.current?.setClayView(clayView) }, [clayView])
   useEffect(() => { viewportApi.current?.setGuidesVisible(showGuides) }, [showGuides])
   useEffect(() => { viewportApi.current?.setSectionPlanesVisible(showSectionPlanes) }, [showSectionPlanes])
   useEffect(() => { viewportApi.current?.setTangentEdgesVisible(tangentEdgesVisible) }, [tangentEdgesVisible])
@@ -9520,6 +9549,8 @@ export default function App() {
       'view-guides': showGuides,
       'view-tangent-edges': tangentEdgesVisible,
       'view-ambient-occlusion': ambientOcclusionOn,
+      'view-clay': clayOn,
+      'view-clay-transparent': clayKeepsTransparent,
       'view-isolate-edit': isolateOnEdit,
       'view-section-plane': sectionPlaneMenuState.checked,
       'view-section-planes': showSectionPlanes,
@@ -9589,6 +9620,7 @@ export default function App() {
       'edit-paste': menuGates?.clipboardHasContent ?? false,
       'edit-paste-in-place': menuGates?.clipboardHasContent ?? false,
       'view-section-plane': sectionPlaneMenuState.exists,
+      'view-clay-transparent': clayOn,
       // Preview: greyed while the Plugins switch is off, when the command
       // would be dropped.
       'win-plugins': loaderEnabled('plugins') && pluginsSide !== null,
@@ -9655,6 +9687,8 @@ export default function App() {
     dockHidden,
     displayBarShown,
     ambientOcclusionOn,
+    clayOn,
+    clayKeepsTransparent,
     isolateOnEdit,
     showDebugLog,
     showLibrary,
@@ -10808,6 +10842,10 @@ export default function App() {
         onToggleTangentEdges={() => setTangentEdgesVisible((v) => !v)}
         ambientOcclusion={ambientOcclusionOn}
         onToggleAmbientOcclusion={() => setAmbientOcclusionOn((v) => !v)}
+        clayModel={clayOn}
+        onToggleClayModel={() => setClayOn((v) => !v)}
+        clayKeepsTransparent={clayKeepsTransparent}
+        onToggleClayKeepsTransparent={() => toggleClayTransparent()}
         isolateWhileEditing={isolateOnEdit}
         onToggleIsolateWhileEditing={() => setIsolateOnEdit((v) => !v)}
         onDeleteGuides={() => { if (!pulseIfHeld()) viewportApi.current?.deleteAllGuides() }}
@@ -10880,6 +10918,8 @@ export default function App() {
           showGuides={showGuides}
           showTangentEdges={tangentEdgesVisible}
           ambientOcclusion={ambientOcclusionOn}
+          clay={clayOn}
+          clayKeepsTransparent={clayKeepsTransparent}
           showSectionPlanes={showSectionPlanes}
           sectionExists={sectionPlaneMenuState.exists}
           parallelProjection={parallelProjection}

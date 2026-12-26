@@ -2621,6 +2621,31 @@ msgid "Claude took too many steps and was stopped. Ask again, more narrowly."
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "clay"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "clay glass"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay Model"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "clay render"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay: Keep Transparent Materials"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "clean up"
 msgstr "تنظيف"
 
@@ -5357,6 +5382,10 @@ msgid "Give this panel a thickness so it becomes solid"
 msgstr "امنح هذا اللوح سماكة ليصبح مجسّمًا مصمتًا"
 
 #: src/palette/registry.ts
+msgid "glass"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "glb"
 msgstr "glb"
 
@@ -6259,6 +6288,10 @@ msgstr "في المتصفح، يتصل Hefty بالخادم الذي حُمّل 
 #: src/settings/AdvancedPane.tsx
 msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
 msgstr "في المتصفح، يتصل Hefty بالخادم الذي حُمّل منه — لا يوجد شيء لإعداده هنا. يمكن توجيه تطبيق سطح المكتب إلى خادم مستضاف ذاتيًا من الإعدادات ▸ متقدم."
+
+#: src/palette/registry.ts
+msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
@@ -7536,6 +7569,10 @@ msgstr "تعديل"
 msgid "molding"
 msgstr "إفريز"
 
+#: src/palette/registry.ts
+msgid "monochrome"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "More pages"
 msgstr ""
@@ -7915,6 +7952,10 @@ msgstr "لم يعد متاحًا"
 msgid "No matches for “{query}”."
 msgstr "لا توجد نتائج لـ «{query}»."
 
+#: src/palette/registry.ts
+msgid "no materials"
+msgstr ""
+
 #: src/panels/LibraryDialog.tsx
 msgid "No materials here yet."
 msgstr "لا توجد مواد هنا بعد."
@@ -7996,6 +8037,10 @@ msgstr "لم يُعثر على خطوط نظام على هذا النظام."
 #: src/panels/TagsPanel.tsx
 msgid "No tags match"
 msgstr "لا توجد وسوم مطابقة"
+
+#: src/palette/registry.ts
+msgid "no textures"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "noclip"
@@ -9163,6 +9208,10 @@ msgstr "وضع نسخة"
 #: src/kernelErrors.ts
 msgid "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
 msgstr "وضع هذه النسخة هنا سيجعل المكوّن يحتوي على نفسه، مباشرة أو عبر مكوّن آخر. اختر تعريفًا مختلفًا، أو فكك النسخة التي تغلق الحلقة أو اجعلها فريدة."
+
+#: src/palette/registry.ts
+msgid "plaster"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "plot"
@@ -10762,6 +10811,10 @@ msgstr "رؤية من خلال"
 msgid "See through every face, so hidden edges show and can be snapped to. Turns Wireframe off."
 msgstr "الرؤية عبر كل وجه، لتظهر الحواف المخفية ويمكن التقاطها. يؤدي هذا لإيقاف وضع الهيكل السلكي."
 
+#: src/palette/registry.ts
+msgid "see-through"
+msgstr ""
+
 #: src/tools/ArcTool.ts
 msgctxt "arc completion"
 msgid "Segment"
@@ -11113,6 +11166,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "show dock"
 msgstr "إظهار شريط الإجراءات"
+
+#: src/palette/registry.ts
+msgid "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "show everything"
@@ -13487,6 +13544,10 @@ msgid "Toggle Changes"
 msgstr "تبديل إظهار التغييرات"
 
 #: src/palette/registry.ts
+msgid "Toggle Clay Model"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Components"
 msgstr "تبديل إظهار المكوّنات"
 
@@ -14428,6 +14489,10 @@ msgstr "المكان الذي يرفع إليه سطح المكتب والمكا
 
 #: src/library/starterMaterials.ts
 msgid "White"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "white model"
 msgstr ""
 
 #: src/settings/units.ts

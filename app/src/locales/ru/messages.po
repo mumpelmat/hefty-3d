@@ -2597,6 +2597,31 @@ msgid "Claude took too many steps and was stopped. Ask again, more narrowly."
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "clay"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "clay glass"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay Model"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "clay render"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Clay: Keep Transparent Materials"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "clean up"
 msgstr "очистить"
 
@@ -5246,6 +5271,10 @@ msgid "Give this panel a thickness so it becomes solid"
 msgstr "Задайте этой панели толщину, чтобы она стала телом"
 
 #: src/palette/registry.ts
+msgid "glass"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "glb"
 msgstr "glb"
 
@@ -6140,6 +6169,10 @@ msgstr "В браузере Hefty обращается к серверу, с к�
 #: src/settings/AdvancedPane.tsx
 msgid "In the browser, Hefty talks to the server it was loaded from — there is nothing to configure here. The desktop app can be pointed at a self-hosted server under Settings ▸ Advanced."
 msgstr "В браузере Hefty обращается к серверу, с которого загружен, — здесь нечего настраивать. Настольное приложение можно направить на собственный сервер в разделе Настройки ▸ Дополнительно."
+
+#: src/palette/registry.ts
+msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
@@ -7405,6 +7438,10 @@ msgstr "Изменить"
 msgid "molding"
 msgstr "молдинг"
 
+#: src/palette/registry.ts
+msgid "monochrome"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "More pages"
 msgstr "Дополнительные страницы"
@@ -7780,6 +7817,10 @@ msgstr "Больше недоступно"
 msgid "No matches for “{query}”."
 msgstr "Нет совпадений для «{query}»."
 
+#: src/palette/registry.ts
+msgid "no materials"
+msgstr ""
+
 #: src/panels/LibraryDialog.tsx
 msgid "No materials here yet."
 msgstr "Здесь пока нет материалов."
@@ -7861,6 +7902,10 @@ msgstr "В этой системе системные шрифты не найд
 #: src/panels/TagsPanel.tsx
 msgid "No tags match"
 msgstr "Нет совпадающих тегов"
+
+#: src/palette/registry.ts
+msgid "no textures"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "noclip"
@@ -9000,6 +9045,10 @@ msgstr "Вставка экземпляра"
 #: src/kernelErrors.ts
 msgid "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
 msgstr "Размещение этого экземпляра здесь приведёт к тому, что компонент будет содержать сам себя — напрямую или через другой компонент. Выберите другое определение либо разъедините или сделайте уникальным экземпляр, замыкающий цикл."
+
+#: src/palette/registry.ts
+msgid "plaster"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "plot"
@@ -10587,6 +10636,10 @@ msgstr "прозрачность"
 msgid "See through every face, so hidden edges show and can be snapped to. Turns Wireframe off."
 msgstr "Показать все грани насквозь, чтобы были видны и доступны для привязки скрытые рёбра. Отключает Каркас."
 
+#: src/palette/registry.ts
+msgid "see-through"
+msgstr ""
+
 #: src/tools/ArcTool.ts
 msgctxt "arc completion"
 msgid "Segment"
@@ -10938,6 +10991,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "show dock"
 msgstr "показать док"
+
+#: src/palette/registry.ts
+msgid "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "show everything"
@@ -13255,6 +13312,10 @@ msgid "Toggle Changes"
 msgstr "Показать/скрыть изменения"
 
 #: src/palette/registry.ts
+msgid "Toggle Clay Model"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Components"
 msgstr "Показать/скрыть компоненты"
 
@@ -14180,6 +14241,10 @@ msgstr "Куда загружаются файлы с компьютера и к
 
 #: src/library/starterMaterials.ts
 msgid "White"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "white model"
 msgstr ""
 
 #: src/settings/units.ts

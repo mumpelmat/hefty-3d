@@ -15,8 +15,8 @@
 //! 8 section plane, 16 display (`PROP_*` below).
 
 use kernel::{
-    CameraProjection, CameraState, DisplayState, NodeId, Point3, RenderMode, ResolvedScene,
-    SceneProps, SectionPlaneState, Vec3,
+    CameraProjection, CameraState, ClayView, DisplayState, NodeId, Point3, RenderMode,
+    ResolvedScene, SceneProps, SectionPlaneState, Vec3,
 };
 use slotmap::Key;
 use wasm_bindgen::prelude::*;
@@ -245,9 +245,11 @@ pub(crate) fn camera_to_json(c: &CameraState) -> serde_json::Value {
     v
 }
 
-/// `{grid, axes, guides, render_mode?, tangent_edges?}` → [`DisplayState`].
-/// The two optional keys are `hefty-scene-view`'s; absent, the Scene does
-/// not capture them.
+/// `{grid, axes, guides, render_mode?, tangent_edges?, clay?}` →
+/// [`DisplayState`]. `render_mode` and `tangent_edges` are
+/// `hefty-scene-view`'s; absent, the Scene does not capture them. `clay`
+/// (`"all"` or `"opaque_only"`, `hefty-clay-view`'s) is there while the
+/// clay view is on.
 pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
     let v: serde_json::Value = serde_json::from_str(json)
         .map_err(|e| ApiError(format!("BadDisplay: malformed display json: {e}")))?;
@@ -275,12 +277,20 @@ pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
             ));
         }
     };
+    let clay =
+        match &v["clay"] {
+            serde_json::Value::Null => None,
+            c => Some(c.as_str().and_then(ClayView::from_token).ok_or_else(|| {
+                ApiError("BadDisplay: clay must be all or opaque_only".to_string())
+            })?),
+        };
     Ok(DisplayState {
         grid: flag("grid")?,
         axes: flag("axes")?,
         guides: flag("guides")?,
         render_mode,
         tangent_edges,
+        clay,
     })
 }
 
@@ -291,6 +301,9 @@ pub(crate) fn display_to_json(d: &DisplayState) -> serde_json::Value {
     }
     if let Some(t) = d.tangent_edges {
         v["tangent_edges"] = serde_json::Value::from(t);
+    }
+    if let Some(c) = d.clay {
+        v["clay"] = serde_json::Value::from(c.token());
     }
     v
 }
@@ -1016,6 +1029,12 @@ mod display_json_tests {
             d
         );
 
+        let clay =
+            display_from_json(r#"{"grid":true,"axes":true,"guides":true,"clay":"opaque_only"}"#)
+                .unwrap();
+        assert_eq!(clay.clay, Some(ClayView::OpaqueOnly));
+        assert_eq!(display_to_json(&clay)["clay"], "opaque_only");
+
         let plain = display_from_json(r#"{"grid":true,"axes":false,"guides":true}"#).unwrap();
         assert_eq!(plain, DisplayState::toggles(true, false, true));
         let out = display_to_json(&plain);
@@ -1024,6 +1043,8 @@ mod display_json_tests {
         for bad in [
             r#"{"grid":true,"axes":true,"guides":true,"render_mode":"sepia"}"#,
             r#"{"grid":true,"axes":true,"guides":true,"render_mode":1}"#,
+            r#"{"grid":true,"axes":true,"guides":true,"clay":"mud"}"#,
+            r#"{"grid":true,"axes":true,"guides":true,"clay":true}"#,
             r#"{"grid":true,"axes":true,"guides":true,"tangent_edges":"yes"}"#,
         ] {
             assert!(

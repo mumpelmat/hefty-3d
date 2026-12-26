@@ -396,6 +396,24 @@ pub const BLEND_SIDES: FeatureDef = FeatureDef {
 /// The key [`BLEND_SIDES`] claims on an object entry.
 pub(crate) const BLEND_SIDES_KEY: &str = "blend_sides";
 
+/// `hefty-clay-view`: `scenes[].clay`, the clay view a Scene with a
+/// captured display shows (`"all"` or `"opaque_only"`). Written only for a
+/// Scene captured with it on. `keep`, as every rule on a scene is: a build
+/// that cannot read the key leaves it with the Scene and shows the Scene in
+/// the model's colours.
+pub const CLAY_VIEW: FeatureDef = FeatureDef {
+    name: "hefty-clay-view",
+    since: "1.6.1",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["scenes.clay"],
+    label_key: "hefty-clay-view",
+    validate: Some(validate_scene_view),
+};
+
+/// The key on a scene entry that holds its clay view ([`CLAY_VIEW`]).
+pub(crate) const SCENE_CLAY_KEY: &str = "clay";
+
 /// `hefty-scene-view`: `scenes[].render_mode` and `scenes[].tangent_edges`,
 /// how a Scene with a captured display shows faces (`"shaded"`, `"xray"`,
 /// `"wireframe"`) and whether it shows tangent edges. `keep`, as every
@@ -465,7 +483,13 @@ pub(crate) const TEXTURE_AXES_KEY: &str = "texture_axes";
 /// objects, groups and components, and never claim a `block:` under
 /// `keep`; the `d26_registry_self_test` spec checks each.
 #[cfg(not(feature = "format-probe"))]
-pub static FEATURES: &[FeatureDef] = &[BLEND_SIDES, SCENE_VIEW, SECTION_PLANES, TEXTURE_AXES];
+pub static FEATURES: &[FeatureDef] = &[
+    BLEND_SIDES,
+    CLAY_VIEW,
+    SCENE_VIEW,
+    SECTION_PLANES,
+    TEXTURE_AXES,
+];
 
 /// The features this build writes (D26): under `format-probe`, the released
 /// ones and the probe features of D28 (see `carry_probe.rs`).
@@ -2027,7 +2051,8 @@ pub(crate) fn write_document(
         });
     }
     // The view settings this build writes from its Scenes; a carried
-    // `render_mode` or `tangent_edges` on the same Scene gives way to them.
+    // `render_mode`, `tangent_edges` or `clay` on the same Scene gives way
+    // to them.
     let own_view = own_scene_view(data);
     if !own_view.is_empty() {
         items.retain(|(key, item)| match (key, &item.data) {
@@ -2186,10 +2211,12 @@ pub(crate) fn write_document(
         ));
     }
 
-    if !own_view.is_empty() {
-        features.insert(SCENE_VIEW.name);
-    }
     for (sid, key, raw) in own_view {
+        features.insert(if key == SCENE_CLAY_KEY {
+            CLAY_VIEW.name
+        } else {
+            SCENE_VIEW.name
+        });
         entry_keys.push((
             "scenes",
             sid,
@@ -3044,16 +3071,19 @@ fn writes_blend_sides(data: &DocSaveData) -> bool {
 
 // ═══════════════════════════════════════════════════════════ scene view
 
-/// One part of a Scene's view settings as [`SCENE_VIEW`] writes it.
+/// One part of a Scene's view settings as [`SCENE_VIEW`] and [`CLAY_VIEW`]
+/// write it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum SceneViewPart {
     RenderMode(crate::scenes::RenderMode),
     TangentEdges(bool),
+    Clay(crate::scenes::ClayView),
 }
 
-/// A scene entry's `key` holding `raw`, read as [`SCENE_VIEW`] writes it:
-/// `render_mode` a render mode token, `tangent_edges` a bool. `None` for
-/// anything else.
+/// A scene entry's `key` holding `raw`, read as [`SCENE_VIEW`] and
+/// [`CLAY_VIEW`] write it: `render_mode` a render mode token,
+/// `tangent_edges` a bool, `clay` a clay view token. `None` for anything
+/// else.
 fn parse_scene_view(key: &str, raw: &str) -> Option<SceneViewPart> {
     let v: Value = serde_json::from_str(raw).ok()?;
     match key {
@@ -3061,11 +3091,12 @@ fn parse_scene_view(key: &str, raw: &str) -> Option<SceneViewPart> {
             crate::scenes::RenderMode::from_token(v.as_str()?).map(SceneViewPart::RenderMode)
         }
         SCENE_TANGENT_EDGES_KEY => v.as_bool().map(SceneViewPart::TangentEdges),
+        SCENE_CLAY_KEY => crate::scenes::ClayView::from_token(v.as_str()?).map(SceneViewPart::Clay),
         _ => None,
     }
 }
 
-/// [`SCENE_VIEW`]'s `validate`: the item is one of the keys itself on a
+/// [`SCENE_VIEW`]'s and [`CLAY_VIEW`]'s `validate`: the item is one of the keys itself on a
 /// scene entry, it reads as [`parse_scene_view`] reads it, and the Scene
 /// it names exists and captured the display.
 fn validate_scene_view(
@@ -3103,6 +3134,9 @@ fn own_scene_view(data: &DocSaveData) -> Vec<(u64, &'static str, String)> {
         if let Some(on) = d.tangent_edges {
             out.push((scene.sid, SCENE_TANGENT_EDGES_KEY, on.to_string()));
         }
+        if let Some(clay) = d.clay {
+            out.push((scene.sid, SCENE_CLAY_KEY, format!("\"{}\"", clay.token())));
+        }
     }
     out
 }
@@ -3110,9 +3144,9 @@ fn own_scene_view(data: &DocSaveData) -> Vec<(u64, &'static str, String)> {
 /// Whether any Scene a save writes holds view settings.
 fn writes_scene_view(data: &DocSaveData) -> bool {
     data.scenes.iter().any(|s| {
-        s.display
-            .as_ref()
-            .is_some_and(|d| d.render_mode.is_some() || d.tangent_edges.is_some())
+        s.display.as_ref().is_some_and(|d| {
+            d.render_mode.is_some() || d.tangent_edges.is_some() || d.clay.is_some()
+        })
     })
 }
 
@@ -3225,16 +3259,20 @@ impl CarryTable {
         })
     }
 
-    /// Takes out every `hefty-scene-view` item that passed its `validate`,
-    /// by the `sid` of the Scene that owns it, as [`Self::take_blend_sides`]
-    /// does.
+    /// Takes out every `hefty-scene-view` and `hefty-clay-view` item that
+    /// passed its `validate`, by the `sid` of the Scene that owns it, as
+    /// [`Self::take_blend_sides`] does.
     pub(crate) fn take_scene_view(&mut self) -> Vec<(u64, SceneViewPart)> {
-        self.take_known(SCENE_VIEW.name, |data| match data {
-            CarriedData::Key { path, key, raw, .. } if path.is_empty() => {
-                parse_scene_view(key, raw)
-            }
-            _ => None,
-        })
+        let mut out = Vec::new();
+        for name in [SCENE_VIEW.name, CLAY_VIEW.name] {
+            out.extend(self.take_known(name, |data| match data {
+                CarriedData::Key { path, key, raw, .. } if path.is_empty() => {
+                    parse_scene_view(key, raw)
+                }
+                _ => None,
+            }));
+        }
+        out
     }
 
     /// Takes out the `hefty-section-planes` item that passed its
@@ -3609,6 +3647,7 @@ mod probe_wall_tests {
     /// The features a release writes.
     const RELEASED: &[&str] = &[
         "blend-sides",
+        "hefty-clay-view",
         "hefty-scene-view",
         "hefty-section-planes",
         "hefty-texture-axes",

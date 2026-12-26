@@ -244,6 +244,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     display.guides,
     display.render_mode,
     display.tangent_edges,
+    display.clay,
     hiddenKeys,
     hiddenTagPaths,
   ])

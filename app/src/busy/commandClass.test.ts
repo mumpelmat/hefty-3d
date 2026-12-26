@@ -224,6 +224,8 @@ describe('class by family (section 5)', () => {
       'toggle-wireframe',
       'toggle-tangent-edges',
       'toggle-ambient-occlusion',
+      'toggle-clay',
+      'toggle-clay-transparent',
       'toggle-isolate-edit',
       'toggle-part-axes',
       'toggle-section-active',

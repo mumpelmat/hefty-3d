@@ -94,6 +94,8 @@
   "view-guides": "خطوط إرشادية",
   "view-tangent-edges": "الحواف المماسة",
   "view-ambient-occlusion": "Ambient Occlusion",
+  "view-clay": "Clay Model",
+  "view-clay-transparent": "Clay: Keep Transparent Materials",
   "view-isolate-edit": "Isolate While Editing",
   "view-section-plane": "قَطْع المقطع",
   "view-section-planes": "Section Planes",

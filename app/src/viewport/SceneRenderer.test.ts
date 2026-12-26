@@ -3383,6 +3383,40 @@ describe('SceneRenderer — whole-model render mode (X-ray / Wireframe)', () => 
     expect(m.opacity).toBeCloseTo(0.2)
   })
 
+  it('the clay view covers opaque faces, glass only when asked, and never the exported material', () => {
+    const renderer = new SceneRenderer(new THREE.Scene(), makeScene({ objects: { '1': true, '2': true } }))
+    renderer.refresh()
+    const stone = facesMaterial(renderer.objectsGroup, 'Object_1')
+    const glass = facesMaterial(renderer.objectsGroup, 'Object_2')
+    glass.userData.baseOpacity = 0.3
+    renderer.setRenderMode('xray')
+    renderer.setRenderMode('shaded')
+    const exported = (): unknown[] =>
+      renderer.buildExportScene().children.map((c) => {
+        const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[]
+        const one = Array.isArray(m) ? m[0] : m
+        return [one.color.getHex(), one.opacity, one.transparent, one.vertexColors, one.map]
+      })
+    const before = exported()
+    const clay = (m: THREE.Material): number => (m.userData.clay as { value: number }).value
+
+    renderer.setClayView('opaque_only')
+    expect([clay(stone), clay(glass)]).toEqual([1, 0])
+    expect(glass.opacity).toBeCloseTo(0.3)
+    renderer.setClayView('all')
+    expect([clay(stone), clay(glass)]).toEqual([1, 1])
+    expect([glass.opacity, glass.transparent, glass.depthWrite]).toEqual([1, false, true])
+    expect(exported()).toEqual(before)
+    // It goes with X-ray, and a rebuilt object takes it too.
+    renderer.setRenderMode('xray')
+    expect(glass.opacity).toBeCloseTo(0.4)
+    renderer.refresh()
+    expect(clay(facesMaterial(renderer.objectsGroup, 'Object_1'))).toBe(1)
+    renderer.setRenderMode('shaded')
+    renderer.setClayView(null)
+    expect(clay(facesMaterial(renderer.objectsGroup, 'Object_1'))).toBe(0)
+  })
+
   it('Wireframe: faces write neither color nor depth, and edges still draw', () => {
     const renderer = new SceneRenderer(new THREE.Scene(), makeScene({ objects: { '1': true } }))
     renderer.refresh()

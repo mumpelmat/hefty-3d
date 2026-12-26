@@ -136,6 +136,8 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'view-guides': msg`Guides`,
   'view-tangent-edges': msg`Tangent Edges`,
   'view-ambient-occlusion': msg`Ambient Occlusion`,
+  'view-clay': msg`Clay Model`,
+  'view-clay-transparent': msg`Clay: Keep Transparent Materials`,
   'view-isolate-edit': msg`Isolate While Editing`,
   'view-section-plane': msg`Section Cut`,
   'view-section-planes': msg`Section Planes`,

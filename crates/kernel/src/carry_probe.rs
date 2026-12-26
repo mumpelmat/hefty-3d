@@ -114,6 +114,7 @@ pub static FEATURES: &[FeatureDef] = &[
         label_key: "format-probe.tied",
         validate: None,
     },
+    crate::carry::CLAY_VIEW,
     crate::carry::SCENE_VIEW,
     crate::carry::SECTION_PLANES,
     crate::carry::TEXTURE_AXES,

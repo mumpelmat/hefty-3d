@@ -94,6 +94,8 @@
   "view-guides": "Hilfslinien",
   "view-tangent-edges": "Tangentiale Kanten",
   "view-ambient-occlusion": "Umgebungsverdeckung",
+  "view-clay": "Clay-Modell",
+  "view-clay-transparent": "Clay: Transparente Materialien beibehalten",
   "view-isolate-edit": "Beim Bearbeiten isolieren",
   "view-section-plane": "Schnitt",
   "view-section-planes": "Schnittebenen",

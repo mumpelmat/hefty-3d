@@ -94,6 +94,8 @@
   "view-guides": "Направляющие",
   "view-tangent-edges": "Касательные рёбра",
   "view-ambient-occlusion": "Ambient Occlusion",
+  "view-clay": "Clay Model",
+  "view-clay-transparent": "Clay: Keep Transparent Materials",
   "view-isolate-edit": "Isolate While Editing",
   "view-section-plane": "Сечение",
   "view-section-planes": "Section Planes",
