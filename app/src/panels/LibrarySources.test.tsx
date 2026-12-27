@@ -69,6 +69,8 @@ vi.mock('../library/nativeChrome', () => ({
     return fx.menuPicks.shift() ?? null
   },
 }))
+// Made by the kernel, which this file never loads.
+vi.mock('../library/builtInItems', () => ({ builtInNames: () => [], builtInItem: async () => null }))
 vi.mock('../library/profiles', () => ({
   bundledProfiles: async () => [],
   profileShapeOfBytes: async () => null,

@@ -78,6 +78,8 @@ vi.mock('../io/libraryStore', () => ({
     subscribe: () => () => {},
   }),
 }))
+// Made by the kernel, which this file never loads.
+vi.mock('../library/builtInItems', () => ({ builtInNames: () => [], builtInItem: async () => null }))
 vi.mock('../library/profiles', () => ({
   bundledProfiles: async () => [{ id: 'builtin:ogee', name: 'Ogee', shape: {} }],
   profileShapeOfBytes: async () => null,

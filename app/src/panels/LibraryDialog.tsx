@@ -573,7 +573,7 @@ export function LibraryDialog({
             bytesRef.current.set(name, b.bytes)
             more.push(b.item)
           }
-          setItems([...listed, ...builtIns, ...more])
+          if (more.length > 0) setItems([...listed, ...builtIns, ...more])
         }
       } catch (err) {
         // list()/webStorage() themselves rejected (storage failure, a lazy
@@ -709,6 +709,7 @@ export function LibraryDialog({
   }, [sourceView])
 
   // --- Thumbnails (components/models — materials render their own swatch) ---
+  const stylesListed = category === 'style' || category === 'all'
   useEffect(() => {
     if (!open) return
     let cancelled = false
@@ -718,7 +719,9 @@ export function LibraryDialog({
         if (item.error || item.category === 'material') continue
         if (thumbUrlsRef.current.has(item.contentHash)) continue
         if (item.category === 'style') {
-          // Drawn with the code the viewport uses, not by the kernel.
+          // Drawn with the code the viewport uses, which takes a graphics
+          // context: only once styles are in the list.
+          if (!stylesListed) continue
           const b = bytesRef.current.get(item.file.fileName)
           if (b === undefined) continue
           const png = await styleItemThumbnail(item.file.fileName, b)
@@ -794,7 +797,7 @@ export function LibraryDialog({
     return () => {
       cancelled = true
     }
-  }, [open, items])
+  }, [open, items, stylesListed])
 
   // --- Material texture previews -----------------------------------------
   useEffect(() => {

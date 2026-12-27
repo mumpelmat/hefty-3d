@@ -68,6 +68,8 @@ vi.mock('../io/libraryStore', () => ({
   }),
 }))
 vi.mock('./library/gridMeasure', () => ({ measureGridColumns: () => 3 }))
+// Made by the kernel, which this file never loads.
+vi.mock('../library/builtInItems', () => ({ builtInNames: () => [], builtInItem: async () => null }))
 vi.mock('../library/profiles', () => ({
   bundledProfiles: async () => [],
   profileShapeOfBytes: async () => null,
