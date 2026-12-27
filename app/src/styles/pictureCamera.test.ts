@@ -3,7 +3,7 @@ import { builtinSettings, builtinStyle } from './builtinStyles'
 import { coveredFov, looksAsPicture, pictureView } from './pictureCamera'
 import type { PictureCamera } from './styleSettings'
 
-const CAM: PictureCamera = { eye: [0, -2, 1], target: [0, 0, 0], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, room: [1, 1, 0.5] }
+const CAM: PictureCamera = { eye: [0, -2, 1], target: [0, 0, 0], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, roll: 0, room: [1, 1, 0.5] }
 const box = (w: number, d: number, h: number, x = 0, y = 0, z = 0) => ({ min: [x, y, z], max: [x + w, y + d, z + h] })
 const dist = (v: { eye: number[]; target: number[] }) => Math.hypot(...v.eye.map((n, i) => n - v.target[i]))
 

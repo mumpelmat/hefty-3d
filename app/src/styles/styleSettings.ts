@@ -30,6 +30,8 @@ export const PAPERS: readonly Paper[] = ['none', 'paper', 'kraft', 'board', 'gri
 export type GroundPattern = 'none' | 'grass' | 'snow' | 'sand' | 'planks' | 'tiles' | 'asphalt' | 'water'
 export const GROUND_PATTERNS: readonly GroundPattern[] = ['none', 'grass', 'snow', 'sand', 'planks', 'tiles', 'asphalt', 'water']
 
+import type { PictureLines } from './matchPicture'
+
 export type PictureFit = 'cover' | 'contain'
 
 /** Where a watermark sits. */
@@ -52,6 +54,9 @@ export interface PictureCamera {
   fovDeg: number
   /** Width of the picture over its height. */
   aspect: number
+  /** How far the picture was held askew, in degrees: it is drawn turned back,
+   *  and `fovDeg` is what is left of its height then (`matchPicture.ts`). */
+  roll: number
   /** The free space around the picture's origin the model is put into,
    *  meters wide, deep and high; null when the camera stands in the model's
    *  own coordinates (`pictureCamera.ts`). */
@@ -65,6 +70,8 @@ export interface BackgroundPicture {
   fit: PictureFit
   opacity: number
   camera: PictureCamera | null
+  /** The lines the camera was found by, to go on from them. */
+  match: PictureLines | null
 }
 
 export interface Watermark {
@@ -179,7 +186,16 @@ function readCamera(v: unknown): PictureCamera | null {
   if (eye === null || target === null || up === null) return null
   if (Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]) < 1e-6 || Math.hypot(...up) < 1e-6) return null
   const room = triple(v.room)
-  return { eye, target, up, fovDeg: num(v.fovDeg, 1, 150, 35), aspect: num(v.aspect, 0.1, 10, 1.5), room: room !== null && room.every((n) => n > 0) ? room : null }
+  return { eye, target, up, fovDeg: num(v.fovDeg, 1, 150, 35), aspect: num(v.aspect, 0.1, 10, 1.5), roll: num(v.roll, -45, 45, 0), room: room !== null && room.every((n) => n > 0) ? room : null }
+}
+
+function readLines(v: unknown): PictureLines | null {
+  if (!isObject(v)) return null
+  const point = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'number' && Number.isFinite(n))
+  const line = (l: unknown): boolean => Array.isArray(l) && l.length === 2 && l.every(point)
+  const two = (l: unknown): boolean => Array.isArray(l) && l.length === 2 && l.every(line)
+  if (!two(v.red) || !two(v.green) || !point(v.origin) || !point(v.end) || typeof v.meters !== 'number' || !(v.meters > 0)) return null
+  return { red: v.red, green: v.green, origin: v.origin, end: v.end, meters: v.meters, fovDeg: num(v.fovDeg, 8, 125, 45) } as PictureLines
 }
 
 function readPicture(v: unknown): BackgroundPicture | null {
@@ -191,6 +207,7 @@ function readPicture(v: unknown): BackgroundPicture | null {
     fit: oneOf(v.fit, ['cover', 'contain'] as const, 'cover'),
     opacity: num(v.opacity, 0, 1, 1),
     camera: readCamera(v.camera),
+    match: readLines(v.match),
   }
 }
 

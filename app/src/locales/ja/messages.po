@@ -1928,6 +1928,10 @@ msgstr ""
 msgid "Angle"
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Angle of view"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "animation"
 msgstr ""
@@ -2523,6 +2527,7 @@ msgstr ""
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/LibraryUpdateReview.tsx
+#: src/panels/MatchPictureDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/RescaleConfirmDialog.tsx
@@ -4721,6 +4726,14 @@ msgstr ""
 msgid "Drag the model to reposition · click a page to see it at 100 %"
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the point with the red ring to the end of a length you know, and type the length."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the white point to where the model's origin goes."
+msgstr ""
+
 #: src/shop/HintOverlay.tsx
 msgid "Drag to look around"
 msgstr ""
@@ -4967,6 +4980,10 @@ msgstr ""
 
 #: src/tools/FollowMeTool.ts
 msgid "End {end}"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "End of the known length"
 msgstr ""
 
 #: src/tools/FollowMeTool.ts
@@ -5909,6 +5926,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Green glass"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, start"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -7201,6 +7226,10 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Known length"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Kraft paper"
@@ -7274,6 +7303,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "lathe"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 msgstr ""
 
 #: src/palette/registry.ts
@@ -7500,6 +7533,10 @@ msgstr ""
 #: src/viewport/typedValueUnused.ts
 msgid "Line has no value to type right now."
 msgstr "Line には、今入力できる値がありません。"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Line up with the picture"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
@@ -9511,6 +9548,10 @@ msgstr ""
 msgid "origin"
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Origin of the model"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "ortho"
 msgstr ""
@@ -10560,6 +10601,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Red lacquer"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, start"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -12711,6 +12760,10 @@ msgstr ""
 msgid "Start a new, blank document."
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Start again"
+msgstr ""
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr ""
@@ -13633,6 +13686,10 @@ msgstr ""
 msgid "The line's two ends are the same point. Click a second, different point."
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "The lines do not tell the angle of view. Set it so that the grid fits:"
+msgstr ""
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "The list below is from the last time Hefty could read this source."
 msgstr ""
@@ -13671,6 +13728,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "The origin has to lie on the ground, below the horizon."
 msgstr ""
 
 #: src/kernelErrors.ts
@@ -13991,6 +14052,10 @@ msgstr ""
 
 #: src/panels/MakeSolidSketches.tsx
 msgid "These lines do not lie on one plane, so they can't form a face."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "These lines fit no camera. Red and green go along edges at right angles to each other."
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -14993,6 +15058,10 @@ msgstr ""
 msgid "Two faces lie on top of each other where the red marks are; erase one of them."
 msgstr ""
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Two lines of one color have to lie apart."
+msgstr ""
+
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -15035,6 +15104,10 @@ msgstr ""
 
 #: src/tools/LineTool.ts
 msgid "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Type a length, such as 80 cm."
 msgstr ""
 
 #: src/tools/FollowMeTool.ts
@@ -15429,6 +15502,7 @@ msgstr ""
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MatchPictureDialog.tsx
 msgid "Use"
 msgstr ""
 
@@ -15696,6 +15770,10 @@ msgstr ""
 #: src/settings/FoldersPane.tsx
 #~ msgid "When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update."
 #~ msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "When the grid lies flat on the ground and blue stands upright, it fits."
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx

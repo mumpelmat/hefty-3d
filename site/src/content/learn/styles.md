@@ -38,6 +38,18 @@ Below the pictures are the settings of the style in use, one icon for each part.
 
 The styles **With a picture** put your model somewhere: on a workbench, on a meadow, in the snow, on a town square, in a photo studio, or in a living room. The camera moves to where the picture was taken, so the perspective is right. A model that fits stands there at its true size, and a larger one becomes a scale model. You can move and turn it, and it stays on the ground.
 
+### Your own photo
+
+1. In the **Background** tab, click **Choose a picture…**, then **Line up with the picture…**.
+2. Lay the two red lines along edges that run the same way, such as the two long sides of a table. Lay the two green ones along edges at right angles to them.
+3. Drag the white point to where the model's origin goes.
+4. Drag the point with the red ring to the end of a length you know, and type the length.
+5. When the grid lies flat on the ground and the blue line stands upright, click **Use**.
+
+Long edges that are far apart give the best result. If the edges of one color look parallel in the photo, the lines don't show how wide the lens was, and a slider for the angle of view appears. The lines stay with the style, so you can go on from them later.
+
+### Looking around
+
 When you look around, the picture stays behind the model and no longer fits. **Back to the picture** in the **Background** tab returns to the view that does. A Scene keeps it too.
 
 ## Keeping your own

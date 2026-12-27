@@ -1928,6 +1928,10 @@ msgstr "angle"
 msgid "Angle"
 msgstr "Angle"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Angle of view"
+msgstr "Angle of view"
+
 #: src/palette/registry.ts
 msgid "animation"
 msgstr "animation"
@@ -2523,6 +2527,7 @@ msgstr "cancel"
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/LibraryUpdateReview.tsx
+#: src/panels/MatchPictureDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/RescaleConfirmDialog.tsx
@@ -4725,6 +4730,14 @@ msgstr "Drag the corner, or type the absolute angle in degrees (Tab for scale) �
 msgid "Drag the model to reposition · click a page to see it at 100 %"
 msgstr "Drag the model to reposition · click a page to see it at 100 %"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the point with the red ring to the end of a length you know, and type the length."
+msgstr "Drag the point with the red ring to the end of a length you know, and type the length."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the white point to where the model's origin goes."
+msgstr "Drag the white point to where the model's origin goes."
+
 #: src/shop/HintOverlay.tsx
 msgid "Drag to look around"
 msgstr "Drag to look around"
@@ -4972,6 +4985,10 @@ msgstr "Enables the rolling diagnostic log file (diagnostic.log in the app log d
 #: src/tools/FollowMeTool.ts
 msgid "End {end}"
 msgstr "End {end}"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "End of the known length"
+msgstr "End of the known length"
 
 #: src/tools/FollowMeTool.ts
 msgid "End size must be above 0%."
@@ -5914,6 +5931,14 @@ msgstr "Green axis"
 #: src/library/starterMaterials.ts
 msgid "Green glass"
 msgstr "Green glass"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, end"
+msgstr "Green line {n}, end"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, start"
+msgstr "Green line {n}, start"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/DisplayBar.tsx
@@ -7207,6 +7232,10 @@ msgstr "Keywords"
 msgid "Kind"
 msgstr "Kind"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Known length"
+msgstr "Known length"
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Kraft paper"
@@ -7281,6 +7310,10 @@ msgstr "Later"
 #: src/palette/registry.ts
 msgid "lathe"
 msgstr "lathe"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
+msgstr "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 
 #: src/palette/registry.ts
 msgid "leader"
@@ -7506,6 +7539,10 @@ msgstr "line drawing"
 #: src/viewport/typedValueUnused.ts
 msgid "Line has no value to type right now."
 msgstr "Line has no value to type right now."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Line up with the picture"
+msgstr "Line up with the picture"
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
@@ -9517,6 +9554,10 @@ msgstr "Orientation"
 msgid "origin"
 msgstr "origin"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Origin of the model"
+msgstr "Origin of the model"
+
 #: src/palette/registry.ts
 msgid "ortho"
 msgstr "ortho"
@@ -10567,6 +10608,14 @@ msgstr "Red axis"
 #: src/library/starterMaterials.ts
 msgid "Red lacquer"
 msgstr "Red lacquer"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, end"
+msgstr "Red line {n}, end"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, start"
+msgstr "Red line {n}, start"
 
 #: src/panels/StylesPanel.tsx
 msgid "Red, green, and blue as usual"
@@ -12717,6 +12766,10 @@ msgstr "Standard Views"
 msgid "Start a new, blank document."
 msgstr "Start a new, blank document."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Start again"
+msgstr "Start again"
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "Start modeling"
@@ -13639,6 +13692,10 @@ msgstr "The line crosses itself or touches the face's edge partway along. Draw a
 msgid "The line's two ends are the same point. Click a second, different point."
 msgstr "The line's two ends are the same point. Click a second, different point."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "The lines do not tell the angle of view. Set it so that the grid fits:"
+msgstr "The lines do not tell the angle of view. Set it so that the grid fits:"
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "The list below is from the last time Hefty could read this source."
 msgstr "The list below is from the last time Hefty could read this source."
@@ -13678,6 +13735,10 @@ msgstr "The model is unavailable."
 #: src/kernelErrors.ts
 msgid "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
 msgstr "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "The origin has to lie on the ground, below the horizon."
+msgstr "The origin has to lie on the ground, below the horizon."
 
 #: src/kernelErrors.ts
 msgid "The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner."
@@ -14004,6 +14065,10 @@ msgstr "These lines do not lie on one plane, so no face formed."
 #: src/panels/MakeSolidSketches.tsx
 msgid "These lines do not lie on one plane, so they can't form a face."
 msgstr "These lines do not lie on one plane, so they can't form a face."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "These lines fit no camera. Red and green go along edges at right angles to each other."
+msgstr "These lines fit no camera. Red and green go along edges at right angles to each other."
 
 #: src/health/healthCopy.ts
 msgid "These objects aren't solid, so the {format} may not print cleanly:"
@@ -15005,6 +15070,10 @@ msgstr "Two faces in this panel meet without sharing an edge, so a thickness wou
 msgid "Two faces lie on top of each other where the red marks are; erase one of them."
 msgstr "Two faces lie on top of each other where the red marks are; erase one of them."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Two lines of one color have to lie apart."
+msgstr "Two lines of one color have to lie apart."
+
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -15048,6 +15117,10 @@ msgstr "Type a length to resize the line you just drew, or click to start a new 
 #: src/tools/LineTool.ts
 msgid "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
 msgstr "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Type a length, such as 80 cm."
+msgstr "Type a length, such as 80 cm."
 
 #: src/tools/FollowMeTool.ts
 msgid "Type a twist (30deg), an end size (40%) or stations (8s) to redo the sweep, or click the next path."
@@ -15441,6 +15514,7 @@ msgstr "USDZ (.usdz)"
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MatchPictureDialog.tsx
 msgid "Use"
 msgstr "Use"
 
@@ -15708,6 +15782,10 @@ msgstr "When a part you inserted from the Library has a newer version there, Hef
 #: src/settings/FoldersPane.tsx
 #~ msgid "When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update."
 #~ msgstr "When a part you inserted from the Library has a newer version there, Hew says so under the menu bar. It never changes anything until you choose to update."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "When the grid lies flat on the ground and blue stands upright, it fits."
+msgstr "When the grid lies flat on the ground and blue stands upright, it fits."
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx

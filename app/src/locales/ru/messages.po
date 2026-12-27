@@ -1871,6 +1871,10 @@ msgstr "угол"
 msgid "Angle"
 msgstr "Угол"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Angle of view"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "animation"
 msgstr "анимация"
@@ -2456,6 +2460,7 @@ msgstr "отмена"
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/LibraryUpdateReview.tsx
+#: src/panels/MatchPictureDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/RescaleConfirmDialog.tsx
@@ -4555,6 +4560,14 @@ msgstr "Перетащите угол или введите абсолютный
 msgid "Drag the model to reposition · click a page to see it at 100 %"
 msgstr "Перетащите модель для изменения положения · щёлкните страницу, чтобы увидеть её в масштабе 100 %"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the point with the red ring to the end of a length you know, and type the length."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the white point to where the model's origin goes."
+msgstr ""
+
 #: src/shop/HintOverlay.tsx
 msgid "Drag to look around"
 msgstr "Перетащите, чтобы осмотреться"
@@ -4798,6 +4811,10 @@ msgstr "Включает циклический файл диагностиче�
 #: src/tools/FollowMeTool.ts
 msgid "End {end}"
 msgstr "Конец {end}"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "End of the known length"
+msgstr ""
 
 #: src/tools/FollowMeTool.ts
 msgid "End size must be above 0%."
@@ -5731,6 +5748,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Green glass"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, start"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -7005,6 +7030,10 @@ msgstr "Ключевые слова"
 msgid "Kind"
 msgstr "Тип"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Known length"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Kraft paper"
@@ -7079,6 +7108,10 @@ msgstr "Позже"
 #: src/palette/registry.ts
 msgid "lathe"
 msgstr "токарная"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "leader"
@@ -7304,6 +7337,10 @@ msgstr "контурный рисунок"
 #: src/viewport/typedValueUnused.ts
 msgid "Line has no value to type right now."
 msgstr "Для инструмента «Линия» сейчас нечего вводить."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Line up with the picture"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
@@ -9249,6 +9286,10 @@ msgstr "Ориентация"
 msgid "origin"
 msgstr "начало координат"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Origin of the model"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "ortho"
 msgstr "орто"
@@ -10290,6 +10331,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Red lacquer"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, start"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -12381,6 +12430,10 @@ msgstr "Стандартные виды"
 msgid "Start a new, blank document."
 msgstr "Создать новый пустой документ."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Start again"
+msgstr ""
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "Начать моделирование"
@@ -13295,6 +13348,10 @@ msgstr "Линия пересекает саму себя или касаетс�
 msgid "The line's two ends are the same point. Click a second, different point."
 msgstr "Оба конца линии совпадают. Щёлкните вторую, отличную точку."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "The lines do not tell the angle of view. Set it so that the grid fits:"
+msgstr ""
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "The list below is from the last time Hefty could read this source."
 msgstr "Список ниже — с последнего раза, когда Hefty удалось прочитать этот источник."
@@ -13330,6 +13387,10 @@ msgstr "Модель недоступна."
 #: src/kernelErrors.ts
 msgid "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
 msgstr "Объекты только соприкасаются или задевают друг друга по ребру или в углу, поэтому чистое тело не получается. Сдвиньте один объект немного и повторите."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "The origin has to lie on the ground, below the horizon."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner."
@@ -13628,6 +13689,10 @@ msgstr "Эти линии не лежат в одной плоскости, по
 #: src/panels/MakeSolidSketches.tsx
 msgid "These lines do not lie on one plane, so they can't form a face."
 msgstr "Эти линии не лежат в одной плоскости, поэтому они не могут образовать грань."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "These lines fit no camera. Red and green go along edges at right angles to each other."
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "These objects aren't solid, so the {format} may not print cleanly:"
@@ -14591,6 +14656,10 @@ msgstr "Две грани в этой панели соприкасаются, �
 msgid "Two faces lie on top of each other where the red marks are; erase one of them."
 msgstr "Две грани лежат друг на друге там, где красные метки; удалите одну из них."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Two lines of one color have to lie apart."
+msgstr ""
+
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -14630,6 +14699,10 @@ msgstr "Введите длину, чтобы изменить размер то
 #: src/tools/LineTool.ts
 msgid "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
 msgstr "Введите длину, чтобы изменить размер только что нарисованного отрезка, — или перейдите к началу следующего; двойной щелчок или Esc — завершить."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Type a length, such as 80 cm."
+msgstr ""
 
 #: src/tools/FollowMeTool.ts
 msgid "Type a twist (30deg), an end size (40%) or stations (8s) to redo the sweep, or click the next path."
@@ -15011,6 +15084,7 @@ msgstr "USDZ (.usdz)"
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MatchPictureDialog.tsx
 msgid "Use"
 msgstr "Использовать"
 
@@ -15273,6 +15347,10 @@ msgstr "Когда выходит новая версия, Hefty скачива�
 #: src/settings/FoldersPane.tsx
 msgid "When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
 msgstr "Если у вставленной из библиотеки детали там появилась более новая версия, Hefty сообщает об этом под строкой меню. Без вашего выбора ничего не меняется. Если этот параметр выключен, Hefty перестаёт проверять автоматически и не показывает это уведомление, но по-прежнему проверяет при открытии панели «Компоненты» или библиотеки и при сохранении детали в библиотеку."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "When the grid lies flat on the ground and blue stands upright, it fits."
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx

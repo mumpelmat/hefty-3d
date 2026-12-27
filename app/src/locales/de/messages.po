@@ -1892,6 +1892,10 @@ msgstr "Winkel"
 msgid "Angle"
 msgstr "Winkel"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Angle of view"
+msgstr "Blickwinkel"
+
 #: src/palette/registry.ts
 msgid "animation"
 msgstr "Animation"
@@ -2482,6 +2486,7 @@ msgstr "abbrechen"
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/LibraryUpdateReview.tsx
+#: src/panels/MatchPictureDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/RescaleConfirmDialog.tsx
@@ -4645,6 +4650,14 @@ msgstr "Ziehen Sie die Ecke oder geben Sie den absoluten Winkel in Grad ein (Tab
 msgid "Drag the model to reposition · click a page to see it at 100 %"
 msgstr "Modell ziehen zum Verschieben · auf eine Seite klicken, um sie in 100 % zu sehen"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the point with the red ring to the end of a length you know, and type the length."
+msgstr "Ziehen Sie den Punkt mit dem roten Ring ans Ende einer bekannten Länge und geben Sie die Länge ein."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the white point to where the model's origin goes."
+msgstr "Ziehen Sie den weißen Punkt dorthin, wo der Nullpunkt des Modells liegen soll."
+
 #: src/shop/HintOverlay.tsx
 msgid "Drag to look around"
 msgstr "Ziehen zum Umsehen"
@@ -4892,6 +4905,10 @@ msgstr "Aktiviert die fortlaufende Diagnose-Protokolldatei (diagnostic.log im Pr
 #: src/tools/FollowMeTool.ts
 msgid "End {end}"
 msgstr "Ende {end}"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "End of the known length"
+msgstr "Ende der bekannten Länge"
 
 #: src/tools/FollowMeTool.ts
 msgid "End size must be above 0%."
@@ -5830,6 +5847,14 @@ msgstr "Grüne Achse"
 #: src/library/starterMaterials.ts
 msgid "Green glass"
 msgstr "Grünglas"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, end"
+msgstr "Grüne Linie {n}, Ende"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, start"
+msgstr "Grüne Linie {n}, Anfang"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/DisplayBar.tsx
@@ -7119,6 +7144,10 @@ msgstr "Stichwörter"
 msgid "Kind"
 msgstr "Art"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Known length"
+msgstr "Bekannte Länge"
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Kraft paper"
@@ -7193,6 +7222,10 @@ msgstr "Später"
 #: src/palette/registry.ts
 msgid "lathe"
 msgstr "Drehbank"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
+msgstr "Legen Sie die roten Linien an zwei Kanten, die in dieselbe Richtung laufen, und die grünen an zwei Kanten im rechten Winkel dazu. Je länger die Kanten und je weiter sie auseinander liegen, desto genauer."
 
 #: src/palette/registry.ts
 msgid "leader"
@@ -7418,6 +7451,10 @@ msgstr "Strichzeichnung"
 #: src/viewport/typedValueUnused.ts
 msgid "Line has no value to type right now."
 msgstr "Bei Linie lässt sich gerade kein Wert eingeben."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Line up with the picture"
+msgstr "Am Bild ausrichten"
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
@@ -9377,6 +9414,10 @@ msgstr "Ausrichtung"
 msgid "origin"
 msgstr "Ursprung"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Origin of the model"
+msgstr "Nullpunkt des Modells"
+
 #: src/palette/registry.ts
 msgid "ortho"
 msgstr "ortho"
@@ -10427,6 +10468,14 @@ msgstr "Rote Achse"
 #: src/library/starterMaterials.ts
 msgid "Red lacquer"
 msgstr "Lack rot"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, end"
+msgstr "Rote Linie {n}, Ende"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, start"
+msgstr "Rote Linie {n}, Anfang"
 
 #: src/panels/StylesPanel.tsx
 msgid "Red, green, and blue as usual"
@@ -12525,6 +12574,10 @@ msgstr "Standardansichten"
 msgid "Start a new, blank document."
 msgstr "Ein neues, leeres Dokument beginnen."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Start again"
+msgstr "Neu beginnen"
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "Mit dem Modellieren beginnen"
@@ -13443,6 +13496,10 @@ msgstr "Die Linie kreuzt sich selbst oder berührt unterwegs den Rand der Fläch
 msgid "The line's two ends are the same point. Click a second, different point."
 msgstr "Die beiden Enden der Linie sind derselbe Punkt. Klicken Sie auf einen zweiten, anderen Punkt."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "The lines do not tell the angle of view. Set it so that the grid fits:"
+msgstr "Aus den Linien geht der Blickwinkel nicht hervor. Stellen Sie ihn so ein, dass das Raster passt:"
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "The list below is from the last time Hefty could read this source."
 msgstr ""
@@ -13478,6 +13535,10 @@ msgstr "Das Modell ist nicht verfügbar."
 #: src/kernelErrors.ts
 msgid "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
 msgstr "Die Objekte berühren sich nur oder streifen sich an einer Kante oder Ecke, daher lässt sich kein sauberer Volumenkörper bilden. Verschieben Sie ein Objekt leicht und versuchen Sie es erneut."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "The origin has to lie on the ground, below the horizon."
+msgstr "Der Nullpunkt muss auf dem Boden liegen, unter dem Horizont."
 
 #: src/kernelErrors.ts
 msgid "The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner."
@@ -13796,6 +13857,10 @@ msgstr "Diese Linien liegen nicht in einer Ebene, daher entstand keine Fläche."
 #: src/panels/MakeSolidSketches.tsx
 msgid "These lines do not lie on one plane, so they can't form a face."
 msgstr "Diese Linien liegen nicht in einer Ebene und können daher keine Fläche bilden."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "These lines fit no camera. Red and green go along edges at right angles to each other."
+msgstr "Diese Linien passen zu keiner Kamera. Rot und Grün gehören an Kanten im rechten Winkel zueinander."
 
 #: src/health/healthCopy.ts
 msgid "These objects aren't solid, so the {format} may not print cleanly:"
@@ -14768,6 +14833,10 @@ msgstr "Zwei Flächen in dieser Platte treffen sich, ohne eine Kante zu teilen, 
 msgid "Two faces lie on top of each other where the red marks are; erase one of them."
 msgstr "Wo die roten Markierungen sind, liegen zwei Flächen übereinander; löschen Sie eine davon."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Two lines of one color have to lie apart."
+msgstr "Zwei Linien einer Farbe müssen auseinander liegen."
+
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -14807,6 +14876,10 @@ msgstr "Geben Sie eine Länge ein, um die gerade gezeichnete Linie anzupassen, o
 #: src/tools/LineTool.ts
 msgid "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
 msgstr "Geben Sie eine Länge ein, um das gerade gezeichnete Segment anzupassen, oder bewegen Sie den Cursor, um das nächste zu beginnen – Doppelklick oder Esc zum Beenden."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Type a length, such as 80 cm."
+msgstr "Geben Sie eine Länge ein, zum Beispiel 80 cm."
 
 #: src/tools/FollowMeTool.ts
 msgid "Type a twist (30deg), an end size (40%) or stations (8s) to redo the sweep, or click the next path."
@@ -15196,6 +15269,7 @@ msgstr "USDZ (.usdz)"
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MatchPictureDialog.tsx
 msgid "Use"
 msgstr "Verwenden"
 
@@ -15458,6 +15532,10 @@ msgstr "Wenn eine neue Version erscheint, lädt Hefty sie selbstständig herunte
 #: src/settings/FoldersPane.tsx
 msgid "When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
 msgstr "Wenn ein Teil, das Sie aus der Bibliothek eingefügt haben, dort in einer neueren Version vorliegt, weist Hefty unter der Menüleiste darauf hin. Hefty ändert nie etwas, bevor Sie die Aktualisierung auslösen. Ist dies ausgeschaltet, prüft Hefty nicht mehr von selbst und zeigt diesen Hinweis nie an, prüft aber weiterhin, wenn Sie den Komponentenbereich oder die Bibliothek öffnen oder ein Teil in der Bibliothek speichern."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "When the grid lies flat on the ground and blue stands upright, it fits."
+msgstr "Liegt das Raster flach auf dem Boden und steht Blau senkrecht, dann passt es."
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx

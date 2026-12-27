@@ -205,6 +205,8 @@ import { SaveToLibraryPopover } from './panels/SaveToLibraryPopover'
 import { libraryStore } from './io/libraryStore'
 import { builtInItem } from './library/builtInItems'
 import { StylesPanel } from './panels/StylesPanel'
+import { MatchPictureDialog } from './panels/MatchPictureDialog'
+import type { PictureLines } from './styles/matchPicture'
 import { useStyles, type StyleEntry } from './styles/useStyles'
 import { listLibraryStyles, type LibraryStyleRow } from './styles/libraryStyles'
 import { styleTheme, type StyleSettings } from './styles/styleSettings'
@@ -10372,6 +10374,17 @@ export default function App() {
     setPendingPurgePreview({ materialNames, definitionNames })
   }, [handleToast, t])
 
+  /** Line up with the picture…: the dialog over the picture of the style in
+   *  use. */
+  const [matching, setMatching] = useState<{ picture: Blob; lines: PictureLines | null } | null>(null)
+  const openMatchPicture = useCallback(() => {
+    const picture = stylesRef.current.active?.settings.background.picture ?? null
+    if (picture === null) return
+    void stylesRef.current.pictures(picture.image).then((blob) => {
+      if (blob !== null) setMatching({ picture: blob, lines: picture.match })
+    })
+  }, [])
+
   /** The Styles section's own Purge Unused…: the styles neither the view nor
    *  a Scene is drawn in. Hefty's own look is none of the document's styles
    *  and stays. */
@@ -11858,6 +11871,7 @@ export default function App() {
               styles={styles}
               library={libraryStyles}
               onBackToPicture={stylesViewPicture}
+              onMatchPicture={() => { if (!pulseIfHeld()) openMatchPicture() }}
               onTakeLibraryStyle={(row) => { if (!pulseIfHeld()) styles.takeItem(row.bytes) }}
               {...(libraryStore().available() ? { onSaveToLibrary: saveStyleToLibrary } : {})}
             />
@@ -12257,6 +12271,20 @@ export default function App() {
           disabledReason={busyReason}
           onConfirm={confirmPurgeUnused}
           onCancel={() => setPendingPurgePreview(null)}
+        />
+      )}
+
+      {matching !== null && (
+        <MatchPictureDialog
+          picture={matching.picture}
+          lines={matching.lines}
+          onCancel={() => setMatching(null)}
+          onUse={(camera, lines) => {
+            setMatching(null)
+            const s = stylesRef.current.active?.settings
+            if (s?.background.picture == null || pulseIfHeld()) return
+            stylesRef.current.change({ ...s, background: { ...s.background, picture: { ...s.background.picture, camera, match: lines } } }, true)
+          }}
         />
       )}
 

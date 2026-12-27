@@ -16,6 +16,9 @@
 import * as THREE from 'three'
 import type { GroundPattern, Hex, MarkPlace, Paper, StyleSettings, Watermark } from '../styles/styleSettings'
 import { GROUND_PATTERNS, MAX_WATERMARKS, PAPERS } from '../styles/styleSettings'
+import { rollZoom } from '../styles/matchPicture'
+
+const DEG = Math.PI / 180
 
 const VERTEX = `
   varying vec2 vUv;
@@ -47,6 +50,7 @@ const FRAGMENT = `
   uniform sampler2D uBoard;  // the board, drawn once for a size (BOARD below)
   uniform sampler2D uPicture;
   uniform float uPictureAlpha, uPictureAspect, uPictureCover;
+  uniform vec3 uPictureRoll;  // cosine and sine of the turn back to level, and the zoom that leaves no corner empty
   uniform float uSky; uniform vec3 uSkyColor, uHorizon;
   uniform float uGround; uniform vec3 uGroundColor; uniform int uPattern; uniform float uGroundAlpha;
   uniform vec3 uEye, uForward, uRight, uUp;
@@ -169,7 +173,9 @@ const FRAGMENT = `
       vec2 k = vec2( 1.0 );
       if ( ( uPictureAspect > view ) == ( uPictureCover > 0.5 ) ) k.x = view / uPictureAspect;
       else k.y = uPictureAspect / view;
-      vec2 q = ( vUv - 0.5 ) * k + 0.5;
+      vec2 q = ( vUv - 0.5 ) * k * vec2( uPictureAspect, 1.0 ) * uPictureRoll.z;
+      q = vec2( q.x * uPictureRoll.x - q.y * uPictureRoll.y, q.x * uPictureRoll.y + q.y * uPictureRoll.x );
+      q = q / vec2( uPictureAspect, 1.0 ) + 0.5;
       if ( q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0 ) {
         vec4 t = texture2D( uPicture, q );
         c = mix( c, toScreen( t.rgb ), t.a * uPictureAlpha );
@@ -371,6 +377,7 @@ export class StyleBackdrop {
       uPictureAlpha: { value: 0 },
       uPictureAspect: { value: 1 },
       uPictureCover: { value: 1 },
+      uPictureRoll: { value: new THREE.Vector3(1, 0, 1) },
       uSky: { value: 0 },
       uSkyColor: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() },
@@ -457,6 +464,8 @@ export class StyleBackdrop {
     u.uPictureAlpha.value = picture === null ? 0 : (background.picture?.opacity ?? 0)
     u.uPictureAspect.value = aspectOf(picture)
     u.uPictureCover.value = background.picture?.fit === 'contain' ? 0 : 1
+    const roll = background.picture?.camera?.roll ?? 0
+    ;(u.uPictureRoll.value as THREE.Vector3).set(Math.cos(roll * DEG), Math.sin(roll * DEG), roll === 0 ? 1 : rollZoom(aspectOf(picture), roll))
     u.uSky.value = sky.show ? 1 : 0
     screenColor(u.uSkyColor.value as THREE.Color, sky.color)
     screenColor(u.uHorizon.value as THREE.Color, sky.horizon)

@@ -99,12 +99,12 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#9a6a42',
         picture: {
-          image: 'builtin:workbench', fit: 'cover', opacity: 1,
+          image: 'builtin:workbench', fit: 'cover', opacity: 1, match: null,
           // Fitted to the four edges of the bench top, taken as 2.4 m wide;
           // the origin is the middle of its free part.
           camera: {
             eye: [0.893, -1.8351, 0.7988], target: [0.1291, 0.001, 0.1243], up: [0, 0, 1], fovDeg: 37.002,
-            aspect: 1492 / 964, room: [1.4, 0.8, 0.55],
+            aspect: 1492 / 964, roll: 0, room: [1.4, 0.8, 0.55],
           },
         },
       },
@@ -118,8 +118,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#6f9a4a',
         picture: {
-          image: 'builtin:meadow', fit: 'cover', opacity: 1,
-          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, room: [8, 6, 4.5] },
+          image: 'builtin:meadow', fit: 'cover', opacity: 1, match: null,
+          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, roll: 0, room: [8, 6, 4.5] },
         },
       },
     },
@@ -131,8 +131,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#d9dee6',
         picture: {
-          image: 'builtin:snowfield', fit: 'cover', opacity: 1,
-          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, room: [8, 6, 4.5] },
+          image: 'builtin:snowfield', fit: 'cover', opacity: 1, match: null,
+          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, roll: 0, room: [8, 6, 4.5] },
         },
       },
     },
@@ -144,8 +144,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#a39a90',
         picture: {
-          image: 'builtin:square', fit: 'cover', opacity: 1,
-          camera: { eye: [-4.5567, -12.2015, 1.6], target: [0.7279, -0.3319, 0.6915], up: [0, 0, 1], fovDeg: 44, aspect: 1.5, room: [8, 6, 4.5] },
+          image: 'builtin:square', fit: 'cover', opacity: 1, match: null,
+          camera: { eye: [-4.5567, -12.2015, 1.6], target: [0.7279, -0.3319, 0.6915], up: [0, 0, 1], fovDeg: 44, aspect: 1.5, roll: 0, room: [8, 6, 4.5] },
         },
       },
     },
@@ -157,8 +157,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#e2e2e3',
         picture: {
-          image: 'builtin:studio', fit: 'cover', opacity: 1,
-          camera: { eye: [-1.7728, -2.9081, 1.6], target: [-0.2213, 0.0098, 0.776], up: [0, 0, 1], fovDeg: 52, aspect: 1.5, room: [1.6, 1.2, 1.3] },
+          image: 'builtin:studio', fit: 'cover', opacity: 1, match: null,
+          camera: { eye: [-1.7728, -2.9081, 1.6], target: [-0.2213, 0.0098, 0.776], up: [0, 0, 1], fovDeg: 52, aspect: 1.5, roll: 0, room: [1.6, 1.2, 1.3] },
         },
       },
     },
@@ -170,8 +170,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       background: {
         color: '#c9b79c',
         picture: {
-          image: 'builtin:room', fit: 'cover', opacity: 1,
-          camera: { eye: [-1.7501, -1.3274, 1.5], target: [-0.3649, 0.2662, 0.8945], up: [0, 0, 1], fovDeg: 58, aspect: 1.5, room: [1.5, 1.1, 1.7] },
+          image: 'builtin:room', fit: 'cover', opacity: 1, match: null,
+          camera: { eye: [-1.7501, -1.3274, 1.5], target: [-0.3649, 0.2662, 0.8945], up: [0, 0, 1], fovDeg: 58, aspect: 1.5, roll: 0, room: [1.5, 1.1, 1.7] },
         },
       },
     },

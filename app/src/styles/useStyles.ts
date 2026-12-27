@@ -55,8 +55,9 @@ export interface StylesController {
   takeBuiltin(style: BuiltinStyle, name: string): void
   /** The same for a Library item. */
   takeItem(bytes: Uint8Array): boolean
-  /** Change the active style. Shows at once, stored when it rests. */
-  change(next: StyleSettings): void
+  /** Change the active style. Shows at once, stored when it rests. With
+   *  `view`, go to the view of its picture too. */
+  change(next: StyleSettings, view?: boolean): void
   /** Store a pending change now. */
   flush(): void
   /** Back to the preset the active style came from. */
@@ -161,6 +162,9 @@ export function useStyles(deps: Deps): StylesController {
   const refresh = useCallback(() => setRev((r) => r + 1), [])
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- the counters say when the scene's answer may differ
   const stored = useMemo(() => read(scene), [scene, docGeneration, docRev, rev])
+  /** The style about to show was chosen by the person: its picture is seen
+   *  from its own view. */
+  const chosen = useRef(false)
   /** A change not stored yet. */
   const [draft, setDraft] = useState<{ id: number; settings: StyleSettings } | null>(null)
   const draftRef = useRef(draft)
@@ -182,7 +186,6 @@ export function useStyles(deps: Deps): StylesController {
 
   // What the viewport shows follows the active style, whoever set it.
   const shown = active === null ? null : JSON.stringify(active.settings)
-  const chosen = useRef(false)
   useEffect(() => {
     depsRef.current.show(active?.settings ?? null, pictures)
     if (chosen.current && active?.settings.background.picture?.camera != null) depsRef.current.viewPicture?.()
@@ -228,9 +231,10 @@ export function useStyles(deps: Deps): StylesController {
     setDraft(null)
   }, [docGeneration])
 
-  const change = useCallback((settings: StyleSettings) => {
+  const change = useCallback((settings: StyleSettings, view = false) => {
     const id = storedRef.current.active
     if (id === null) return
+    chosen.current ||= view
     draftRef.current = { id, settings }
     setDraft(draftRef.current)
     if (timer.current !== null) clearTimeout(timer.current)

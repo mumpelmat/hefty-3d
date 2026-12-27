@@ -427,7 +427,7 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
             {tab === 'edges' && <EdgesTab s={s} set={set} />}
             {tab === 'axes' && <AxesTab s={s} set={set} />}
             {tab === 'background' && (
-              <BackgroundTab s={s} set={set} onPick={pick((image) => ({ ...s, background: { ...s.background, picture: { image, fit: 'cover', opacity: 1, camera: null } } }))} onMatchPicture={onMatchPicture} onBackToPicture={onBackToPicture} />
+              <BackgroundTab s={s} set={set} onPick={pick((image) => ({ ...s, background: { ...s.background, picture: { image, fit: 'cover', opacity: 1, camera: null, match: null } } }))} onMatchPicture={onMatchPicture} onBackToPicture={onBackToPicture} />
             )}
             {tab === 'ground' && <GroundTab s={s} set={set} />}
             {tab === 'marks' && (

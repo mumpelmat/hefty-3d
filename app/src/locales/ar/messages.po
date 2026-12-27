@@ -1890,6 +1890,10 @@ msgstr "زاوية"
 msgid "Angle"
 msgstr "زاوية"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Angle of view"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "animation"
 msgstr "حركة"
@@ -2480,6 +2484,7 @@ msgstr "إلغاء"
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/LibraryUpdateReview.tsx
+#: src/panels/MatchPictureDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/RescaleConfirmDialog.tsx
@@ -4658,6 +4663,14 @@ msgstr "اسحب الزاوية، أو اكتب الزاوية المطلقة ب
 msgid "Drag the model to reposition · click a page to see it at 100 %"
 msgstr "اسحب النموذج لإعادة وضعه · انقر صفحة لعرضها بمقاس 100 %"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the point with the red ring to the end of a length you know, and type the length."
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Drag the white point to where the model's origin goes."
+msgstr ""
+
 #: src/shop/HintOverlay.tsx
 msgid "Drag to look around"
 msgstr "اسحب للنظر حولك"
@@ -4905,6 +4918,10 @@ msgstr "يفعّل ملف السجل التشخيصي المتجدد (diagnostic
 #: src/tools/FollowMeTool.ts
 msgid "End {end}"
 msgstr "النهاية {end}"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "End of the known length"
+msgstr ""
 
 #: src/tools/FollowMeTool.ts
 msgid "End size must be above 0%."
@@ -5842,6 +5859,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Green glass"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Green line {n}, start"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -7132,6 +7157,10 @@ msgstr "الكلمات المفتاحية"
 msgid "Kind"
 msgstr "النوع"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Known length"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Kraft paper"
@@ -7206,6 +7235,10 @@ msgstr "لاحقاً"
 #: src/palette/registry.ts
 msgid "lathe"
 msgstr "مخرطة"
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "leader"
@@ -7431,6 +7464,10 @@ msgstr "رسم خطي"
 #: src/viewport/typedValueUnused.ts
 msgid "Line has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «خط» الآن."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Line up with the picture"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
@@ -9408,6 +9445,10 @@ msgstr "الاتجاه"
 msgid "origin"
 msgstr "الأصل"
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Origin of the model"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "ortho"
 msgstr "متوازٍ"
@@ -10457,6 +10498,14 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Red lacquer"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, end"
+msgstr ""
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Red line {n}, start"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -12569,6 +12618,10 @@ msgstr "طرق عرض قياسية"
 msgid "Start a new, blank document."
 msgstr "بدء مستند جديد فارغ."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Start again"
+msgstr ""
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "بدء النمذجة"
@@ -13491,6 +13544,10 @@ msgstr "الخط يتقاطع مع نفسه أو يلمس حافة الوجه ف
 msgid "The line's two ends are the same point. Click a second, different point."
 msgstr "طرفا الخط هما نفس النقطة. انقر على نقطة ثانية مختلفة."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "The lines do not tell the angle of view. Set it so that the grid fits:"
+msgstr ""
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "The list below is from the last time Hefty could read this source."
 msgstr "القائمة أدناه من آخر مرة تمكّن فيها Hefty من قراءة هذا المصدر."
@@ -13530,6 +13587,10 @@ msgstr "النموذج غير متاح."
 #: src/kernelErrors.ts
 msgid "The objects only touch, or graze each other along an edge or at a corner, so there is no clean solid to make. Nudge one object a little and try again."
 msgstr "الكائنات تتلامس فقط، أو يحتكّ بعضها ببعض على امتداد حافة أو عند زاوية، فلا يوجد مجسّم مصمت نظيف يمكن إنشاؤه. أزح أحد الكائنات قليلًا وحاول مرة أخرى."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "The origin has to lie on the ground, below the horizon."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The path doesn't start on the profile's surface. Start the path at the profile — or, on a loop, cross the profile partway along a straight run, not at a corner."
@@ -13840,6 +13901,10 @@ msgstr "هذه الخطوط لا تقع في مستوى واحد، لذا لم �
 #: src/panels/MakeSolidSketches.tsx
 msgid "These lines do not lie on one plane, so they can't form a face."
 msgstr "هذه الخطوط لا تقع في مستوى واحد، لذا لا يمكنها تكوين وجه."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "These lines fit no camera. Red and green go along edges at right angles to each other."
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "These objects aren't solid, so the {format} may not print cleanly:"
@@ -14823,6 +14888,10 @@ msgstr "يلتقي وجهان في هذا اللوح دون مشاركة حاف�
 msgid "Two faces lie on top of each other where the red marks are; erase one of them."
 msgstr "يقع وجهان فوق بعضهما حيث العلامات الحمراء؛ امسح أحدهما."
 
+#: src/panels/MatchPictureDialog.tsx
+msgid "Two lines of one color have to lie apart."
+msgstr ""
+
 #. Library list column header
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
@@ -14866,6 +14935,10 @@ msgstr "اكتب طولاً لتغيير حجم الخط الذي رسمته ل�
 #: src/tools/LineTool.ts
 msgid "Type a length to resize the segment you just drew, or move to start the next one — double-click or Esc to finish."
 msgstr "اكتب طولاً لتغيير حجم الشريحة التي رسمتها للتو، أو تحرك لبدء الشريحة التالية — انقر نقراً مزدوجاً أو Esc للإنهاء."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "Type a length, such as 80 cm."
+msgstr ""
 
 #: src/tools/FollowMeTool.ts
 msgid "Type a twist (30deg), an end size (40%) or stations (8s) to redo the sweep, or click the next path."
@@ -15259,6 +15332,7 @@ msgstr "USDZ (.usdz)"
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MatchPictureDialog.tsx
 msgid "Use"
 msgstr "استخدام"
 
@@ -15521,6 +15595,10 @@ msgstr "عند صدور إصدار جديد، ينزّله Hefty من تلقاء
 #: src/settings/FoldersPane.tsx
 msgid "When a part you inserted from the Library has a newer version there, Hefty says so under the menu bar. It never changes anything until you choose to update. With this off, Hefty stops checking by itself and never shows that note, but it still checks when you open the Components panel or the Library, or save a part to the Library."
 msgstr "عندما يتوفر إصدار أحدث لقطعة أدرجتها من المكتبة، يُخبرك Hefty بذلك تحت شريط القوائم. ولا يغيّر شيئًا أبدًا حتى تختار التحديث. عند إيقاف هذا الخيار، يتوقف Hefty عن التحقق من تلقاء نفسه ولا يعرض تلك الملاحظة أبدًا، لكنه يظل يتحقق عند فتح لوحة المكوّنات أو المكتبة، أو عند حفظ قطعة في المكتبة."
+
+#: src/panels/MatchPictureDialog.tsx
+msgid "When the grid lies flat on the ground and blue stands upright, it fits."
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx

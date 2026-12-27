@@ -142,6 +142,51 @@ test('a picture is seen from where it was taken, and again after looking around'
   await expect.poll(async () => (await camera()).position[0]).not.toBeCloseTo(there.position[0], 3)
 })
 
+test('lines along the edges of a picture set the camera it is seen from', async ({ page }) => {
+  await tile(page, 'Timber construction').click()
+  await panel(page).getByRole('tab', { name: 'Background' }).click()
+  const open = panel(page).getByRole('button', { name: 'Line up with the picture…' })
+  await open.click()
+  const dialog = page.getByRole('dialog', { name: 'Line up with the picture' })
+  const origin = dialog.getByRole('button', { name: 'Origin of the model' })
+  const drag = async (name: string, x: number, y: number) => {
+    const from = (await dialog.getByRole('button', { name }).boundingBox())!
+    const box = (await dialog.locator('[data-match-picture]').boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 4 })
+    await page.mouse.up()
+  }
+  // The two red lines on top of each other fit nothing.
+  const [start, end] = [dialog.getByRole('button', { name: 'Red line 1, start' }), dialog.getByRole('button', { name: 'Red line 1, end' })]
+  const at = async (l: typeof start) => { const b = (await l.boundingBox())!; const p = (await dialog.locator('[data-match-picture]').boundingBox())!; return [(b.x + b.width / 2 - p.x) / p.width, (b.y + b.height / 2 - p.y) / p.height] as const }
+  const [a, b] = [await at(start), await at(end)]
+  await drag('Red line 2, start', a[0], a[1])
+  await drag('Red line 2, end', b[0], b[1])
+  await expect(dialog.getByRole('alert')).toHaveText('Two lines of one color have to lie apart.')
+  await expect(dialog.getByRole('button', { name: 'Use' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Start again' }).click()
+  await drag('Origin of the model', 0.42, 0.62)
+  const aspect = await dialog.locator('[data-match-picture]').evaluate((e) => (e as unknown as SVGSVGElement).viewBox.baseVal.width / (e as unknown as SVGSVGElement).viewBox.baseVal.height)
+  await dialog.getByRole('textbox', { name: 'Known length' }).fill('2 m')
+  await dialog.getByRole('button', { name: 'Use' }).click()
+  await expect(dialog).toBeHidden()
+  await page.waitForTimeout(700)
+  // The model's origin is on the canvas where the picture has that point.
+  const canvas = (await page.locator('canvas').first().boundingBox())!
+  const spot = await page.evaluate(() => window.__hew_test!.worldToScreen([0, 0, 0]))
+  const wide = Math.max(canvas.width, canvas.height * aspect)
+  expect(Math.abs(spot.x - (canvas.width / 2 - 0.08 * wide))).toBeLessThan(3)
+  expect(Math.abs(spot.y - (canvas.height / 2 + (0.12 * wide) / aspect))).toBeLessThan(3)
+  // The lines are there to go on from.
+  await open.click()
+  await expect(dialog.getByRole('textbox', { name: 'Known length' })).toHaveValue(/2/)
+  const again = await at(origin)
+  expect(again[0]).toBeCloseTo(0.42, 1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('a style switches the ground grid, and View ▸ Grid follows', async ({ page }) => {
   await tile(page, 'Chalk on a blackboard').click()
   await panel(page).getByRole('tab', { name: 'Axes and grid' }).click()
