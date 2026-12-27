@@ -121,6 +121,7 @@ mod document_fuzz;
 mod document_fuzz_repro_boolean_staple;
 mod document_id;
 mod document_specs;
+mod document_style_specs;
 mod draft_specs;
 mod drawing_fixture;
 mod edge_imprint_and_push_specs;

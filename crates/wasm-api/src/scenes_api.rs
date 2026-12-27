@@ -334,6 +334,9 @@ fn scene_to_json(s: &kernel::Scene) -> serde_json::Value {
     if let Some(style) = &s.view_style {
         v["viewStyle"] = view_style_to_json(style);
     }
+    if let Some(style) = s.style {
+        v["style"] = serde_json::json!(style);
+    }
     if let Some(section) = &s.section {
         v["section"] = match section {
             None => serde_json::Value::Null,

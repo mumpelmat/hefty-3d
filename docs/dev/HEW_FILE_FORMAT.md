@@ -604,8 +604,9 @@ by itself make the file 34.
 Hew 1.5.1 defines no feature of its own, so it writes container 34 only
 when it saves a file that arrived with data from a newer Hew. The first
 defined feature is `blend-sides`, from Hew 1.6.0; Hefty 1.6.0 adds
-`hefty-scene-view` and `hefty-section-planes`, and Hefty 1.6.1
-`hefty-clay-view` and `hefty-texture-axes` (Defined features, below).
+`hefty-scene-view` and `hefty-section-planes`, Hefty 1.6.1
+`hefty-clay-view` and `hefty-texture-axes`, and Hefty 1.7.0
+`hefty-styles` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -763,6 +764,7 @@ data. Saving to `.skp` and every export write none of it.
 | `hefty-clay-view` | `1.6.1` | `keep` | false | `scenes.clay` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 | `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
+| `hefty-styles` | `1.7.0` | `keep` | false | `entry:styles/`, `manifest.styles` |
 | `hefty-texture-axes` | `1.6.1` | `keep` | false | `objects.texture_axes` |
 
 `blend-sides` records which face each edge of an asymmetric chamfer or a
@@ -854,6 +856,21 @@ read from its `section` again. A file without the feature reads its one
 plane as "Section Plane 1" and matches each Scene's captured active cut to
 it, or to an inactive plane of its own when it differs. A value the
 reader cannot read keeps the item as a leftover.
+
+`hefty-styles` records the styles of the document, the one it is drawn in
+and the one each Scene shows (§4.17). A file that holds it is container 34
+with `needs_hew` `"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-styles": { "since": "1.7.0", "rule": "keep",
+                                "claims": ["entry:styles/",
+                                           "manifest.styles"] } }
+```
+
+It is written only by a document that has a style. Hew 1.5.1 and Hefty
+1.6 keep the key and the pictures and draw the model in their own look. A
+value of the key the reader cannot read stays as a leftover, and so does
+an entry that is not the picture its name says.
 
 `hefty-texture-axes` records where a texture lies on the faces of an object
 that have no `uv_frame` (§4.5, Texture axes). A file that holds it is
@@ -2473,6 +2490,61 @@ style); an import into a document that has work keeps the document's own.
 A `.skp` save writes the record in the 2026 container, keeping the file's
 own trailing records Hew does not read; the releases 3 to 2020 stream
 containers have no such record and omit it.
+
+### 4.17 Styles
+
+`styles` (feature `hefty-styles`, optional) holds how the model is drawn:
+any number of named styles, one of them active or none, and per Scene the
+style it shows.
+
+```jsonc
+"styles": {
+  "active": 2,                       // a style's id, or null for Hew's own look
+  "scenes": [{ "sid": 12, "style": 2 }],
+  "styles": [
+    { "id": 2, "name": "Workshop",
+      "settings": { "background": { "picture": { "image": "3f…a1.jpg" } } } }
+  ]
+}
+```
+
+- `styles[]`: `id` a positive integer unique among the styles (its own id
+  space, not a `sid`); `name` 1 to 200 characters and not blank; `settings`
+  an object of at most 256 KiB as compact JSON, nested at most 16 levels.
+  1 to 500 styles.
+- `active` names a style in the list, or is `null`.
+- `scenes[]`: per Scene that captured the display since the document has
+  styles, by its `sid`, the style it shows (`null`: Hew's own look). A Scene
+  listed twice makes the item a leftover. A Scene without a row leaves the
+  style alone when it is applied. In a file without this feature, a Scene
+  with `display` shows Hew's own look.
+
+**Settings are not interpreted here.** A reader keeps the whole object and
+writes it back, members it does not know included, so the settings can grow
+without a new feature. One key has a meaning in the file: the string under a
+key `image`, at any depth, names a picture.
+
+A picture is the zip entry `styles/<name>`, PNG or JPEG, at most 32 MiB,
+its bytes as they were added. `<name>` is 32 hex digits and `.png` or
+`.jpg`: two FNV-1a/64 hashes of the bytes, the first from the offset
+`cbf29ce484222325` and the second from `6c62272e07bb0142`. A writer writes
+the pictures its styles name and no others. A name without an entry is a
+picture that is not there, not an error.
+
+The members Hefty 1.7.0 writes under `settings`, all optional; one that is
+missing means Hew's own look for that part. Colors are `"#rrggbb"`.
+
+| Member | Holds |
+|---|---|
+| `faces` | How faces are colored |
+| `edges` | Color, width, outlines and stroke of the edges |
+| `background` | A color, a gradient, a paper or a picture behind the model |
+| `sky`, `ground` | The sky above the horizon and the ground plane |
+| `watermarks` | Up to two pictures over or behind the model |
+| `section` | The look of a section cut |
+
+**Not undoable.** Like the view style (§4.15), styles are view state outside
+the document's undo/redo history.
 
 ## 5. Versioning policy
 

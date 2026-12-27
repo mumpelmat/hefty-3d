@@ -666,6 +666,24 @@ pub enum RecordedCall {
     /// (`kernel::ViewStyle`, manifest v19): persisted view state, same
     /// rationale as [`RecordedCall::SetCameraState`]. `None` clears it.
     SetViewStyle { json: Option<String> },
+    /// `add_style(name, settings_json)`: styles are persisted view state,
+    /// same rationale as [`RecordedCall::SetViewStyle`]. This one and the
+    /// five below are additive variants.
+    AddStyle { name: String, settings_json: String },
+    /// `update_style(id, name, settings_json)`.
+    UpdateStyle {
+        id: u32,
+        name: Option<String>,
+        settings_json: Option<String>,
+    },
+    /// `remove_style(id)`.
+    RemoveStyle { id: u32 },
+    /// `set_active_style(id)`.
+    SetActiveStyle { id: Option<u32> },
+    /// `add_style_image(bytes)`.
+    AddStyleImage { bytes: Vec<u8> },
+    /// `insert_style_item(bytes)`.
+    InsertStyleItem { bytes: Vec<u8> },
     /// `add_scene(name, props, camera_json, display_json, after)` — Scenes
     /// (docs/design/scenes.md) are persisted view state; every Scene edit
     /// replays so saved bytes and the state hash match. Additive variants,

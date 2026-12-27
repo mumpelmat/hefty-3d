@@ -137,6 +137,26 @@ fn clay_scene() -> kernel::Document {
     doc
 }
 
+/// A document with styles, a picture and Scenes that show them
+/// (`hefty-styles`).
+fn styled() -> kernel::Document {
+    let mut doc = kernel::Document::new();
+    ff::board(&mut doc, 0.0);
+    let picture = doc
+        .add_style_image(b"\x89PNG\r\n\x1a\nnot really a picture")
+        .expect("the picture is stored");
+    let settings = serde_json::json!({ "background": { "picture": { "image": picture } } });
+    let settings = settings.as_object().unwrap().clone();
+    let id = doc.add_style("Workshop", settings).expect("a style");
+    let display = kernel::DisplayState::toggles(true, false, true);
+    for active in [None, Some(id)] {
+        doc.set_active_style(active).unwrap();
+        doc.add_scene(None, kernel::SceneProps::ALL, None, Some(display), None)
+            .expect("the Scene is added");
+    }
+    doc
+}
+
 /// A solid with a texture on every face (`hefty-texture-axes`).
 fn textured_wall() -> kernel::Document {
     let mut doc = kernel::Document::new();
@@ -182,6 +202,7 @@ fn stream() -> Vec<(String, Vec<u8>)> {
     // The features of this fork that a Scene and a painted solid write.
     push("clay-scene".into(), &clay_scene());
     push("texture-axes".into(), &textured_wall());
+    push("styles".into(), &styled());
 
     // The ten fixtures (unknown `future-` features), carried through this
     // tree's loader and written back out by its writer. The two this tree
@@ -507,6 +528,7 @@ fn the_previous_release_reads_or_is_deliberately_shut_out() {
     for (name, feature) in [
         ("clay-scene", "hefty-clay-view"),
         ("texture-axes", "hefty-texture-axes"),
+        ("styles", "hefty-styles"),
     ] {
         let (_, bytes) = files.iter().find(|(n, _)| n == name).unwrap();
         let written = raw::scan(bytes).unwrap();

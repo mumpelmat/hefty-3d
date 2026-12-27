@@ -208,6 +208,8 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   EmptySceneName: msg`A Scene needs a name.`,
   InvalidSectionPlane: msg`That section plane isn't valid. Place it again on a face or the ground.`,
   UnknownSectionPlane: msg`That section plane no longer exists — it may have been deleted.`,
+  UnknownStyle: msg`That style no longer exists — it may have been deleted.`,
+  InvalidStyle: msg`That style can't be saved. Give it a name, and use a PNG or JPEG picture.`,
   DegenerateUvFrame: msg`That texture position isn't valid. Drag the handle further before releasing it.`,
   InvalidMaterialPbr: msg`Metallic and roughness must each be between 0 and 100%.`,
   InvalidTextureSize: msg`A texture's tile width and height must each be a length above zero.`,

@@ -12503,6 +12503,14 @@ msgid "That sketch is no longer there — the model changed since it was picked.
 msgstr "That sketch is no longer there — the model changed since it was picked. Click it again."
 
 #: src/kernelErrors.ts
+msgid "That style can't be saved. Give it a name, and use a PNG or JPEG picture."
+msgstr "That style can't be saved. Give it a name, and use a PNG or JPEG picture."
+
+#: src/kernelErrors.ts
+msgid "That style no longer exists — it may have been deleted."
+msgstr "That style no longer exists — it may have been deleted."
+
+#: src/kernelErrors.ts
 msgid "That tag doesn't exist in this model. Check the tag name and try again."
 msgstr "That tag doesn't exist in this model. Check the tag name and try again."
 

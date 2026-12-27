@@ -30,6 +30,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::document::{Document, EntityRef, LIBRARY_ATTR_NS};
+use crate::document_style::{STYLE_ENTRY_PREFIX, StylesFeature};
 use crate::ids::MaterialId;
 use crate::serialize::{
     self, BuiltDocument, DocSaveData, GEOMETRY_FORMAT_VERSION, GeometryBlock, LoadError,
@@ -459,6 +460,24 @@ pub const SECTION_PLANES: FeatureDef = FeatureDef {
 /// The top-level key [`SECTION_PLANES`] claims.
 pub(crate) const SECTION_PLANES_KEY: &str = "section_planes";
 
+/// `hefty-styles`: the top-level `styles`, the styles of the document with
+/// the active one and the one each Scene shows (`document_style.rs`), and
+/// their pictures as `styles/` entries of the zip. `keep`, as document-owned
+/// data is: a build that cannot read them draws the model in its own look
+/// and hands them on. Written only by a document that has a style.
+pub const STYLES: FeatureDef = FeatureDef {
+    name: "hefty-styles",
+    since: "1.7.0",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["entry:styles/", "manifest.styles"],
+    label_key: "hefty-styles",
+    validate: Some(validate_styles),
+};
+
+/// The top-level key [`STYLES`] claims.
+pub(crate) const STYLES_KEY: &str = "styles";
+
 /// `hefty-texture-axes`: `objects[].texture_axes`, where a texture lies on
 /// the faces of an Object that have no UV frame (`texture_axes.rs`). An
 /// Object that shows a texture so and has no such key lies as files wrote
@@ -488,6 +507,7 @@ pub static FEATURES: &[FeatureDef] = &[
     CLAY_VIEW,
     SCENE_VIEW,
     SECTION_PLANES,
+    STYLES,
     TEXTURE_AXES,
 ];
 
@@ -2076,6 +2096,21 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
+    // The styles this build writes; a carried `styles` or picture (a
+    // leftover) gives way to them.
+    let own_styles = data.styles.clone();
+    if let Some(own) = &own_styles {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Document, CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty() && k == STYLES_KEY)
+            }
+            (_, CarriedData::Zip { path, .. }) => !own
+                .images
+                .iter()
+                .any(|(name, _)| *path == format!("{STYLE_ENTRY_PREFIX}{name}")),
+            _ => true,
+        });
+    }
     // The axes this build writes from its Objects; a carried `texture_axes`
     // (a leftover) on the same object gives way to them.
     let own_axes = own_texture_axes(data, &built.manifest);
@@ -2091,6 +2126,7 @@ pub(crate) fn write_document(
         && own.is_empty()
         && own_view.is_empty()
         && own_planes.is_none()
+        && own_styles.is_none()
         && own_axes.is_empty()
     {
         return serialize::write_container(
@@ -2236,6 +2272,20 @@ pub(crate) fn write_document(
             key_raw: SECTION_PLANES_KEY.to_string(),
             raw,
         });
+    }
+
+    if let Some(own) = own_styles {
+        features.insert(STYLES.name);
+        top.push(Member {
+            key: STYLES_KEY.to_string(),
+            key_raw: STYLES_KEY.to_string(),
+            raw: own.to_text(),
+        });
+        zips.extend(
+            own.images
+                .into_iter()
+                .map(|(name, bytes)| (format!("{STYLE_ENTRY_PREFIX}{name}"), bytes.to_vec())),
+        );
     }
 
     // Top-level post-baseline keys: the carried ones, `features` and
@@ -2616,6 +2666,7 @@ impl Document {
             && !writes_blend_sides(&data)
             && !writes_scene_view(&data)
             && data.section_planes.is_none()
+            && data.styles.is_none()
             && texture_axes_rows(&data).is_empty()
         {
             return serialize::encode_document(data);
@@ -3169,6 +3220,29 @@ fn validate_section_planes(
         && crate::section_planes::SectionPlanesFeature::parse(raw).is_some()
 }
 
+// ═══════════════════════════════════════════════════════════════ styles
+
+/// [`STYLES`]'s `validate`: the item is the top-level key itself and reads
+/// as `StylesFeature::parse` reads it, or an entry that holds the picture
+/// its name says.
+fn validate_styles(
+    _doc: &Document,
+    _objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    owner.is_none()
+        && match &item.data {
+            CarriedData::Key { path, key, raw, .. } => {
+                path.is_empty() && key == STYLES_KEY && StylesFeature::parse(raw).is_some()
+            }
+            CarriedData::Zip { path, bytes } => {
+                StylesFeature::image_of_entry(path, bytes).is_some()
+            }
+            _ => false,
+        }
+}
+
 // ════════════════════════════════════════════════════════ texture axes
 
 /// [`TEXTURE_AXES`]'s `validate`: the item is the key itself on an object
@@ -3291,6 +3365,32 @@ impl CarryTable {
         .into_iter()
         .find(|(k, _)| *k == CarryKey::Document)
         .map(|(_, f)| f)
+    }
+
+    /// Takes out the `hefty-styles` items that passed their `validate`, as
+    /// [`Self::take_blend_sides`] does. Without the key the pictures belong
+    /// to nothing and stay carried.
+    pub(crate) fn take_styles(&mut self) -> Option<StylesFeature> {
+        let mut feature = self
+            .take_known_keys(STYLES.name, |data| match data {
+                CarriedData::Key { path, key, raw, .. } if path.is_empty() && key == STYLES_KEY => {
+                    StylesFeature::parse(raw)
+                }
+                _ => None,
+            })
+            .into_iter()
+            .next()?
+            .1;
+        feature.images = self
+            .take_known_keys(STYLES.name, |data| match data {
+                CarriedData::Zip { path, bytes } => StylesFeature::image_of_entry(path, bytes)
+                    .map(|name| (name, std::sync::Arc::new(bytes.clone()))),
+                _ => None,
+            })
+            .into_iter()
+            .map(|(_, image)| image)
+            .collect();
+        Some(feature)
     }
 
     /// Takes out every `hefty-texture-axes` item that passed its
@@ -3650,6 +3750,7 @@ mod probe_wall_tests {
         "hefty-clay-view",
         "hefty-scene-view",
         "hefty-section-planes",
+        "hefty-styles",
         "hefty-texture-axes",
     ];
 

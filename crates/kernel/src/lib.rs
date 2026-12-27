@@ -31,6 +31,7 @@ pub mod carry;
 pub mod changes;
 pub mod deform;
 pub mod document;
+pub mod document_style;
 pub mod error;
 pub mod geo;
 pub mod guide;
@@ -112,6 +113,7 @@ pub use document::{
     HistoryTrim,
 };
 pub use document::{MAX_ARRAY_COUNT, PathArraySpec};
+pub use document_style::{DocumentStyle, DocumentStyles};
 pub use error::TopologyError;
 pub use geo::{GeoReference, GeoReferenceError};
 pub use guide::{Guide, GuideDash, GuideSpan};

@@ -219,6 +219,10 @@ pub struct Scene {
     /// from the document's own `view_style`, so a document shown Hew's
     /// way captures none; `None` leaves the look alone on apply.
     pub view_style: Option<crate::style::ViewStyle>,
+    /// The style the Scene shows (`document_style.rs`), captured with the
+    /// display: `Some(None)` is Hew's own look, `None` leaves the style
+    /// alone on apply.
+    pub style: Option<Option<u64>>,
     /// The Scene's own transition time in seconds (a `.skp` page's
     /// transition); `None` is the document's own. Not a captured view
     /// property: it plays no part in apply or drift.
@@ -398,6 +402,7 @@ impl Document {
             section_planes: None,
             display: None,
             view_style: None,
+            style: None,
             transition_s: None,
             delay_s: None,
         };
@@ -464,6 +469,7 @@ impl Document {
         if !props.display {
             scene.display = None;
             scene.view_style = None;
+            scene.style = None;
         }
         self.scenes[index] = scene;
         Ok(())
@@ -587,6 +593,11 @@ impl Document {
         if let Some(style) = resolved.view_style {
             self.set_view_style(Some(style));
         }
+        if let Some(style) = scene.style {
+            // An id no style has cannot be there: deleting a style clears it
+            // from the Scenes.
+            let _ = self.set_active_style(style);
+        }
         Ok(resolved)
     }
 
@@ -613,6 +624,9 @@ impl Document {
         if let Some(captured) = scene.view_style
             && self.view_style() != Some(captured)
         {
+            props.display = true;
+        }
+        if scene.style.is_some_and(|s| s != self.styles().active()) {
             props.display = true;
         }
         if let Some(captured) = &scene.hidden_tags {
@@ -711,6 +725,7 @@ impl Document {
             && let Some(d) = display
         {
             scene.display = Some(d);
+            scene.style = Some(self.styles().active());
         }
         if props.display {
             // The look goes with the display: the document's own view

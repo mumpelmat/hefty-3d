@@ -117,6 +117,7 @@ pub static FEATURES: &[FeatureDef] = &[
     crate::carry::CLAY_VIEW,
     crate::carry::SCENE_VIEW,
     crate::carry::SECTION_PLANES,
+    crate::carry::STYLES,
     crate::carry::TEXTURE_AXES,
 ];
 

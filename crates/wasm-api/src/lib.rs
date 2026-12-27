@@ -36,6 +36,7 @@ mod recording;
 mod scenes_api;
 mod solid_move_api;
 mod sources_api;
+mod styles_api;
 
 use dae_import::ImageMap;
 use inference::{
@@ -16597,6 +16598,31 @@ impl Scene {
                 }
                 SetViewStyle { json } => {
                     self.set_view_style_json(json)?;
+                }
+                AddStyle {
+                    name,
+                    settings_json,
+                } => {
+                    self.add_style(name, settings_json)?;
+                }
+                UpdateStyle {
+                    id,
+                    name,
+                    settings_json,
+                } => {
+                    self.update_style(id, name, settings_json)?;
+                }
+                RemoveStyle { id } => {
+                    self.remove_style(id)?;
+                }
+                SetActiveStyle { id } => {
+                    self.set_active_style(id)?;
+                }
+                AddStyleImage { bytes } => {
+                    self.add_style_image(&bytes)?;
+                }
+                InsertStyleItem { bytes } => {
+                    self.insert_style_item(&bytes)?;
                 }
                 AddScene {
                     name,

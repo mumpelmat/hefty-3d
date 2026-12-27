@@ -4267,6 +4267,11 @@ pub enum DocumentError {
     InvalidSectionPlane,
     /// The id names no section plane of this document (`section_planes.rs`).
     UnknownSectionPlane,
+    /// The id names no style of this document (`document_style.rs`).
+    UnknownStyle,
+    /// A style's name, settings or picture cannot be stored; `what` says
+    /// why (`document_style.rs`).
+    InvalidStyle { what: &'static str },
     /// The face handle is not present in the target object ( paint).
     UnknownFace,
     /// The edge handle is not present in the target object (face and edge
@@ -4646,6 +4651,8 @@ impl std::fmt::Display for DocumentError {
             DocumentError::UnknownSectionPlane => {
                 write!(f, "no such section plane in this document")
             }
+            DocumentError::UnknownStyle => write!(f, "no such style in this document"),
+            DocumentError::InvalidStyle { what } => write!(f, "the style cannot be stored: {what}"),
             DocumentError::DuplicateSceneName => write!(f, "a scene with that name already exists"),
             DocumentError::EmptySceneName => write!(f, "a scene name must not be empty"),
             DocumentError::InvalidSectionPlane => {
@@ -5250,6 +5257,9 @@ pub struct Document {
     /// `None` for Hew's own look. View state outside undo history, like
     /// `camera`.
     view_style: Option<crate::style::ViewStyle>,
+    /// The styles (`document_style.rs`). View state outside undo history,
+    /// like `camera`.
+    pub(crate) styles: crate::document_style::DocumentStyles,
     /// Persistent per-entity **stable ids** (manifest v14+; docs/agents/HEW_API.md
     /// §5.1): the identity that survives save/load, undo/redo, and the
     /// dense-id renumbering every save performs (HEW_FILE_FORMAT.md §4.2).
@@ -6687,6 +6697,7 @@ impl Document {
             scenes: self.scenes.clone(),
             section_plane: self.section_plane(),
             section_planes: self.section_planes_feature_text(),
+            styles: self.styles_feature(),
         }
     }
 
@@ -7648,6 +7659,9 @@ impl Document {
         // ── Section planes: the baseline keys, and `hefty-section-planes` ─
         let feature = doc.adopt_section_planes();
         doc.settle_section_planes(baseline_section_plane, feature);
+        // ── Styles: `hefty-styles` ────────────────────────────────────────
+        let styles = doc.adopt_styles();
+        doc.settle_styles(styles);
         // ── Texture axes: `hefty-texture-axes`, or the older rule ─────────
         let axes = doc.adopt_texture_axes();
         doc.settle_texture_axes(axes);
@@ -7726,6 +7740,20 @@ impl Document {
             return None;
         }
         let taken = crate::carry::CarryTable::take_section_planes(self.carry_mut());
+        if taken.is_some() && !self.carry.is_empty() {
+            self.take_load_fingerprints();
+        }
+        taken
+    }
+
+    /// Takes the `hefty-styles` data that passed its check out of the
+    /// carried data: this build reads the feature, so the document owns it
+    /// and a save writes it from there.
+    fn adopt_styles(&mut self) -> Option<crate::document_style::StylesFeature> {
+        if self.carry.is_empty() {
+            return None;
+        }
+        let taken = crate::carry::CarryTable::take_styles(self.carry_mut());
         if taken.is_some() && !self.carry.is_empty() {
             self.take_load_fingerprints();
         }
