@@ -364,6 +364,6 @@ export const SCENE_COPY = {
   get emptyState() { return t`No Scenes yet. Add Scene saves the current camera, visibility, and section cut.` },
   get descriptionPlaceholder() { return t`Add a description — it shows on the phone.` },
   get shownDot() { return t`The view shows this Scene.` },
-  get driftedDot() { return t`The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it.` },
-  get updateTooltip() { return t`Update Scene — the view has changed since capture.` },
+  get driftedDot() { return t`Reset — go back to the view this Scene saved.` },
+  get updateTooltip() { return t`Update Scene — save the view as it is now in it.` },
 } as const

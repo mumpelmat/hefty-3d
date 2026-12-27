@@ -10683,6 +10683,10 @@ msgstr "جارٍ طلب الوصول إلى الكاميرا…"
 msgid "Reset"
 msgstr "إعادة ضبط"
 
+#: src/scenes/scenesModel.ts
+msgid "Reset — go back to the view this Scene saved."
+msgstr ""
+
 #: src/settings/ControlsPane.tsx
 msgid "Reset All"
 msgstr "إعادة ضبط الكل"
@@ -13544,8 +13548,8 @@ msgstr "تعذّر تثبيت التحديث."
 #~ msgstr "تم تثبيت التحديث. هل تريد إعادة تشغيل Hew الآن لاستخدامه؟"
 
 #: src/scenes/scenesModel.ts
-msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
-msgstr ""
+#~ msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+#~ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
@@ -14965,8 +14969,12 @@ msgid "Update Scene"
 msgstr "تحديث المشهد"
 
 #: src/scenes/scenesModel.ts
-msgid "Update Scene — the view has changed since capture."
-msgstr "تحديث المشهد — تغيّر المنظور منذ الالتقاط."
+msgid "Update Scene — save the view as it is now in it."
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Update Scene — the view has changed since capture."
+#~ msgstr "تحديث المشهد — تغيّر المنظور منذ الالتقاط."
 
 #: src/scenes/useScenesController.ts
 msgid "Update Scene failed: {reason}"

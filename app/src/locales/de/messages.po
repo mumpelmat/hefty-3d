@@ -10652,6 +10652,10 @@ msgstr "Kamerazugriff wird angefordert …"
 msgid "Reset"
 msgstr "Zurücksetzen"
 
+#: src/scenes/scenesModel.ts
+msgid "Reset — go back to the view this Scene saved."
+msgstr "Zurücksetzen – zur gespeicherten Ansicht dieser Szene zurückkehren."
+
 #: src/settings/ControlsPane.tsx
 msgid "Reset All"
 msgstr "Alle zurücksetzen"
@@ -13500,8 +13504,8 @@ msgstr "Das Update konnte nicht installiert werden."
 #~ msgstr "Das Update wurde installiert. Hew jetzt neu starten, um es zu verwenden?"
 
 #: src/scenes/scenesModel.ts
-msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
-msgstr "Die Ansicht wurde seit dem Speichern dieser Szene verändert. Klicken Sie auf die Szene, um zurückzukehren, oder auf ↻, um die neue Ansicht darin zu speichern."
+#~ msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+#~ msgstr "Die Ansicht wurde seit dem Speichern dieser Szene verändert. Klicken Sie auf die Szene, um zurückzukehren, oder auf ↻, um die neue Ansicht darin zu speichern."
 
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
@@ -14902,8 +14906,12 @@ msgid "Update Scene"
 msgstr "Szene aktualisieren"
 
 #: src/scenes/scenesModel.ts
-msgid "Update Scene — the view has changed since capture."
-msgstr "Szene aktualisieren – die Ansicht hat sich seit der Erfassung geändert."
+msgid "Update Scene — save the view as it is now in it."
+msgstr "Aktualisieren – die jetzige Ansicht in dieser Szene speichern."
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Update Scene — the view has changed since capture."
+#~ msgstr "Szene aktualisieren – die Ansicht hat sich seit der Erfassung geändert."
 
 #: src/scenes/useScenesController.ts
 msgid "Update Scene failed: {reason}"

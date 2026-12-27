@@ -42,6 +42,10 @@ files altogether says so under **Changed**.
 - A GLB export writes a material's own metallic and roughness, where every material used to export as 0 and 0.8, and marks see-through materials so that other viewers draw them see-through. A metallic or roughness map is not exported.
 - Importing a glTF or GLB file merges two materials only when their metallic and roughness match as well.
 
+### Fixed in Hefty
+
+- A Scene notices at once that the view was turned, and **Update** keeps the turned view. Before, it waited until the camera had stopped gliding, and the glide moved the view away from what was saved.
+
 ## [1.6.1] (2026-12-26) - The "Clay Model" Release
 
 ### Added in Hefty

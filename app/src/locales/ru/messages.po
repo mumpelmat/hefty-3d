@@ -10516,6 +10516,10 @@ msgstr "Запрос доступа к камере…"
 msgid "Reset"
 msgstr "Сбросить"
 
+#: src/scenes/scenesModel.ts
+msgid "Reset — go back to the view this Scene saved."
+msgstr ""
+
 #: src/settings/ControlsPane.tsx
 msgid "Reset All"
 msgstr "Сбросить всё"
@@ -13332,8 +13336,8 @@ msgid "The update could not be installed."
 msgstr "Не удалось установить обновление."
 
 #: src/scenes/scenesModel.ts
-msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
-msgstr ""
+#~ msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+#~ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
@@ -14717,8 +14721,12 @@ msgid "Update Scene"
 msgstr "Обновить сцену"
 
 #: src/scenes/scenesModel.ts
-msgid "Update Scene — the view has changed since capture."
-msgstr "Обновить сцену — вид изменился с момента сохранения."
+msgid "Update Scene — save the view as it is now in it."
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Update Scene — the view has changed since capture."
+#~ msgstr "Обновить сцену — вид изменился с момента сохранения."
 
 #: src/scenes/useScenesController.ts
 msgid "Update Scene failed: {reason}"

@@ -405,6 +405,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     const s = sceneRef.current
     if (s === null) return null
     const api = viewportApi.current
+    api?.holdCamera?.()
     let sid: bigint
     try {
       sid = s.add_scene(
@@ -434,6 +435,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
       if (s === null) return
       const entry = entriesRef.current.find((e) => e.sid === sid)
       if (entry === undefined) return
+      viewportApi.current?.holdCamera?.()
       try {
         s.update_scene(BigInt(sid), entry.props, cameraJson(viewportApi.current), displayJson(displayRef.current))
       } catch (err) {

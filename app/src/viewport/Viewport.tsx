@@ -172,7 +172,7 @@ import { readAnnotation, commitAnnotationText, initialEditorText, type Annotatio
 import { collectLeafIds, isDraftKind, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
 import { selectModeFor, isModifiedSelectPress } from './selectModifiers'
 import { deleteStepLabel } from './deleteLabel'
-import { baseBindingFor, desiredDragState, switchDragTo, orbitDragState, setPreciseOrbit, forceBaseAfterPress, type SwitchableDrag } from './orbitDragSwitch'
+import { stopInertia, baseBindingFor, desiredDragState, switchDragTo, orbitDragState, setPreciseOrbit, forceBaseAfterPress, type SwitchableDrag } from './orbitDragSwitch'
 import { MarqueeProjector, WINDOW_COVERAGE_MIN, boundsCoverage, emptyScreenBounds, normalizedRect, type MarqueeMode, type MarqueeRect, type ScreenBounds } from './marquee'
 import { applyAffineToPoint, composeAffine, type Affine } from '../tools/transformMath'
 import { dragMoveGuides, dragMoveTargets, exceedsDragThreshold } from './dragMove'
@@ -622,6 +622,9 @@ interface Props {
    * controls). Scenes drift detection keys off this (docs/design/scenes.md
    * §5 "Active + drift") instead of polling. */
   onCameraSettled?: () => void
+  /** Called while the camera moves by hand, a few times a second: after a
+   *  turn it glides on for seconds before it settles. Not during a tween. */
+  onCameraMoving?: () => void
   /** Fired after a SUCCESSFUL undo/redo, from the one code path every
    * entry point shares (menu, palette, and the viewport's own Cmd+Z/Cmd+
    * Shift+Z all funnel into runUndo/runRedo). Undo/redo can change state
@@ -1326,6 +1329,8 @@ export interface ViewportApi {
     durationMs: number,
     onDone?: (completed: boolean) => void,
   ) => void
+  /** End the glide after a turn or a pan: what is saved now stays shown. */
+  holdCamera?: () => void
   /** Cancel an in-flight `tweenCameraState`, leaving the camera where it is. */
   cancelCameraTween: () => void
   /**
@@ -2671,6 +2676,7 @@ export default function Viewport({
   onDocumentChanged,
   onSectionChanged,
   onCameraSettled,
+  onCameraMoving,
   onHistoryChanged,
   apiRef,
   onMeasurement,
@@ -2740,6 +2746,8 @@ export default function Viewport({
   onSectionChangedRef.current = onSectionChanged
   const onCameraSettledRef = useRef(onCameraSettled)
   onCameraSettledRef.current = onCameraSettled
+  const onCameraMovingRef = useRef(onCameraMoving)
+  onCameraMovingRef.current = onCameraMoving
   const onHistoryChangedRef = useRef(onHistoryChanged)
   onHistoryChangedRef.current = onHistoryChanged
   const apiRefRef = useRef(apiRef)
@@ -8182,6 +8190,8 @@ export default function Viewport({
       up: [number, number, number]
     }): void {
       admitCameraState(state)
+      // What a turn still glides must not carry on from the new view.
+      stopInertia(controls)
       const frame = frameOf(state)
       const targetVec = new THREE.Vector3(state.target[0], state.target[1], state.target[2])
       controls.target.copy(targetVec)
@@ -8333,6 +8343,7 @@ export default function Viewport({
     let snapOwedAtSettle = false
     // Debounced "camera settled" notification for drift detection.
     let cameraSettledTimer: ReturnType<typeof setTimeout> | null = null
+    let cameraMovingTimer: ReturnType<typeof setTimeout> | null = null
     function noteCameraMoved(): void {
       releaseFrameIfMoved()
       // What sits under a parked cursor changed with the view (a wheel
@@ -8353,6 +8364,10 @@ export default function Viewport({
       if (viewTool?.onViewChanged !== undefined) viewTool.onViewChanged(viewRay)
       if (viewTool?.hoverFace !== undefined) updateFaceCue(viewTool)
       refreshAcquireHover(viewRay)
+      cameraMovingTimer ??= setTimeout(() => {
+        cameraMovingTimer = null
+        if (cameraTween === null) onCameraMovingRef.current?.()
+      }, 150)
       if (cameraSettledTimer !== null) clearTimeout(cameraSettledTimer)
       cameraSettledTimer = setTimeout(() => {
         cameraSettledTimer = null
@@ -8389,6 +8404,7 @@ export default function Viewport({
         onDone?.(true)
         return
       }
+      stopInertia(controls)
       const start = getCameraState()
       // A projection change switches instantly at the start; the pose then
       // tweens under the destination projection.
@@ -9243,7 +9259,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, viewStylePicture, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, holdCamera: () => stopInertia(controls), setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, viewStylePicture, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -14180,6 +14196,7 @@ export default function Viewport({
       // both so no post-unmount frame or callback fires into a torn-down
       // tree (docs/design/scenes.md §5).
       cancelCameraTween()
+      if (cameraMovingTimer !== null) clearTimeout(cameraMovingTimer)
       if (cameraSettledTimer !== null) {
         clearTimeout(cameraSettledTimer)
         cameraSettledTimer = null

@@ -240,7 +240,7 @@ describe('ScenesPanel — rows and states', () => {
     unmount()
     render(<Harness initial={[entry(1, 'Assembled')]} driftOverride={DRIFTED} />)
     fireEvent.click(screen.getByText('Assembled'))
-    expect(dots()[0]).toMatch(/^The view has changed since this Scene was saved\./)
+    expect(dots()[0]).toMatch(/^Reset/)
   })
 
   it('has no Update button on an active, non-drifted Scene', () => {

@@ -11256,6 +11256,8 @@ export default function App() {
             onDocumentChanged={handleDocumentChanged}
             onSectionChanged={handleSectionChanged}
             onCameraSettled={scenes.refreshDrift}
+            // Once it has drifted there is nothing new to say until it rests.
+            onCameraMoving={() => { if (!scenesRef.current.activeDrifted) scenesRef.current.refreshDrift() }}
             onHistoryChanged={handleHistoryChanged}
             apiRef={viewportApi}
             onMeasurement={handleMeasurement}
