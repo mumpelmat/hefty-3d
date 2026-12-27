@@ -42,6 +42,7 @@ const DEFAULT_CLASSES: Record<string, ForwardClass> = {
   'tool-scale': 'always',
   'tool-tape-measure': 'always',
   'tool-paint': 'always',
+  'tool-eyedropper': 'always',
   'tool-orbit': 'always',
   'tool-pan': 'always',
   'tool-zoom': 'always',

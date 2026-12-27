@@ -1396,6 +1396,7 @@ msgstr "نص ثلاثي الأبعاد"
 #: src/palette/registry.ts
 #: src/panels/dockLogic.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/ToolRail.tsx
 msgid "3D Text…"
 msgstr "نص ثلاثي الأبعاد…"
 
@@ -2869,6 +2870,10 @@ msgstr "انقر وجها أو مقطعا مغلقا لإزاحة حدوده."
 #: src/tools/PaintTool.ts
 msgid "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
 msgstr "انقر وجهًا لطلائه بالمادة الحالية. انقر شيئًا محددًا لطلائه كله. النقر مع Shift يستبدلها في كل مكان، والنقر مع Ctrl/Cmd+Shift يستبدلها داخل الكائن، والنقر مع Ctrl/Cmd يملأ الكائن كله، وAlt = قطّارة."
+
+#: src/tools/EyedropperTool.ts
+msgid "Click a face to pick up its material. Paint then goes on with it."
+msgstr ""
 
 #: src/tools/PushPullTool.ts
 msgid "Click a face to push or pull it — double-click repeats the last distance."
@@ -5096,6 +5101,11 @@ msgstr "عمق البثق ({unit})"
 #: src/palette/registry.ts
 msgid "eye height"
 msgstr "ارتفاع العين"
+
+#: src/i18n/nativeMenu.ts
+#: src/tools/toolRegistry.ts
+msgid "Eyedropper"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
@@ -8408,6 +8418,10 @@ msgstr "لم يعد متاحًا"
 msgid "No matches for “{query}”."
 msgstr "لا توجد نتائج لـ «{query}»."
 
+#: src/tools/EyedropperTool.ts
+msgid "No material"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "no materials"
 msgstr ""
@@ -9618,6 +9632,10 @@ msgstr "صورة"
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
 msgstr "التقط الأوجه والحواف والكائنات في النموذج."
+
+#: src/palette/registry.ts
+msgid "Pick up the material of a face, to paint with it."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "picture"
@@ -13167,6 +13185,10 @@ msgstr "حافة هذه الفتحة تتقاطع مع نفسها، لذا لا 
 #: src/kernelErrors.ts
 msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
 msgstr "الحواف حول هذه الفتحة تتفرع في أكثر من اتجاه، لذا لا يمكن لـ Hefty معرفة أين يوضع الوجه. أصلح تلك الحواف يدوياً أولاً."
+
+#: src/viewport/typedValueUnused.ts
+msgid "The Eyedropper has no value to type."
+msgstr ""
 
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."

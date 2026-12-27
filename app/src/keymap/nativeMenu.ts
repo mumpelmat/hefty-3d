@@ -96,7 +96,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'toggle-section-active', 'toggle-section-planes', 'toggle-tags', 'toggle-tray', 'toggle-wireframe',
   'toggle-xray', 'tool-arc', 'tool-axes', 'tool-circle', 'tool-dimension',
   'tool-edit-vertex', 'tool-follow-me', 'tool-line', 'tool-look-around',
-  'tool-move', 'tool-offset', 'tool-orbit', 'tool-paint', 'tool-pan',
+  'tool-move', 'tool-offset', 'tool-orbit', 'tool-paint', 'tool-eyedropper', 'tool-pan',
   'tool-polygon', 'tool-position-camera', 'tool-position-texture',
   'tool-protractor', 'tool-pushpull', 'tool-rectangle', 'tool-rotate',
   'tool-scale', 'tool-section-plane', 'tool-select', 'tool-slice',

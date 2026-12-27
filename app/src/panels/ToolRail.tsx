@@ -29,6 +29,7 @@ import libraryBooksSvg from '@material-symbols/svg-400/outlined/library_books.sv
 import chevronLeftSvg from '@material-symbols/svg-400/outlined/chevron_left.svg?raw'
 import chevronRightSvg from '@material-symbols/svg-400/outlined/chevron_right.svg?raw'
 import searchSvg from '@material-symbols/svg-400/outlined/search.svg?raw'
+import textFieldsSvg from '@material-symbols/svg-400/outlined/text_fields.svg?raw'
 import { ExtraIcon } from './ExtraIcon'
 import { extraTip, type ExtraItem } from './extraItems'
 import { useBusyBlock } from '../busy/commandClass'
@@ -77,6 +78,10 @@ export interface ToolRailProps {
   extraGroups?: { key: string; label: string; items: ExtraItem[] }[]
   /** Runs an extra group's item the person clicked, by its id. */
   onRunExtra?: (id: string) => void
+  /** Draw ▸ 3D Text…, a command among the drawing tools; off while a
+   *  component is open, as in the menu. */
+  onDrawText?: () => void
+  drawTextOff?: boolean
 }
 
 /** Resting command-palette field for the top of the rail (all platforms —
@@ -228,6 +233,52 @@ function GroupHeading({ label, narrow }: { label: string; narrow: boolean }) {
     >
       {label}
     </div>
+  )
+}
+
+/** 3D Text… opens a dialog and is no tool: a button among the drawing tools. */
+function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun: () => void }) {
+  const { t } = useLingui()
+  const [hovered, setHovered] = useState(false)
+  // oxlint-disable-next-line lingui/no-unlocalized-strings -- command id
+  const command = 'draw-3d-text'
+  const blocked = useBusyBlock(command)
+  const shortcut = railShortcutLabel(command)
+  const disabled = off || blocked !== undefined
+  return (
+    <button
+      type="button"
+      aria-label={t`3D Text…`}
+      disabled={disabled}
+      title={blocked ?? railTitle(t`3D Text…`, shortcut, false)}
+      onClick={onRun}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 'var(--space-4)',
+        padding: '6px var(--space-4)',
+        borderRadius: 'var(--radius-control)',
+        border: 'none',
+        width: '100%',
+        textAlign: 'start',
+        cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.5 : undefined,
+        fontFamily: 'var(--font-family-ui)',
+        fontSize: 'var(--font-size-tool-row)',
+        color: 'var(--text-secondary)',
+        background: hovered && !disabled ? 'var(--surface-hover)' : 'transparent',
+      }}
+    >
+      <InlineIcon svg={textFieldsSvg} size={16} />
+      {!narrow && (
+        <>
+          <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t`3D Text…`}</span>
+          <KbdChip shortcut={shortcut} active={false} />
+        </>
+      )}
+    </button>
   )
 }
 
@@ -432,6 +483,8 @@ export function ToolRail({
   onToggleNarrow,
   extraGroups,
   onRunExtra,
+  onDrawText,
+  drawTextOff = false,
 }: ToolRailProps) {
   // Subscribes the rail to locale changes so tool names and headings re-resolve.
   const { t, i18n } = useLingui()
@@ -479,6 +532,7 @@ export function ToolRail({
                 onSelect={() => onSelectTool(tool.name)}
               />
             ))}
+            {group === 'Draw' && onDrawText !== undefined && <TextRow narrow={narrow} off={drawTextOff} onRun={onDrawText} />}
           </div>
         ))}
       </div>

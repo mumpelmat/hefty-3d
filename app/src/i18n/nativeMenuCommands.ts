@@ -94,6 +94,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'draw-3d-text': 'draw-3d-text',
   'tool-select': 'tool-select',
   'tool-paint': 'tool-paint',
+  'tool-eyedropper': 'tool-eyedropper',
   'tool-position-texture': 'tool-position-texture',
   'tool-move': 'tool-move',
   'tool-rotate': 'tool-rotate',

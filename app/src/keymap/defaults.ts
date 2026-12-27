@@ -61,6 +61,9 @@ function allDefaultBindings({ isMac, isDesktop }: KeymapPlatform): Bindings {
     'tool-scale': ['S', '6', ...mac('Mod+9')],
     'tool-tape-measure': ['T', ...mac('Mod+D')],
     'tool-paint': ['B'],
+    // SketchUp has no key for picking a material up; I is the eyedropper's in
+    // picture editors.
+    'tool-eyedropper': ['I'],
     'tool-orbit': ['O', ...mac('Mod+B')],
     'tool-pan': ['H', ...mac('Mod+R')],
     'tool-zoom': ['Z', ...mac('Mod+\\')],

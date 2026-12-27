@@ -26,6 +26,7 @@ const ALL_TOOLS: ToolName[] = [
   'Line',
   'Push/Pull',
   'Paint',
+  'Eyedropper',
   'Position Texture',
   'Move',
   'Rotate',

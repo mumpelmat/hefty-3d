@@ -111,6 +111,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'tool-project': 'blocked',
   'tool-eraser': 'blocked',
   'tool-paint': 'blocked',
+  'tool-eyedropper': 'blocked',
   'tool-position-texture': 'blocked',
   'tool-move': 'blocked',
   'tool-rotate': 'blocked',

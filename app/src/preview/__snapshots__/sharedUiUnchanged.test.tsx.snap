@@ -967,6 +967,12 @@ exports[`with no contributed props > the menu bar with Tools open 1`] = `
 <div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
 <span style="display: flex; align-items: center; gap: 6px;">
 <span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">
+</span>Eyedropper</span>
+<span style="font-family: var(--font-family-mono); font-size: var(--font-size-kbd, 11px); color: var(--text-faint, #888); white-space: nowrap; direction: ltr; unicode-bidi: isolate;">I</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
+<span style="display: flex; align-items: center; gap: 6px;">
+<span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">
 </span>Position Texture</span>
 </div>
 <div style="height: 1px; background: var(--border-hairline, #444); margin: 4px 0px;">
@@ -1454,6 +1460,14 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Paint</span>
 <span class="hew-ltr" style="font-family: var(--font-family-mono); font-size: var(--font-size-kbd); font-weight: 600; line-height: 1; padding: 1.5px 5px; border-radius: var(--radius-kbd); white-space: nowrap; color: var(--kbd-text); background: var(--kbd-bg); border: 1px solid var(--kbd-border);">B</span>
 </button>
+<button type="button" role="radio" aria-checked="false" aria-label="Eyedropper" title="Eyedropper (I)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
+<span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
+<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+</svg>
+</span>
+<span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Eyedropper</span>
+<span class="hew-ltr" style="font-family: var(--font-family-mono); font-size: var(--font-size-kbd); font-weight: 600; line-height: 1; padding: 1.5px 5px; border-radius: var(--radius-kbd); white-space: nowrap; color: var(--kbd-text); background: var(--kbd-bg); border: 1px solid var(--kbd-border);">I</span>
+</button>
 <button type="button" role="radio" aria-checked="false" aria-label="Section Plane" title="Section Plane" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
 <svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
@@ -1600,6 +1614,12 @@ exports[`with no contributed props > the tool rail (narrow=true) 1`] = `
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Paint" title="Paint (B)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
+<span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
+<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+</svg>
+</span>
+</button>
+<button type="button" role="radio" aria-checked="false" aria-label="Eyedropper" title="Eyedropper (I)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
 <svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
 </svg>

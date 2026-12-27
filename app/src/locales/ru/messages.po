@@ -1385,6 +1385,7 @@ msgstr "3D-текст"
 #: src/palette/registry.ts
 #: src/panels/dockLogic.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/ToolRail.tsx
 msgid "3D Text…"
 msgstr "3D-текст…"
 
@@ -2837,6 +2838,10 @@ msgstr "Щёлкните грань или замкнутый профиль, ч
 #: src/tools/PaintTool.ts
 msgid "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
 msgstr "Щёлкните грань, чтобы залить её текущим материалом. Щёлкните выделенный объект, чтобы залить его целиком. Shift+щелчок заменяет материал везде, Ctrl/Cmd+Shift+щелчок заменяет внутри объекта, Ctrl/Cmd+щелчок заливает весь объект, Alt — пипетка."
+
+#: src/tools/EyedropperTool.ts
+msgid "Click a face to pick up its material. Paint then goes on with it."
+msgstr ""
 
 #: src/tools/PushPullTool.ts
 msgid "Click a face to push or pull it — double-click repeats the last distance."
@@ -4985,6 +4990,11 @@ msgstr "Глубина выдавливания ({unit})"
 #: src/palette/registry.ts
 msgid "eye height"
 msgstr "высота глаз"
+
+#: src/i18n/nativeMenu.ts
+#: src/tools/toolRegistry.ts
+msgid "Eyedropper"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
@@ -8273,6 +8283,10 @@ msgstr "Больше недоступно"
 msgid "No matches for “{query}”."
 msgstr "Нет совпадений для «{query}»."
 
+#: src/tools/EyedropperTool.ts
+msgid "No material"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "no materials"
 msgstr ""
@@ -9455,6 +9469,10 @@ msgstr "фото"
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
 msgstr "Выбирайте грани, рёбра и объекты модели."
+
+#: src/palette/registry.ts
+msgid "Pick up the material of a face, to paint with it."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "picture"
@@ -12975,6 +12993,10 @@ msgstr "Край этого отверстия пересекает сам се�
 #: src/kernelErrors.ts
 msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
 msgstr "Рёбра вокруг этого отверстия расходятся более чем в одном направлении, поэтому Hefty не может определить, куда идёт грань. Сначала исправьте эти рёбра вручную."
+
+#: src/viewport/typedValueUnused.ts
+msgid "The Eyedropper has no value to type."
+msgstr ""
 
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."

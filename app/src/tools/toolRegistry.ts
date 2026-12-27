@@ -81,6 +81,7 @@ export const ALL_TOOL_SPECS: readonly ToolSpec[] = [
   { name: 'Tape Measure', label: msg`Tape Measure`, group: 'Inspect', actionId: 'tool-tape-measure' },
   { name: 'Dimension', label: msg({ context: 'tool', message: 'Dimension' }), group: 'Inspect', actionId: 'tool-dimension' },
   { name: 'Paint', label: msg({ context: 'tool', message: 'Paint' }), group: 'Inspect', actionId: 'tool-paint' },
+  { name: 'Eyedropper', label: msg`Eyedropper`, group: 'Inspect', actionId: 'tool-eyedropper' },
   { name: 'Section Plane', label: msg`Section Plane`, group: 'Inspect', actionId: 'tool-section-plane' },
   // ---- Menu/palette-only (no rail slot; see ToolSpec.group doc above) ----
   { name: 'Protractor', label: msg`Protractor`, actionId: 'tool-protractor' },

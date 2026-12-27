@@ -1352,6 +1352,10 @@ below.
   Enter. The viewport decodes an edited texture again through the
   material's look revision (`Document::material_look_rev`), undo and redo
   included
+- Eyedropper (I, the tool rail, Tools menu, palette; `EyedropperTool.ts`):
+  a click makes the material a face shows the current one (its own paint,
+  its Object's base, its placement's) and hands over to Paint; hovering
+  names it. It writes nothing, so locked things can be sampled
 - "From Library…" in the Materials panel opens the Library on its
   Materials row (the desktop Library window's `materials` side), where a
   saved material is added to the palette

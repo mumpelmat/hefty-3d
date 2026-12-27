@@ -136,6 +136,7 @@ const TOOL_DESCRIPTIONS: Record<ToolName, MessageDescriptor> = {
   'Fillet': msg`Round or bevel the edges of a solid, or round a drawn corner.`,
   'Array along Path': msg`Place evenly spaced copies of the selection along a line, curve, or face edge, optionally shrinking or growing.`,
   'Paint': msg`Apply the current material to a face or object.`,
+  'Eyedropper': msg`Pick up the material of a face, to paint with it.`,
   'Position Texture': msg`Move, scale, and rotate a textured face's texture about a fixed pin.`,
   'Move': msg`Translate the selection, with inference snapping.`,
   'Rotate': msg`Rotate the selection around an inferred axis.`,

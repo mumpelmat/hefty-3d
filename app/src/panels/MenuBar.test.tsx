@@ -1010,7 +1010,7 @@ describe('MenuBar', () => {
     // wall withholds (a submenu with nothing left goes too), then any
     // separator that is doubled or at an edge.
     const full = [
-      'Select', 'Eraser', 'Paint', 'Position Texture', '',
+      'Select', 'Eraser', 'Paint', 'Eyedropper', 'Position Texture', '',
       'Move', 'Rotate', 'Scale', 'Flip', '',
       'Push/Pull', 'Follow Me', 'Offset', 'Fillet', 'Chamfer', '',
       'Shape', 'Deform', '',

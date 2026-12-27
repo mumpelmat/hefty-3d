@@ -10,7 +10,7 @@ order: 8
 
 ## The gesture
 
-1. Open **Draw ▸ 3D Text…**, or search "text" in the command palette.
+1. Click **3D Text…** in the tool rail, open **Draw ▸ 3D Text…**, or search "text" in the command palette.
 2. Type your text. Line breaks work; each line sits below the last.
 3. Pick a font (see [Choosing a font](#choosing-a-font) below).
 4. Set **Height** — the type size, the same measurement a word processor calls font size — and **Extrusion depth**, how far the letters stand off the surface. Both are in your document's units.

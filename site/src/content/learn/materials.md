@@ -82,6 +82,8 @@ Click the swatch you want — that makes it the current material and switches yo
 - **Click a face** to paint only that face.
 - **`⌘`/`Ctrl`-click** to set the whole object's **base material** in one go.
 
+To use a material that's already on the model, take the **Eyedropper** (`I`) and click a face. Its material becomes the current one, and you're back in Paint to put it somewhere else. Beside the pointer you see the name of the material you'd pick up.
+
 The hovered face highlights so you can see what you're about to paint. To un-paint, select the **Default** swatch and paint again.
 
 ## Sampling a material already in the model

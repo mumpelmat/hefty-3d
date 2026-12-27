@@ -25,6 +25,7 @@ Tool shortcuts are plain letters, the same on every platform, matching SketchUp'
 | Flip | — |
 | Tape Measure | `T` |
 | Paint | `B` |
+| Eyedropper | `I` |
 | Orbit | `O` |
 | Pan | `H` |
 | Zoom | `Z` |

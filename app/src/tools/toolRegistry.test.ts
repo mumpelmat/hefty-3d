@@ -20,7 +20,7 @@ describe('toolRegistry', () => {
     const offered = (names: string[]) => names.filter(toolAllowed)
     expect(toolsInGroup('Draw').map((t) => t.name)).toEqual(['Select', 'Line', 'Rectangle', 'Circle', 'Polygon', 'Arc'])
     expect(toolsInGroup('Modify').map((t) => t.name)).toEqual(offered(['Push/Pull', 'Follow Me', 'Offset', 'Fillet', 'Loft', 'Move', 'Rotate', 'Scale', 'Flip', 'Eraser']))
-    expect(toolsInGroup('Inspect').map((t) => t.name)).toEqual(['Tape Measure', 'Dimension', 'Paint', 'Section Plane'])
+    expect(toolsInGroup('Inspect').map((t) => t.name)).toEqual(['Tape Measure', 'Dimension', 'Paint', 'Eyedropper', 'Section Plane'])
   })
 
   it('leaves Revolve/Deform/Array along Path/Protractor/Slice/Edit Vertex/Drawing Axes/Text/Position Texture/camera tools off the rail (no group)', () => {

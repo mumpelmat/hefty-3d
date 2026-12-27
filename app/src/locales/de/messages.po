@@ -1402,6 +1402,7 @@ msgstr "3D-Text"
 #: src/palette/registry.ts
 #: src/panels/dockLogic.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/ToolRail.tsx
 msgid "3D Text…"
 msgstr "3D-Text …"
 
@@ -2867,6 +2868,10 @@ msgstr "Klicken Sie auf eine Fläche oder ein geschlossenes Profil, um dessen Ra
 #: src/tools/PaintTool.ts
 msgid "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
 msgstr "Klicken Sie auf eine Fläche, um sie mit dem aktuellen Material einzufärben. Klicken Sie auf etwas Ausgewähltes, um alles davon einzufärben. Umschalt-Klick ersetzt es überall, Strg/Cmd+Umschalt-Klick ersetzt es innerhalb des Objekts, Strg/Cmd-Klick füllt das ganze Objekt, Alt = Pipette."
+
+#: src/tools/EyedropperTool.ts
+msgid "Click a face to pick up its material. Paint then goes on with it."
+msgstr "Klicken Sie auf eine Fläche, um ihr Material aufzunehmen. Danach malt der Farbeimer damit weiter."
 
 #: src/tools/PushPullTool.ts
 msgid "Click a face to push or pull it — double-click repeats the last distance."
@@ -5083,6 +5088,11 @@ msgstr "Extrusionstiefe ({unit})"
 #: src/palette/registry.ts
 msgid "eye height"
 msgstr "Augenhöhe"
+
+#: src/i18n/nativeMenu.ts
+#: src/tools/toolRegistry.ts
+msgid "Eyedropper"
+msgstr "Pipette"
 
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
@@ -8397,6 +8407,10 @@ msgstr "Nicht mehr verfügbar"
 msgid "No matches for “{query}”."
 msgstr "Keine Treffer für „{query}“."
 
+#: src/tools/EyedropperTool.ts
+msgid "No material"
+msgstr "Kein Material"
+
 #: src/palette/registry.ts
 msgid "no materials"
 msgstr "ohne Materialien"
@@ -9587,6 +9601,10 @@ msgstr "Foto"
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
 msgstr "Flächen, Kanten und Objekte im Modell auswählen."
+
+#: src/palette/registry.ts
+msgid "Pick up the material of a face, to paint with it."
+msgstr "Das Material einer Fläche aufnehmen, um damit zu malen."
 
 #: src/palette/registry.ts
 msgid "picture"
@@ -13123,6 +13141,10 @@ msgstr "Der Rand dieser Öffnung kreuzt sich selbst, daher kann eine einzelne Fl
 #: src/kernelErrors.ts
 msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
 msgstr "Die Kanten um diese Öffnung verzweigen sich in mehr als eine Richtung, daher kann Hefty nicht erkennen, wo eine Fläche hingehört. Korrigieren Sie diese Kanten zuerst von Hand."
+
+#: src/viewport/typedValueUnused.ts
+msgid "The Eyedropper has no value to type."
+msgstr "Die Pipette hat keinen Wert zum Eintippen."
 
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."

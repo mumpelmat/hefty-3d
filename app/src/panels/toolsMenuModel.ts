@@ -47,6 +47,7 @@ const ALL_TOOLS_MENU: readonly MenuEntry[] = [
   tool('Select'),
   tool('Eraser'),
   tool('Paint'),
+  tool('Eyedropper'),
   tool('Position Texture'),
   SEP,
   tool('Move'),

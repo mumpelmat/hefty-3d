@@ -162,6 +162,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   // Tools
   'tool-select': msg`Select`,
   'tool-paint': msg({ context: 'tool', message: 'Paint' }),
+  'tool-eyedropper': msg`Eyedropper`,
   'tool-position-texture': msg`Position Texture`,
   'tool-move': msg`Move`,
   'tool-rotate': msg`Rotate`,

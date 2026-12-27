@@ -430,6 +430,7 @@ export const TOOL_MENU_IDS: Record<string, string> = {
   Project: 'tool-project',
   Eraser: 'tool-eraser',
   Paint: 'tool-paint',
+  Eyedropper: 'tool-eyedropper',
   'Position Texture': 'tool-position-texture',
   Move: 'tool-move',
   Rotate: 'tool-rotate',
@@ -8854,6 +8855,7 @@ export default function App() {
       case 'tool-project':
       case 'tool-eraser':
       case 'tool-paint':
+      case 'tool-eyedropper':
       case 'tool-position-texture':
       case 'tool-move':
       case 'tool-rotate':
@@ -10339,6 +10341,13 @@ export default function App() {
     setPendingComponentDelete({ id, name, usage })
   }, [doDeleteComponent])
 
+  /** A sampled material becomes the current one. The Eyedropper has done its
+   *  work then, and Paint goes on with what it picked up. */
+  const handleSampleMaterial = useCallback((id: bigint) => {
+    setCurrentMaterialId(id)
+    setActiveTool((tool) => (tool === 'Eyedropper' ? 'Paint' : tool))
+  }, [])
+
   // ---------------------------------------------------------------- purge unused
 
   /** File ▸ Purge Unused… / the Components panel's header button: preview
@@ -11204,6 +11213,8 @@ export default function App() {
           libraryMark={loaderEnabled('plugins') && pluginUpdates > 0 && UpdateDot !== null ? <UpdateDot /> : undefined}
           narrow={railNarrow}
           onToggleNarrow={toggleRailNarrow}
+          onDrawText={() => menuActionRef.current('draw-3d-text')}
+          drawTextOff={componentFrameOpen}
           extraGroups={pluginProps?.railGroups}
           onRunExtra={(id) => menuActionRef.current(id)}
         />
@@ -11269,7 +11280,7 @@ export default function App() {
             ambientOcclusion={ambientOcclusionOn}
             onProjectionChange={(projection) => setParallelProjection(projection === 'parallel')}
             onToolReverted={() => setActiveTool('Select')}
-            onSampleMaterial={setCurrentMaterialId}
+            onSampleMaterial={handleSampleMaterial}
             onFlyChange={setFly}
           />
 

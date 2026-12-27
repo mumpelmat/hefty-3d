@@ -1429,6 +1429,7 @@ msgstr ""
 #: src/palette/registry.ts
 #: src/panels/dockLogic.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/ToolRail.tsx
 msgid "3D Text…"
 msgstr ""
 
@@ -2911,6 +2912,10 @@ msgstr ""
 
 #: src/tools/PaintTool.ts
 msgid "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
+msgstr ""
+
+#: src/tools/EyedropperTool.ts
+msgid "Click a face to pick up its material. Paint then goes on with it."
 msgstr ""
 
 #: src/tools/PushPullTool.ts
@@ -5158,6 +5163,11 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "eye height"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/tools/toolRegistry.ts
+msgid "Eyedropper"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -8487,6 +8497,10 @@ msgstr ""
 msgid "No matches for “{query}”."
 msgstr ""
 
+#: src/tools/EyedropperTool.ts
+msgid "No material"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "no materials"
 msgstr ""
@@ -9720,6 +9734,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Pick up the material of a face, to paint with it."
 msgstr ""
 
 #: src/palette/registry.ts
@@ -13308,6 +13326,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
+msgstr ""
+
+#: src/viewport/typedValueUnused.ts
+msgid "The Eyedropper has no value to type."
 msgstr ""
 
 #: src/io/webFileHost.ts

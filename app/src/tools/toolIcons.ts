@@ -73,6 +73,7 @@ export type ToolName =
   | 'Project'
   | 'Eraser'
   | 'Paint'
+  | 'Eyedropper'
   | 'Position Texture'
   | 'Move'
   | 'Rotate'
@@ -114,6 +115,7 @@ export const TOOL_ICON_SVG: Record<ToolName, string> = {
   'Project': textureSvg,
   'Eraser': inkEraserSvg,
   'Paint': formatPaintSvg,
+  'Eyedropper': colorizeSvg,
   'Position Texture': controlCameraSvg,
   'Move': openWithSvg,
   'Rotate': rotateRightSvg,
@@ -158,6 +160,7 @@ const CURSOR_HOTSPOT: Record<ToolName, { x: number; y: number }> = {
   'Project': { x: 0.1, y: 0.9 },
   'Eraser': { x: 0.2, y: 0.85 },
   'Paint': { x: 0.15, y: 0.9 },
+  'Eyedropper': { x: 0.15, y: 0.9 },
   'Position Texture': { x: 0.5, y: 0.5 },
   'Move': { x: 0.5, y: 0.5 },
   'Rotate': { x: 0.5, y: 0.5 },

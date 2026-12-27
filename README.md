@@ -231,6 +231,7 @@ and the Git history after that commit records each.
 - Tool previews keep their contours.
 
 **Materials and Library**
+- The Eyedropper picks a material up from a face to paint with it.
 - Materials can be recolored, colorized and given a new picture or tile size.
 - Textures stand upright on walls and move, turn and mirror with their solid.
 - The material palette reaches the Library, which comes with materials

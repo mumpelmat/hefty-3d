@@ -1429,6 +1429,7 @@ msgstr "3D Text"
 #: src/palette/registry.ts
 #: src/panels/dockLogic.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/ToolRail.tsx
 msgid "3D Text…"
 msgstr "3D Text…"
 
@@ -2912,6 +2913,10 @@ msgstr "Click a face or a closed profile to offset its boundary."
 #: src/tools/PaintTool.ts
 msgid "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
 msgstr "Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper."
+
+#: src/tools/EyedropperTool.ts
+msgid "Click a face to pick up its material. Paint then goes on with it."
+msgstr "Click a face to pick up its material. Paint then goes on with it."
 
 #: src/tools/PushPullTool.ts
 msgid "Click a face to push or pull it — double-click repeats the last distance."
@@ -5163,6 +5168,11 @@ msgstr "Extrusion depth ({unit})"
 #: src/palette/registry.ts
 msgid "eye height"
 msgstr "eye height"
+
+#: src/i18n/nativeMenu.ts
+#: src/tools/toolRegistry.ts
+msgid "Eyedropper"
+msgstr "Eyedropper"
 
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
@@ -8493,6 +8503,10 @@ msgstr "No longer available"
 msgid "No matches for “{query}”."
 msgstr "No matches for “{query}”."
 
+#: src/tools/EyedropperTool.ts
+msgid "No material"
+msgstr "No material"
+
 #: src/palette/registry.ts
 msgid "no materials"
 msgstr "no materials"
@@ -9727,6 +9741,10 @@ msgstr "photo"
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
 msgstr "Pick faces, edges, and objects in the model."
+
+#: src/palette/registry.ts
+msgid "Pick up the material of a face, to paint with it."
+msgstr "Pick up the material of a face, to paint with it."
 
 #: src/palette/registry.ts
 msgid "picture"
@@ -13315,6 +13333,10 @@ msgstr "The edge of this opening crosses itself, so one face can't close it. Dra
 #: src/kernelErrors.ts
 msgid "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
 msgstr "The edges around this opening branch off in more than one direction, so Hefty can't tell where a face goes. Fix those edges by hand first."
+
+#: src/viewport/typedValueUnused.ts
+msgid "The Eyedropper has no value to type."
+msgstr "The Eyedropper has no value to type."
 
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."

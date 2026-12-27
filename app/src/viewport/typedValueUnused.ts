@@ -44,6 +44,7 @@ export function typedValueUnusedMessage(tool: string): string {
     case 'Tape Measure': return t`Tape Measure has no value to type right now.`
     case 'Dimension': return t`Dimension has no value to type right now.`
     case 'Paint': return t`Paint has no value to type right now.`
+    case 'Eyedropper': return t`The Eyedropper has no value to type.`
     case 'Section Plane': return t`Section Plane has no value to type right now.`
     case 'Protractor': return t`Protractor has no value to type right now.`
     case 'Slice': return t`Slice has no value to type right now.`

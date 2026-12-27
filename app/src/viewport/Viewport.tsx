@@ -97,6 +97,7 @@ import { unlinkedLabel, unlinkedToJoin, cutOnlyThisOne, cutOneSolidAtATime } fro
 import { DEFAULT_POLYGON_SIDES } from '../tools/PolygonTool'
 import type { TouchedIds } from '../tools/offsetShared'
 import { PaintTool, MATERIAL_SENTINEL, type PaintFillPlan } from '../tools/PaintTool'
+import { EyedropperTool } from '../tools/EyedropperTool'
 import { PositionTextureTool } from '../tools/PositionTextureTool'
 import { MoveTool } from '../tools/MoveTool'
 import { RotateTool } from '../tools/RotateTool'
@@ -10186,6 +10187,11 @@ export default function Viewport({
           toolController.setTool(pt)
           break
         }
+        case 'Eyedropper':
+          cameraModeRef.current = false
+          controls.mouseButtons.LEFT = null
+          toolController.setTool(new EyedropperTool(wasmScene, (id) => onSampleMaterialRef.current?.(id)))
+          break
         case 'Position Texture':
           cameraModeRef.current = false
           controls.mouseButtons.LEFT = null

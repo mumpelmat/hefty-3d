@@ -23,6 +23,8 @@ files altogether says so under **Changed**.
 - **Purge Unused…** in the Styles section removes the styles that neither the view nor a Scene uses.
 - A SketchUp file's own look is offered as the style **From the file**. Saving as `.skp` writes what SketchUp has a setting for and names the rest.
 - **Copy and paste between windows and programs.** Copy in one Hefty and paste in another: between two running instances, between browser tabs, and between the app and the browser in either direction. Paste In Place puts the copy where the original stood.
+- **Eyedropper** (`I`), below Paint in the tool rail: click a face to pick up its material, and Paint goes on with it. The line beside the pointer names the material before you click.
+- **3D Text** is in the tool rail among the drawing tools.
 - **Section cuts can be filled** with a color of the style.
 - **The Library comes with materials and styles.** They are listed right away, without adding anything first. **Save to Library** in the Styles panel keeps your own style for other models.
 - **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)

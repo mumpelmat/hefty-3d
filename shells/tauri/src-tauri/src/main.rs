@@ -1660,6 +1660,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "draw-3d-text" => "draw-3d-text",
         "tool-select" => "tool-select",
         "tool-paint" => "tool-paint",
+        "tool-eyedropper" => "tool-eyedropper",
         "tool-position-texture" => "tool-position-texture",
         "tool-move" => "tool-move",
         "tool-rotate" => "tool-rotate",
@@ -5539,6 +5540,14 @@ fn main() {
                 None,
                 Some("B"),
             )?;
+            let tool_eyedropper = check_item(
+                handle,
+                &mut checks,
+                "tool-eyedropper",
+                lbl!("tool-eyedropper"),
+                None,
+                Some("I"),
+            )?;
             let tool_position_texture = check_item(
                 handle,
                 &mut checks,
@@ -5793,6 +5802,7 @@ fn main() {
                     .item(&tool_select)
                     .item(&tool_eraser)
                     .item(&tool_paint)
+                    .item(&tool_eyedropper)
                     .item(&tool_position_texture)
                     .separator()
                     .item(&tool_move)
