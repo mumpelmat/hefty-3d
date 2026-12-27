@@ -7,6 +7,7 @@
 import type { I18n } from '@lingui/core'
 import { loadKernel } from '../wasm/loader'
 import { Scene } from '../wasm/pkg/wasm_api.js'
+import { scratchEdit } from '../wasm/scratchScene'
 import { BUILTIN_STYLES, builtinSettings, builtinStyle, type BuiltinStyle } from '../styles/builtinStyles'
 import { writeStyle } from '../styles/styleSettings'
 import { readItemSummary } from './itemFiles'
@@ -39,7 +40,8 @@ function styleBytes(b: BuiltinStyle, name: string): Uint8Array {
   const scene = new Scene()
   try {
     const settings = { ...writeStyle(builtinSettings(b)), origin: `${BUILT_IN_PREFIX}${b.id}` }
-    const id = scene.add_style(name, JSON.stringify(settings))
+    scratchEdit(scene, { method: 'add_style', name, settings_json: JSON.stringify(settings) })
+    const [{ id }] = (JSON.parse(scene.styles_json()) as { styles: { id: number }[] }).styles
     return scene.extract_style_item(id, JSON.stringify({ id: `${STYLE}${b.id}`, name, category: 'style' }))
   } finally {
     scene.free()

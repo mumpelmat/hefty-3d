@@ -12,13 +12,13 @@
 
 import { msg } from '@lingui/core/macro'
 import type { I18n, MessageDescriptor } from '@lingui/core'
+import { scratchEdit } from '../wasm/scratchScene'
 import sizes from './pictures/sizes.json'
 
 /** The slice of the wasm Scene that builds the items. */
 export interface StarterScene {
-  add_material(name: string, r: number, g: number, b: number, a: number): bigint
-  add_texture_material(name: string, r: number, g: number, b: number, a: number, image: Uint8Array, format: number, worldW: number, worldH: number): bigint
-  set_material_pbr(material: bigint, metallic: number, roughness: number): void
+  replay(json: string): bigint
+  material_ids(): BigUint64Array
   extract_material_item(material: bigint, metaJson?: string | null): Uint8Array
   free(): void
 }
@@ -152,10 +152,12 @@ export function buildStarterItem(newScene: () => StarterScene, i18n: I18n, m: St
     const [r, g, b] = m.color
     const a = Math.round((m.alpha ?? 1) * 255)
     if (m.picture === true && picture === null) throw new Error(`no picture for the material ${m.key}`)
-    const id = m.picture === true && picture !== null
-      ? scene.add_texture_material(name, r, g, b, a, picture, JPEG, ...pictureSize(m.key))
-      : scene.add_material(name, r, g, b, a)
-    if (m.pbr !== undefined) scene.set_material_pbr(id, m.pbr[0], m.pbr[1])
+    const [world_w, world_h] = m.picture === true ? pictureSize(m.key) : [0, 0]
+    scratchEdit(scene, m.picture === true && picture !== null
+      ? { method: 'add_texture_material', name, r, g, b, a, image: Array.from(picture), format: JPEG, world_w, world_h }
+      : { method: 'add_material', name, r, g, b, a })
+    const id = scene.material_ids()[0]
+    if (m.pbr !== undefined) scratchEdit(scene, { method: 'set_material_pbr', material: Number(id), metallic: m.pbr[0], roughness: m.pbr[1] })
     return scene.extract_material_item(id, JSON.stringify({ id: starterId(m.key), name, category: 'material', collection: i18n._(m.group) }))
   } finally {
     scene.free()

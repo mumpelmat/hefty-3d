@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { setupI18n } from '@lingui/core'
 import init, { Scene, read_item_summary_json } from '../wasm/pkg/wasm_api.js'
 import { STARTER_MATERIALS, buildStarterItem, pictureSize, starterId } from './starterMaterials'
+import { scratchEdit } from '../wasm/scratchScene'
 import { phongLook } from '../viewport/pbrLook'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
@@ -75,6 +76,27 @@ describe('starter materials', () => {
     }
     expect(STARTER_MATERIALS.filter((m) => m.pbr?.[0] === 0 && m.pbr[1] < 0.3).length).toBeGreaterThanOrEqual(8)
     expect(STARTER_MATERIALS.filter((m) => (m.alpha ?? 1) < 1).length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('leaves the recording of the open document alone', () => {
+    const doc = new Scene()
+    doc.start_recording()
+    doc.add_material('Mine', 1, 2, 3, 255)
+    const textured = STARTER_MATERIALS.findIndex((m) => m.picture === true && m.pbr !== undefined)
+    for (const i of [0, textured]) build(i)
+    const scratch = new Scene()
+    scratchEdit(scratch, { method: 'add_style', name: 'S', settings_json: '{}' })
+    const { styles } = JSON.parse(scratch.styles_json()) as { styles: { id: number; name: string }[] }
+    const item = scratch.extract_style_item(styles[0].id, JSON.stringify({ id: 'x', name: 'S', category: 'style' }))
+    scratch.free()
+    const reader = new Scene()
+    scratchEdit(reader, { method: 'insert_style_item', bytes: Array.from(item) })
+    expect((JSON.parse(reader.styles_json()) as { styles: { name: string }[] }).styles.map((s) => s.name)).toEqual(['S'])
+    reader.free()
+    doc.stop_recording()
+    const { calls } = JSON.parse(doc.take_recording()) as { calls: { method: string }[] }
+    expect(calls.map((c) => c.method)).toEqual(['add_material'])
+    doc.free()
   })
 
   it('is deterministic', () => {

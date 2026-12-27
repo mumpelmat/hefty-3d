@@ -6,6 +6,7 @@
 import { libraryStore } from '../io/libraryStore'
 import { loadKernel } from '../wasm/loader'
 import { Scene } from '../wasm/pkg/wasm_api.js'
+import { scratchEdit } from '../wasm/scratchScene'
 import type { PictureSource } from '../viewport/styleView'
 import { readStyle, type StyleSettings } from './styleSettings'
 import { styleThumbnail } from './styleThumbnails'
@@ -28,11 +29,10 @@ export async function readStyleItem(fileName: string, bytes: Uint8Array): Promis
   await loadKernel()
   const scene = new Scene()
   try {
-    const id = scene.insert_style_item(bytes)
-    if (id === undefined) return null
+    scratchEdit(scene, { method: 'insert_style_item', bytes: Array.from(bytes) })
     const { styles } = JSON.parse(scene.styles_json()) as { styles: { id: number; name: string; settings: unknown }[] }
-    const style = styles.find((s) => s.id === id)
-    if (style === undefined) return null
+    if (styles.length === 0) return null
+    const [style] = styles
     const settings = readStyle(style.settings)
     const images = new Map<string, Blob>()
     for (const name of [settings.background.picture?.image, ...settings.watermarks.map((w) => w.image)]) {
