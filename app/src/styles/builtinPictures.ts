@@ -7,6 +7,12 @@
 const PICTURES: Record<string, () => Promise<{ default: string }>> = {
   // Made for Hefty with an image generator.
   workbench: () => import('./pictures/workbench.webp'),
+  // Cut from panorama pictures of Poly Haven (CC0); see pictures/README.md.
+  meadow: () => import('./pictures/meadow.webp'),
+  snowfield: () => import('./pictures/snowfield.webp'),
+  square: () => import('./pictures/square.webp'),
+  studio: () => import('./pictures/studio.webp'),
+  room: () => import('./pictures/room.webp'),
 }
 
 /** The picture `name` names, or null when it is none of the app's. */

@@ -1891,7 +1891,8 @@ below.
   picture may carry the camera it was taken from (`styles/pictureCamera.ts`):
   choosing the style moves there with the model in the picture's free place,
   scaled by distance, and the window cuts the view as it cuts the picture
-  (`CameraRig.setFrameAspect`, `covers`). 45 presets in
+  (`CameraRig.setFrameAspect`, `covers`); `tools/backdrops` cuts such
+  pictures out of panoramas and prints their cameras. 50 presets in
   `styles/builtinStyles.ts`. A style may switch the axes and the ground grid and color the axes
   (`viewport/axisColors.ts` hands the colors to every cue and handle). The
   section's Purge Unused removes styles neither the view nor a Scene uses.

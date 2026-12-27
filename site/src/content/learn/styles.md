@@ -36,7 +36,7 @@ Below the pictures are the settings of the style in use, one icon for each part.
 
 ## Standing in a picture
 
-**Timber construction** shows a workshop, and your model stands on its workbench. The camera moves to where the picture was taken, so the perspective is right. A model that fits stands there at its true size, and a larger one becomes a scale model. You can move and turn it, and it stays on the bench.
+The styles **With a picture** put your model somewhere: on a workbench, on a meadow, in the snow, on a town square, in a photo studio, or in a living room. The camera moves to where the picture was taken, so the perspective is right. A model that fits stands there at its true size, and a larger one becomes a scale model. You can move and turn it, and it stays on the ground.
 
 When you look around, the picture stays behind the model and no longer fits. **Back to the picture** in the **Background** tab returns to the view that does. A Scene keeps it too.
 

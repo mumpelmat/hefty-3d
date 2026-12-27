@@ -6827,6 +6827,10 @@ msgstr "In the browser, Hefty talks to the server it was loaded from — there i
 msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
 msgstr "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
 
+#: src/styles/builtinStyles.ts
+msgid "In the snow"
+msgstr "In the snow"
+
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
 msgstr "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
@@ -7571,6 +7575,10 @@ msgstr "List this again"
 #: src/panels/LibraryDialog.tsx
 msgid "List view"
 msgstr "List view"
+
+#: src/styles/builtinStyles.ts
+msgid "Living room"
+msgstr "Living room"
 
 #: src/panels/TextDialog.tsx
 msgid "Load font file…"
@@ -9073,6 +9081,10 @@ msgstr "on {axisName} axis"
 msgid "on {onNames}"
 msgstr "on {onNames}"
 
+#: src/styles/builtinStyles.ts
+msgid "On a meadow"
+msgstr "On a meadow"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Axis"
 msgstr "On Axis"
@@ -9855,6 +9867,10 @@ msgstr "Perspective view"
 #: src/palette/registry.ts
 msgid "photo"
 msgstr "photo"
+
+#: src/styles/builtinStyles.ts
+msgid "Photo studio"
+msgstr "Photo studio"
 
 #: src/palette/registry.ts
 msgid "Pick faces, edges, and objects in the model."
@@ -14849,6 +14865,10 @@ msgstr "Top left"
 #: src/settings/ViewPane.tsx
 msgid "Top right"
 msgstr "Top right"
+
+#: src/styles/builtinStyles.ts
+msgid "Town square"
+msgstr "Town square"
 
 #: src/i18n/historyLabels.ts
 msgctxt "undo verb"

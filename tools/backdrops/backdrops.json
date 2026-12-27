@@ -1,0 +1,9 @@
+{
+  "backdrops": [
+    { "name": "meadow", "panorama": "noon_grass", "yaw": 5, "pitch": 5, "fov": 40, "eye": 1.6, "stands": [0, 13], "turn": 28 },
+    { "name": "snowfield", "panorama": "snowy_field", "yaw": 268, "pitch": 5, "fov": 40, "eye": 1.6, "stands": [0, 13], "turn": 28 },
+    { "name": "square", "panorama": "palermo_square", "yaw": 200, "pitch": 4, "fov": 44, "eye": 1.6, "stands": [-0.8, 13], "turn": 24 },
+    { "name": "studio", "panorama": "studio_small_09", "yaw": 243, "pitch": 14, "fov": 52, "eye": 1.6, "stands": [0.2, 3.4], "turn": 28 },
+    { "name": "room", "panorama": "studio_country_hall", "yaw": 332, "pitch": 16, "fov": 58, "eye": 1.5, "stands": [0.45, 2.15], "turn": 41 }
+  ]
+}

@@ -141,6 +141,11 @@ const menuRow = (menu: string) => {
 describe('plugin items in App while the document is held (D15)', () => {
   it('disables the rail and dock items with the reason, and restores them', async () => {
     await mounted()
+    // The dock shows for a selection.
+    act(() => {
+      const h = window.__hew_test!
+      h.selectObjects([h.drawBox([0, 0, 0], [1, 1, 0], 1)])
+    })
     expect(railButton()).toBeEnabled()
     hold()
     for (const button of [railButton(), dockButton()]) {

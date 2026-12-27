@@ -110,6 +110,72 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
       },
     },
   },
+  // The cameras of these are printed by tools/backdrops/backdrops.py.
+  {
+    id: 'on-meadow', name: msg`On a meadow`, group: 'picture',
+    patch: {
+      edges: { color: '#1d2a18', outline: 1.8 }, axes: { show: false }, grid: { show: false },
+      background: {
+        color: '#6f9a4a',
+        picture: {
+          image: 'builtin:meadow', fit: 'cover', opacity: 1,
+          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, room: [8, 6, 4.5] },
+        },
+      },
+    },
+  },
+  {
+    id: 'in-snow', name: msg`In the snow`, group: 'picture',
+    patch: {
+      edges: { color: '#27323d', outline: 1.8 }, axes: { show: false }, grid: { show: false },
+      background: {
+        color: '#d9dee6',
+        picture: {
+          image: 'builtin:snowfield', fit: 'cover', opacity: 1,
+          camera: { eye: [-6.1031, -11.4783, 1.6], target: [-0.0232, -0.0437, 0.467], up: [0, 0, 1], fovDeg: 40, aspect: 1.5, room: [8, 6, 4.5] },
+        },
+      },
+    },
+  },
+  {
+    id: 'town-square', name: msg`Town square`, group: 'picture',
+    patch: {
+      edges: { color: '#2a2622', outline: 1.8 }, axes: { show: false }, grid: { show: false },
+      background: {
+        color: '#a39a90',
+        picture: {
+          image: 'builtin:square', fit: 'cover', opacity: 1,
+          camera: { eye: [-4.5567, -12.2015, 1.6], target: [0.7279, -0.3319, 0.6915], up: [0, 0, 1], fovDeg: 44, aspect: 1.5, room: [8, 6, 4.5] },
+        },
+      },
+    },
+  },
+  {
+    id: 'photo-studio', name: msg`Photo studio`, group: 'picture',
+    patch: {
+      edges: { color: '#2b2d30', outline: 1.8 }, axes: { show: false }, grid: { show: false },
+      background: {
+        color: '#e2e2e3',
+        picture: {
+          image: 'builtin:studio', fit: 'cover', opacity: 1,
+          camera: { eye: [-1.7728, -2.9081, 1.6], target: [-0.2213, 0.0098, 0.776], up: [0, 0, 1], fovDeg: 52, aspect: 1.5, room: [1.6, 1.2, 1.3] },
+        },
+      },
+    },
+  },
+  {
+    id: 'living-room', name: msg`Living room`, group: 'picture',
+    patch: {
+      edges: { color: '#3a2a1c', outline: 1.8 }, axes: { show: false }, grid: { show: false },
+      background: {
+        color: '#c9b79c',
+        picture: {
+          image: 'builtin:room', fit: 'cover', opacity: 1,
+          camera: { eye: [-1.7501, -1.3274, 1.5], target: [-0.3649, 0.2662, 0.8945], up: [0, 0, 1], fovDeg: 58, aspect: 1.5, room: [1.5, 1.1, 1.7] },
+        },
+      },
+    },
+  },
 
   // ----------------------------------------------------------------- model
   { id: 'cardboard', name: msg`Cardboard`, group: 'model', patch: { faces: { mode: 'single', front: '#cfa674', back: '#b98f5e' }, background: { color: '#efe7da', bottom: '#d9ccb6' }, edges: { color: '#7a5a34', width: 1.4 } } },

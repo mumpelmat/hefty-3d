@@ -6821,6 +6821,10 @@ msgstr ""
 msgid "In the clay view, leave glass and other see-through materials as they are, or turn them into clay too. Turns the clay view on when it is off."
 msgstr ""
 
+#: src/styles/builtinStyles.ts
+msgid "In the snow"
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
 msgstr ""
@@ -7564,6 +7568,10 @@ msgstr ""
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/LibraryDialog.tsx
 msgid "List view"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Living room"
 msgstr ""
 
 #: src/panels/TextDialog.tsx
@@ -9067,6 +9075,10 @@ msgstr ""
 msgid "on {onNames}"
 msgstr ""
 
+#: src/styles/builtinStyles.ts
+msgid "On a meadow"
+msgstr ""
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Axis"
 msgstr ""
@@ -9848,6 +9860,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "photo"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Photo studio"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -14836,6 +14852,10 @@ msgstr ""
 #: src/panels/StylesPanel.tsx
 #: src/settings/ViewPane.tsx
 msgid "Top right"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Town square"
 msgstr ""
 
 #: src/i18n/historyLabels.ts

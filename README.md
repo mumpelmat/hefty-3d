@@ -223,7 +223,8 @@ and the Git history after that commit records each.
   and the browser.
 - Styles draw the model as a blueprint, a pencil sketch, a chalk drawing, a
   landscape and more: face colors, lines, background, sky and ground,
-  watermarks and filled section cuts. 45 come with the app.
+  watermarks and filled section cuts. 50 come with the app. Six of them stand the model
+  in a picture, such as a workbench or a meadow, in the right perspective.
 - Metal, glass and polished materials reflect the model around them.
 - Scenes also keep the render mode, tangent edges, the clay view and the
   style.
@@ -236,7 +237,7 @@ and the Git history after that commit records each.
 - Textures stand upright on walls and move, turn and mirror with their solid.
 - The material palette reaches the Library, which comes with 75
   materials (wood, brick, tiles, marble, metals, lacquer, glass, fabric and
-  more, matt or reflecting) and 45 styles.
+  more, matt or reflecting) and 50 styles.
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.
