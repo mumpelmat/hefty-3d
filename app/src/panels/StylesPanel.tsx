@@ -44,6 +44,7 @@ import wallpaperSvg from '@material-symbols/svg-400/outlined/wallpaper.svg?raw'
 import landscapeSvg from '@material-symbols/svg-400/outlined/landscape.svg?raw'
 import watermarkSvg from '@material-symbols/svg-400/outlined/branding_watermark.svg?raw'
 import { useBusyReason } from './busyReason'
+import { tipProps } from './QuickTips'
 import { DARK_AXIS_COLORS, LIGHT_AXIS_COLORS } from '../viewport/axisColors'
 
 export interface StylesPanelProps {
@@ -248,7 +249,7 @@ function Tile({ name, style, active, pictures, onClick, title }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      title={title ?? name}
+      {...tipProps(title ?? name)}
       data-style-tile={name}
       style={{
         display: 'flex', flexDirection: 'column', gap: '2px', padding: '2px', cursor: 'pointer', minWidth: 0, fontFamily: 'inherit',
@@ -317,6 +318,7 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
             type="button"
             role="tab"
             aria-selected={source === id}
+            {...tipProps(id === 'model' ? t`The styles this file holds` : t`The styles that come with Hefty, and your own`)}
             onClick={() => setSource(id)}
             style={{ ...BUTTON, flex: 1, ...(source === id ? { background: 'var(--accent-tint-18)', color: 'var(--accent-text-strong)', borderColor: 'var(--accent-border)' } : {}) }}
           >
@@ -387,13 +389,13 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
               }}
               style={{ ...FIELD, flex: 1, padding: '3px 6px' }}
             />
-            {styles.changed && <button type="button" style={BUTTON} title={t`Undo your changes to this style`} onClick={styles.reset}><Trans>Reset</Trans></button>}
+            {styles.changed && <button type="button" style={BUTTON} {...tipProps(t`Undo your changes to this style`)} onClick={styles.reset}><Trans>Reset</Trans></button>}
           </div>
           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} onClick={() => styles.duplicate(active.id)}><Trans>Duplicate</Trans></button>
-            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} onClick={() => styles.remove(active.id)}><Trans>Delete</Trans></button>
+            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Make a copy of this style in the model`)} onClick={() => styles.duplicate(active.id)}><Trans>Duplicate</Trans></button>
+            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Remove this style from the model`)} onClick={() => styles.remove(active.id)}><Trans>Delete</Trans></button>
             {onSaveToLibrary !== undefined && (
-              <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} onClick={() => { styles.flush(); onSaveToLibrary(active) }}><Trans>Save to Library</Trans></button>
+              <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Keep this style for other models`)} onClick={() => { styles.flush(); onSaveToLibrary(active) }}><Trans>Save to Library</Trans></button>
             )}
           </div>
 
@@ -405,7 +407,7 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
                 role="tab"
                 aria-selected={tab === x.id}
                 aria-label={i18n._(x.label)}
-                title={i18n._(x.label)}
+                {...tipProps(i18n._(x.label))}
                 onClick={() => setTab(x.id)}
                 style={{
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '26px', padding: 0, cursor: 'pointer',
@@ -537,7 +539,7 @@ function AxesTab({ s, set }: TabProps) {
       <Color label={t`Red axis`} value={x ?? css(0)} onChange={(c) => axes({ x: c })} />
       <Color label={t`Green axis`} value={y ?? css(1)} onChange={(c) => axes({ y: c })} />
       <Color label={t`Blue axis`} value={z ?? css(2)} onChange={(c) => axes({ z: c })} />
-      {own && <button type="button" style={{ ...BUTTON, alignSelf: 'flex-start' }} onClick={() => axes({ x: null, y: null, z: null })}><Trans>Standard colors</Trans></button>}
+      {own && <button type="button" style={{ ...BUTTON, alignSelf: 'flex-start' }} {...tipProps(t`Red, green, and blue as usual`)} onClick={() => axes({ x: null, y: null, z: null })}><Trans>Standard colors</Trans></button>}
       <Choice
         label={t`Ground grid`}
         value={s.grid.show === null ? 'view' : s.grid.show ? 'on' : 'off'}
@@ -563,7 +565,7 @@ function BackgroundTab({ s, set, onPick, onMatchPicture, onBackToPicture }: TabP
       {s.background.paper !== 'none' && <Color label={t`Pattern`} value={s.background.ink} onChange={(ink) => bg({ ink })} />}
       <div style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
         <PictureButton onPick={onPick}>{picture === null ? <Trans>Choose a picture…</Trans> : <Trans>Replace picture…</Trans>}</PictureButton>
-        {picture !== null && <button type="button" style={BUTTON} onClick={() => bg({ picture: null })}><Trans>Remove</Trans></button>}
+        {picture !== null && <button type="button" style={BUTTON} {...tipProps(t`Take the picture out of the background`)} onClick={() => bg({ picture: null })}><Trans>Remove</Trans></button>}
       </div>
       {picture !== null && (
         <>
@@ -571,7 +573,7 @@ function BackgroundTab({ s, set, onPick, onMatchPicture, onBackToPicture }: TabP
           <Check label={t`Show the whole picture`} checked={picture.fit === 'contain'} onChange={(on) => bg({ picture: { ...picture, fit: on ? 'contain' : 'cover' } })} />
           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
             {onMatchPicture !== undefined && <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} onClick={onMatchPicture}><Trans>Line up with the picture…</Trans></button>}
-            {onBackToPicture !== undefined && picture.camera !== null && <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} onClick={onBackToPicture}><Trans>Back to the picture</Trans></button>}
+            {onBackToPicture !== undefined && picture.camera !== null && <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Go to the view the picture was taken from`)} onClick={onBackToPicture}><Trans>Back to the picture</Trans></button>}
           </div>
         </>
       )}
@@ -617,7 +619,7 @@ function MarksTab({ s, set, onPick }: TabProps & { onPick: (file: File) => void 
           <section key={i} aria-label={t`Watermark ${n}`} style={{ display: 'flex', flexDirection: 'column', gap: '3px', borderBottom: '1px solid var(--border-hairline, #444)', paddingBottom: '4px' }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <span style={{ flex: 1, fontWeight: 'bold' }}><Trans>Watermark {n}</Trans></span>
-              <button type="button" style={BUTTON} aria-label={t`Remove watermark ${n}`} onClick={() => set((d) => ({ ...d, watermarks: d.watermarks.filter((_, k) => k !== i) }))}><Trans>Remove</Trans></button>
+              <button type="button" style={BUTTON} aria-label={t`Remove watermark ${n}`} {...tipProps(t`Remove watermark ${n}`)} onClick={() => set((d) => ({ ...d, watermarks: d.watermarks.filter((_, k) => k !== i) }))}><Trans>Remove</Trans></button>
             </div>
             <Choice label={t`Position`} value={w.place} options={MARK_PLACES} labels={PLACE_LABEL} onChange={(place) => at(i, { place })} />
             {w.place !== 'fill' && <Slider label={t`Size`} value={w.size} min={0.02} max={1} step={0.02} show={percent} onChange={(size) => at(i, { size })} />}

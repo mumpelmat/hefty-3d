@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import arrowDropDownSvg from '@material-symbols/svg-400/outlined/arrow_drop_down.svg?raw'
 import arrowRightSvg from '@material-symbols/svg-400/outlined/arrow_right.svg?raw'
+import { useLingui } from '@lingui/react/macro'
 import { InlineIcon } from './InlineIcon'
+import { QuickTips, tipProps } from './QuickTips'
 
 /** Until resized, a section is as tall as its content, and the sections that
  * want more than there is share what the others leave; chosen heights survive
@@ -35,6 +37,7 @@ export interface TraySectionProps {
 }
 
 export function TraySection({ title, collapsed, onToggle, children, headerRight, fill = false, reserve }: TraySectionProps) {
+  const { t } = useLingui()
   const sectionRef = useRef<HTMLDivElement>(null)
   const stopDrag = useRef<(() => void) | null>(null)
   const [height, setHeight] = useState<number | null>(null)
@@ -89,6 +92,7 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
         flex: collapsed || height !== null ? '0 0 auto' : '1 1 0px',
       }}
     >
+      <QuickTips>
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         <button
           type="button"
@@ -120,6 +124,7 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
               a small screen. */}
           <span
             aria-hidden="true"
+            {...tipProps(collapsed ? t`Open this section` : t`Close this section`)}
             className="hew-flip-icon"
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '11px', height: '11px', flexShrink: 0, color: 'var(--text-section)' }}
           >
@@ -138,6 +143,7 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
           {fill ? children : <div ref={contentRef}>{children}</div>}
         </div>
       )}
+      </QuickTips>
       {!collapsed && (
         <div
           role="separator"

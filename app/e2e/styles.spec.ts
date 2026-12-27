@@ -152,3 +152,16 @@ test('a style switches the ground grid, and View ▸ Grid follows', async ({ pag
   await view.getByText('Grid', { exact: true }).click()
   await expect(grid).toHaveValue('on')
 })
+
+test('an icon says what it is as soon as the pointer rests on it', async ({ page }) => {
+  await tile(page, 'Marker').click()
+  const tip = page.getByRole('tooltip')
+  await panel(page).getByRole('tab', { name: 'Watermarks' }).hover()
+  await expect(tip).toHaveText('Watermarks', { timeout: 1000 })
+  await panel(page).getByRole('tab', { name: 'Lines' }).hover()
+  await expect(tip).toHaveText('Lines', { timeout: 500 })
+  await page.mouse.move(400, 400)
+  await expect(tip).toHaveCount(0)
+  await page.getByRole('button', { name: 'Add Scene' }).first().hover()
+  await expect(tip).toHaveText('Add Scene', { timeout: 1000 })
+})

@@ -123,6 +123,16 @@ describe('StylesPanel', () => {
     expect(scene.list[0].name).toBe('Sketch')
   })
 
+  it('every button says what it does when the pointer rests on it', () => {
+    render(<Host scene={fakeStylesScene()} onSaveToLibrary={vi.fn()} onBackToPicture={vi.fn()} />)
+    fireEvent.click(tile('Timber construction'))
+    for (const name of ['Colors', 'Lines', 'Axes and grid', 'Background', 'Sky and ground', 'Watermarks', 'Section']) {
+      fireEvent.click(tab(name))
+      const silent = [...screen.getAllByRole('button'), ...screen.getAllByRole('tab')].filter((b) => !b.dataset.tip && !/…$/.test(b.textContent ?? ''))
+      expect(silent.map((b) => b.textContent)).toEqual([])
+    }
+  })
+
   it('offers Save to Library only where there is a Library, and hands over the style', () => {
     const scene = fakeStylesScene()
     const { unmount } = render(<Host scene={scene} />)

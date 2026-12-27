@@ -3324,6 +3324,10 @@ msgstr "Close this document window."
 msgid "Close this opening"
 msgstr "Close this opening"
 
+#: src/panels/TraySection.tsx
+msgid "Close this section"
+msgstr "Close this section"
+
 #: src/settings/ControlsPane.tsx
 msgid "Close Window"
 msgstr "Close Window"
@@ -4321,6 +4325,10 @@ msgstr "Delete the current selection."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "Delete the faces that have no area. They can stop an object from combining with others"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Delete this Scene"
+msgstr "Delete this Scene"
 
 #: src/App.tsx
 msgid "Deleted component \"{name}\"."
@@ -5778,6 +5786,10 @@ msgid "Go step by step"
 msgstr "Go step by step"
 
 #: src/panels/StylesPanel.tsx
+msgid "Go to the view the picture was taken from"
+msgstr "Go to the view the picture was taken from"
+
+#: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
 msgstr "Graph paper"
@@ -7068,6 +7080,10 @@ msgid "Keep the tile's proportions"
 msgstr "Keep the tile's proportions"
 
 #: src/panels/StylesPanel.tsx
+msgid "Keep this style for other models"
+msgstr "Keep this style for other models"
+
+#: src/panels/StylesPanel.tsx
 msgid "Keep transparent materials"
 msgstr "Keep transparent materials"
 
@@ -7625,6 +7641,10 @@ msgstr "Low"
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr "Made by NoFog Studio: <0>nofogstudio.de</0>"
+
+#: src/panels/StylesPanel.tsx
+msgid "Make a copy of this style in the model"
+msgstr "Make a copy of this style in the model"
 
 #: src/tools/MoveTool.ts
 #: src/tools/RotateTool.ts
@@ -9248,6 +9268,10 @@ msgstr "Open the online user guide in your browser."
 msgid "Open this item to change it. Saving updates the Library."
 msgstr "Open this item to change it. Saving updates the Library."
 
+#: src/panels/TraySection.tsx
+msgid "Open this section"
+msgstr "Open this section"
+
 #: src/settings/serverForm.ts
 msgid "open uploads"
 msgstr "open uploads"
@@ -10368,6 +10392,10 @@ msgstr "Red"
 msgid "Red axis"
 msgstr "Red axis"
 
+#: src/panels/StylesPanel.tsx
+msgid "Red, green, and blue as usual"
+msgstr "Red, green, and blue as usual"
+
 #: src/palette/registry.ts
 msgid "redo"
 msgstr "redo"
@@ -10573,6 +10601,10 @@ msgstr "Remove the styles that neither the view nor a Scene uses"
 #: src/panels/library/SourceConfirm.tsx
 msgid "Remove this source?"
 msgstr "Remove this source?"
+
+#: src/panels/StylesPanel.tsx
+msgid "Remove this style from the model"
+msgstr "Remove this style from the model"
 
 #: src/panels/StylesPanel.tsx
 msgid "Remove watermark {n}"
@@ -12697,6 +12729,14 @@ msgstr "Tags"
 msgid "Tags added"
 msgstr "Tags added"
 
+#: src/panels/StylesPanel.tsx
+msgid "Take the picture out of the background"
+msgstr "Take the picture out of the background"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Take this Scene's small picture again"
+msgstr "Take this Scene's small picture again"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "Tangent"
 msgstr "Tangent"
@@ -13603,6 +13643,14 @@ msgstr "The source no longer has this item · changed here"
 msgid "The source no longer has this item."
 msgstr "The source no longer has this item."
 
+#: src/panels/StylesPanel.tsx
+msgid "The styles that come with Hefty, and your own"
+msgstr "The styles that come with Hefty, and your own"
+
+#: src/panels/StylesPanel.tsx
+msgid "The styles this file holds"
+msgstr "The styles this file holds"
+
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
 msgstr "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
@@ -13659,6 +13707,10 @@ msgstr "The update could not be installed."
 #~ msgid "The update has been installed. Restart Hew now to use it?"
 #~ msgstr "The update has been installed. Restart Hew now to use it?"
 
+#: src/scenes/scenesModel.ts
+msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+msgstr "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 msgstr "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
@@ -13670,6 +13722,10 @@ msgstr "the view or every Scene, smaller files"
 #: src/io/savePanel.ts
 msgid "the view or every Scene, transparent background possible"
 msgstr "the view or every Scene, transparent background possible"
+
+#: src/scenes/scenesModel.ts
+msgid "The view shows this Scene."
+msgstr "The view shows this Scene."
 
 #: src/panels/PrintDialog.tsx
 msgid "The viewport’s own framing"

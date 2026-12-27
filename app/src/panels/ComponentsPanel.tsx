@@ -54,6 +54,7 @@ import { compareNames } from './nameSort'
 import type { LibraryLink } from '../library/libraryUpdates'
 import { LibraryMark } from './LibraryMark'
 import { useBusyReason } from './busyReason'
+import { tipProps } from './QuickTips'
 import { pulseBusy } from '../api/busyState'
 
 interface Props {
@@ -502,7 +503,7 @@ export function PurgeUnusedButton({ onClick, title, label }: { onClick: () => vo
       type="button"
       aria-label={label ?? t`Purge Unused…`}
       disabled={busyReason !== undefined}
-      title={busyReason ?? title ?? t`Delete every unused material and component definition`}
+      {...tipProps(title ?? t`Delete every unused material and component definition`, busyReason)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => {

@@ -31,6 +31,7 @@ import type { ScenesController } from '../scenes/useScenesController'
 import { isComposingKey } from '../input/keyboard'
 import { pulseBusy } from '../api/busyState'
 import { useBusyReason } from './busyReason'
+import { tipProps } from './QuickTips'
 import { InlineIcon } from './InlineIcon'
 import addCircleSvg from '@material-symbols/svg-400/outlined/add_circle.svg?raw'
 
@@ -140,7 +141,7 @@ export function ScenesAddButton({ rename }: { rename: SceneRenameState }) {
       type="button"
       aria-label={t`Add Scene`}
       disabled={busyReason !== undefined}
-      title={busyReason ?? t`Add Scene`}
+      {...tipProps(t`Add Scene`, busyReason)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => {
@@ -513,23 +514,29 @@ function SceneRow({
         {/* State dot: filled when active; hollow ring when active + drifted. */}
         <span
           aria-hidden="true"
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: '50%',
-            flexShrink: 0,
-            background: isActive && !isDrifted ? 'var(--accent-base)' : 'transparent',
-            border: isDrifted ? '1.5px solid var(--accent-base)' : 'none',
-            boxSizing: 'border-box',
-          }}
-        />
+          data-testid="scene-state"
+          {...(isActive ? tipProps(isDrifted ? SCENE_COPY.driftedDot : SCENE_COPY.shownDot, busyReason) : {})}
+          // A little room around the dot to point at.
+          style={{ display: 'flex', flexShrink: 0, padding: 6, margin: -6 }}
+        >
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              background: isActive && !isDrifted ? 'var(--accent-base)' : 'transparent',
+              border: isDrifted ? '1.5px solid var(--accent-base)' : 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+        </span>
 
         {/* Update — drifted only. */}
         {isDrifted && (
           <button
             type="button"
             aria-label={SCENE_COPY.updateTooltip}
-            title={busyReason ?? SCENE_COPY.updateTooltip}
+            {...tipProps(SCENE_COPY.updateTooltip, busyReason)}
             disabled={busy}
             onMouseEnter={() => setUpdateHovered(true)}
             onMouseLeave={() => setUpdateHovered(false)}
@@ -566,6 +573,7 @@ function SceneRow({
           type="button"
           aria-label={isExpanded ? t`Collapse Scene details` : t`Expand Scene details`}
           aria-expanded={isExpanded}
+          {...tipProps(isExpanded ? t`Collapse Scene details` : t`Expand Scene details`)}
           onMouseEnter={() => setChevronHovered(true)}
           onMouseLeave={() => setChevronHovered(false)}
           onClick={(e) => {
@@ -761,6 +769,7 @@ function SceneDetails({
         <DetailButton
           ariaLabel={t`Move Up`}
           disabled={index === 0 || busy}
+          tip={t`Move Up`}
           title={busyReason}
           onClick={onMoveUp}
         >
@@ -769,18 +778,20 @@ function SceneDetails({
         <DetailButton
           ariaLabel={t`Move Down`}
           disabled={index === count - 1 || busy}
+          tip={t`Move Down`}
           title={busyReason}
           onClick={onMoveDown}
         >
           ↓
         </DetailButton>
         <div style={{ flex: 1 }} />
-        <DetailButton ariaLabel={t`Refresh thumbnail`} onClick={onRefreshThumbnail}>
+        <DetailButton ariaLabel={t`Refresh thumbnail`} tip={t`Take this Scene's small picture again`} onClick={onRefreshThumbnail}>
           <Trans>Refresh thumbnail</Trans>
         </DetailButton>
         <DetailButton
           ariaLabel={t`Delete`}
           disabled={busy}
+          tip={t`Delete this Scene`}
           title={busyReason}
           onClick={onRequestDelete}
           colorVar="--scene-delete-text"
@@ -882,6 +893,7 @@ function DetailButton({
   onClick,
   disabled,
   title,
+  tip,
   colorVar,
   children,
 }: {
@@ -889,6 +901,7 @@ function DetailButton({
   onClick: () => void
   disabled?: boolean
   title?: string
+  tip: string
   colorVar?: string
   children: React.ReactNode
 }) {
@@ -898,7 +911,7 @@ function DetailButton({
       type="button"
       aria-label={ariaLabel}
       disabled={disabled === true}
-      title={title}
+      {...tipProps(tip, title)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => {

@@ -3277,6 +3277,10 @@ msgstr "إغلاق نافذة المستند هذه."
 msgid "Close this opening"
 msgstr "أغلق هذه الفتحة"
 
+#: src/panels/TraySection.tsx
+msgid "Close this section"
+msgstr ""
+
 #: src/settings/ControlsPane.tsx
 msgid "Close Window"
 msgstr "إغلاق النافذة"
@@ -4254,6 +4258,10 @@ msgstr "حذف التحديد الحالي."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "احذف الأوجه التي لا مساحة لها. قد تمنع الكائن من الاندماج مع غيره"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Delete this Scene"
+msgstr ""
 
 #: src/App.tsx
 msgid "Deleted component \"{name}\"."
@@ -5707,6 +5715,10 @@ msgid "Go step by step"
 msgstr "سيرًا خطوة بخطوة"
 
 #: src/panels/StylesPanel.tsx
+msgid "Go to the view the picture was taken from"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
 msgstr ""
@@ -6993,6 +7005,10 @@ msgid "Keep the tile's proportions"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
+msgid "Keep this style for other models"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 msgid "Keep transparent materials"
 msgstr ""
 
@@ -7544,6 +7560,10 @@ msgstr ""
 
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Make a copy of this style in the model"
 msgstr ""
 
 #: src/tools/MoveTool.ts
@@ -9163,6 +9183,10 @@ msgstr "فتح دليل المستخدم على الإنترنت في متصفح
 msgid "Open this item to change it. Saving updates the Library."
 msgstr "افتح هذا العنصر لتغييره. الحفظ يحدّث المكتبة."
 
+#: src/panels/TraySection.tsx
+msgid "Open this section"
+msgstr ""
+
 #: src/settings/serverForm.ts
 msgid "open uploads"
 msgstr "الرفع مفتوح"
@@ -10259,6 +10283,10 @@ msgstr "الأحمر"
 msgid "Red axis"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Red, green, and blue as usual"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "redo"
 msgstr "إعادة"
@@ -10460,6 +10488,10 @@ msgstr ""
 #: src/panels/library/SourceConfirm.tsx
 msgid "Remove this source?"
 msgstr "هل تريد إزالة هذا المصدر؟"
+
+#: src/panels/StylesPanel.tsx
+msgid "Remove this style from the model"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Remove watermark {n}"
@@ -12549,6 +12581,14 @@ msgstr "الوسوم"
 msgid "Tags added"
 msgstr "وسوم مضافة"
 
+#: src/panels/StylesPanel.tsx
+msgid "Take the picture out of the background"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Take this Scene's small picture again"
+msgstr ""
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "Tangent"
 msgstr "مماس"
@@ -13455,6 +13495,14 @@ msgstr "لم يعد هذا العنصر في المصدر · تغيّر هنا"
 msgid "The source no longer has this item."
 msgstr "لم يعد هذا العنصر في المصدر."
 
+#: src/panels/StylesPanel.tsx
+msgid "The styles that come with Hefty, and your own"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "The styles this file holds"
+msgstr ""
+
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
 msgstr "يبدأ الكنس عند المقطع الجانبي ويتبع شكل المسار — انقر لكنسه، أو اسحب على طول المسار لكنس جزئي."
@@ -13495,6 +13543,10 @@ msgstr "تعذّر تثبيت التحديث."
 #~ msgid "The update has been installed. Restart Hew now to use it?"
 #~ msgstr "تم تثبيت التحديث. هل تريد إعادة تشغيل Hew الآن لاستخدامه؟"
 
+#: src/scenes/scenesModel.ts
+msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 msgstr "يجب أن يكون وضع العرض مظللاً (shaded) أو بالأشعة السينية (xray) أو هيكلاً سلكياً (wireframe). إذا استمر حدوث ذلك، استخدم إبلاغ عن خطأ."
@@ -13505,6 +13557,10 @@ msgstr ""
 
 #: src/io/savePanel.ts
 msgid "the view or every Scene, transparent background possible"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "The view shows this Scene."
 msgstr ""
 
 #: src/panels/PrintDialog.tsx

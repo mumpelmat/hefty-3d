@@ -3233,6 +3233,10 @@ msgstr "Закрыть окно этого документа."
 msgid "Close this opening"
 msgstr "Закрыть это отверстие"
 
+#: src/panels/TraySection.tsx
+msgid "Close this section"
+msgstr ""
+
 #: src/settings/ControlsPane.tsx
 msgid "Close Window"
 msgstr "Закрыть окно"
@@ -4187,6 +4191,10 @@ msgstr "Удалить текущий выделенный фрагмент."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "Удалите грани без площади. Они могут мешать объединению объекта с другими"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Delete this Scene"
+msgstr ""
 
 #: src/App.tsx
 msgid "Deleted component \"{name}\"."
@@ -5596,6 +5604,10 @@ msgid "Go step by step"
 msgstr "Действуйте по шагам"
 
 #: src/panels/StylesPanel.tsx
+msgid "Go to the view the picture was taken from"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
 msgstr ""
@@ -6866,6 +6878,10 @@ msgid "Keep the tile's proportions"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
+msgid "Keep this style for other models"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 msgid "Keep transparent materials"
 msgstr ""
 
@@ -7417,6 +7433,10 @@ msgstr ""
 
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Make a copy of this style in the model"
 msgstr ""
 
 #: src/tools/MoveTool.ts
@@ -9012,6 +9032,10 @@ msgstr "Открыть онлайн-руководство пользовате�
 msgid "Open this item to change it. Saving updates the Library."
 msgstr "Откройте этот элемент, чтобы изменить его. При сохранении библиотека обновляется."
 
+#: src/panels/TraySection.tsx
+msgid "Open this section"
+msgstr ""
+
 #: src/settings/serverForm.ts
 msgid "open uploads"
 msgstr "открыть загрузки"
@@ -10092,6 +10116,10 @@ msgstr "Красный"
 msgid "Red axis"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Red, green, and blue as usual"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "redo"
 msgstr "повтор"
@@ -10293,6 +10321,10 @@ msgstr ""
 #: src/panels/library/SourceConfirm.tsx
 msgid "Remove this source?"
 msgstr "Удалить этот источник?"
+
+#: src/panels/StylesPanel.tsx
+msgid "Remove this style from the model"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Remove watermark {n}"
@@ -12361,6 +12393,14 @@ msgstr "Теги"
 msgid "Tags added"
 msgstr "Теги добавлены"
 
+#: src/panels/StylesPanel.tsx
+msgid "Take the picture out of the background"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Take this Scene's small picture again"
+msgstr ""
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "Tangent"
 msgstr "Касательная"
@@ -13255,6 +13295,14 @@ msgstr "В источнике больше нет этого элемента ·
 msgid "The source no longer has this item."
 msgstr "В источнике больше нет этого элемента."
 
+#: src/panels/StylesPanel.tsx
+msgid "The styles that come with Hefty, and your own"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "The styles this file holds"
+msgstr ""
+
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
 msgstr "Ведение начинается с профиля и повторяет форму пути — щёлкните, чтобы провести его, или перетащите вдоль пути для частичного ведения."
@@ -13283,6 +13331,10 @@ msgstr "Лимит памяти для отмены должен быть нул
 msgid "The update could not be installed."
 msgstr "Не удалось установить обновление."
 
+#: src/scenes/scenesModel.ts
+msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 msgstr "Режим отображения должен быть «Заливка», «Рентген» или «Каркас». Если это повторяется, используйте «Сообщить об ошибке»."
@@ -13293,6 +13345,10 @@ msgstr ""
 
 #: src/io/savePanel.ts
 msgid "the view or every Scene, transparent background possible"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "The view shows this Scene."
 msgstr ""
 
 #: src/panels/PrintDialog.tsx

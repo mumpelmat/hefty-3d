@@ -231,6 +231,18 @@ describe('ScenesPanel — rows and states', () => {
     expect(controller!.spies.update).toHaveBeenCalledWith(1)
   })
 
+  it('the state dot says what it stands for, filled or hollow, and nothing where there is none', () => {
+    const { unmount } = render(<Harness initial={[entry(1, 'Assembled'), entry(2, 'Other')]} />)
+    const dots = () => screen.getAllByTestId('scene-state').map((d) => d.dataset.tip)
+    expect(dots()).toEqual([undefined, undefined])
+    fireEvent.click(screen.getByText('Assembled'))
+    expect(dots()).toEqual(['The view shows this Scene.', undefined])
+    unmount()
+    render(<Harness initial={[entry(1, 'Assembled')]} driftOverride={DRIFTED} />)
+    fireEvent.click(screen.getByText('Assembled'))
+    expect(dots()[0]).toMatch(/^The view has changed since this Scene was saved\./)
+  })
+
   it('has no Update button on an active, non-drifted Scene', () => {
     render(<Harness initial={[entry(1, 'Assembled')]} driftOverride={null} />)
     fireEvent.click(screen.getByText('Assembled'))

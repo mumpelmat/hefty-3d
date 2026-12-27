@@ -3267,6 +3267,10 @@ msgstr "Dieses Dokumentfenster schließen."
 msgid "Close this opening"
 msgstr "Diese Öffnung schließen"
 
+#: src/panels/TraySection.tsx
+msgid "Close this section"
+msgstr "Bereich schließen"
+
 #: src/settings/ControlsPane.tsx
 msgid "Close Window"
 msgstr "Fenster schließen"
@@ -4245,6 +4249,10 @@ msgstr "Die aktuelle Auswahl löschen."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "Die Flächen ohne Flächeninhalt löschen. Sie können verhindern, dass sich ein Objekt mit anderen verbindet"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Delete this Scene"
+msgstr "Diese Szene löschen"
 
 #: src/App.tsx
 msgid "Deleted component \"{name}\"."
@@ -5694,6 +5702,10 @@ msgid "Go step by step"
 msgstr "Schritt für Schritt vorgehen"
 
 #: src/panels/StylesPanel.tsx
+msgid "Go to the view the picture was taken from"
+msgstr "Zur Ansicht wechseln, aus der das Bild aufgenommen wurde"
+
+#: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
 msgstr "Millimeterpapier"
@@ -6980,6 +6992,10 @@ msgid "Keep the tile's proportions"
 msgstr "Seitenverhältnis der Kachel beibehalten"
 
 #: src/panels/StylesPanel.tsx
+msgid "Keep this style for other models"
+msgstr "Diesen Stil für andere Modelle aufheben"
+
+#: src/panels/StylesPanel.tsx
 msgid "Keep transparent materials"
 msgstr "Durchsichtige Materialien beibehalten"
 
@@ -7537,6 +7553,10 @@ msgstr "Niedrig"
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr "Von NoFog Studio: <0>nofogstudio.de</0>"
+
+#: src/panels/StylesPanel.tsx
+msgid "Make a copy of this style in the model"
+msgstr "Eine Kopie dieses Stils im Modell anlegen"
 
 #: src/tools/MoveTool.ts
 #: src/tools/RotateTool.ts
@@ -9140,6 +9160,10 @@ msgstr "Das Online-Benutzerhandbuch im Browser öffnen."
 msgid "Open this item to change it. Saving updates the Library."
 msgstr ""
 
+#: src/panels/TraySection.tsx
+msgid "Open this section"
+msgstr "Bereich öffnen"
+
 #: src/settings/serverForm.ts
 msgid "open uploads"
 msgstr "offene Uploads"
@@ -10228,6 +10252,10 @@ msgstr "Rot"
 msgid "Red axis"
 msgstr "Rote Achse"
 
+#: src/panels/StylesPanel.tsx
+msgid "Red, green, and blue as usual"
+msgstr "Wieder Rot, Grün und Blau"
+
 #: src/palette/registry.ts
 msgid "redo"
 msgstr "wiederholen"
@@ -10429,6 +10457,10 @@ msgstr "Entfernt die Stile, die weder die Ansicht noch eine Szene verwendet"
 #: src/panels/library/SourceConfirm.tsx
 msgid "Remove this source?"
 msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Remove this style from the model"
+msgstr "Diesen Stil aus dem Modell entfernen"
 
 #: src/panels/StylesPanel.tsx
 msgid "Remove watermark {n}"
@@ -12505,6 +12537,14 @@ msgstr "Tags"
 msgid "Tags added"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Take the picture out of the background"
+msgstr "Das Bild aus dem Hintergrund entfernen"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Take this Scene's small picture again"
+msgstr "Das kleine Vorschaubild dieser Szene neu aufnehmen"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "Tangent"
 msgstr "Tangente"
@@ -13403,6 +13443,14 @@ msgstr ""
 msgid "The source no longer has this item."
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "The styles that come with Hefty, and your own"
+msgstr "Die Stile, die zu Hefty gehören, und Ihre eigenen"
+
+#: src/panels/StylesPanel.tsx
+msgid "The styles this file holds"
+msgstr "Die Stile in dieser Datei"
+
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
 msgstr "Der Sweep beginnt am Profil und folgt der Form des Pfads – klicken, um ihn auszuführen, oder entlang des Pfads ziehen für einen Teil-Sweep."
@@ -13451,6 +13499,10 @@ msgstr "Das Update konnte nicht installiert werden."
 #~ msgid "The update has been installed. Restart Hew now to use it?"
 #~ msgstr "Das Update wurde installiert. Hew jetzt neu starten, um es zu verwenden?"
 
+#: src/scenes/scenesModel.ts
+msgid "The view has changed since this Scene was saved. Click the Scene to go back, or ↻ to save the new view in it."
+msgstr "Die Ansicht wurde seit dem Speichern dieser Szene verändert. Klicken Sie auf die Szene, um zurückzukehren, oder auf ↻, um die neue Ansicht darin zu speichern."
+
 #: src/kernelErrors.ts
 msgid "The view mode must be shaded, xray or wireframe. If this keeps happening, use Report Bug."
 msgstr "Der Ansichtsmodus muss schattiert, Röntgen oder Drahtgitter sein. Wenn das wiederholt passiert, nutzen Sie „Fehler melden“."
@@ -13462,6 +13514,10 @@ msgstr "die Ansicht oder jede Szene, kleinere Dateien"
 #: src/io/savePanel.ts
 msgid "the view or every Scene, transparent background possible"
 msgstr "die Ansicht oder jede Szene, transparenter Hintergrund möglich"
+
+#: src/scenes/scenesModel.ts
+msgid "The view shows this Scene."
+msgstr "Die Ansicht zeigt diese Szene."
 
 #: src/panels/PrintDialog.tsx
 msgid "The viewport’s own framing"
