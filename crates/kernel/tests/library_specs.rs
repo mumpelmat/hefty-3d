@@ -845,6 +845,7 @@ fn read_item_summary_reports_counts_and_attrs() {
     assert_eq!(summary.first_component_name, Some("Chair".to_string()));
     assert_eq!(summary.material_entries[0].name, "Oak");
     assert_eq!(summary.material_entries[0].color, [180, 140, 90, 255]);
+    assert_eq!(summary.material_entries[0].pbr, None);
     assert_eq!(
         summary.doc_attrs["hew.library"]["id"],
         serde_json::json!("lib-42")

@@ -2086,6 +2086,7 @@ msgstr "Ask again…"
 msgid "Ask Claude about your model"
 msgstr "Ask Claude about your model"
 
+#: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
 msgid "Asphalt"
 msgstr "Asphalt"
@@ -2240,6 +2241,10 @@ msgstr "Basic"
 msgid "Beach"
 msgstr "Beach"
 
+#: src/library/starterMaterials.ts
+msgid "Beech"
+msgstr "Beech"
+
 #: src/health/healthCopy.ts
 msgid "Behind"
 msgstr "Behind"
@@ -2306,6 +2311,14 @@ msgstr "Bevel the edges of a solid, or a drawn corner, with a flat cut."
 msgid "Black"
 msgstr "Black"
 
+#: src/library/starterMaterials.ts
+msgid "Black lacquer"
+msgstr "Black lacquer"
+
+#: src/library/starterMaterials.ts
+msgid "Black marble"
+msgstr "Black marble"
+
 #: src/palette/registry.ts
 msgid "blend"
 msgstr "blend"
@@ -2330,6 +2343,14 @@ msgstr "Blue"
 #: src/panels/StylesPanel.tsx
 msgid "Blue axis"
 msgstr "Blue axis"
+
+#: src/library/starterMaterials.ts
+msgid "Blue fabric"
+msgstr "Blue fabric"
+
+#: src/library/starterMaterials.ts
+msgid "Blue lacquer"
+msgstr "Blue lacquer"
 
 #: src/styles/builtinStyles.ts
 msgid "Blueprint"
@@ -2381,6 +2402,10 @@ msgstr "Bounding Box"
 msgid "box"
 msgstr "box"
 
+#: src/library/starterMaterials.ts
+msgid "Brass"
+msgstr "Brass"
+
 #: src/palette/registry.ts
 msgid "break component"
 msgstr "break component"
@@ -2393,6 +2418,10 @@ msgstr "Break the selected component instance into plain objects."
 msgid "Brick"
 msgstr "Brick"
 
+#: src/library/starterMaterials.ts
+msgid "Bronze"
+msgstr "Bronze"
+
 #: src/palette/registry.ts
 msgid "Browse and insert saved components, materials, and models"
 msgstr "Browse and insert saved components, materials, and models"
@@ -2404,6 +2433,10 @@ msgstr "Browse the catalog"
 #: src/io/webLibraryStore.ts
 msgid "Browser storage"
 msgstr "Browser storage"
+
+#: src/library/starterMaterials.ts
+msgid "Brushed steel"
+msgstr "Brushed steel"
 
 #: src/palette/registry.ts
 msgid "bug"
@@ -2745,6 +2778,10 @@ msgstr "Choose the shape of the edge"
 #: src/health/healthCopy.ts
 msgid "Choose what to mend"
 msgstr "Choose what to mend"
+
+#: src/library/starterMaterials.ts
+msgid "Chrome"
+msgstr "Chrome"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/CircleTool.ts
@@ -3707,6 +3744,10 @@ msgstr "Copy the selection to the clipboard, then delete it."
 #~ msgid "Copy: {label}"
 #~ msgstr "Copy: {label}"
 
+#: src/library/starterMaterials.ts
+msgid "Corrugated sheet"
+msgstr "Corrugated sheet"
+
 #: src/i18n/nativeMenu.ts
 msgid "Could not check for updates.\n"
 "\n"
@@ -3957,6 +3998,10 @@ msgstr "cove"
 msgid "Crayon"
 msgstr "Crayon"
 
+#: src/library/starterMaterials.ts
+msgid "Cream lacquer"
+msgstr "Cream lacquer"
+
 #: src/palette/registry.ts
 msgid "create component"
 msgstr "create component"
@@ -4081,6 +4126,14 @@ msgstr "Cutlist"
 #: src/shop/SettingsMenu.tsx
 msgid "Dark"
 msgstr "Dark"
+
+#: src/library/starterMaterials.ts
+msgid "Dark floor tiles"
+msgstr "Dark floor tiles"
+
+#: src/library/starterMaterials.ts
+msgid "Dark parquet"
+msgstr "Dark parquet"
 
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
@@ -5144,6 +5197,10 @@ msgstr "Exported SVG."
 msgid "Exported USDZ."
 msgstr "Exported USDZ."
 
+#: src/library/starterMaterials.ts
+msgid "Exposed concrete"
+msgstr "Exposed concrete"
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Extent"
@@ -5173,6 +5230,10 @@ msgstr "eye height"
 #: src/tools/toolRegistry.ts
 msgid "Eyedropper"
 msgstr "Eyedropper"
+
+#: src/library/starterMaterials.ts
+msgid "Fabric"
+msgstr "Fabric"
 
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
@@ -5706,6 +5767,10 @@ msgstr "Front"
 msgid "Front color"
 msgstr "Front color"
 
+#: src/library/starterMaterials.ts
+msgid "Frosted glass"
+msgstr "Frosted glass"
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Gathering details…"
 msgstr "Gathering details…"
@@ -5799,6 +5864,10 @@ msgstr "Go step by step"
 msgid "Go to the view the picture was taken from"
 msgstr "Go to the view the picture was taken from"
 
+#: src/library/starterMaterials.ts
+msgid "Gold"
+msgstr "Gold"
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
@@ -5812,6 +5881,14 @@ msgstr "Grass"
 #: src/styles/builtinStyles.ts
 msgid "Grass and sky"
 msgstr "Grass and sky"
+
+#: src/library/starterMaterials.ts
+msgid "Gravel"
+msgstr "Gravel"
+
+#: src/library/starterMaterials.ts
+msgid "Gray felt"
+msgstr "Gray felt"
 
 #: src/styles/builtinStyles.ts
 msgid "Grayscale"
@@ -5833,6 +5910,10 @@ msgstr "Green"
 #: src/panels/StylesPanel.tsx
 msgid "Green axis"
 msgstr "Green axis"
+
+#: src/library/starterMaterials.ts
+msgid "Green glass"
+msgstr "Green glass"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/DisplayBar.tsx
@@ -6413,6 +6494,10 @@ msgstr "help"
 #: src/panels/MenuBar.tsx
 msgid "Help"
 msgstr "Help"
+
+#: src/library/starterMaterials.ts
+msgid "Herringbone parquet"
+msgstr "Herringbone parquet"
 
 #: src/i18n/nativeMenu.ts
 #~ msgid "Hew {version} is available — you have {current}."
@@ -7142,6 +7227,10 @@ msgstr "L"
 msgid "label"
 msgstr "label"
 
+#: src/library/starterMaterials.ts
+msgid "Lacquer"
+msgstr "Lacquer"
+
 #: src/panels/PrintDialog.tsx
 #: src/styles/builtinStyles.ts
 msgid "Landscape"
@@ -7156,6 +7245,10 @@ msgstr "Landscape, set by {name}"
 #: src/settings/SettingsWindow.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/library/starterMaterials.ts
+msgid "Larch boards"
+msgstr "Larch boards"
 
 #: src/panels/PrintDialog.tsx
 msgid "Largest standard scale that fits one page"
@@ -7200,6 +7293,10 @@ msgstr "learn"
 #: src/panels/library/SourceBrowser.tsx
 msgid "Learn more"
 msgstr "Learn more"
+
+#: src/library/starterMaterials.ts
+msgid "Leather"
+msgstr "Leather"
 
 #: src/health/healthCopy.ts
 msgid "Leave them as panels"
@@ -7409,6 +7506,10 @@ msgstr "Line has no value to type right now."
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
 msgstr "Line up with the picture…"
+
+#: src/library/starterMaterials.ts
+msgid "Linen"
+msgstr "Linen"
 
 #: src/panels/StylesPanel.tsx
 msgid "Lines"
@@ -7760,6 +7861,10 @@ msgstr "Make Unique"
 msgid "manual"
 msgstr "manual"
 
+#: src/library/starterMaterials.ts
+msgid "Maple"
+msgstr "Maple"
+
 #: src/panels/PrintDialog.tsx
 msgid "Margins"
 msgstr "Margins"
@@ -7971,6 +8076,10 @@ msgid "Metric"
 msgstr "Metric"
 
 #: src/library/starterMaterials.ts
+msgid "Metro tiles"
+msgstr "Metro tiles"
+
+#: src/library/starterMaterials.ts
 msgid "Mid gray"
 msgstr "Mid gray"
 
@@ -7992,6 +8101,7 @@ msgstr "Minimize"
 msgid "mirror"
 msgstr "mirror"
 
+#: src/library/starterMaterials.ts
 #: src/panels/MaterialPalette.tsx
 msgid "Mirror"
 msgstr "Mirror"
@@ -9407,6 +9517,10 @@ msgstr "orthographic"
 msgid "Other models that use it will be offered the update."
 msgstr "Other models that use it will be offered the update."
 
+#: src/library/starterMaterials.ts
+msgid "Outdoors"
+msgstr "Outdoors"
+
 #: src/panels/StylesPanel.tsx
 msgid "Outline"
 msgstr "Outline"
@@ -9700,6 +9814,10 @@ msgstr "path array"
 msgid "Pattern"
 msgstr "Pattern"
 
+#: src/library/starterMaterials.ts
+msgid "Paving stones"
+msgstr "Paving stones"
+
 #: src/palette/registry.ts
 msgid "pdf"
 msgstr "pdf"
@@ -9783,6 +9901,10 @@ msgstr "pin"
 msgid "Pin the plane under the cursor  Shift"
 msgstr "Pin the plane under the cursor  Shift"
 
+#: src/library/starterMaterials.ts
+msgid "Pine"
+msgstr "Pine"
+
 #: src/tools/ArcTool.ts
 #: src/tools/CircleTool.ts
 #: src/tools/LineTool.ts
@@ -9857,6 +9979,10 @@ msgstr "Plain"
 msgid "plaster"
 msgstr "plaster"
 
+#: src/library/starterMaterials.ts
+msgid "Plaster"
+msgstr "Plaster"
+
 #: src/palette/registry.ts
 msgid "plot"
 msgstr "plot"
@@ -9912,6 +10038,10 @@ msgstr "Polygon already finished. Click to start again."
 msgid "Polygon has no value to type right now."
 msgstr "Polygon has no value to type right now."
 
+#: src/library/starterMaterials.ts
+msgid "Porcelain tiles"
+msgstr "Porcelain tiles"
+
 #: src/panels/PrintDialog.tsx
 msgid "Portrait"
 msgstr "Portrait"
@@ -9953,6 +10083,10 @@ msgstr "Position Texture has no value to type right now."
 #: src/tools/PositionTextureTool.ts
 msgid "Position Texture is scoped to what you are editing — press Esc to step out first"
 msgstr "Position Texture is scoped to what you are editing — press Esc to step out first"
+
+#: src/library/starterMaterials.ts
+msgid "Powder coat"
+msgstr "Powder coat"
 
 #: src/settings/UnitsPane.tsx
 msgid "Precision"
@@ -10229,6 +10363,10 @@ msgstr "rails"
 msgid "Raw input events"
 msgstr "Raw input events"
 
+#: src/library/starterMaterials.ts
+msgid "Raw steel"
+msgstr "Raw steel"
+
 #: src/palette/registry.ts
 msgid "Re-capture the active Scene’s checked properties."
 msgstr "Re-capture the active Scene’s checked properties."
@@ -10409,6 +10547,10 @@ msgstr "Red"
 #: src/panels/StylesPanel.tsx
 msgid "Red axis"
 msgstr "Red axis"
+
+#: src/library/starterMaterials.ts
+msgid "Red lacquer"
+msgstr "Red lacquer"
 
 #: src/panels/StylesPanel.tsx
 msgid "Red, green, and blue as usual"
@@ -11013,6 +11155,10 @@ msgctxt "view"
 msgid "Right"
 msgstr "Right"
 
+#: src/library/starterMaterials.ts
+msgid "Roof tiles"
+msgstr "Roof tiles"
+
 #: src/i18n/nativeMenu.ts
 msgid "Rotate"
 msgstr "Rotate"
@@ -11132,6 +11278,15 @@ msgstr "Sample models"
 #: src/panels/StylesPanel.tsx
 msgid "Sand"
 msgstr "Sand"
+
+#: src/library/starterMaterials.ts
+msgctxt "ground"
+msgid "Sand"
+msgstr "Sand"
+
+#: src/library/starterMaterials.ts
+msgid "Sandstone blocks"
+msgstr "Sandstone blocks"
 
 #: src/panels/StylesPanel.tsx
 msgid "Saturation"
@@ -12289,6 +12444,10 @@ msgstr "Sky"
 msgid "Sky and ground"
 msgstr "Sky and ground"
 
+#: src/library/starterMaterials.ts
+msgid "Slate"
+msgstr "Slate"
+
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
 msgid "Slice"
@@ -12319,6 +12478,10 @@ msgstr "Slow"
 #: src/settings/view.ts
 msgid "Slower"
 msgstr "Slower"
+
+#: src/library/starterMaterials.ts
+msgid "Smoked oak"
+msgstr "Smoked oak"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -12378,6 +12541,10 @@ msgstr "Soften Edges…"
 #: src/i18n/nativeMenu.ts
 msgid "Software Update"
 msgstr "Software Update"
+
+#: src/library/starterMaterials.ts
+msgid "Soil"
+msgstr "Soil"
 
 #: src/palette/registry.ts
 msgid "solid"
@@ -12578,6 +12745,10 @@ msgstr "STL model"
 msgid "STL model (.stl)"
 msgstr "STL model (.stl)"
 
+#: src/library/starterMaterials.ts
+msgid "Stone and tiles"
+msgstr "Stone and tiles"
+
 #: src/panels/AssistantPanel.tsx
 msgid "Stop"
 msgstr "Stop"
@@ -12662,8 +12833,8 @@ msgid "Surface area"
 msgstr "Surface area"
 
 #: src/library/starterMaterials.ts
-msgid "Surfaces"
-msgstr "Surfaces"
+#~ msgid "Surfaces"
+#~ msgstr "Surfaces"
 
 #: src/palette/registry.ts
 msgid "svg"
@@ -12838,6 +13009,14 @@ msgstr "template"
 #: src/library/starterMaterials.ts
 msgid "Terracotta"
 msgstr "Terracotta"
+
+#: src/library/starterMaterials.ts
+msgid "Terracotta tiles"
+msgstr "Terracotta tiles"
+
+#: src/library/starterMaterials.ts
+msgid "Terrazzo"
+msgstr "Terrazzo"
 
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
@@ -15425,10 +15604,15 @@ msgstr "wall thickness"
 msgid "Wall thickness"
 msgstr "Wall thickness"
 
+#: src/library/starterMaterials.ts
+msgid "Walnut"
+msgstr "Walnut"
+
 #: src/palette/registry.ts
 msgid "wasd"
 msgstr "wasd"
 
+#: src/library/starterMaterials.ts
 #: src/panels/MaterialPalette.tsx
 #: src/panels/StylesPanel.tsx
 msgid "Water"
@@ -15445,6 +15629,14 @@ msgstr "Watermarks"
 #: src/palette/registry.ts
 msgid "watertight"
 msgstr "watertight"
+
+#: src/library/starterMaterials.ts
+msgid "Weathered boards"
+msgstr "Weathered boards"
+
+#: src/library/starterMaterials.ts
+msgid "Weathering steel"
+msgstr "Weathering steel"
 
 #: src/panels/WelcomeScreen.tsx
 msgid "Welcome to Hefty"
@@ -15518,6 +15710,18 @@ msgstr "Which styles"
 msgid "White"
 msgstr "White"
 
+#: src/library/starterMaterials.ts
+msgid "White brick"
+msgstr "White brick"
+
+#: src/library/starterMaterials.ts
+msgid "White lacquer"
+msgstr "White lacquer"
+
+#: src/library/starterMaterials.ts
+msgid "White marble"
+msgstr "White marble"
+
 #: src/palette/registry.ts
 msgid "white model"
 msgstr "white model"
@@ -15525,6 +15729,10 @@ msgstr "white model"
 #: src/styles/builtinStyles.ts
 msgid "White model"
 msgstr "White model"
+
+#: src/library/starterMaterials.ts
+msgid "White planks"
+msgstr "White planks"
 
 #: src/settings/units.ts
 msgid "Whole centimeters"
@@ -15579,6 +15787,10 @@ msgstr "Wireframe"
 msgid "With a picture"
 msgstr "With a picture"
 
+#: src/library/starterMaterials.ts
+msgid "Wood"
+msgstr "Wood"
+
 #: src/App.tsx
 #: src/health/healthCopy.ts
 msgid "Working…"
@@ -15631,6 +15843,10 @@ msgstr "Y-up, meters, for AR Quick Look and USD pipelines"
 #: src/library/starterMaterials.ts
 msgid "Yellow"
 msgstr "Yellow"
+
+#: src/library/starterMaterials.ts
+msgid "Yellow brick"
+msgstr "Yellow brick"
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "Yes"

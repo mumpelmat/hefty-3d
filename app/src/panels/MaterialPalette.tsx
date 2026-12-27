@@ -56,6 +56,7 @@ import { libraryStore } from '../io/libraryStore'
 import { isComposingKey } from '../input/keyboard'
 import { compareNames } from './nameSort'
 import { pulseBusy } from '../api/busyState'
+import { swatchSheen } from './swatchSheen'
 import { useBusyReason } from './busyReason'
 
 interface Props {
@@ -859,6 +860,7 @@ export function MaterialPalette({
 
         const isEditing = editingMaterialId === id
         const name = info.name()
+        const sheen = swatchSheen(info.metallic(), info.roughness())
 
         return (
           <div
@@ -875,7 +877,7 @@ export function MaterialPalette({
                 title={name}
                 style={{
                   ...SWATCH_STYLE,
-                  background: thumbUrl !== undefined ? `url(${thumbUrl}) center/cover` : hex,
+                  background: `${sheen === null ? '' : `${sheen}, `}${thumbUrl !== undefined ? `url(${thumbUrl}) center/cover` : hex}`,
                   borderColor: selected ? 'var(--accent-base)' : 'var(--border-strong, #444)',
                 }}
               />

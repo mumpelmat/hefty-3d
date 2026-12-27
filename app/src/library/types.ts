@@ -62,6 +62,8 @@ export interface LibraryMaterialSummary {
   texture_asset: string | null
   texture_format: string | null
   texture_world_size: [number, number] | null
+  /** Metallic and roughness 0..1, when the material states them. */
+  pbr?: [number, number]
   /** Kernel content hash as a decimal string — compares equal iff the
    * palette would deduplicate the two materials (the cross-window
    * "in palette" key). */

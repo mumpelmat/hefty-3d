@@ -22,6 +22,16 @@ export interface BuiltInItem {
   bytes: Uint8Array
 }
 
+/** Where the pictures of the materials are, loaded when first listed. */
+// oxlint-disable-next-line lingui/no-unlocalized-strings -- how the bundler hands them over
+const PICTURES = import.meta.glob<string>('./pictures/*.jpg', { query: '?url', import: 'default' })
+
+async function pictureBytes(key: string): Promise<Uint8Array> {
+  const answer = await fetch(await PICTURES[`./pictures/${key}.jpg`]())
+  if (!answer.ok) throw new Error(`the picture ${key} cannot be read`)
+  return new Uint8Array(await answer.arrayBuffer())
+}
+
 /** Made items by language and pseudo file name. */
 const made = new Map<string, Promise<BuiltInItem>>()
 
@@ -46,8 +56,8 @@ async function make(fileName: string, i18n: I18n): Promise<BuiltInItem | null> {
   } else if (fileName.startsWith(MATERIAL)) {
     const m = STARTER_MATERIALS.find((x) => x.key === fileName.slice(MATERIAL.length))
     if (m === undefined) return null
-    await loadKernel()
-    bytes = buildStarterItem(() => new Scene(), i18n, m)
+    const [picture] = await Promise.all([m.picture === true ? pictureBytes(m.key) : null, loadKernel()])
+    bytes = buildStarterItem(() => new Scene(), i18n, m, picture)
   }
   if (bytes === null) return null
   const summary = await readItemSummary(bytes)

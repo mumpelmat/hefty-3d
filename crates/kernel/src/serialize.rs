@@ -8152,6 +8152,9 @@ pub struct MaterialSummary {
     pub texture_format: Option<String>,
     /// Meters per image tile `[w, h]`, when textured.
     pub texture_world_size: Option<[f64; 2]>,
+    /// Metallic and roughness, when the material states them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pbr: Option<[f32; 2]>,
     /// [`crate::material_content_hash`] of the material, as a DECIMAL
     /// string (u64 loses precision as a JS number) — the cross-window
     /// "in palette" comparison key. Computing it for a textured material
@@ -8322,6 +8325,7 @@ fn read_item_summary_impl<R: Read + Seek>(
                 texture_asset: m.texture.as_ref().map(|t| t.asset.clone()),
                 texture_format: m.texture.as_ref().map(|t| t.format.clone()),
                 texture_world_size: m.texture.as_ref().map(|t| t.world_size),
+                pbr: m.pbr.as_ref().map(|p| [p.metallic, p.roughness]),
                 content_hash,
             }
         })

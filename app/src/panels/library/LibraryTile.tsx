@@ -9,6 +9,7 @@
  * badge, and the hover-revealed action row (Insert/Open/Paint button + ⋯).
  */
 
+import { swatchSheen } from '../swatchSheen'
 import { useLingui } from '@lingui/react/macro'
 import { isBuiltInItem, materialSubline } from '../../library/libraryModel'
 import type { LibraryItem } from '../../library/types'
@@ -200,13 +201,23 @@ export function MaterialFill({ item, textureUrl }: { item: LibraryItem; textureU
   if (!entry) return null
   const [r, g, b, a] = entry.color
   const alpha = a / 255
+  const sheen = entry.pbr === undefined ? null : swatchSheen(...entry.pbr)
+  const over = sheen === null ? null : <div className="hwlib__tile-swatch-fill" style={{ background: sheen }} />
   if (entry.texture_asset !== null && textureUrl !== null) {
     return (
-      <div
-        className="hwlib__tile-swatch-fill"
-        style={{ backgroundImage: `url(${textureUrl})`, backgroundSize: 'cover', opacity: alpha }}
-      />
+      <>
+        <div
+          className="hwlib__tile-swatch-fill"
+          style={{ backgroundImage: `url(${textureUrl})`, backgroundSize: 'cover', opacity: alpha }}
+        />
+        {over}
+      </>
     )
   }
-  return <div className="hwlib__tile-swatch-fill" style={{ background: `rgba(${r}, ${g}, ${b}, ${alpha})` }} />
+  return (
+    <>
+      <div className="hwlib__tile-swatch-fill" style={{ background: `rgba(${r}, ${g}, ${b}, ${alpha})` }} />
+      {over}
+    </>
+  )
 }

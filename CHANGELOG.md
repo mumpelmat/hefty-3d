@@ -26,7 +26,7 @@ files altogether says so under **Changed**.
 - **Eyedropper** (`I`), below Paint in the tool rail: click a face to pick up its material, and Paint goes on with it. The line beside the pointer names the material before you click.
 - **3D Text** is in the tool rail among the drawing tools.
 - **Section cuts can be filled** with a color of the style.
-- **The Library comes with materials and styles.** They are listed right away, without adding anything first. **Save to Library** in the Styles panel keeps your own style for other models.
+- **The Library comes with 75 materials and 45 styles.** Wood, brick, tiles, marble, concrete, metals from chrome to weathering steel, lacquer, glass, fabric, and ground are listed right away, at real size and with the gloss they have. Swatches show the gloss too, in the Library and in the Materials panel. **Save to Library** in the Styles panel keeps your own style for other models.
 - **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)
 - **Reflections show the model.** Flat mirrors, polished floors, and glass show what stands in front of them, mirrors in mirrors included. Round things such as a chrome tube reflect what is around them. **Settings ▸ View ▸ Reflections** sets quality, the number of flat mirrors, depth, and reach. With Automatic, reflections get coarser while the view moves if the computer can't keep up, and are drawn in full once it rests. Prints and exported pictures show them too.
 - The Materials panel has a **Presets** row, also from Hew: Mirror, Glass, Water, Polished metal, and Matte.
@@ -37,7 +37,7 @@ files altogether says so under **Changed**.
 
 - In the Scenes and Styles sections every icon says what it does as soon as the pointer rests on it, the dot of a Scene included.
 - The contextual dock at the bottom shows only while something is selected or a group, component, or object is open. Its drawing tools are in the tool rail.
-- **Add basic materials** is gone from the Library: the materials are always there. Ones you added before stay and are not listed twice.
+- **Add basic materials** is gone from the Library: the materials are always there. Ones you added before stay and are not listed twice; delete one from your folder to see the new version.
 - The **Roughness** slider is now **Reflection** and runs the other way: 0% is matte, 100% a mirror. Materials keep their values.
 - The basic materials Stainless steel, Aluminium, and Copper are real metals now, and the two kinds of glass reflect. Ones already in a Library or a model keep their old values.
 - With Realistic Materials on, a SketchUp or glTF file whose materials state metallic and roughness draws with reflections where it drew with a highlight before.

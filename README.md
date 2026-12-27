@@ -234,8 +234,9 @@ and the Git history after that commit records each.
 - The Eyedropper picks a material up from a face to paint with it.
 - Materials can be recolored, colorized and given a new picture or tile size.
 - Textures stand upright on walls and move, turn and mirror with their solid.
-- The material palette reaches the Library, which comes with materials
-  (colors, glass, metals, brick, tiles, wood, concrete, grass) and styles.
+- The material palette reaches the Library, which comes with 75
+  materials (wood, brick, tiles, marble, metals, lacquer, glass, fabric and
+  more, matt or reflecting) and 45 styles.
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.

@@ -136,6 +136,10 @@ If the script can't find `hew-cli`, pass its path with `--hew-cli`. On a Mac
 it is `/Applications/Hefty.app/Contents/MacOS/hew-cli`, on Windows
 `%LOCALAPPDATA%\Hefty\hew-cli.exe`.
 
+The materials that come with the app are made the same way:
+[`built_in.json`](../tools/materials/built_in.json) holds their recipes, and
+`built_in.py` draws the pictures into the app.
+
 ## Recipe fields
 
 A file holds `{"materials": [ … ]}`. All lengths are in meters, and all
@@ -159,13 +163,17 @@ sizes are as you see the material on a wall.
 
 | Field | Meaning | If left out |
 | --- | --- | --- |
-| `type` | `tiles`, `planks` (length runs up the picture), `panels` (with tie holes), or `none` | |
+| `type` | `tiles`, `planks` (length runs up the picture), `panels` (with tie holes), `herringbone`, or `none` | |
 | `piece` | One piece, `[width, height]`, without its joint | required |
 | `columns`, `rows` | How many pieces the picture shows | 2 and 2 |
 | `joint`, `joint_color` | Width and color of the joint | 0 and gray |
 | `shift` | How far each row moves on, as part of a piece: 0 for a grid, 0.5 for a running bond. For planks, each column. | 0 |
 | `tone_spread` | How much pieces differ in brightness | 0.03 |
 | `holes`, `hole_diameter`, `hole_color` | Panels only: holes in one panel, `[columns, rows]`, and their look | `[2, 2]`, 0.025, dark gray |
+
+For `herringbone`, `columns` and `rows` count the repeats, 1 and 1 to start
+with, and a piece with its joint is a whole number of widths long, such as
+0.099 × 0.499 with a joint of 0.001.
 
 Two things have to fit, and the script says so when they don't:
 
@@ -184,6 +192,11 @@ Two things have to fit, and the script says so when they don't:
 | `wood` | `dark` (color of the grain), `contrast`. Grain runs up the picture. |
 | `concrete` | `contrast`, `pores` (0 to 2) |
 | `brushed` | `contrast`. The brushing runs up the picture. |
+| `ribbed` | `contrast`, `pitch` (width of one wave in meters). Folded sheet; the waves run up the picture. |
+| `fabric` | `contrast`, `thread` (thickness in meters) |
+| `leather` | `contrast` |
+| `gravel` | `contrast`, `grain` (size of a stone in meters), `gap` (0 to 0.8, how far apart they lie), `gap_color`, `mix` (0 to 1, how much their colors differ). With a wide gap it is terrazzo. |
+| `grass` | `dark`, `contrast` |
 | `image` | see [Pictures from an image generator](#pictures-from-an-image-generator) |
 
 Colors are `"#rrggbb"`. `contrast` is 1 when left out; 0.5 is calmer, 2 is

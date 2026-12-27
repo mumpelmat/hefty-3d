@@ -1370,7 +1370,8 @@ below.
   provenance) lives in the file's own v14 attribute dictionaries under the
   first-party `hew.library` namespace — no side database
 - Built-in items (`app/src/library/builtInItems.ts`): the materials
-  (`starterMaterials.ts`) and styles (`styles/builtinStyles.ts`) that come
+  (`starterMaterials.ts`, 75 of them; their pictures are drawn by
+  `tools/materials/built_in.py` from the recipes in `built_in.json`) and styles (`styles/builtinStyles.ts`) that come
   with the app are listed after the folder's, read-only, with real item
   bytes made when they are first shown; a material whose id is already in
   the folder is left out. Styles are a category of their own

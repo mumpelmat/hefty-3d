@@ -44,6 +44,7 @@ PATTERN_KEYS = {
     "planks": {"piece", "columns", "rows", "joint", "joint_color", "shift", "tone_spread"},
     "panels": {"piece", "columns", "rows", "joint", "joint_color", "shift", "tone_spread",
                "holes", "hole_diameter", "hole_color"},
+    "herringbone": {"piece", "columns", "rows", "joint", "joint_color", "tone_spread"},
 }
 SURFACE_KEYS = {
     "plain": {"color"},
@@ -52,6 +53,11 @@ SURFACE_KEYS = {
     "wood": {"color", "dark", "contrast"},
     "concrete": {"color", "contrast", "pores"},
     "brushed": {"color", "contrast"},
+    "ribbed": {"color", "contrast", "pitch"},
+    "fabric": {"color", "contrast", "thread"},
+    "leather": {"color", "contrast"},
+    "gravel": {"color", "contrast", "grain", "gap", "gap_color", "mix"},
+    "grass": {"color", "dark", "contrast"},
     "image": {"file", "covers", "flatten", "seamless", "source", "license", "tint"},
 }
 
@@ -161,6 +167,12 @@ class Recipe:
         if abs(runs * self.shift - round(runs * self.shift)) > 1e-3:
             raise RecipeError(f"{word} x shift must be a whole number, or the bond breaks where the picture repeats: {runs} x {self.shift:g} is {runs * self.shift:g}")
         self.size = tuple(round(n * (length + self.joint), 9) for n, length in zip((self.columns, self.rows), self.piece))
+        if p["type"] == "herringbone":
+            # Laid square to the picture, the bond repeats after two lengths.
+            long, short = self.piece[1] + self.joint, self.piece[0] + self.joint
+            if abs(long / short - round(long / short)) > 1e-3:
+                raise RecipeError(f"a herringbone piece and its joint must be a whole number of widths long: {long:g} is {long / short:g} x {short:g}")
+            self.size = (2 * long * self.columns, 2 * long * self.rows)
         if "size" in raw:
             given = pair(raw["size"], "size")
             if any(abs(a - b) > 5e-4 for a, b in zip(given, self.size)):
@@ -278,9 +290,77 @@ def surface_picture(recipe, rng):
             pores = smooth(3.55 - 0.45 * amount, 3.95 - 0.45 * amount, noise(rng, shape, m, (size, size), 1.6))
             out *= (1 - 0.35 * pores)[..., None]
         return out
+    if kind == "ribbed":
+        # Sheet folded in waves that run up the picture; whole waves fit.
+        waves = max(1, round(recipe.size[0] / number(s, "pitch", 0.076, 0.004, 1, "surface")))
+        phase = (np.arange(shape[0]) + 0.5) / shape[0] * waves * 2 * np.pi
+        slope = 0.16 * k * np.sin(phase) - 0.10 * k * smooth(0.72, 1, -np.cos(phase))
+        return shade(base, slope[None, :] + 0.012 * noise(rng, shape, m, (0.3, 0.3)))
+    if kind == "fabric":
+        # Threads over and under each other, none quite as thick as the next.
+        thread = number(s, "thread", 0.0025, 0.0005, 0.05, "surface")
+        nx, ny = (max(2, 2 * round(length / thread / 2)) for length in recipe.size)
+        x = (np.arange(shape[0]) + 0.5) / shape[0] * nx
+        y = (np.arange(shape[1]) + 0.5) / shape[1] * ny
+        x, y = np.meshgrid(x, y)
+        ix, iy = np.floor(x).astype(int) % nx, np.floor(y).astype(int) % ny
+        over = (ix + iy) % 2 == 0
+        warp, weft = rng.standard_normal(nx)[ix], rng.standard_normal(ny)[iy]
+        bulge = np.where(over, np.sin(np.pi * (x % 1)), np.sin(np.pi * (y % 1)))
+        tone = 0.12 * (bulge - 0.64) + 0.035 * np.where(over, warp, weft)
+        return shade(base, k * (tone + 0.02 * noise(rng, shape, m, (0.004, 0.004), 0.4) + 0.012 * noise(rng, shape, m, (0.2, 0.2))))
+    if kind == "leather":
+        # Fine creases between small cushions, and larger soft folds.
+        near, second, _ = cells(rng, shape, max(64, round(recipe.size[0] * recipe.size[1] / 0.0035 ** 2)), recipe.size)
+        crease = smooth(0.0011, 0.0, second - near)
+        return shade(base, k * (0.035 * noise(rng, shape, m, (0.12, 0.12), 1.4) - 0.16 * crease + 0.015 * noise(rng, shape, m, (0.002, 0.002), 0.3)))
+    if kind == "gravel":
+        grain = number(s, "grain", 0.012, 0.002, 0.3, "surface")
+        near, second, which = cells(rng, shape, max(24, round(recipe.size[0] * recipe.size[1] / grain ** 2)), recipe.size)
+        gap = color(s.get("gap_color", "#5b554c"), "surface.gap_color")
+        tones = np.clip(rng.standard_normal(which.max() + 1), -2, 2)[which]
+        mix = number(s, "mix", 0.5, 0, 1, "surface")
+        warm = np.clip(rng.standard_normal(which.max() + 1), -2, 2)[which][..., None] * mix * np.array([0.05, 0.01, -0.05])
+        # A stone is lit on top and falls off to its rim.
+        body = shade(base, k * (0.10 * tones + 0.10 * (1 - np.clip(near / (0.5 * grain), 0, 1.4)) - 0.06 + 0.03 * noise(rng, shape, m, (0.004, 0.004), 0.4))) * (1 + warm)
+        between = number(s, "gap", 0.12, 0, 0.8, "surface") * grain
+        return blend(gap[None, None, :] * np.ones_like(body), body, smooth(between * 0.6, between * 1.2 + 0.03 * grain, second - near) * smooth(0.64 * grain, 0.54 * grain, near))
+    if kind == "grass":
+        dark = color(s["dark"], "surface.dark") if "dark" in s else base * 0.55
+        # Blades lean every way: three sets of short strokes, laid over each other.
+        blades = sum(noise(rng, shape, m, g, 0.35) for g in ((0.004, 0.035), (0.03, 0.005), (0.008, 0.02))) / 1.7
+        patch = noise(rng, shape, m, (0.30, 0.30), 1.1)
+        return blend(base, dark, k * (0.34 - 0.24 * blades - 0.10 * patch))
     # Brushed metal: hair lines that run up the picture.
     streaks = noise(rng, shape, m, (0.002, 0.5), 0.2) + 0.6 * noise(rng, shape, m, (0.012, 1.5), 0.6)
     return shade(base, 0.028 * k * streaks)
+
+
+def cells(rng, shape, count, size):
+    """Random points spread evenly, repeating: for each pixel the distance to
+    the nearest and to the second nearest, in meters, and which one is nearest."""
+    w, h = shape
+    across = max(1, round(math.sqrt(count * size[0] / size[1])))
+    up = max(1, round(count / across))
+    jx, jy = rng.random((up, across)) * 0.8 + 0.1, rng.random((up, across)) * 0.8 + 0.1
+    x = (np.arange(w) + 0.5) / w * across
+    y = (np.arange(h) + 0.5) / h * up
+    x, y = np.meshgrid(x, y)
+    ix, iy = np.floor(x).astype(int), np.floor(y).astype(int)
+    sx, sy = size[0] / across, size[1] / up
+    near = np.full((h, w), np.inf)
+    second = np.full((h, w), np.inf)
+    which = np.zeros((h, w), dtype=int)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cx, cy = ix + dx, iy + dy
+            kx, ky = cx % across, cy % up
+            d = np.hypot((cx + jx[ky, kx] - x) * sx, (cy + jy[ky, kx] - y) * sy)
+            closer = d < near
+            second = np.where(closer, near, np.minimum(second, d))
+            which = np.where(closer, ky * across + kx, which)
+            near = np.where(closer, d, near)
+    return near, second, which
 
 
 def image_surface(recipe):
@@ -362,6 +442,8 @@ def draw(recipe):
 def lay_pieces(recipe, surface, rng):
     p, m = recipe.pattern, recipe.per_meter
     w, h = recipe.shape
+    if p["type"] == "herringbone":
+        return lay_herringbone(recipe, surface, rng)
     # The pitch in meters, from the whole picture, so the pieces end at its edge.
     x = (np.arange(w) + 0.5) / w * recipe.columns
     y = (np.arange(h) + 0.5) / h * recipe.rows
@@ -402,6 +484,39 @@ def lay_pieces(recipe, surface, rng):
         joint = color(p.get("joint_color", "#9a978f"), "pattern.joint_color")
         grit = noise(rng, recipe.shape, m, (0.003, 0.003), 0.3)
         out = blend(shade(joint, 0.03 * grit), out, smooth(-pixel / 2, pixel / 2, inside))
+    return out
+
+
+def lay_herringbone(recipe, surface, rng):
+    """Pieces at right angles, each end against a side: rows that step by one
+    width. A piece lies along the picture's width or its height."""
+    p, m = recipe.pattern, recipe.per_meter
+    w, h = recipe.shape
+    short, long = recipe.piece[0] + recipe.joint, recipe.piece[1] + recipe.joint
+    n = round(long / short)
+    x, y = np.meshgrid((np.arange(w) + 0.5) / w * recipe.size[0], (np.arange(h) + 0.5) / h * recipe.size[1])
+    cx, cy = np.floor(x / short).astype(int), np.floor(y / short).astype(int)
+    # In one row the pieces alternate: n widths lying, then n standing.
+    step = (cx - cy) % (2 * n)
+    lying = step < n
+    # The piece's own corner, in widths.
+    ox = np.where(lying, cx - step, cx)
+    oy = np.where(lying, cy, cy - (2 * n - 1 - step))
+    along = np.where(lying, x - ox * short, y - oy * short)
+    across = np.where(lying, y - oy * short, x - ox * short)
+    cols, rows = round(recipe.size[0] / short), round(recipe.size[1] / short)
+    index = (oy % rows) * cols * 2 + (ox % cols) * 2 + lying
+    count = rows * cols * 2 + 2
+    sh, sw, _ = surface.shape
+    jump_x, jump_y = rng.integers(0, sw, count)[index], rng.integers(0, sh, count)[index]
+    out = surface[(np.floor(along * m).astype(int) + jump_y) % sh, (np.floor(across * m).astype(int) + jump_x) % sw]
+    out = out * (1 + np.clip(rng.standard_normal(count), -2, 2)[index] * recipe.tone_spread)[..., None]
+    inside = np.minimum(np.minimum(along, long - along), np.minimum(across, short - across)) - recipe.joint / 2
+    pixel = 1 / m
+    if recipe.joint > 0:
+        out = out * (1 - 0.10 * np.exp(-np.maximum(inside, 0) / (1.2 * pixel)))[..., None]
+        joint = color(p.get("joint_color", "#9a978f"), "pattern.joint_color")
+        out = blend(np.broadcast_to(joint, out.shape), out, smooth(-pixel / 2, pixel / 2, inside))
     return out
 
 

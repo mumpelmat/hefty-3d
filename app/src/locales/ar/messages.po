@@ -2048,6 +2048,7 @@ msgstr "اسأل مرة أخرى…"
 msgid "Ask Claude about your model"
 msgstr ""
 
+#: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
 msgid "Asphalt"
 msgstr ""
@@ -2197,6 +2198,10 @@ msgstr ""
 msgid "Beach"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Beech"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Behind"
 msgstr "خلف"
@@ -2263,6 +2268,14 @@ msgstr "اشطف حواف مجسّم مصمت، أو زاوية مرسومة، �
 msgid "Black"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Black lacquer"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Black marble"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "blend"
 msgstr "مزج"
@@ -2286,6 +2299,14 @@ msgstr "الأزرق"
 
 #: src/panels/StylesPanel.tsx
 msgid "Blue axis"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Blue fabric"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Blue lacquer"
 msgstr ""
 
 #: src/styles/builtinStyles.ts
@@ -2338,6 +2359,10 @@ msgstr "المربع المحيط"
 msgid "box"
 msgstr "صندوق"
 
+#: src/library/starterMaterials.ts
+msgid "Brass"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "break component"
 msgstr "فصل المكوّن"
@@ -2348,6 +2373,10 @@ msgstr "فصل نسخة المكوّن المحددة إلى كائنات عاد
 
 #: src/library/starterMaterials.ts
 msgid "Brick"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Bronze"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -2361,6 +2390,10 @@ msgstr "تصفّح الكتالوج"
 #: src/io/webLibraryStore.ts
 msgid "Browser storage"
 msgstr "تخزين المتصفح"
+
+#: src/library/starterMaterials.ts
+msgid "Brushed steel"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "bug"
@@ -2702,6 +2735,10 @@ msgstr "اختر شكل الحافة"
 #: src/health/healthCopy.ts
 msgid "Choose what to mend"
 msgstr "اختر ما تريد ترميمه"
+
+#: src/library/starterMaterials.ts
+msgid "Chrome"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/CircleTool.ts
@@ -3640,6 +3677,10 @@ msgstr "نسخ الكائنات والمجموعات والمكوّنات الم
 msgid "Copy the selection to the clipboard, then delete it."
 msgstr "نسخ التحديد إلى الحافظة ثم حذفه."
 
+#: src/library/starterMaterials.ts
+msgid "Corrugated sheet"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 msgid "Could not check for updates.\n"
 "\n"
@@ -3890,6 +3931,10 @@ msgstr "تقعير"
 msgid "Crayon"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Cream lacquer"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "create component"
 msgstr "إنشاء مكوّن"
@@ -4014,6 +4059,14 @@ msgstr "قائمة القطع"
 #: src/shop/SettingsMenu.tsx
 msgid "Dark"
 msgstr "داكن"
+
+#: src/library/starterMaterials.ts
+msgid "Dark floor tiles"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Dark parquet"
+msgstr ""
 
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
@@ -5077,6 +5130,10 @@ msgstr "تم تصدير SVG."
 msgid "Exported USDZ."
 msgstr "تم تصدير USDZ."
 
+#: src/library/starterMaterials.ts
+msgid "Exposed concrete"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Extent"
@@ -5105,6 +5162,10 @@ msgstr "ارتفاع العين"
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
 msgid "Eyedropper"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Fabric"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -5635,6 +5696,10 @@ msgstr "أمامي"
 msgid "Front color"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Frosted glass"
+msgstr ""
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Gathering details…"
 msgstr "جارٍ جمع التفاصيل…"
@@ -5728,6 +5793,10 @@ msgstr "سيرًا خطوة بخطوة"
 msgid "Go to the view the picture was taken from"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Gold"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Graph paper"
@@ -5740,6 +5809,14 @@ msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "Grass and sky"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Gravel"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Gray felt"
 msgstr ""
 
 #: src/styles/builtinStyles.ts
@@ -5761,6 +5838,10 @@ msgstr "الأخضر"
 
 #: src/panels/StylesPanel.tsx
 msgid "Green axis"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Green glass"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -6342,6 +6423,10 @@ msgstr "مساعدة"
 #: src/panels/MenuBar.tsx
 msgid "Help"
 msgstr "مساعدة"
+
+#: src/library/starterMaterials.ts
+msgid "Herringbone parquet"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #~ msgid "Hew {version} is available — you have {current}.\n"
@@ -7067,6 +7152,10 @@ msgstr "L"
 msgid "label"
 msgstr "تسمية"
 
+#: src/library/starterMaterials.ts
+msgid "Lacquer"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/styles/builtinStyles.ts
 msgid "Landscape"
@@ -7081,6 +7170,10 @@ msgstr ""
 #: src/settings/SettingsWindow.tsx
 msgid "Language"
 msgstr "اللغة"
+
+#: src/library/starterMaterials.ts
+msgid "Larch boards"
+msgstr ""
 
 #: src/panels/PrintDialog.tsx
 msgid "Largest standard scale that fits one page"
@@ -7125,6 +7218,10 @@ msgstr "تعلّم"
 #: src/panels/library/SourceBrowser.tsx
 msgid "Learn more"
 msgstr "معرفة المزيد"
+
+#: src/library/starterMaterials.ts
+msgid "Leather"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Leave them as panels"
@@ -7333,6 +7430,10 @@ msgstr "لا توجد قيمة تُكتب لأداة «خط» الآن."
 
 #: src/panels/StylesPanel.tsx
 msgid "Line up with the picture…"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Linen"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -7680,6 +7781,10 @@ msgstr "إنشاء نسخة فريدة"
 msgid "manual"
 msgstr "يدوي"
 
+#: src/library/starterMaterials.ts
+msgid "Maple"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "Margins"
 msgstr "الهوامش"
@@ -7891,6 +7996,10 @@ msgid "Metric"
 msgstr "متري"
 
 #: src/library/starterMaterials.ts
+msgid "Metro tiles"
+msgstr ""
+
+#: src/library/starterMaterials.ts
 msgid "Mid gray"
 msgstr ""
 
@@ -7912,6 +8021,7 @@ msgstr "تصغير"
 msgid "mirror"
 msgstr "مرآة"
 
+#: src/library/starterMaterials.ts
 #: src/panels/MaterialPalette.tsx
 msgid "Mirror"
 msgstr "مرآة"
@@ -9298,6 +9408,10 @@ msgstr "إسقاط متوازٍ"
 msgid "Other models that use it will be offered the update."
 msgstr "سيُعرض التحديث على النماذج الأخرى التي تستخدمه."
 
+#: src/library/starterMaterials.ts
+msgid "Outdoors"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Outline"
 msgstr ""
@@ -9591,6 +9705,10 @@ msgstr "مصفوفة مسار"
 msgid "Pattern"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Paving stones"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "pdf"
 msgstr "pdf"
@@ -9674,6 +9792,10 @@ msgstr "تثبيت"
 msgid "Pin the plane under the cursor  Shift"
 msgstr "تثبيت المستوى تحت المؤشر  Shift"
 
+#: src/library/starterMaterials.ts
+msgid "Pine"
+msgstr ""
+
 #: src/tools/ArcTool.ts
 #: src/tools/CircleTool.ts
 #: src/tools/LineTool.ts
@@ -9748,6 +9870,10 @@ msgstr ""
 msgid "plaster"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Plaster"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "plot"
 msgstr "مخطط"
@@ -9803,6 +9929,10 @@ msgstr "أنهت أداة «مضلّع» عملها بالفعل. انقر لل�
 msgid "Polygon has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «مضلّع» الآن."
 
+#: src/library/starterMaterials.ts
+msgid "Porcelain tiles"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "Portrait"
 msgstr "عمودي"
@@ -9844,6 +9974,10 @@ msgstr "لا توجد قيمة تُكتب لأداة «تحديد موضع ال�
 #: src/tools/PositionTextureTool.ts
 msgid "Position Texture is scoped to what you are editing — press Esc to step out first"
 msgstr "تحديد موضع الخامة محصور في ما تحرره — اضغط Esc للخروج أولًا"
+
+#: src/library/starterMaterials.ts
+msgid "Powder coat"
+msgstr ""
 
 #: src/settings/UnitsPane.tsx
 msgid "Precision"
@@ -10120,6 +10254,10 @@ msgstr "مسارات التوجيه"
 msgid "Raw input events"
 msgstr "أحداث الإدخال الخام"
 
+#: src/library/starterMaterials.ts
+msgid "Raw steel"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "Re-capture the active Scene’s checked properties."
 msgstr "أعد التقاط الخصائص المحددة للمشهد النشط."
@@ -10299,6 +10437,10 @@ msgstr "الأحمر"
 
 #: src/panels/StylesPanel.tsx
 msgid "Red axis"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Red lacquer"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -10900,6 +11042,10 @@ msgctxt "view"
 msgid "Right"
 msgstr "يمين"
 
+#: src/library/starterMaterials.ts
+msgid "Roof tiles"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 msgid "Rotate"
 msgstr "تدوير"
@@ -11018,6 +11164,15 @@ msgstr "نماذج تجريبية"
 #: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
 msgid "Sand"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgctxt "ground"
+msgid "Sand"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Sandstone blocks"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -12141,6 +12296,10 @@ msgstr ""
 msgid "Sky and ground"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Slate"
+msgstr ""
+
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
 msgid "Slice"
@@ -12171,6 +12330,10 @@ msgstr "بطيء"
 #: src/settings/view.ts
 msgid "Slower"
 msgstr "أبطأ"
+
+#: src/library/starterMaterials.ts
+msgid "Smoked oak"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -12230,6 +12393,10 @@ msgstr "تليين الحواف…"
 #: src/i18n/nativeMenu.ts
 msgid "Software Update"
 msgstr "تحديث البرنامج"
+
+#: src/library/starterMaterials.ts
+msgid "Soil"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "solid"
@@ -12430,6 +12597,10 @@ msgstr "نموذج STL"
 msgid "STL model (.stl)"
 msgstr "نموذج STL (.stl)"
 
+#: src/library/starterMaterials.ts
+msgid "Stone and tiles"
+msgstr ""
+
 #: src/panels/AssistantPanel.tsx
 msgid "Stop"
 msgstr ""
@@ -12514,8 +12685,8 @@ msgid "Surface area"
 msgstr "مساحة السطح"
 
 #: src/library/starterMaterials.ts
-msgid "Surfaces"
-msgstr ""
+#~ msgid "Surfaces"
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "svg"
@@ -12689,6 +12860,14 @@ msgstr "قالب"
 
 #: src/library/starterMaterials.ts
 msgid "Terracotta"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Terracotta tiles"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Terrazzo"
 msgstr ""
 
 #: src/settings/AdvancedPane.tsx
@@ -15243,10 +15422,15 @@ msgstr "سماكة الجدار"
 msgid "Wall thickness"
 msgstr "سماكة الجدار"
 
+#: src/library/starterMaterials.ts
+msgid "Walnut"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "wasd"
 msgstr "wasd"
 
+#: src/library/starterMaterials.ts
 #: src/panels/MaterialPalette.tsx
 #: src/panels/StylesPanel.tsx
 msgid "Water"
@@ -15263,6 +15447,14 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "watertight"
 msgstr "مغلق بإحكام"
+
+#: src/library/starterMaterials.ts
+msgid "Weathered boards"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Weathering steel"
+msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
 msgid "Welcome to Hefty"
@@ -15331,12 +15523,28 @@ msgstr ""
 msgid "White"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "White brick"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "White lacquer"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "White marble"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "white model"
 msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "White model"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "White planks"
 msgstr ""
 
 #: src/settings/units.ts
@@ -15392,6 +15600,10 @@ msgstr "هيكل سلكي"
 msgid "With a picture"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Wood"
+msgstr ""
+
 #: src/App.tsx
 #: src/health/healthCopy.ts
 msgid "Working…"
@@ -15443,6 +15655,10 @@ msgstr "Y لأعلى، بالأمتار، لـ AR Quick Look ومسارات عم
 
 #: src/library/starterMaterials.ts
 msgid "Yellow"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Yellow brick"
 msgstr ""
 
 #: src/panels/library/SourceConfirm.tsx

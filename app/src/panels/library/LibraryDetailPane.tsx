@@ -324,23 +324,7 @@ export function LibraryDetailPane({
       <div className="hwlib__detail-thumb">
         {isMaterial ? (
           <div className="hwlib__detail-swatch hwlib__checker">
-            {materialEntry && materialEntry.texture_asset !== null && textureUrl !== null ? (
-              <div
-                className="hwlib__detail-swatch-fill"
-                style={{
-                  backgroundImage: `url(${textureUrl})`,
-                  backgroundSize: 'cover',
-                  opacity: materialEntry.color[3] / 255,
-                }}
-              />
-            ) : materialEntry ? (
-              <div
-                className="hwlib__detail-swatch-fill"
-                style={{
-                  background: `rgba(${materialEntry.color[0]}, ${materialEntry.color[1]}, ${materialEntry.color[2]}, ${materialEntry.color[3] / 255})`,
-                }}
-              />
-            ) : null}
+            {materialEntry && <MaterialFill item={item} textureUrl={textureUrl} />}
           </div>
         ) : thumbUrl ? (
           <img src={thumbUrl} alt="" className="hwlib__detail-thumb-img" />

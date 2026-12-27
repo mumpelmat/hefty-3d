@@ -566,11 +566,12 @@ export function LibraryDialog({
           // The materials and styles follow: the first time, each is made.
           const have = new Set(built.map((i) => i.meta.id).filter((id) => id !== undefined))
           const more: LibraryItem[] = []
-          for (const name of builtInNames(have)) {
-            const b = await builtInItem(name, i18n)
-            if (cancelled) return
+          const names = builtInNames(have)
+          const made = await Promise.all(names.map((name) => builtInItem(name, i18n)))
+          if (cancelled) return
+          for (const [i, b] of made.entries()) {
             if (b === null) continue
-            bytesRef.current.set(name, b.bytes)
+            bytesRef.current.set(names[i], b.bytes)
             more.push(b.item)
           }
           if (more.length > 0) setItems([...listed, ...builtIns, ...more])

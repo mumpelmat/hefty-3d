@@ -55,8 +55,23 @@ class Pictures(unittest.TestCase):
             with self.subTest(r.name):
                 self.assertEqual(hm.check(hm.draw(r), r.pattern["type"] != "none"), ([], []))
 
+    def test_the_materials_of_the_app_repeat_without_a_seam(self):
+        for raw in json.loads((HERE / "built_in.json").read_text(encoding="utf-8"))["materials"]:
+            raw.pop("key")
+            r = hm.Recipe(raw, HERE)
+            with self.subTest(r.name):
+                self.assertEqual(hm.check(hm.draw(r), r.pattern["type"] != "none")[0], [])
+
+    def test_a_herringbone_piece_is_whole_widths_long(self):
+        p = {"type": "herringbone", "piece": [0.099, 0.499], "columns": 1, "rows": 1, "joint": 0.001}
+        r = recipe(size=None, pattern=p, pixels=1024)
+        self.assertEqual(r.size, (1.0, 1.0))
+        self.assertEqual(hm.check(hm.draw(r), True)[0], [])
+        with self.assertRaisesRegex(hm.RecipeError, "whole number of widths"):
+            recipe(size=None, pixels=1024, pattern={**p, "piece": [0.099, 0.449]})
+
     def test_every_surface_repeats_without_a_seam(self):
-        for kind in ("ceramic", "stone", "wood", "concrete", "brushed"):
+        for kind in ("ceramic", "stone", "wood", "concrete", "brushed", "ribbed", "fabric", "leather", "gravel", "grass"):
             with self.subTest(kind):
                 self.assertEqual(hm.check(hm.draw(recipe(surface={"type": kind, "color": "#a08060"})))[0], [])
         veined = recipe(surface={"type": "stone", "color": "#e8e6e2", "veins": 1})
