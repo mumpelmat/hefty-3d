@@ -2128,6 +2128,10 @@ msgstr "Achsen"
 msgid "Axes"
 msgstr "Achsen"
 
+#: src/panels/StylesPanel.tsx
+msgid "Axes and grid"
+msgstr "Achsen und Raster"
+
 #: src/palette/registry.ts
 msgid "axis"
 msgstr "Achse"
@@ -5743,6 +5747,10 @@ msgstr "Rasteransicht"
 #: src/viewport/InferenceTooltip.tsx
 msgid "Ground"
 msgstr "Boden"
+
+#: src/panels/StylesPanel.tsx
+msgid "Ground grid"
+msgstr "Bodenraster"
 
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
@@ -11675,7 +11683,6 @@ msgid "Shop Mode can only open .hew and .skp files — use the full editor to im
 msgstr "Der Werkstattmodus kann nur .hew- und .skp-Dateien öffnen – verwenden Sie den vollständigen Editor, um andere Formate zu importieren."
 
 #: src/panels/ReportBugDialog.tsx
-#: src/panels/StylesPanel.tsx
 msgid "Show"
 msgstr "Anzeigen"
 
@@ -14142,6 +14149,10 @@ msgstr "Gekachelt"
 #: src/panels/StylesPanel.tsx
 msgid "Tiles"
 msgstr "Fliesen"
+
+#: src/styles/builtinStyles.ts
+msgid "Timber construction"
+msgstr "Holzbau"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"

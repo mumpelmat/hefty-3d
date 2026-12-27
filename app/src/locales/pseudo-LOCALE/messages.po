@@ -2169,6 +2169,10 @@ msgstr ""
 msgid "Axes"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Axes and grid"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "axis"
 msgstr ""
@@ -5822,6 +5826,10 @@ msgstr ""
 #: src/panels/StylesPanel.tsx
 #: src/viewport/InferenceTooltip.tsx
 msgid "Ground"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Ground grid"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
@@ -11817,7 +11825,6 @@ msgid "Shop Mode can only open .hew and .skp files — use the full editor to im
 msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
-#: src/panels/StylesPanel.tsx
 msgid "Show"
 msgstr ""
 
@@ -14366,6 +14373,10 @@ msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Tiles"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Timber construction"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx

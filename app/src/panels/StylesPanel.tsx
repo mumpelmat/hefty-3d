@@ -71,7 +71,7 @@ type Tab = 'faces' | 'edges' | 'axes' | 'background' | 'ground' | 'marks' | 'sec
 const TABS: readonly { id: Tab; label: MessageDescriptor; icon: string }[] = [
   { id: 'faces', label: msg`Colors`, icon: fillSvg },
   { id: 'edges', label: msg`Lines`, icon: lineStyleSvg },
-  { id: 'axes', label: msg`Axes`, icon: AXES_SVG },
+  { id: 'axes', label: msg`Axes and grid`, icon: AXES_SVG },
   { id: 'background', label: msg`Background`, icon: wallpaperSvg },
   { id: 'ground', label: msg`Sky and ground`, icon: landscapeSvg },
   { id: 'marks', label: msg`Watermarks`, icon: watermarkSvg },
@@ -528,7 +528,7 @@ function AxesTab({ s, set }: TabProps) {
   return (
     <>
       <Choice
-        label={t`Show`}
+        label={t`Axes`}
         value={show === null ? 'view' : show ? 'on' : 'off'}
         options={AXES_SHOWN}
         labels={AXES_SHOWN_LABEL}
@@ -538,6 +538,13 @@ function AxesTab({ s, set }: TabProps) {
       <Color label={t`Green axis`} value={y ?? css(1)} onChange={(c) => axes({ y: c })} />
       <Color label={t`Blue axis`} value={z ?? css(2)} onChange={(c) => axes({ z: c })} />
       {own && <button type="button" style={{ ...BUTTON, alignSelf: 'flex-start' }} onClick={() => axes({ x: null, y: null, z: null })}><Trans>Standard colors</Trans></button>}
+      <Choice
+        label={t`Ground grid`}
+        value={s.grid.show === null ? 'view' : s.grid.show ? 'on' : 'off'}
+        options={AXES_SHOWN}
+        labels={AXES_SHOWN_LABEL}
+        onChange={(v) => set((d) => ({ ...d, grid: { show: v === 'view' ? null : v === 'on' } }))}
+      />
     </>
   )
 }

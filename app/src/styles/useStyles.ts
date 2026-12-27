@@ -82,6 +82,8 @@ interface Deps {
   docRev: number
   /** Show a style in the viewport. */
   show(style: StyleSettings | null, pictures: PictureSource): void
+  /** The person chose a style: a picture in it is seen from its own view. */
+  viewPicture?(): void
   markDirty(): void
   onError(err: unknown): void
 }
@@ -180,8 +182,11 @@ export function useStyles(deps: Deps): StylesController {
 
   // What the viewport shows follows the active style, whoever set it.
   const shown = active === null ? null : JSON.stringify(active.settings)
+  const chosen = useRef(false)
   useEffect(() => {
     depsRef.current.show(active?.settings ?? null, pictures)
+    if (chosen.current && active?.settings.background.picture?.camera != null) depsRef.current.viewPicture?.()
+    chosen.current = false
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `shown` is the active style's settings as text
   }, [shown, docGeneration, scene, pictures])
 
@@ -234,7 +239,11 @@ export function useStyles(deps: Deps): StylesController {
 
   const activate = useCallback((id: number | null) => {
     flush()
-    if (id === storedRef.current.active) return
+    if (id === storedRef.current.active) {
+      depsRef.current.viewPicture?.()
+      return
+    }
+    chosen.current = true
     edit((s) => s.set_active_style(id))
   }, [edit, flush])
 
@@ -242,6 +251,11 @@ export function useStyles(deps: Deps): StylesController {
     flush()
     const raw = { ...writeStyle(builtinSettings(style)), [ORIGIN]: `builtin:${style.id}` }
     const same = storedRef.current.entries.find((e) => JSON.stringify(readStyle(e.raw)) === JSON.stringify(builtinSettings(style)) && e.raw[ORIGIN] === raw[ORIGIN])
+    if (same !== undefined && same.id === storedRef.current.active) {
+      depsRef.current.viewPicture?.()
+      return
+    }
+    chosen.current = true
     edit((s) => s.set_active_style(same?.id ?? s.add_style(name, JSON.stringify(raw))))
   }, [edit, flush])
 
@@ -257,6 +271,7 @@ export function useStyles(deps: Deps): StylesController {
   const takeItem = useCallback((bytes: Uint8Array): boolean => {
     flush()
     let found = false
+    chosen.current = true
     edit((s) => {
       const id = s.insert_style_item(bytes)
       if (id === undefined) return

@@ -79,7 +79,7 @@ export function LibraryTile({
   return (
     <div
       id={tileElementId(item.file.fileName)}
-      className={`hwlib__tile${isMaterial ? ' hwlib__tile--material' : ''}${selected ? ' hwlib__tile--selected' : ''}${item.error ? ' hwlib__tile--error' : ''}`}
+      className={`hwlib__tile${isMaterial ? ' hwlib__tile--material' : ''}${item.category === 'style' ? ' hwlib__tile--style' : ''}${selected ? ' hwlib__tile--selected' : ''}${item.error ? ' hwlib__tile--error' : ''}`}
       role="option"
       aria-selected={selected}
       tabIndex={-1}

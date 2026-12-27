@@ -44,6 +44,7 @@ const FRAGMENT = `
   uniform vec3 uColor, uBottom, uInk;
   uniform float uGradient;
   uniform int uPaper;
+  uniform sampler2D uBoard;  // the board, drawn once for a size (BOARD below)
   uniform sampler2D uPicture;
   uniform float uPictureAlpha, uPictureAspect, uPictureCover;
   uniform float uSky; uniform vec3 uSkyColor, uHorizon;
@@ -68,10 +69,8 @@ const FRAGMENT = `
       float g = vnoise( vec2( px.x * 0.5, px.y * 0.05 ) );
       c = mix( c, uInk, smoothstep( 0.72, 0.95, f ) * 0.35 + smoothstep( 0.78, 1.0, g ) * 0.25 );
       c += ( fbm( px * 0.02 ) - 0.5 ) * 0.05 + ( hash( floor( px ) ) - 0.5 ) * 0.04;
-    } else if ( uPaper == 3 ) {    // a board wiped with a dry sponge
-      float s = fbm( vec2( px.x * 0.004 + px.y * 0.002, px.y * 0.012 ) + fbm( px * 0.003 ) * 2.0 );
-      c = mix( c, uInk, smoothstep( 0.35, 0.85, s ) * 0.16 );
-      c = mix( c, uInk, smoothstep( 0.8, 1.0, hash( floor( px * 0.8 ) ) ) * 0.05 );
+    } else if ( uPaper == 3 ) {    // a wiped board with its chalk ledge
+      c = texture2D( uBoard, vUv ).rgb;
     } else if ( uPaper == 4 ) {    // squares, every fifth line stronger
       float g = max( lineAt( px.x, 24.0, 1.0 ), lineAt( px.y, 24.0, 1.0 ) ) * 0.35;
       g = max( g, max( lineAt( px.x, 120.0, 1.2 ), lineAt( px.y, 120.0, 1.2 ) ) * 0.8 );
@@ -183,6 +182,126 @@ const FRAGMENT = `
   }
 `
 
+/** The chalkboard, a picture of its own: it takes many steps a pixel and
+ *  changes only with the size of the view and the colors. */
+const BOARD = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform vec2 uSize;
+  uniform vec3 uColor, uBottom, uInk;
+  uniform float uGradient;
+  // The view as the board counts it: a small one shows a smaller board and
+  // not a corner of a large one.
+  vec2 view;
+  ${STYLE_GLSL}
+  // A stick of chalk lying on the ledge: how much of the pixel it covers.
+  float stick( vec2 p, vec2 at, float len, float tilt ) {
+    vec2 d = p - at;
+    d = vec2( d.x * cos( tilt ) + d.y * sin( tilt ), d.y * cos( tilt ) - d.x * sin( tilt ) );
+    d = max( abs( d ) - vec2( len * 0.5 - 2.0, 1.2 ), 0.0 );
+    return 1.0 - smoothstep( 2.0, 3.0, length( d ) );
+  }
+
+  // A thin scratch from a to b, worn through in places.
+  float scratch( vec2 p, vec2 a, vec2 b ) {
+    vec2 ab = b - a;
+    float t = clamp( dot( p - a, ab ) / dot( ab, ab ), 0.0, 1.0 );
+    float d = length( p - a - ab * t + ( vnoise( vec2( t * 7.0, a.x ) ) - 0.5 ) * 3.0 );
+    return ( 1.0 - smoothstep( 0.4, 1.3, d ) ) * smoothstep( 0.35, 0.7, vnoise( vec2( t * 34.0, a.y ) ) );
+  }
+
+  // A board that has been wiped many times: a pale haze of chalk in the
+  // middle that gives way to the dark at the edges, the fine grain of the
+  // cloth across it, faint arcs, a few smears, scratches and specks. Below
+  // runs the ledge with chalk and the sponge.
+  vec3 board( vec3 c, vec2 px ) {
+    vec2 q = px / view;
+    float wide = view.x / view.y;
+    // Darker towards the edges.
+    vec2 off = ( q - vec2( 0.50, 0.44 ) ) * vec2( 1.0, 1.05 );
+    float mid = exp( - dot( off, off ) * 7.0 );
+    c *= 0.72 + 0.34 * mid;
+    float cloud = fbm( vec2( q.x * 3.2 * wide, q.y * 4.2 ) + 3.0 );
+    float haze = mid * ( 0.05 + 0.24 * smoothstep( 0.22, 0.80, cloud ) );
+    // The cloth goes to and fro, a little bent as the arm is.
+    float bend = px.y + ( q.x - 0.5 ) * ( q.x - 0.5 ) * view.x * 0.16;
+    float grain = vnoise( vec2( px.x * 0.010, bend * 0.55 ) ) * 0.55 + vnoise( vec2( px.x * 0.035, bend * 1.10 ) ) * 0.45;
+    float dust = 0.012 + haze * ( 0.45 + 1.1 * grain ) + ( grain - 0.5 ) * 0.022;
+    for ( int i = 0; i < 6; i ++ ) {
+      float k = float( i );
+      vec2 seed = vec2( k * 1.7 + 0.3, k * 0.9 + 4.1 );
+      // An arc of the arm: its elbow far below, the stroke soft at both rims.
+      vec2 at = vec2( ( 0.25 + 0.5 * hash( seed ) ) * view.x, view.y * ( 1.1 + 0.8 * hash( seed + 1.0 ) ) );
+      vec2 d = px - at;
+      float r = length( d ) - ( at.y - view.y * ( 0.06 + 0.80 * hash( seed + 2.0 ) ) );
+      float a = atan( d.x, -d.y );
+      float along = 1.0 - smoothstep( 0.1, 0.55, abs( a - ( hash( seed + 3.0 ) - 0.5 ) * 0.8 ) );
+      float streak = vnoise( vec2( r * 0.30, a * 9.0 + k * 9.0 ) );
+      // Sharp on the side the cloth stopped, fading on the other.
+      float body = smoothstep( -3.0, 2.0, r ) * exp( - max( r, 0.0 ) / 26.0 );
+      dust += body * along * ( 0.25 + 0.75 * streak ) * ( 0.035 + 0.05 * hash( seed + 4.0 ) );
+    }
+    for ( int i = 0; i < 5; i ++ ) {
+      float k = float( i );
+      vec2 seed = vec2( k * 2.3 + 1.1, k * 1.3 + 0.7 );
+      vec2 d = px - vec2( 0.08 + 0.84 * hash( seed ), 0.08 + 0.75 * hash( seed + 1.0 ) ) * view;
+      float tilt = ( hash( seed + 2.0 ) - 0.4 ) * 0.7;
+      d = vec2( d.x * cos( tilt ) + d.y * sin( tilt ), d.y * cos( tilt ) - d.x * sin( tilt ) );
+      float smear = exp( - pow( d.x / ( 34.0 + 46.0 * hash( seed + 3.0 ) ), 2.0 ) - pow( d.y / ( 7.0 + 9.0 * hash( seed + 4.0 ) ), 2.0 ) );
+      dust += smear * ( 0.4 + 0.9 * vnoise( vec2( d.x * 0.05, d.y * 0.6 + k ) ) ) * 0.17;
+    }
+    for ( int i = 0; i < 11; i ++ ) {
+      float k = float( i );
+      vec2 seed = vec2( k * 3.1 + 0.9, k * 2.7 + 1.9 );
+      vec2 from = vec2( hash( seed ), hash( seed + 1.0 ) * 0.9 ) * view;
+      float way = 1.5708 + ( hash( seed + 2.0 ) - 0.5 ) * 2.4;
+      float len = 26.0 + 190.0 * pow( hash( seed + 3.0 ), 3.0 );
+      dust += scratch( px, from, from + vec2( cos( way ), sin( way ) ) * len ) * ( 0.12 + 0.16 * hash( seed + 4.0 ) );
+    }
+    float ledge = view.y - 30.0;
+    // Dust settles above the ledge.
+    dust += 0.07 * smoothstep( 46.0, 0.0, ledge - px.y ) * fbm( vec2( px.x * 0.02, 3.0 ) );
+    c = mix( c, uInk, clamp( dust, 0.0, 1.0 ) );
+    // Specks, a few of them bright.
+    float speck = hash( floor( px * 0.9 ) );
+    c = mix( c, uInk, smoothstep( 0.90, 1.0, speck ) * 0.035 + step( 0.9985, speck ) * 0.28 );
+    c *= 1.0 - 0.35 * smoothstep( 12.0, 0.0, ledge - px.y ) * step( px.y, ledge );
+    if ( px.y > ledge ) {
+      float y = px.y - ledge;
+      float grain = vnoise( vec2( px.x * 0.012, y * 0.9 ) ) * 0.6 + vnoise( vec2( px.x * 0.05, y * 2.0 ) ) * 0.4;
+      vec3 wood = mix( vec3( 0.42, 0.28, 0.16 ), vec3( 0.60, 0.43, 0.26 ), grain );
+      // The upper face catches the light, the front edge below it does not.
+      c = y < 17.0 ? wood * ( 0.92 + 0.12 * y / 17.0 ) : wood * 0.62;
+      c = mix( c, vec3( 0.95 ), y < 17.0 ? 0.22 * smoothstep( 0.35, 0.8, fbm( vec2( px.x * 0.015, y * 0.12 ) ) ) : 0.0 );
+      c *= 1.0 - 0.45 * smoothstep( 4.0, 0.0, y );
+      c = mix( c, vec3( 0.80, 0.64, 0.42 ), ( 1.0 - smoothstep( 0.0, 1.2, abs( y - 17.0 ) ) ) * 0.7 );
+    }
+    // On it: chalk to the left, the sponge to the right.
+    vec2 on = vec2( px.x, px.y - ledge );
+    if ( abs( on.y - 6.0 ) < 40.0 ) {
+      float x = max( view.x * 0.07, 40.0 );
+      c *= 1.0 - 0.35 * max( stick( on, vec2( x + 1.0, 11.0 ), 46.0, 0.05 ), stick( on, vec2( x + 63.0, 12.0 ), 30.0, -0.12 ) );
+      c = mix( c, vec3( 0.95, 0.94, 0.90 ), stick( on, vec2( x, 8.0 ), 46.0, 0.05 ) );
+      c = mix( c, vec3( 0.93, 0.83, 0.45 ), stick( on, vec2( x + 62.0, 9.0 ), 30.0, -0.12 ) );
+      c = mix( c, vec3( 0.80, 0.50, 0.46 ), stick( on, vec2( x + 100.0, 8.0 ), 20.0, 0.2 ) );
+      vec2 q = on - vec2( view.x - max( view.x * 0.09, 70.0 ), 1.0 );
+      vec2 e = max( abs( q ) - vec2( 27.0, 7.0 ), 0.0 );
+      float sponge = 1.0 - smoothstep( 3.0, 4.2, length( e ) );
+      float hole = smoothstep( 0.62, 0.8, vnoise( q * 0.55 ) );
+      vec3 tone = mix( vec3( 0.86, 0.72, 0.38 ), vec3( 0.62, 0.48, 0.22 ), hole * 0.8 );
+      tone = mix( tone, vec3( 0.93 ), 0.35 * smoothstep( -2.0, 8.0, q.y ) );
+      c = mix( c, tone, sponge );
+    }
+    return c;
+  }
+
+  void main() {
+    view = uSize / clamp( uSize.y / 560.0, 0.22, 1.0 );
+    vec2 px = vec2( vUv.x, 1.0 - vUv.y ) * view;
+    gl_FragColor = vec4( clamp( board( mix( uColor, uBottom, uGradient * ( 1.0 - vUv.y ) ), px ), 0.0, 1.0 ), 1.0 );
+  }
+`
+
 /** A color as the picker shows it: the shader mixes in sRGB. */
 function screenColor(target: THREE.Color, hex: Hex): void {
   target.setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace)
@@ -228,6 +347,10 @@ export class StyleBackdrop {
   private readonly geometry = new THREE.PlaneGeometry(2, 2)
   private readonly cover: THREE.Mesh
   private readonly empty: THREE.DataTexture
+  private readonly boardMaterial: THREE.ShaderMaterial
+  private readonly boardScene = new THREE.Scene()
+  private readonly boardCamera = new THREE.Camera()
+  private board: { key: string; target: THREE.WebGLRenderTarget } | null = null
   private style: StyleSettings | null = null
   private pictureOf: PictureOf = () => null
   private view = { w: 1, h: 1 }
@@ -243,6 +366,7 @@ export class StyleBackdrop {
       uInk: { value: new THREE.Color() },
       uGradient: { value: 0 },
       uPaper: { value: 0 },
+      uBoard: { value: this.empty as THREE.Texture },
       uPicture: { value: this.empty as THREE.Texture },
       uPictureAlpha: { value: 0 },
       uPictureAspect: { value: 1 },
@@ -280,6 +404,11 @@ export class StyleBackdrop {
     const mesh = new THREE.Mesh(this.geometry, this.material)
     mesh.frustumCulled = false
     mesh.renderOrder = -3
+    mesh.onBeforeRender = (renderer) => this.drawBoard(renderer)
+    this.boardMaterial = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: BOARD, uniforms: { uDepth: { value: 0 }, uSize: uniforms.uSize, uColor: uniforms.uColor, uBottom: uniforms.uBottom, uInk: uniforms.uInk, uGradient: uniforms.uGradient }, depthTest: false, depthWrite: false })
+    const board = new THREE.Mesh(this.geometry, this.boardMaterial)
+    board.frustumCulled = false
+    this.boardScene.add(board)
     this.cover = new THREE.Mesh(this.geometry, this.coverMaterial)
     this.cover.frustumCulled = false
     // After every face and before the drawing on the ground.
@@ -289,12 +418,33 @@ export class StyleBackdrop {
     this.group.visible = false
   }
 
+  /** The board for the view about to be drawn, if it is not the last one.
+   *  Drawn at the resolution of the target. */
+  private drawBoard(renderer: THREE.WebGLRenderer): void {
+    if (this.style?.background.paper !== 'board') return
+    const target = renderer.getRenderTarget()
+    const size = target === null ? renderer.getDrawingBufferSize(new THREE.Vector2()) : new THREE.Vector2(target.width, target.height)
+    const { color, bottom, ink } = this.style.background
+    const key = [size.x, size.y, this.view.w, this.view.h, color, bottom, ink].join()
+    if (this.board?.key === key) return
+    if (this.board === null) this.board = { key, target: new THREE.WebGLRenderTarget(size.x, size.y, { depthBuffer: false }) }
+    else this.board.target.setSize(size.x, size.y)
+    this.board.key = key
+    renderer.setRenderTarget(this.board.target)
+    renderer.render(this.boardScene, this.boardCamera)
+    renderer.setRenderTarget(target)
+    this.material.uniforms.uBoard.value = this.board.target.texture
+  }
+
   /** The style to draw; null draws nothing. */
   setStyle(style: StyleSettings | null, pictureOf: PictureOf): void {
     this.style = style
     this.pictureOf = pictureOf
     this.group.visible = style !== null
-    if (style === null) return
+    if (style === null) {
+      this.freeBoard()
+      return
+    }
     const u = this.material.uniforms
     const { background, sky, ground } = style
     screenColor(u.uColor.value as THREE.Color, background.color)
@@ -315,6 +465,7 @@ export class StyleBackdrop {
     u.uPattern.value = GROUND_PATTERNS.indexOf(ground.pattern satisfies GroundPattern)
     u.uGroundAlpha.value = ground.opacity
     this.cover.visible = style.faces.mode === 'hidden'
+    if (background.paper !== 'board') this.freeBoard()
     this.placeMarks()
   }
 
@@ -348,7 +499,15 @@ export class StyleBackdrop {
     u.uParallel.value = (camera as THREE.OrthographicCamera).isOrthographicCamera === true ? 1 : 0
   }
 
+  private freeBoard(): void {
+    this.board?.target.dispose()
+    this.board = null
+    this.material.uniforms.uBoard.value = this.empty
+  }
+
   dispose(): void {
+    this.freeBoard()
+    this.boardMaterial.dispose()
     this.geometry.dispose()
     this.material.dispose()
     this.coverMaterial.dispose()

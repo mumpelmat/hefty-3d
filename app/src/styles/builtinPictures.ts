@@ -4,7 +4,10 @@
  * loaded when a style that uses one is shown.
  */
 
-const PICTURES: Record<string, () => Promise<{ default: string }>> = {}
+const PICTURES: Record<string, () => Promise<{ default: string }>> = {
+  // Made for Hefty with an image generator.
+  workbench: () => import('./pictures/workbench.webp'),
+}
 
 /** The picture `name` names, or null when it is none of the app's. */
 export function builtinPicture(name: string): Promise<Blob | null> | null {

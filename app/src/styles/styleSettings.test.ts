@@ -43,7 +43,10 @@ describe('styleSettings', () => {
   it('keeps a picture camera only when it is one', () => {
     const camera = { eye: [0, -4, 2], target: [0, 0, 0], up: [0, 0, 1], fovDeg: 40 }
     const read = (c: unknown) => readStyle({ background: { picture: { image: 'a.jpg', camera: c } } }).background.picture?.camera
-    expect(read(camera)).toEqual(camera)
+    // The picture's shape and the free place in it came later.
+    expect(read(camera)).toEqual({ ...camera, aspect: 1.5, room: null })
+    expect(read({ ...camera, aspect: 1.4, room: [1, 2, 3] })).toEqual({ ...camera, aspect: 1.4, room: [1, 2, 3] })
+    expect(read({ ...camera, room: [1, 0, 3] })?.room).toBeNull()
     expect(read({ ...camera, target: [0, -4, 2] })).toBeNull()
     expect(read({ ...camera, up: [0, 0] })).toBeNull()
   })

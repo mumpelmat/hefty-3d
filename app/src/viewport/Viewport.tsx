@@ -67,7 +67,8 @@ import { AmbientOcclusion } from './ambientOcclusion'
 import { StyleView, type PictureSource } from './styleView'
 import { SceneReflections } from './sceneReflections'
 import { StyleBackdrop } from './styleBackdrop'
-import { backdropColor, mixHex, readStyle, styleTheme, type Hex, type StyleSettings } from '../styles/styleSettings'
+import { backdropColor, mixHex, readStyle, styleTheme, type Hex, type PictureCamera, type StyleSettings } from '../styles/styleSettings'
+import { looksAsPicture, pictureView } from '../styles/pictureCamera'
 import { tagColor } from '../styles/tagColors'
 import { appSceneEnv } from './appSceneEnv'
 import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
@@ -1415,6 +1416,9 @@ export interface ViewportApi {
   setStyle?: (style: StyleSettings | null, pictures: PictureSource) => void
   /** What the view shows of a style, for tests: whether one is on and
    *  whether its pictures are there. */
+  /** Put the camera where the style's background picture was taken from,
+   *  the model in its place in it. False when the picture has no such view. */
+  viewStylePicture?: () => boolean
   getStyleInfo?: () => { on: boolean; ready: boolean }
   /** What the last frame drew for reflections of the model, for tests and
    *  the debug readout. */
@@ -8178,6 +8182,7 @@ export default function Viewport({
       up: [number, number, number]
     }): void {
       admitCameraState(state)
+      const frame = frameOf(state)
       const targetVec = new THREE.Vector3(state.target[0], state.target[1], state.target[2])
       controls.target.copy(targetVec)
       if (rig.projection === 'parallel') {
@@ -8195,7 +8200,7 @@ export default function Viewport({
       rig.setFov(state.fovDeg)
       // A scene camera holding a frame ratio: hold it (set before the
       // parallel toggle so the frustum is sized through the fit).
-      rig.setFrameAspect(state.aspectRatio ?? null)
+      rig.setFrameAspect(frame.aspect, frame.covers)
       rig.perspective.updateProjectionMatrix()
       if (state.projection === 'parallel') {
         rig.toggleProjection(targetVec)
@@ -8212,6 +8217,53 @@ export default function Viewport({
       holdFramePose(state)
       controls.update()
       scheduleRender()
+    }
+
+    /** The frame a view is shown in: that of the style's background picture
+     *  when the view is the picture's, which the window cuts as it cuts the
+     *  picture; else the one a scene camera stores. */
+    function frameOf(view: { projection: Projection; eye: [number, number, number]; target: [number, number, number]; fovDeg: number; aspectRatio?: number }): { aspect: number | null; covers: boolean } {
+      const picture = style?.background.picture ?? null
+      if (picture?.camera != null && view.projection === 'perspective' && looksAsPicture(picture.camera, view)) {
+        const { aspect } = picture.camera
+        // A picture shown whole leaves the frame whole, and at the sides or
+        // above and below the window sees past it.
+        return picture.fit === 'cover' ? { aspect, covers: true } : { aspect, covers: false }
+      }
+      return { aspect: view.aspectRatio ?? null, covers: false }
+    }
+
+    /** Go to the view the style's background picture was taken from, with
+     *  the model in its place. False when the style has none. */
+    let beforePicture: { state: Parameters<typeof tweenCameraState>[0]; camera: PictureCamera } | null = null
+    function viewStylePicture(): boolean {
+      const cam = style?.background.picture?.camera ?? null
+      if (cam === null) return false
+      const box = visibleModelBox()
+      const live = getCameraState()
+      if (beforePicture === null || !looksAsPicture(beforePicture.camera, live)) beforePicture = { state: live, camera: cam }
+      else beforePicture.camera = cam
+      tweenCameraState({ projection: 'perspective', ...pictureView(cam, box.isEmpty() ? null : { min: box.min.toArray(), max: box.max.toArray() }, el.clientWidth / Math.max(1, el.clientHeight)) }, 450)
+      return true
+    }
+
+    /** After a change of style: the view of a picture that is gone gives way
+     *  to the one before it, unless the person has moved on. */
+    function settlePictureView(): void {
+      const live = getCameraState()
+      const cam = style?.background.picture?.camera ?? null
+      if (cam !== null) {
+        if (cameraTween === null && looksAsPicture(cam, live) && live.projection === 'perspective') {
+          const frame = frameOf(live)
+          rig.setFrameAspect(frame.aspect, frame.covers)
+          holdFramePose(live)
+        }
+        return
+      }
+      if (beforePicture === null) return
+      const { state, camera: gone } = beforePicture
+      beforePicture = null
+      if (cameraTween === null && looksAsPicture(gone, live)) tweenCameraState(state, 450)
     }
 
     // ---- Scene frame hold (D5 viewport fit) ----
@@ -8346,7 +8398,8 @@ export default function Viewport({
       // The frame (if the destination holds one) takes hold at the start of
       // the move, so the whole tween renders through the destination's fit;
       // the pose it is armed against is the destination's.
-      rig.setFrameAspect(state.aspectRatio ?? null)
+      const frame = frameOf(state)
+      rig.setFrameAspect(frame.aspect, frame.covers)
       holdFramePose(state)
       // Before the first step, so the way there is not clamped either.
       admitCameraState(state)
@@ -8728,6 +8781,7 @@ export default function Viewport({
       sceneRenderer.setStyle(next, (kind, id) => tagColor(wasmScene, kind === 'object' ? 0 : 2, id))
       applySectionCutLook()
       applyTheme()
+      settlePictureView()
       scheduleRender()
     }
 
@@ -9189,7 +9243,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, viewStylePicture, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 

@@ -2539,6 +2539,7 @@ missing means Hew's own look for that part. Colors are `"#rrggbb"`.
 | `faces` | How faces are colored |
 | `edges` | Color, width, outlines and stroke of the edges |
 | `axes` | Whether the axes show (`null`: as the view has them) and their three colors (`null`: the usual ones) |
+| `grid` | Whether the ground grid shows (`null`: as the view has it) |
 | `background` | A color, a gradient, a paper or a picture behind the model |
 | `sky`, `ground` | The sky above the horizon and the ground plane |
 | `watermarks` | Up to two pictures over or behind the model |

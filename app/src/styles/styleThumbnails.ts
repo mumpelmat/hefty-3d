@@ -12,10 +12,16 @@ import { axisEdges, edgeLook, setEdgeLook } from '../viewport/edgeLook'
 import { StyleView, type PictureSource, type StyledScene } from '../viewport/styleView'
 import { MODEL_LIGHT_RIG, MODEL_SUN_POSITION } from '../viewport/sceneLook'
 import { TAG_COLORS } from './tagColors'
-import type { StyleSettings } from './styleSettings'
+import type { PictureCamera, StyleSettings } from './styleSettings'
+import { coveredFov, pictureView } from './pictureCamera'
 
 export const THUMB_W = 132
 export const THUMB_H = 88
+
+const STUDIO_EYE: [number, number, number] = [-3.4, -5.4, 2.7]
+const STUDIO_TARGET: [number, number, number] = [0.12, 0, 0.62]
+/** What the three things take up. */
+const STUDIO_BOX = { min: [-1.2, -1.1, 0], max: [1.57, 0.77, 1.5] }
 
 interface Piece {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhongMaterial>
@@ -40,8 +46,7 @@ class Studio implements StyledScene {
     sun.position.set(...MODEL_SUN_POSITION)
     this.scene.add(new THREE.AmbientLight(0xffffff, rig.ambient), sun)
     this.camera.up.set(0, 0, 1)
-    this.camera.position.set(-3.4, -5.4, 2.7)
-    this.camera.lookAt(0.12, 0, 0.62)
+    this.aim(null)
     const upright = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(Math.PI / 2)
     this.add(new THREE.BoxGeometry(1.7, 1.2, 0.9).translate(-0.35, 0.1, 0.45), 0xb98552, 0)
     this.add(upright(new THREE.CylinderGeometry(0.42, 0.42, 1.5, 48)).translate(1.15, 0.35, 0.75), 0xb23a33, 1)
@@ -76,6 +81,16 @@ class Studio implements StyledScene {
     return []
   }
 
+  /** The studio's own view, or the picture's with the three things in it. */
+  private aim(picture: PictureCamera | null): void {
+    const c = this.camera
+    const view = picture === null ? null : pictureView(picture, STUDIO_BOX)
+    c.position.set(...(view?.eye ?? STUDIO_EYE))
+    c.fov = picture === null ? 30 : coveredFov(picture, THUMB_W / THUMB_H)
+    c.lookAt(...(view?.target ?? STUDIO_TARGET))
+    c.updateProjectionMatrix()
+  }
+
   async draw(style: StyleSettings, pictures: PictureSource): Promise<string> {
     setFaceLook(this.faces, style.faces, style.axes)
     if (style.faces.mode === 'hidden') {
@@ -93,6 +108,7 @@ class Studio implements StyledScene {
     this.view.setStyle(small, pictures)
     for (let i = 0; i < 100 && !this.view.ready; i++) await new Promise((r) => setTimeout(r, 20))
     this.renderer.setClearColor(style.background.color)
+    this.aim(style.background.picture?.camera ?? null)
     this.view.draw(this.scene, this.camera, this, { target: null, width: THUMB_W * 2, height: THUMB_H * 2, scale: 2 }, () => this.renderer.render(this.scene, this.camera))
     return this.renderer.domElement.toDataURL('image/png')
   }

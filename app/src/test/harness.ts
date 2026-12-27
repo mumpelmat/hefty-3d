@@ -1442,6 +1442,8 @@ export interface HewTestHarness {
   reflectionInfo(): { mirrors: number; passes: number; probes: number; step: number }
   /** Whether a style is on and its pictures have arrived. */
   styleInfo(): { on: boolean; ready: boolean }
+  /** Go to the view of the style's background picture. */
+  viewStylePicture(): boolean
 }
 
 declare global {
@@ -2011,6 +2013,7 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     setReflections: (settings) => setReflectionsSetting({ ...getReflections(), ...settings }),
     redraw: () => deps.getViewportApi()?.captureFrame(),
     reflectionInfo: () => deps.getViewportApi()?.getReflectionInfo() ?? { mirrors: 0, passes: 0, probes: 0, step: 0 },
+    viewStylePicture: () => deps.getViewportApi()?.viewStylePicture?.() ?? false,
     styleInfo: () => deps.getViewportApi()?.getStyleInfo?.() ?? { on: false, ready: true },
     setRealisticMaterials: (on) => {
       const api = deps.getViewportApi()

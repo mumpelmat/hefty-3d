@@ -2765,6 +2765,7 @@ export default function App() {
   const stylesShow = useCallback((style: StyleSettings | null, pictures: PictureSource) => {
     viewportApi.current?.setStyle?.(style, pictures)
   }, [])
+  const stylesViewPicture = useCallback(() => void viewportApi.current?.viewStylePicture?.(), [])
   const stylesMarkDirty = useCallback(() => {
     setDocSession((s) => markNonUndoableDirty(s, NON_UNDOABLE_REASON.stylesEdited, Date.now()))
     armAutosaveTick()
@@ -2774,6 +2775,7 @@ export default function App() {
     docGeneration,
     docRev,
     show: stylesShow,
+    viewPicture: stylesViewPicture,
     markDirty: stylesMarkDirty,
     onError: (err) => handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined),
   })
@@ -2789,6 +2791,14 @@ export default function App() {
     const s = stylesRef.current.active?.settings
     if (s?.axes.show == null) setShowAxes((v) => !v)
     else stylesRef.current.change({ ...s, axes: { ...s.axes, show: !s.axes.show } })
+  }
+  // The grid the same way.
+  const styleGrid = styles.active?.settings.grid.show ?? null
+  const gridShown = styleGrid ?? showGrid
+  const toggleGrid = (): void => {
+    const s = stylesRef.current.active?.settings
+    if (s?.grid.show == null) setShowGrid((v) => !v)
+    else stylesRef.current.change({ ...s, grid: { show: !s.grid.show } })
   }
   /** The style's axis colors for what the page draws over the view. */
   const axisCss = useMemo((): CSSProperties => {
@@ -8892,7 +8902,7 @@ export default function App() {
       case 'toggle-part-axes':    setShowPartAxes(!getShowPartAxes()); break
       case 'toggle-realistic-materials': setRealisticMaterials(!currentRealisticMaterials()); break
       case 'reset-axes':         viewportApi.current?.resetAxes(); break
-      case 'toggle-grid':         setShowGrid((v) => !v); break
+      case 'toggle-grid':         toggleGrid(); break
       case 'toggle-xray':         toggleXray(); break
       case 'toggle-wireframe':    toggleWireframe(); break
       case 'toggle-guides':       setShowGuides((v) => !v); break
@@ -9651,7 +9661,7 @@ export default function App() {
       if (!String(err).startsWith('DocumentBusy')) throw err
     }
   }, [showAxes])
-  useEffect(() => { viewportApi.current?.setGridVisible(showGrid) }, [showGrid])
+  useEffect(() => { viewportApi.current?.setGridVisible(gridShown) }, [gridShown])
   useEffect(() => { viewportApi.current?.setPartAxesVisible(showPartAxes) }, [showPartAxes])
   useEffect(() => { viewportApi.current?.setRealisticMaterials(realisticMaterials) }, [realisticMaterials])
   useEffect(() => { viewportApi.current?.setRenderMode(renderMode) }, [renderMode])
@@ -9702,7 +9712,7 @@ export default function App() {
       'view-axes': axesShown,
       'view-part-axes': showPartAxes,
       'view-realistic-materials': realisticMaterials,
-      'view-grid': showGrid,
+      'view-grid': gridShown,
       'view-xray': xrayOn,
       'view-wireframe': wireframeOn,
       'view-guides': showGuides,
@@ -9829,7 +9839,7 @@ export default function App() {
     axesShown,
     showPartAxes,
     realisticMaterials,
-    showGrid,
+    gridShown,
     xrayOn,
     wireframeOn,
     showGuides,
@@ -10996,7 +11006,7 @@ export default function App() {
         sceneTransitionsChecked={sceneTransitionsOn}
         onToggleSceneTransitions={() => setSceneTransitions(!sceneTransitionsOn)}
         showAxes={axesShown}
-        showGrid={showGrid}
+        showGrid={gridShown}
         showGuides={showGuides}
         showTangentEdges={tangentEdgesVisible}
         onToggleAxes={() => {
@@ -11010,7 +11020,7 @@ export default function App() {
         showRealisticMaterials={realisticMaterials}
         onToggleRealisticMaterials={() => setRealisticMaterials(!currentRealisticMaterials())}
         onResetAxes={() => menuActionRef.current('reset-axes')}
-        onToggleGrid={() => setShowGrid((v) => !v)}
+        onToggleGrid={toggleGrid}
         xray={xrayOn}
         wireframe={wireframeOn}
         onToggleXray={toggleXray}
@@ -11091,7 +11101,7 @@ export default function App() {
           renderMode={renderMode}
           showAxes={axesShown}
           showPartAxes={showPartAxes}
-          showGrid={showGrid}
+          showGrid={gridShown}
           showGuides={showGuides}
           showTangentEdges={tangentEdgesVisible}
           ambientOcclusion={ambientOcclusionOn}
@@ -11834,6 +11844,7 @@ export default function App() {
             <StylesPanel
               styles={styles}
               library={libraryStyles}
+              onBackToPicture={stylesViewPicture}
               onTakeLibraryStyle={(row) => { if (!pulseIfHeld()) styles.takeItem(row.bytes) }}
               {...(libraryStore().available() ? { onSaveToLibrary: saveStyleToLibrary } : {})}
             />

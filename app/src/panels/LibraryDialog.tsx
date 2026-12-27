@@ -2648,6 +2648,10 @@ const LIBRARY_CSS = `
 .hwlib__grid-inner--material {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 }
+/* Three side by side however narrow, more in a wide window. */
+.hwlib__grid-inner--style {
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, calc((100% - 28px) / 3)), 1fr));
+}
 
 /* ---- Tiles ---------------------------------------------------------------*/
 .hwlib__tile {
@@ -2676,6 +2680,17 @@ const LIBRARY_CSS = `
 }
 .hwlib__tile--material .hwlib__tile-swatch {
   height: 92px;
+}
+/* A style's picture is a view of its own: it fills the tile. */
+.hwlib__grid-inner--style .hwlib__tile-thumb {
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+.hwlib__tile--style .hwlib__tile-thumb {
+  overflow: hidden;
+}
+.hwlib__tile--style .hwlib__tile-thumb-img {
+  object-fit: cover;
 }
 .hwlib__tile--selected .hwlib__tile-thumb,
 .hwlib__tile--selected .hwlib__tile-swatch {

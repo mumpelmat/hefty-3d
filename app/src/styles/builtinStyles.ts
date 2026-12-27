@@ -75,8 +75,8 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
   { id: 'marker', name: msg`Marker`, group: 'drawn', patch: { faces: { shade: 0.3 }, background: { color: '#fefefe' }, edges: { color: '#20242b', width: 3, outline: 5, stroke: 'marker' } } },
   { id: 'colored-pencil', name: msg`Colored pencil`, group: 'drawn', patch: { faces: { shade: 0.45, saturation: 0.75 }, background: { color: '#fffdf8', paper: 'canvas', ink: '#e6dfd0' }, edges: { color: '#5b4636', width: 2, outline: 2.8, stroke: 'pencil' } } },
   { id: 'coloring-book', name: msg`Coloring book`, group: 'drawn', patch: { faces: { mode: 'single', front: WHITE, back: WHITE, shade: 0, glass: false }, background: { color: WHITE }, edges: { color: '#000000', width: 4, outline: 5.5 } } },
-  { id: 'chalk-green', name: msg`Chalk on a green board`, group: 'drawn', patch: { faces: { mode: 'hidden', glass: false }, background: { color: '#23402f', paper: 'board', ink: '#cfe3d6' }, edges: { color: '#f4f4ec', width: 3, outline: 4, stroke: 'chalk' }, section: { color: '#ffd54f' } } },
-  { id: 'chalk-black', name: msg`Chalk on a blackboard`, group: 'drawn', patch: { faces: { mode: 'hidden', glass: false }, background: { color: '#1f2224', paper: 'board', ink: '#c9cdd0' }, edges: { color: '#f7f3e8', width: 3, outline: 4, stroke: 'chalk' }, section: { color: '#80deea' } } },
+  { id: 'chalk-green', name: msg`Chalk on a green board`, group: 'drawn', patch: { faces: { mode: 'hidden', glass: false }, background: { color: '#27483a', paper: 'board', ink: '#d3e4da' }, grid: { show: false }, edges: { color: '#f4f4ec', width: 3, outline: 4, stroke: 'chalk' }, section: { color: '#ffd54f' } } },
+  { id: 'chalk-black', name: msg`Chalk on a blackboard`, group: 'drawn', patch: { faces: { mode: 'hidden', glass: false }, background: { color: '#26282a', paper: 'board', ink: '#d6d8d8' }, grid: { show: false }, edges: { color: '#f7f3e8', width: 3, outline: 4, stroke: 'chalk' }, section: { color: '#80deea' } } },
   { id: 'sketch-paper', name: msg`Sketch paper`, group: 'drawn', patch: { faces: { shade: 0.5, saturation: 0.5 }, background: { color: '#f1e8d2', paper: 'paper', ink: '#c8b98f' }, edges: { color: '#4a3b2a', width: 1.6, outline: 2.6, stroke: 'pencil' } } },
   { id: 'kraft', name: msg`Kraft paper`, group: 'drawn', patch: { faces: { mode: 'single', front: '#f8f4ea', back: '#e7ddc8', shade: 0.4 }, background: { color: '#c79a68', paper: 'kraft', ink: '#8f6a41' }, edges: { color: '#2c2117', width: 2.4, outline: 3.6, stroke: 'crayon' } } },
   { id: 'comic', name: msg`Comic`, group: 'drawn', patch: { faces: { shade: 0.6, saturation: 1 }, background: { color: '#ffe95c', bottom: '#ff9f43', paper: 'dots', ink: '#e8641b' }, edges: { color: '#0a0a0a', width: 2.6, outline: 6 } } },
@@ -90,6 +90,26 @@ export const BUILTIN_STYLES: readonly BuiltinStyle[] = [
   { id: 'night', name: msg`Night`, group: 'landscape', patch: { sky: { show: true, color: '#060a18', horizon: '#1c2a4a' }, ground: { show: true, color: '#111b2b', pattern: 'asphalt' }, edges: { color: '#8fb3ff', outline: 1.5 }, section: { color: '#ffd54f' } } },
   { id: 'fog', name: msg`Fog`, group: 'landscape', patch: { faces: { saturation: 0.45, shade: 0.7 }, sky: { show: true, color: '#d3d9dd', horizon: '#e4e8ea' }, ground: { show: true, color: '#c7cdd0' }, edges: { color: '#5d666d' } } },
   { id: 'city', name: msg`City gray`, group: 'landscape', patch: { sky: { show: true, color: '#a9b8c6', horizon: '#e6ebef' }, ground: { show: true, color: '#8c9196', pattern: 'asphalt' }, edges: { color: '#20252a' } } },
+
+  // --------------------------------------------------------------- picture
+  {
+    id: 'timber-bench', name: msg`Timber construction`, group: 'picture',
+    patch: {
+      edges: { color: '#3b2412', outline: 1.8 }, axes: { show: false }, grid: { show: false }, section: { color: '#7a2d12' },
+      background: {
+        color: '#9a6a42',
+        picture: {
+          image: 'builtin:workbench', fit: 'cover', opacity: 1,
+          // Fitted to the four edges of the bench top, taken as 2.4 m wide;
+          // the origin is the middle of its free part.
+          camera: {
+            eye: [0.893, -1.8351, 0.7988], target: [0.1291, 0.001, 0.1243], up: [0, 0, 1], fovDeg: 37.002,
+            aspect: 1492 / 964, room: [1.4, 0.8, 0.55],
+          },
+        },
+      },
+    },
+  },
 
   // ----------------------------------------------------------------- model
   { id: 'cardboard', name: msg`Cardboard`, group: 'model', patch: { faces: { mode: 'single', front: '#cfa674', back: '#b98f5e' }, background: { color: '#efe7da', bottom: '#d9ccb6' }, edges: { color: '#7a5a34', width: 1.4 } } },

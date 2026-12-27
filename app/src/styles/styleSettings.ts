@@ -50,6 +50,12 @@ export interface PictureCamera {
   up: [number, number, number]
   /** Vertical angle over the whole height of the picture, in degrees. */
   fovDeg: number
+  /** Width of the picture over its height. */
+  aspect: number
+  /** The free space around the picture's origin the model is put into,
+   *  meters wide, deep and high; null when the camera stands in the model's
+   *  own coordinates (`pictureCamera.ts`). */
+  room: [number, number, number] | null
 }
 
 export interface BackgroundPicture {
@@ -106,6 +112,8 @@ export interface StyleSettings {
     y: Hex | null
     z: Hex | null
   }
+  /** The grid on the ground; `show` as for the axes, null for View ▸ Grid. */
+  grid: { show: boolean | null }
   background: {
     color: Hex
     /** The color at the bottom of the view, or null for one color. */
@@ -129,6 +137,7 @@ export const DEFAULT_STYLE: StyleSettings = {
   faces: { mode: 'material', front: '#f4f4f2', back: '#9fb0c0', shade: 1, saturation: 1, glass: true },
   edges: { show: true, color: '#1a1a1a', byAxis: false, width: 1, outline: 0, stroke: 'clean' },
   axes: { show: null, x: null, y: null, z: null },
+  grid: { show: null },
   background: { color: '#f2f5f9', bottom: null, paper: 'none', ink: '#c5ccd4', picture: null },
   sky: { show: false, color: '#9cc4e8', horizon: '#eaf3fa' },
   ground: { show: false, color: '#b9c3ce', pattern: 'none', opacity: 1 },
@@ -169,7 +178,8 @@ function readCamera(v: unknown): PictureCamera | null {
   const up = triple(v.up)
   if (eye === null || target === null || up === null) return null
   if (Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]) < 1e-6 || Math.hypot(...up) < 1e-6) return null
-  return { eye, target, up, fovDeg: num(v.fovDeg, 1, 150, 35) }
+  const room = triple(v.room)
+  return { eye, target, up, fovDeg: num(v.fovDeg, 1, 150, 35), aspect: num(v.aspect, 0.1, 10, 1.5), room: room !== null && room.every((n) => n > 0) ? room : null }
 }
 
 function readPicture(v: unknown): BackgroundPicture | null {
@@ -203,6 +213,7 @@ export function readStyle(raw: unknown, base: StyleSettings = DEFAULT_STYLE): St
   const faces = objectAt(s, 'faces')
   const edges = objectAt(s, 'edges')
   const axes = objectAt(s, 'axes')
+  const grid = objectAt(s, 'grid')
   const background = objectAt(s, 'background')
   const sky = objectAt(s, 'sky')
   const ground = objectAt(s, 'ground')
@@ -230,6 +241,7 @@ export function readStyle(raw: unknown, base: StyleSettings = DEFAULT_STYLE): St
       y: hexOrNull(axes.y, base.axes.y),
       z: hexOrNull(axes.z, base.axes.z),
     },
+    grid: { show: grid.show === null ? null : typeof grid.show === 'boolean' ? grid.show : base.grid.show },
     background: {
       color: hex(background.color, base.background.color),
       bottom: hexOrNull(background.bottom, base.background.bottom),

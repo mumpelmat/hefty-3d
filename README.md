@@ -223,7 +223,7 @@ and the Git history after that commit records each.
   and the browser.
 - Styles draw the model as a blueprint, a pencil sketch, a chalk drawing, a
   landscape and more: face colors, lines, background, sky and ground,
-  watermarks and filled section cuts. 44 come with the app.
+  watermarks and filled section cuts. 45 come with the app.
 - Metal, glass and polished materials reflect the model around them.
 - Scenes also keep the render mode, tangent edges, the clay view and the
   style.

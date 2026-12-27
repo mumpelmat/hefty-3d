@@ -10,7 +10,7 @@ Open **Styles** in the tray on the right, below Materials (**View ▸ Styles**).
 
 ## Choosing a style
 
-**Library** shows the styles that come with the app, in groups: basic, technical, hand-drawn, landscape, and model making. Click a picture and the model is drawn that way. Type in the search field to find one by name.
+**Library** shows the styles that come with the app, in groups: basic, technical, hand-drawn, landscape, with a picture, and model making. Click a picture and the model is drawn that way. Type in the search field to find one by name.
 
 The style you click is copied into the model and saved with the file. **In this model** lists the ones you have used. **Hefty default** goes back to the normal view and is always there. A SketchUp file also offers **From the file**, the background, sky, ground, and section look it was saved with.
 
@@ -26,13 +26,19 @@ Below the pictures are the settings of the style in use, one icon for each part.
 | --- | --- |
 | **Colors** | How faces are colored: by their materials, in one color with another for the back, by the axis they face, by tag, or not at all, so that only lines remain. **Shading** sets how much the light shapes them. |
 | **Lines** | Whether edges show, their width and color, a heavier **Outline** around the shapes, and the **Stroke**: clean, pencil, chalk, crayon, ink, or marker. Edges can take the color of the axis they run along. |
-| **Axes** | Whether the red, green, and blue axes show, or follow **View ▸ Axes**, and their colors. |
+| **Axes and grid** | Whether the axes and the grid on the ground show, or follow **View ▸ Axes** and **View ▸ Grid**, and the colors of the axes. |
 | **Background** | One color or two that blend, a paper with its pattern color (drawing paper, kraft paper, board, squared, graph paper, dotted, canvas), or a picture. |
 | **Sky and ground** | A sky with its horizon, and a ground with a color and a surface such as grass, snow, sand, or floor boards. |
 | **Watermarks** | Up to two pictures, such as a logo: where they are, how large, how strong, and whether they are in front of the model or behind it. |
 | **Section** | The color and width of the line where a section cuts the model, and a color that fills the cut faces. |
 
 **Reset** appears once you change a style that came with the app, and takes your changes back. Type in the name field to rename a style. **Duplicate** makes a copy to try something out. Undo does not cover styles, as it does not cover the camera.
+
+## Standing in a picture
+
+**Timber construction** shows a workshop, and your model stands on its workbench. The camera moves to where the picture was taken, so the perspective is right. A model that fits stands there at its true size, and a larger one becomes a scale model. You can move and turn it, and it stays on the bench.
+
+When you look around, the picture stays behind the model and no longer fits. **Back to the picture** in the **Background** tab returns to the view that does. A Scene keeps it too.
 
 ## Keeping your own
 

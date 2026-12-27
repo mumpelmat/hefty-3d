@@ -71,6 +71,9 @@ export class CameraRig {
   /** The stored aspect ratio (width/height) of the scene camera being shown,
    * or null for a free camera. See `setFrameAspect`. */
   private frameRatio: number | null = null
+  /** The frame fills the window and is cut by it, as a picture that covers
+   * it; else all of it stays in view. */
+  private frameCovers = false
   /** The viewport's own width / height, kept by `setAspect`. */
   private viewportRatio: number
 
@@ -203,6 +206,7 @@ export class CameraRig {
   private fitScale(): number {
     const a = this.frameRatio
     if (a === null) return 1
+    if (this.frameCovers) return Math.min(1, a / this.viewportRatio)
     return a / Math.min(a, this.viewportRatio)
   }
 
@@ -241,11 +245,15 @@ export class CameraRig {
    * shows the stored angle; a narrower one widens it so the frame's width
    * still fills the window (Hew draws no bars). Non-positive or non-finite
    * ratios release the frame. The stored angle is untouched.
+   *
+   * With `covers` the frame fills the window instead and what does not fit
+   * is cut off: the scale is `min(1, A / W)`.
    */
-  setFrameAspect(ratio: number | null): void {
+  setFrameAspect(ratio: number | null, covers = false): void {
     const next = ratio !== null && Number.isFinite(ratio) && ratio > 0 ? ratio : null
     this.refit(() => {
       this.frameRatio = next
+      this.frameCovers = next !== null && covers
     })
   }
 
