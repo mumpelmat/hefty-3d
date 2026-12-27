@@ -153,6 +153,8 @@ async function ready(over: Partial<LibraryDialogProps> = {}) {
   const view = render(<LibraryDialog {...p} />)
   await screen.findByRole('listbox')
   await vi.waitFor(() => expect(document.querySelector('.hwlib__detail:not(.hwlib__detail--empty)')).not.toBeNull())
+  // The key handler follows the selection in an effect: let it run.
+  await act(async () => {})
   return { ...view, p }
 }
 const toPlugins = () => fireEvent.click(segment('Plugins'))
