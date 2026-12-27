@@ -3,7 +3,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Hefty is an unofficial fork of Hew, version 1.6.1, maintained by Mattes
+> **Hefty is an unofficial fork of Hew, version 1.7.0, maintained by Mattes
 > Buskies / NoFog Studio
 > ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
@@ -177,7 +177,7 @@ holds the exhaustive references AI agents work from.
 ## Changes in this fork
 
 This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
-Version 1.6.1 of the fork carries the following changes, made by Mattes
+Version 1.7.0 of the fork carries the following changes, made by Mattes
 Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
 and the Git history after that commit records each.
 
@@ -223,8 +223,9 @@ and the Git history after that commit records each.
   and the browser.
 - Styles draw the model as a blueprint, a pencil sketch, a chalk drawing, a
   landscape and more: face colors, lines, background, sky and ground,
-  watermarks and filled section cuts. 50 come with the app. Six of them stand the model
-  in a picture, such as a workbench or a meadow, in the right perspective.
+  watermarks and filled section cuts. 50 come with the app. Six of them stand
+  the model in a picture, such as a workbench or a meadow, in the right
+  perspective, and a photo of your own can be lined up the same way.
 - Metal, glass and polished materials reflect the model around them.
 - Scenes also keep the render mode, tangent edges, the clay view and the
   style.

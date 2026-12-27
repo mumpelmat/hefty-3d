@@ -16,6 +16,8 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+## [1.7.0] (2026-12-27) - The "Styles" Release
+
 ### Added in Hefty
 
 - **Styles** decide how a model is drawn. The new **Styles** section of the tray has 50 of them, from blueprint, graph paper, and pencil to chalk on a wiped board, grass and sky, or a snowy landscape. One click draws the model in one, and every part of it can be changed: face colors, line width, outlines and stroke, the axes, their colors and the ground grid, background and paper, sky and ground, up to two watermarks, and the look of a section. The style is saved in the file, Scenes remember it, and prints and exported pictures show it. Hew and earlier Hefty versions open such a file, show it without the style, and keep it.
