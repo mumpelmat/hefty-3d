@@ -45,9 +45,13 @@ Matte is the plain setting: it takes the shine off a material and makes it fully
 
 Select a swatch and drag **Metallic** or **Reflection**, each from 0% to 100%. Metallic moves the surface from paint toward metal. Reflection runs from matte at 0% to a mirror at 100%. A plain material has both at 0%. Each change is one undo step. Files and other programs store the opposite of Reflection, called roughness: 75% reflection is a roughness of 0.25.
 
-With **View ▸ Realistic Materials** on, every material that isn't plain reflects a built-in studio: a bright ceiling, gray walls with upright light strips, and a dark floor. A polished surface shows the room sharply and a rougher one blurs it. Turn the view and the reflection moves across the face.
+With **View ▸ Realistic Materials** on, every material that isn't plain reflects its surroundings. A polished surface shows them sharply and a rougher one blurs them.
 
-The reflection is of that studio, never of your model. A Mirror face does not show the chair in front of it, and two mirrors facing each other show the room, not each other.
+- **Flat faces are mirrors.** A mirror on the wall, a polished floor, or a pane of glass shows the model in front of it. A mirror seen in another mirror shows it too.
+- **Round things**, such as a chrome tube or a copper pot, reflect what is around them, seen from their middle. Move something nearby, and the reflection follows a moment after you let go.
+- **Where there is no model**, a reflection shows a plain studio: a bright ceiling, gray walls with upright light strips, and a dark floor. With a style that has a sky or a ground, mirrors show those.
+
+[Reflections](/learn/viewing/#reflections) says how to set what this may cost on a slower computer.
 
 A see-through material keeps its whole reflection: Glass at 25% opacity reflects as brightly as it would at 100%, and a bright reflection covers part of what is behind it. Plain materials and unpainted faces look the same with the setting on or off, including a material made see-through with the Opacity slider alone.
 

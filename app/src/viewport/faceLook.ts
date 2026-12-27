@@ -28,6 +28,10 @@ export interface FaceLook {
   /** 1 while the line pass draws: a face then erases what lies behind it
    *  and leaves no color (`linePass.ts`). */
   hewMask: Uniform<number>
+  /** In a reflection: a mirror's plane, and one over how far it sees; what
+   *  is near that limit fades (`sceneReflections.ts`). 0 shows all. */
+  hewLimit: Uniform<THREE.Vector4>
+  hewLimitScale: Uniform<number>
 }
 
 /** A look that changes nothing. */
@@ -39,6 +43,8 @@ export function plainFaceLook(): FaceLook {
     hewShade: { value: 1 },
     hewSaturation: { value: 1 },
     hewMask: { value: 0 },
+    hewLimit: { value: new THREE.Vector4() },
+    hewLimitScale: { value: 0 },
   }
 }
 
@@ -84,6 +90,9 @@ uniform vec3 hewAxisX;
 uniform vec3 hewAxisY;
 uniform vec3 hewAxisZ;
 varying vec3 hewTagV;
+varying vec3 hewSpot;
+uniform vec4 hewLimit;
+uniform float hewLimitScale;
 `
 
 /** After the normal is known and before the light is worked out: the color
@@ -145,10 +154,20 @@ export function followFaceLook(
       replaced(
         shader.vertexShader,
         'void main() {',
-        '#ifdef USE_INSTANCING\nattribute vec3 hewTagI;\n#endif\nvarying vec3 hewTagV;\nvoid main() {',
+        '#ifdef USE_INSTANCING\nattribute vec3 hewTagI;\n#endif\nvarying vec3 hewTagV;\nvarying vec3 hewSpot;\nvoid main() {',
       ),
       '#include <begin_vertex>',
       '#include <begin_vertex>\n#ifdef USE_INSTANCING\nhewTagV = hewTagI;\n#else\nhewTagV = vec3( 0.0 );\n#endif',
+    )
+    shader.vertexShader = replaced(
+      shader.vertexShader,
+      '#include <project_vertex>',
+      `#include <project_vertex>
+	vec4 hewSpotPoint = vec4( transformed, 1.0 );
+	#ifdef USE_INSTANCING
+		hewSpotPoint = instanceMatrix * hewSpotPoint;
+	#endif
+	hewSpot = ( modelMatrix * hewSpotPoint ).xyz;`,
     )
     let fragment = replaced(shader.fragmentShader, 'void main() {', `${UNIFORMS}void main() {`)
     fragment = replaced(
@@ -164,7 +183,9 @@ export function followFaceLook(
     fragment = replaced(
       fragment,
       '#include <dithering_fragment>',
-      '#include <dithering_fragment>\nif ( hewMask > 0.5 ) gl_FragColor = vec4( 0.0 );',
+      `#include <dithering_fragment>
+	if ( hewMask > 0.5 ) gl_FragColor = vec4( 0.0 );
+	if ( hewLimitScale > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 1.0, ( dot( hewSpot, hewLimit.xyz ) + hewLimit.w ) * hewLimitScale );`,
     )
     if (m instanceof THREE.MeshStandardMaterial) {
       // Fully rough and not metallic: `ReflectiveMaterial` shades that as it

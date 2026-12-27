@@ -13,10 +13,18 @@ export interface EdgeLook {
   hewByAxis: { value: number }
   /** The plain color, by which an edge that is not picked out is known. */
   hewPlain: { value: THREE.Color }
+  /** As in `faceLook.ts`. */
+  hewLimit: { value: THREE.Vector4 }
+  hewLimitScale: { value: number }
 }
 
 export function edgeLook(): EdgeLook {
-  return { hewByAxis: { value: 0 }, hewPlain: { value: new THREE.Color(0) } }
+  return {
+    hewByAxis: { value: 0 },
+    hewPlain: { value: new THREE.Color(0) },
+    hewLimit: { value: new THREE.Vector4() },
+    hewLimitScale: { value: 0 },
+  }
 }
 
 export function setEdgeLook(look: EdgeLook, edges: StyleSettings['edges'] | null): void {
@@ -41,10 +49,15 @@ export function axisEdges(m: THREE.LineBasicMaterial, look: EdgeLook): THREE.Lin
       '#include <project_vertex>',
       '#include <project_vertex>\nhewWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
     )
+    shader.fragmentShader = replaced(
+      shader.fragmentShader,
+      '#include <premultiplied_alpha_fragment>',
+      '#include <premultiplied_alpha_fragment>\nif ( hewLimitScale > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 1.0, ( dot( hewWorld, hewLimit.xyz ) + hewLimit.w ) * hewLimitScale );',
+    )
     // Along a line the world position changes in the line's own direction,
     // whichever way the pixel's derivative is taken.
     shader.fragmentShader = replaced(
-      replaced(shader.fragmentShader, 'void main() {', 'varying vec3 hewWorld;\nuniform float hewByAxis;\nuniform vec3 hewPlain;\nvoid main() {'),
+      replaced(shader.fragmentShader, 'void main() {', 'varying vec3 hewWorld;\nuniform float hewByAxis;\nuniform vec3 hewPlain;\nuniform vec4 hewLimit;\nuniform float hewLimitScale;\nvoid main() {'),
       '#include <color_fragment>',
       `#include <color_fragment>
       if ( hewByAxis > 0.5 && distance( diffuse, hewPlain ) < 0.004 ) {

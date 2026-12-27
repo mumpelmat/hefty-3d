@@ -24,6 +24,7 @@ import { paneAllowed, previewBuild } from '../preview'
 import { PluginsSettings } from '../preview/loaderRoots'
 import { PREVIEW_SETTINGS } from '../preview/copy'
 import { PreviewPane } from '../preview/PreviewPane'
+import { ViewPane } from './ViewPane'
 import {
   getLengthUnit,
   setLengthUnit,
@@ -604,6 +605,11 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           <div style={sectionHeaderStyle}>{t`Controls`}</div>
           <div style={{ ...cardStyle, display: 'block' }}>
             <ControlsPane />
+          </div>
+
+          <div style={sectionHeaderStyle}>{t`View`}</div>
+          <div style={{ ...cardStyle, display: 'block' }}>
+            <ViewPane />
           </div>
 
           <div style={sectionHeaderStyle}>{t`Appearance`}</div>

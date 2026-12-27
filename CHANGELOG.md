@@ -18,8 +18,10 @@ files altogether says so under **Changed**.
 
 ### Added in Hefty
 
-- **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. They reflect a built-in studio, not the model. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)
+- **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)
+- **Reflections show the model.** Flat mirrors, polished floors, and glass show what stands in front of them, mirrors in mirrors included. Round things such as a chrome tube reflect what is around them. **Settings ▸ View ▸ Reflections** sets quality, the number of flat mirrors, depth, and reach. With Automatic, reflections get coarser while the view moves if the computer can't keep up, and are drawn in full once it rests. Prints and exported pictures show them too.
 - The Materials panel has a **Presets** row, also from Hew: Mirror, Glass, Water, Polished metal, and Matte.
+- On Windows, Settings has the View options: zoom speed, camera, hints, and reflections.
 - GLB and USDZ export write a material's metallic and roughness, and importing a glTF or GLB file reads them.
 
 ### Changed in Hefty

@@ -32,9 +32,21 @@ import {
   setMeasurementsPosition,
   subscribeMeasurementsPosition,
   type MeasurementsPosition,
+  getReflections,
+  setReflections,
+  subscribeReflections,
+  getRealisticMaterials,
+  setRealisticMaterials,
+  subscribeRealisticMaterials,
+  currentRealisticMaterials,
+  MAX_REFLECTION_DEPTH,
+  MAX_REFLECTION_MIRRORS,
+  REFLECTION_REACHES,
 } from './view'
+import { formatLength } from './units'
+import type { ReflectionQuality } from '../viewport/sceneReflections'
 import { useViewSetting } from './useViewSetting'
-import { SettingsForm, SettingsRow, SettingsSeparator, SettingsNote } from './SettingsForm'
+import { SettingsForm, SettingsRow, SettingsSeparator, SettingsNote, settingsOptionStyle, settingsSelectStyle } from './SettingsForm'
 
 // Checkboxes and radios carry their own inline <label> (macOS puts the text
 // to the right of the control), so the row label is a plain span.
@@ -54,6 +66,126 @@ const sliderScaleStyle: CSSProperties = {
   justifyContent: 'space-between',
   fontSize: '11px',
   color: 'var(--text-faint, #888)',
+}
+
+const QUALITY_OPTIONS: { value: ReflectionQuality; label: MessageDescriptor }[] = [
+  { value: 'auto', label: msg`Automatic` },
+  { value: 'low', label: msg`Low` },
+  { value: 'medium', label: msg`Medium` },
+  { value: 'high', label: msg`High` },
+]
+
+/** Settings ▸ View ▸ Reflections: whether shiny materials show the model,
+ *  and how much of the machine that may take. */
+function ReflectionRows() {
+  const { t, i18n } = useLingui()
+  const r = useViewSetting(getReflections, subscribeReflections)
+  // Follows the graphics card until it is chosen, hence the resolved value.
+  useViewSetting(getRealisticMaterials, subscribeRealisticMaterials)
+  const realistic = currentRealisticMaterials()
+  const off = !realistic || !r.scene
+  const dim: CSSProperties = off ? { opacity: 0.5 } : {}
+  return (
+    <>
+      <SettingsRow label={t`Reflections`} alignTop>
+        <div style={choiceColumnStyle}>
+          <label style={choiceLabelStyle}>
+            <input type="checkbox" checked={realistic} onChange={(e) => setRealisticMaterials(e.target.checked)} />
+            <span><Trans>Realistic Materials</Trans></span>
+          </label>
+          <label style={{ ...choiceLabelStyle, ...(realistic ? {} : { opacity: 0.5, cursor: 'default' }) }}>
+            <input
+              type="checkbox"
+              checked={r.scene}
+              disabled={!realistic}
+              onChange={(e) => setReflections({ ...getReflections(), scene: e.target.checked })}
+            />
+            <span><Trans>Reflect the model</Trans></span>
+          </label>
+        </div>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>
+          Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain
+          studio, which costs almost nothing.
+        </Trans>
+      </SettingsNote>
+
+      <SettingsRow label={t`Quality`} htmlFor="settings-view-reflection-quality">
+        <select
+          id="settings-view-reflection-quality"
+          value={r.quality}
+          disabled={off}
+          onChange={(e) => setReflections({ ...getReflections(), quality: e.target.value as ReflectionQuality })}
+          style={settingsSelectStyle}
+        >
+          {QUALITY_OPTIONS.map((o) => <option key={o.value} value={o.value} style={settingsOptionStyle}>{i18n._(o.label)}</option>)}
+        </select>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>
+          Automatic draws reflections in full while the view rests, and coarser while it moves if your computer
+          can't keep up.
+        </Trans>
+      </SettingsNote>
+
+      <SettingsRow label={t`Flat mirrors`} htmlFor="settings-view-reflection-mirrors">
+        <div style={{ width: '220px', display: 'flex', gap: '8px', alignItems: 'center', ...dim }}>
+          <input
+            id="settings-view-reflection-mirrors"
+            type="range"
+            min={1}
+            max={MAX_REFLECTION_MIRRORS}
+            step={1}
+            value={r.mirrors}
+            disabled={off}
+            onChange={(e) => setReflections({ ...getReflections(), mirrors: Number(e.target.value) })}
+            style={{ flex: 1, margin: 0 }}
+          />
+          <span style={{ width: '24px', textAlign: 'end' }}>{r.mirrors}</span>
+        </div>
+      </SettingsRow>
+      <SettingsRow label={t`Depth`} htmlFor="settings-view-reflection-depth">
+        <div style={{ width: '220px', display: 'flex', gap: '8px', alignItems: 'center', ...dim }}>
+          <input
+            id="settings-view-reflection-depth"
+            type="range"
+            min={1}
+            max={MAX_REFLECTION_DEPTH}
+            step={1}
+            value={r.depth}
+            disabled={off}
+            onChange={(e) => setReflections({ ...getReflections(), depth: Number(e.target.value) })}
+            style={{ flex: 1, margin: 0 }}
+          />
+          <span style={{ width: '24px', textAlign: 'end' }}>{r.depth}</span>
+        </div>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>
+          Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror
+          shows inside another one, and each step takes several times as long.
+        </Trans>
+      </SettingsNote>
+
+      <SettingsRow label={t`Reach`} htmlFor="settings-view-reflection-reach">
+        <select
+          id="settings-view-reflection-reach"
+          value={r.reach}
+          disabled={off}
+          onChange={(e) => setReflections({ ...getReflections(), reach: Number(e.target.value) })}
+          style={settingsSelectStyle}
+        >
+          {REFLECTION_REACHES.map((m) => (
+            <option key={m} value={m} style={settingsOptionStyle}>{m === 0 ? t`Everything` : formatLength(m)}</option>
+          ))}
+        </select>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>What stands farther from a mirror than this fades out of its reflection.</Trans>
+      </SettingsNote>
+    </>
+  )
 }
 
 const POSITION_OPTIONS: { value: MeasurementsPosition; label: MessageDescriptor }[] = [
@@ -147,6 +279,10 @@ export function ViewPane() {
       <SettingsNote>
         <Trans>Where the box that shows the number you are typing sits. The fly speed readout moves with it.</Trans>
       </SettingsNote>
+
+      <SettingsSeparator />
+
+      <ReflectionRows />
     </SettingsForm>
   )
 }

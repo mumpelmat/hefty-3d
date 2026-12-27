@@ -32,7 +32,8 @@ import type { PrintPageModel } from '../print/PrintDocument'
 import type { PrintPlan } from '../print/printJob'
 import { buildPdfFromSpec, setPdfPlanTap, type PdfSpec } from '../print/pdf'
 import type { ViewportApi } from '../viewport/Viewport'
-import { setRealisticMaterials as setRealisticMaterialsSetting } from '../settings/view'
+import { getReflections, setRealisticMaterials as setRealisticMaterialsSetting, setReflections as setReflectionsSetting } from '../settings/view'
+import type { ReflectionSettings } from '../viewport/sceneReflections'
 import { readStyle } from '../styles/styleSettings'
 import type { IsolationTarget } from '../viewport/isolation'
 import { nodeKindToNumber, type NodeKind, type NodeRef, type SelItem } from '../panels/treeModel'
@@ -1433,6 +1434,12 @@ export interface HewTestHarness {
   /** Draw the view in a style given as its settings JSON (null: Hew's own
    *  look), past the document. Its pictures are `data:` URLs. */
   previewStyle(json: string | null): void
+  /** Settings ▸ View ▸ Reflections, any of its members. */
+  setReflections(settings: Partial<ReflectionSettings>): void
+  /** Draw a frame now. */
+  redraw(): void
+  /** What the last frame drew for reflections of the model. */
+  reflectionInfo(): { mirrors: number; passes: number; probes: number; step: number }
   /** Whether a style is on and its pictures have arrived. */
   styleInfo(): { on: boolean; ready: boolean }
 }
@@ -2001,6 +2008,9 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       if (api === null) return
       api.setStyle(json === null ? null : readStyle(JSON.parse(json)), async (name) => (await fetch(name)).blob())
     },
+    setReflections: (settings) => setReflectionsSetting({ ...getReflections(), ...settings }),
+    redraw: () => deps.getViewportApi()?.captureFrame(),
+    reflectionInfo: () => deps.getViewportApi()?.getReflectionInfo() ?? { mirrors: 0, passes: 0, probes: 0, step: 0 },
     styleInfo: () => deps.getViewportApi()?.getStyleInfo() ?? { on: false, ready: true },
     setRealisticMaterials: (on) => {
       const api = deps.getViewportApi()

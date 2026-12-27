@@ -102,13 +102,28 @@ None of this does anything under Parallel Projection — a parallel view has no 
 - **View ▸ Wireframe** draws only the edges, including the ones a face would normally hide. Faces are not there for clicking either: hovering where a face would be finds no face to snap to, select, push/pull, or paint, and drawing lands on the ground, a locked plane, or an edge or point. To select an object, click one of its edges.
 - **View ▸ Clay Model** shows every face in one matt light tone, without colors, pictures, or gloss, so you see the form alone. Turn on Ambient Occlusion with it for soft shading in the corners. **Clay: Keep Transparent Materials** decides about glass: on, it stays see-through; off, it turns into clay too. Clay goes with X-ray and changes nothing in Wireframe. Your materials are untouched, and exported models keep them. A print or image capture shows the clay.
 - X-ray and Wireframe are one setting: choosing one turns the other off, and choosing the one that's on returns to the normal view. On the dark theme both draw edges in a light gray so they read against the background. They apply to this window only, are not saved in the file, and start off in a new session. A print or image capture shows the model the way it looks on screen.
-- **View ▸ Realistic Materials** draws metallic and polished materials with reflections ([Materials](/learn/materials/#metallic-and-reflection)). What they reflect is a built-in studio, never the model: a mirror does not show the objects in front of it. Plain materials and unpainted faces look the same on or off. With it off, those materials get a highlight and no reflection. The dark theme draws reflections at about half the light theme's brightness.
+- **View ▸ Realistic Materials** draws metallic and polished materials with reflections ([Materials](/learn/materials/#metallic-and-reflection)). Mirrors, metal, and polished floors show the model around them. Plain materials and unpainted faces look the same on or off. With it off, those materials get a highlight and no reflection. The dark theme draws reflections at about half the light theme's brightness.
 - Realistic Materials belongs to the app on this computer, not to the document. Every open window follows it, it stays set between sessions, and Scenes do not store it. Until you choose, it is on where the graphics card draws the view and off where the view is drawn in software, which reflections slow down. It is also in the command palette as "Toggle Realistic Materials" and has no shortcut until you give it one in Settings ▸ Controls.
 - Shop Mode and the Library's View in 3D follow the same setting. A model embedded in a web page with `<hew-viewer>` has no switch: it reflects wherever the visitor's browser draws with the graphics card. A print in the As shown style shows reflections at the light theme's brightness, whichever theme is on; Line art has none. Library thumbnails and the images `hew.view.snapshot` and `hew-cli` make have none.
 - The **Outliner** and **Tags** panels have per-object and per-tag visibility toggles ([Organizing your model](/learn/organizing/)).
 - **Scenes** save a whole view — camera, hidden objects and tags, section cut, and these toggles — and bring it back in one click ([Scenes](/learn/scenes/)).
 - When you double-click into a group, component, or object to edit it, the rest of the scene dims so your editing context is unmistakable. Press `Esc` to step back out one level.
 - **View ▸ Isolate While Editing** hides the rest instead of dimming it. While something is open, only its own parts are drawn, picked, and snapped to, and stepping out brings everything back. Parts you hid yourself stay hidden, and loose lines stay visible but dimmed. **Isolate** in the dock at the bottom does the same while something is open. The setting stays on until you turn it off there, in the menu, or with **Show everything**.
+
+
+### Reflections
+
+**Settings ▸ View ▸ Reflections** decides how much of your computer reflections may take:
+
+- **Reflect the model**: turn it off, and shiny materials show the plain studio only. That costs almost nothing.
+- **Quality**: how sharp reflections are. **Automatic** draws them in full while the view rests. While it moves, they get coarser and fewer if your computer can't keep up.
+- **Flat mirrors**: how many flat faces reflect at once, the largest in view first. Hew draws the model once more for each.
+- **Depth**: how often a mirror shows inside another one. 1 is not at all. Each step takes several times as long.
+- **Reach**: what stands farther from a mirror than this fades out of its reflection.
+
+In a large model on a slower computer, start with fewer mirrors and a depth of 1.
+
+The Library's View in 3D and `<hew-viewer>` show the studio only.
 
 ## Looking inside with a Section Plane
 

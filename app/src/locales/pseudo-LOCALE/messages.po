@@ -2104,6 +2104,14 @@ msgstr ""
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Automatic"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+msgstr ""
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Automatically download and install updates"
@@ -4123,6 +4131,7 @@ msgstr ""
 msgid "Deleting a Scene can't be undone."
 msgstr ""
 
+#: src/settings/ViewPane.tsx
 #: src/viewport/MeasurementBox.tsx
 msgid "Depth"
 msgstr ""
@@ -4549,6 +4558,10 @@ msgstr ""
 msgid "duplicate"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+msgstr ""
+
 #: src/kernelErrorCopy/loft.ts
 msgid "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
 msgstr ""
@@ -4768,6 +4781,10 @@ msgstr ""
 
 #: src/panels/LibraryUpdateReview.tsx
 msgid "Every part from the Library matches it."
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Everything"
 msgstr ""
 
 #: src/panels/SourceUpdateReview.tsx
@@ -5118,6 +5135,10 @@ msgstr ""
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Fixed in Hefty {v}"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Flat mirrors"
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -6187,6 +6208,10 @@ msgid "Hide tray"
 msgstr ""
 
 #: src/settings/ViewPane.tsx
+msgid "High"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
 msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 msgstr ""
 
@@ -7238,6 +7263,10 @@ msgstr ""
 msgid "Looking…"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Low"
+msgstr ""
+
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr ""
@@ -7431,6 +7460,10 @@ msgstr ""
 msgid "Measuring the compressed size…"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Medium"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Mend"
 msgstr ""
@@ -7578,6 +7611,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Mirror the selection across the plane through its center, across the red axis."
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -9655,6 +9692,7 @@ msgid "Quadrant"
 msgstr ""
 
 #: src/panels/ExportDialog.tsx
+#: src/settings/ViewPane.tsx
 msgid "Quality"
 msgstr ""
 
@@ -9706,6 +9744,10 @@ msgstr ""
 
 #: src/panels/LibraryDialog.tsx
 msgid "Re-render Thumbnail"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Reach"
 msgstr ""
 
 #: src/settings/serverForm.ts
@@ -9767,6 +9809,7 @@ msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/settings/ViewPane.tsx
 msgid "Realistic Materials"
 msgstr ""
 
@@ -9886,6 +9929,10 @@ msgstr ""
 msgid "reference"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Reflect the model"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection"
 msgstr ""
@@ -9896,6 +9943,10 @@ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Reflections"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
@@ -14542,6 +14593,7 @@ msgstr ""
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
 msgstr ""
@@ -14681,6 +14733,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "What stands farther from a mirror than this fades out of its reflection."
 msgstr ""
 
 #: src/panels/ReportBugDialog.tsx

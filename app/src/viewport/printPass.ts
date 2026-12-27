@@ -29,6 +29,7 @@ import * as THREE from 'three'
 import type { CameraRig } from './cameraRig'
 import type { RenderMode, SceneRenderer } from './SceneRenderer'
 import type { StyleView } from './styleView'
+import type { SceneReflections } from './sceneReflections'
 import { needsLinePass } from './linePass'
 import { getFatLineResolution, makeFatSegments, disposeFatSegments, setFatLineWidthScale, updateFatLineResolutions } from './fatLine'
 import { GUIDE_COLOR } from './guideColors'
@@ -116,6 +117,8 @@ export interface PrintPassHandles {
   reflectionStrength: number
   /** The style the model is drawn in; an As shown page takes it over. */
   styleView: StyleView
+  /** The model in its own mirrors, drawn anew for each page. */
+  reflections: Pick<SceneReflections, 'update'>
   gridAxes: THREE.Object3D[]
   hideAlways: THREE.Object3D[]
   /** Live viewport CSS size, to restore fat-line resolution / billboards. */
@@ -842,6 +845,7 @@ async function renderPrintPagesNow(
       // which takes its own viewport from the target), then restore.
       renderer.setViewport(0, 0, W, H)
       if (withBackdrop) h.styleView.aim(cam, W / k, H / k)
+      if (opts.style === 'shaded') h.reflections.update(cam, W, H, false, performance.now(), true)
       // A style draws its edges over the finished page, or has none.
       const thinEdges = styled !== null && styled.edges.show && !needsLinePass(styled)
       if (styled !== null && !thinEdges) sceneRenderer.setEdgesDrawn(false)

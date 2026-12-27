@@ -2104,6 +2104,14 @@ msgstr "Auto"
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "Auto follows your OS's light/dark appearance setting."
 
+#: src/settings/ViewPane.tsx
+msgid "Automatic"
+msgstr "Automatic"
+
+#: src/settings/ViewPane.tsx
+msgid "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+msgstr "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Automatically download and install updates"
@@ -4127,6 +4135,7 @@ msgstr "Deleted material \"{name}\"."
 msgid "Deleting a Scene can't be undone."
 msgstr "Deleting a Scene can't be undone."
 
+#: src/settings/ViewPane.tsx
 #: src/viewport/MeasurementBox.tsx
 msgid "Depth"
 msgstr "Depth"
@@ -4553,6 +4562,10 @@ msgstr "Drop open failed: {reason}"
 msgid "duplicate"
 msgstr "duplicate"
 
+#: src/settings/ViewPane.tsx
+msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+msgstr "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+
 #: src/kernelErrorCopy/loft.ts
 msgid "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
 msgstr "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
@@ -4773,6 +4786,10 @@ msgstr "Every object in the model is solid."
 #: src/panels/LibraryUpdateReview.tsx
 msgid "Every part from the Library matches it."
 msgstr "Every part from the Library matches it."
+
+#: src/settings/ViewPane.tsx
+msgid "Everything"
+msgstr "Everything"
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Everything from your sources is up to date."
@@ -5123,6 +5140,10 @@ msgstr "Fixed"
 #: src/panels/SentReportsDialog.tsx
 msgid "Fixed in Hefty {v}"
 msgstr "Fixed in Hefty {v}"
+
+#: src/settings/ViewPane.tsx
+msgid "Flat mirrors"
+msgstr "Flat mirrors"
 
 #: src/health/healthCopy.ts
 msgid "Flat panel"
@@ -6193,6 +6214,10 @@ msgid "Hide tray"
 msgstr "Hide tray"
 
 #: src/settings/ViewPane.tsx
+msgid "High"
+msgstr "High"
+
+#: src/settings/ViewPane.tsx
 msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 msgstr "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 
@@ -7244,6 +7269,10 @@ msgstr "Looked at the current view"
 msgid "Looking…"
 msgstr "Looking…"
 
+#: src/settings/ViewPane.tsx
+msgid "Low"
+msgstr "Low"
+
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr "Made by NoFog Studio: <0>nofogstudio.de</0>"
@@ -7437,6 +7466,10 @@ msgstr "Measuring only; no guide will be created."
 msgid "Measuring the compressed size…"
 msgstr "Measuring the compressed size…"
 
+#: src/settings/ViewPane.tsx
+msgid "Medium"
+msgstr "Medium"
+
 #: src/health/healthCopy.ts
 msgid "Mend"
 msgstr "Mend"
@@ -7585,6 +7618,10 @@ msgstr "Mirror the selection across the plane through its center, across the gre
 #: src/palette/registry.ts
 msgid "Mirror the selection across the plane through its center, across the red axis."
 msgstr "Mirror the selection across the plane through its center, across the red axis."
+
+#: src/settings/ViewPane.tsx
+msgid "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
+msgstr "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
 
 #: src/health/healthCopy.ts
 msgid "Missing textures ({textures})"
@@ -9661,6 +9698,7 @@ msgid "Quadrant"
 msgstr "Quadrant"
 
 #: src/panels/ExportDialog.tsx
+#: src/settings/ViewPane.tsx
 msgid "Quality"
 msgstr "Quality"
 
@@ -9713,6 +9751,10 @@ msgstr "Re-render thumbnail"
 #: src/panels/LibraryDialog.tsx
 msgid "Re-render Thumbnail"
 msgstr "Re-render Thumbnail"
+
+#: src/settings/ViewPane.tsx
+msgid "Reach"
+msgstr "Reach"
 
 #: src/settings/serverForm.ts
 msgid "Reachable, but {host} isn't serving a Hefty relay at /relay/."
@@ -9773,6 +9815,7 @@ msgstr "Ready"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/settings/ViewPane.tsx
 msgid "Realistic Materials"
 msgstr "Realistic Materials"
 
@@ -9892,6 +9935,10 @@ msgstr "Redo the last undone change."
 msgid "reference"
 msgstr "reference"
 
+#: src/settings/ViewPane.tsx
+msgid "Reflect the model"
+msgstr "Reflect the model"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection"
 msgstr "Reflection"
@@ -9903,6 +9950,10 @@ msgstr "Reflection (select a material swatch first)"
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
 msgstr "Reflection for {selectedName}"
+
+#: src/settings/ViewPane.tsx
+msgid "Reflections"
+msgstr "Reflections"
 
 #: src/panels/library/SourceBrowser.tsx
 msgid "Refresh"
@@ -14554,6 +14605,7 @@ msgstr "Vertical datum"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
 msgstr "View"
@@ -14694,6 +14746,10 @@ msgstr "What is isolated could not be shared with a connected program. If this k
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
 msgstr "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
+
+#: src/settings/ViewPane.tsx
+msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr "What stands farther from a mirror than this fades out of its reflection."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"

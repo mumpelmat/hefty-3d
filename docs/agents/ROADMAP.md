@@ -1291,9 +1291,19 @@ below.
   a hardware GPU and off for a software rasterizer. Shop Mode and the
   Library's viewer follow it, and `<hew-viewer>` is on unless the context is
   software. With the mode off, every face draws with the Phong
-  approximation. The reflection is of the studio, never of the model; the
-  software rasterizer behind `hew.view.snapshot`, `hew-cli` images and
-  Library thumbnails ignores it
+  approximation. The software rasterizer behind `hew.view.snapshot`,
+  `hew-cli` images and Library thumbnails ignores it
+- Reflections of the model (`sceneReflections.ts`, `mirrorLook.ts`), in the
+  editor, Shop Mode, As shown prints and exported pictures: the largest flat
+  reflective faces in view are planar mirrors, each a second drawing of the
+  scene into a shared texture that the face looks up by its plane, nested to a
+  set depth; other reflective faces use a cube probe at the middle of their
+  object, laid over the studio and redrawn once the model rests. Settings ▸
+  View ▸ Reflections (`hew.settings.reflections`): on or off, quality
+  (automatic, low, medium, high), flat mirrors 1 to 6, depth 1 to 4, reach.
+  Automatic measures the time between frames while the view moves and lowers
+  resolution, count and depth. The Library's viewer and `<hew-viewer>` show
+  the studio only
 - Material presets in the Materials panel: Mirror, Glass, Water, Polished
   metal and Matte each set opacity, metallic and roughness in one undo
   entry ("Edit material", history kind `material-look`) through
@@ -2123,12 +2133,9 @@ below.
   is offered once complete. The headless API, CLI, file format,
   user-typed names, and the website stay English. Comma-decimal
   measurement parsing is separate, later work
-- **Planar mirrors.** Realistic Materials reflects a studio environment,
-  so a Mirror face never shows the model. Planned: a flat mirror face that
-  reflects the objects in front of it. Also open from the same effort:
-  drawing metallic, roughness and occlusion maps, exporting those maps to
-  GLB, and reflections in the software rasterizer behind
-  `hew.view.snapshot` and Library thumbnails
+- **Material maps and offline reflections.** Drawing metallic, roughness and
+  occlusion maps, exporting those maps to GLB, and reflections in the software
+  rasterizer behind `hew.view.snapshot` and Library thumbnails
 - **Flat-path push/pull into a face's own holes.** Both push/pull paths
   are shipped (translate-and-build for any planar face, whole-wall radial
   offset for analytic curved walls — see Shipped). The one flat-path case

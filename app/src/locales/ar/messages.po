@@ -2061,6 +2061,14 @@ msgstr "تلقائي"
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "يتبع «تلقائي» إعداد المظهر الفاتح/الداكن في نظام التشغيل."
 
+#: src/settings/ViewPane.tsx
+msgid "Automatic"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+msgstr ""
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Automatically download and install updates"
@@ -4060,6 +4068,7 @@ msgstr "تم حذف المادة \"{name}\"."
 msgid "Deleting a Scene can't be undone."
 msgstr "لا يمكن التراجع عن حذف مشهد."
 
+#: src/settings/ViewPane.tsx
 #: src/viewport/MeasurementBox.tsx
 msgid "Depth"
 msgstr "العمق"
@@ -4486,6 +4495,10 @@ msgstr "فشل فتح الملف الذي تم إفلاته: {reason}"
 msgid "duplicate"
 msgstr "تكرار"
 
+#: src/settings/ViewPane.tsx
+msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+msgstr ""
+
 #: src/kernelErrorCopy/loft.ts
 msgid "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
 msgstr "يجب أن يمرّ كل مسار توجيه عبر زاوية أو نقطة مطابقة في كل شكل تصل بينها، ويجب أن يحاذي مساران الأشكال بالطريقة نفسها."
@@ -4706,6 +4719,10 @@ msgstr "كل كائن في النموذج مجسّم مصمت."
 #: src/panels/LibraryUpdateReview.tsx
 msgid "Every part from the Library matches it."
 msgstr "جميع القطع من المكتبة مطابقة له."
+
+#: src/settings/ViewPane.tsx
+msgid "Everything"
+msgstr ""
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Everything from your sources is up to date."
@@ -5052,6 +5069,10 @@ msgstr "تم الإصلاح"
 #: src/panels/SentReportsDialog.tsx
 msgid "Fixed in Hefty {v}"
 msgstr "تم الإصلاح في Hefty {v}"
+
+#: src/settings/ViewPane.tsx
+msgid "Flat mirrors"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Flat panel"
@@ -6118,6 +6139,10 @@ msgid "Hide tray"
 msgstr "إخفاء الدرج"
 
 #: src/settings/ViewPane.tsx
+msgid "High"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
 msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 msgstr "التلميحات هي التسميات الصغيرة التي تتبع المؤشر، مثل نقطة النهاية أو على الحافة. مؤشر الأداة هو المؤشر الذي يشبه أداتك الحالية؛ عند إيقافه تحصل على السهم العادي."
 
@@ -7164,6 +7189,10 @@ msgstr ""
 msgid "Looking…"
 msgstr "جارٍ البحث…"
 
+#: src/settings/ViewPane.tsx
+msgid "Low"
+msgstr ""
+
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr ""
@@ -7357,6 +7386,10 @@ msgstr "قياس فقط؛ لن ينشأ خط إرشادي."
 msgid "Measuring the compressed size…"
 msgstr "جار قياس الحجم المضغوط…"
 
+#: src/settings/ViewPane.tsx
+msgid "Medium"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Mend"
 msgstr "ترميم"
@@ -7505,6 +7538,10 @@ msgstr "اعكس التحديد عبر المستوى المار بمركزه، 
 #: src/palette/registry.ts
 msgid "Mirror the selection across the plane through its center, across the red axis."
 msgstr "اعكس التحديد عبر المستوى المار بمركزه، على امتداد المحور الأحمر."
+
+#: src/settings/ViewPane.tsx
+msgid "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Missing textures ({textures})"
@@ -9552,6 +9589,7 @@ msgid "Quadrant"
 msgstr "ربع"
 
 #: src/panels/ExportDialog.tsx
+#: src/settings/ViewPane.tsx
 msgid "Quality"
 msgstr ""
 
@@ -9604,6 +9642,10 @@ msgstr "إعادة تصيير المصغّرة"
 #: src/panels/LibraryDialog.tsx
 msgid "Re-render Thumbnail"
 msgstr "إعادة تصيير المصغّرة"
+
+#: src/settings/ViewPane.tsx
+msgid "Reach"
+msgstr ""
 
 #: src/settings/serverForm.ts
 msgid "Reachable, but {host} isn't serving a Hefty relay at /relay/."
@@ -9664,6 +9706,7 @@ msgstr "جاهز"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/settings/ViewPane.tsx
 msgid "Realistic Materials"
 msgstr "المواد الواقعية"
 
@@ -9783,6 +9826,10 @@ msgstr "أعد آخر تغيير تم التراجع عنه."
 msgid "reference"
 msgstr "مرجع"
 
+#: src/settings/ViewPane.tsx
+msgid "Reflect the model"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection"
 msgstr ""
@@ -9793,6 +9840,10 @@ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Reflections"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
@@ -14372,6 +14423,7 @@ msgstr "المرجع الرأسي"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
 msgstr "عرض"
@@ -14512,6 +14564,10 @@ msgstr "تعذّرت مشاركة ما هو معزول مع برنامج متص�
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
 msgstr "تعذّرت مشاركة ما هو مفتوح للتحرير مع برنامج متصل. إذا استمر ذلك، فاستخدم «الإبلاغ عن خطأ»."
+
+#: src/settings/ViewPane.tsx
+msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"

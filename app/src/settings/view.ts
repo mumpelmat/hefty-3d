@@ -24,6 +24,7 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { isTauri } from '../io/fileHost'
 import { sessionRenderProfile } from '../viewport/gpuCapability'
+import type { ReflectionQuality, ReflectionSettings } from '../viewport/sceneReflections'
 
 export interface ViewSetting<T> {
   get(): T
@@ -275,6 +276,52 @@ export function resolveRealisticMaterials(stored: boolean | null, software: bool
 export function currentRealisticMaterials(): boolean {
   return resolveRealisticMaterials(realisticMaterials.get(), sessionRenderProfile().software)
 }
+
+// ---------------------------------------------------------------------------
+// Reflections of the model
+// ---------------------------------------------------------------------------
+
+export const MAX_REFLECTION_MIRRORS = 6
+export const MAX_REFLECTION_DEPTH = 4
+/** The distances a reflection may see, in meters; 0 is everything. */
+export const REFLECTION_REACHES = [2, 5, 10, 25, 50, 0] as const
+
+/** What a machine starts with: the model is reflected, and frames that take
+ *  too long make reflections coarser by themselves. */
+export const DEFAULT_REFLECTIONS: ReflectionSettings = { scene: true, quality: 'auto', mirrors: 3, depth: 2, reach: 0 }
+
+const QUALITIES: readonly ReflectionQuality[] = ['auto', 'low', 'medium', 'high']
+
+/** Every member held to its range, the default for one that cannot be read;
+ *  undefined when nothing is stored. */
+export function readReflections(raw: unknown): ReflectionSettings | undefined {
+  if (raw === null || raw === undefined) return undefined
+  let v: Partial<Record<keyof ReflectionSettings, unknown>> = {}
+  try {
+    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (typeof parsed === 'object' && parsed !== null) v = parsed
+  } catch {
+    // Not JSON: the defaults.
+  }
+  const d = DEFAULT_REFLECTIONS
+  const whole = (n: unknown, lo: number, hi: number, fallback: number): number =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fallback
+  return {
+    scene: typeof v.scene === 'boolean' ? v.scene : d.scene,
+    quality: QUALITIES.find((q) => q === v.quality) ?? d.quality,
+    mirrors: whole(v.mirrors, 1, MAX_REFLECTION_MIRRORS, d.mirrors),
+    depth: whole(v.depth, 1, MAX_REFLECTION_DEPTH, d.depth),
+    reach: REFLECTION_REACHES.find((r) => r === v.reach) ?? d.reach,
+  }
+}
+
+/** Settings ▸ View ▸ Reflections. Used while Realistic Materials is on. */
+const reflections = makeSetting<ReflectionSettings>(
+  'hew.settings.reflections', 'reflections', DEFAULT_REFLECTIONS, readReflections, (v) => JSON.stringify(v),
+)
+export const getReflections = reflections.get
+export const setReflections = reflections.set
+export const subscribeReflections = reflections.subscribe
 
 // ---------------------------------------------------------------------------
 // Outliner sort

@@ -60,6 +60,8 @@ import { drawnAsClay, makeClayable, setClay, type ClayView } from './clayView'
 import { ReflectiveMaterial } from './reflectiveMaterial'
 import { ownLook, plainFaceLook, setFaceLook } from './faceLook'
 import { axisEdges, edgeLook, setEdgeLook } from './edgeLook'
+import { noMirrors } from './mirrorLook'
+import type { ReflectedScene, ReflectiveFace } from './sceneReflections'
 import type { StyleSettings } from '../styles/styleSettings'
 import { phongLook } from './pbrLook'
 import { windowFor, guideReach, guideSpanOf, stretchToUse, guideOverlayPositions, GUIDE_POINT_MARKER_HALF_SIZE, type GuideWindow } from './guideWindow'
@@ -866,7 +868,7 @@ type RendererKernel = ViewerKernelScene & {
   component_member_objects?(component: bigint): BigUint64Array
 }
 
-export class SceneRenderer {
+export class SceneRenderer implements ReflectedScene {
   private scene: THREE.Scene
   private wasmScene: RendererKernel
   private readonly env: Required<Omit<SceneRendererEnv, 'fatLines' | 'worldBatchMinimum'>>
@@ -2665,6 +2667,7 @@ export class SceneRenderer {
                 envMap: environment,
                 envMapIntensity: this.reflectionStrength,
               })
+        if (m instanceof ReflectiveMaterial) m.mirrors = this.mirrorLook
         // Before `_applyFaceMat`, which writes `viewFade` on standard ones.
         m.userData.kind = (environment === null ? 'phong' : 'standard') satisfies FaceKind
         m.userData.baseOpacity = baseOpacity
@@ -5597,6 +5600,7 @@ export class SceneRenderer {
    * swapped out, so nothing here would reach them).
    */
   syncPaletteOpacity(): boolean {
+    this.contentRevision++
     if (this.printPassUndo !== null) {
       this.syncAfterPrint = true
       return false
@@ -5723,6 +5727,7 @@ export class SceneRenderer {
 
   /** Rebuild the cut outlines before the next frame (see `sectionCutDirty`). */
   private _markSectionCutDirty(): void {
+    this.contentRevision++
     this.sectionCutDirty = true
   }
 
@@ -6374,6 +6379,7 @@ export class SceneRenderer {
   }
 
   private _applyIsolation(): void {
+    this.contentRevision++
     const dim = this._dimOpacity()
     for (const [id, g] of this.objectGroups) {
       const dimmed = this.activeLitSet !== null && !this.activeLitSet.has(id)
@@ -6634,6 +6640,59 @@ export class SceneRenderer {
     }
     m.depthWrite = eff >= 1 && this.renderMode === 'shaded'
     m.colorWrite = this.renderMode !== 'wireframe'
+  }
+
+  // ── Reflections of the model (`sceneReflections.ts`) ─────────────────────
+
+  /** Goes up whenever geometry, visibility or materials change. */
+  contentRevision = 0
+  readonly mirrorLook = noMirrors()
+
+  setReflectionLimit(plane: THREE.Plane | null, reach: number): void {
+    const scale = plane === null || reach <= 0 ? 0 : 1 / reach
+    for (const look of [this.faceLook, this.edgeLook]) {
+      look.hewLimitScale.value = scale
+      if (plane !== null) look.hewLimit.value.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
+    }
+  }
+
+  /** Every reflective material on every mesh that is drawn, with where it
+   *  is. One the clay view or a style covers reflects nothing. */
+  reflectiveFaces(): ReflectiveFace[] {
+    const out: ReflectiveFace[] = []
+    const add = (mesh: THREE.Mesh, matrices: THREE.Matrix4[]): void => {
+      // A mesh made since the last frame does not know its place yet.
+      mesh.updateWorldMatrix(true, false)
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      if (!materials.some((m) => m instanceof ReflectiveMaterial)) return
+      const groups = mesh.geometry.groups
+      const whole = [{ start: 0, count: Infinity, materialIndex: 0 }]
+      for (const g of groups.length > 0 ? groups : whole) {
+        const material = materials[g.materialIndex ?? 0]
+        if (!(material instanceof ReflectiveMaterial)) continue
+        const own = ownLook(material)
+        if (own !== undefined && own.hewClay.value + own.hewCover.value > 0) continue
+        for (const matrix of matrices) out.push({ geometry: mesh.geometry, start: g.start, count: g.count, matrix, material })
+      }
+    }
+    for (const g of this.objectGroups.values()) {
+      if (g.group.visible) add(g.facesMesh, [g.facesMesh.matrixWorld])
+    }
+    for (const g of this.instanceGroups.values()) {
+      if (g.group.visible) for (const m of g.facesMeshes) add(m, [m.matrixWorld])
+    }
+    for (const b of this.batches.values()) {
+      const matrices: THREE.Matrix4[] = []
+      // A crowd of placements has no mirror worth a picture each.
+      for (let i = 0; i < b.slots.length && matrices.length < 200; i++) {
+        if (b.suppressedSlots.has(i)) continue
+        const m = new THREE.Matrix4()
+        b.mesh.getMatrixAt(i, m)
+        matrices.push(m)
+      }
+      add(b.mesh, matrices)
+    }
+    return out
   }
 
   // ── Style ────────────────────────────────────────────────────────────────

@@ -17,6 +17,7 @@
  */
 /* oxlint-disable lingui/no-unlocalized-strings -- shader source */
 import * as THREE from 'three'
+import { addMirrors, noMirrors, type MirrorLook } from './mirrorLook'
 
 const INDIRECT_DIFFUSE = 'vec3 indirectDiffuse = diffuse * cosineWeightedIrradiance;'
 
@@ -95,6 +96,10 @@ export function reflectiveFragmentShader(source: string): string {
 }
 
 export class ReflectiveMaterial extends THREE.MeshStandardMaterial {
+  /** The mirrors of the frame, shared by every material of a renderer
+   *  (`sceneReflections.ts`); on its own a material has none. */
+  mirrors: MirrorLook = noMirrors()
+
   constructor(parameters?: THREE.MeshStandardMaterialParameters) {
     super(parameters)
     // For the blend function: the shader writes premultiplied color.
@@ -110,6 +115,14 @@ export class ReflectiveMaterial extends THREE.MeshStandardMaterial {
       },
     }
     shader.fragmentShader = reflectiveFragmentShader(shader.fragmentShader)
+    addMirrors(shader, this.mirrors)
+  }
+
+  /** A clone (a tool's ghost) shows the same mirrors. */
+  override copy(source: ReflectiveMaterial): this {
+    super.copy(source)
+    this.mirrors = source.mirrors
+    return this
   }
 
   override customProgramCacheKey(): string {

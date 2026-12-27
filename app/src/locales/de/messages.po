@@ -2063,6 +2063,14 @@ msgstr "Automatisch"
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "Automatisch folgt der Hell/Dunkel-Einstellung Ihres Betriebssystems."
 
+#: src/settings/ViewPane.tsx
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/settings/ViewPane.tsx
+msgid "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+msgstr "Automatisch zeichnet Spiegelungen vollständig, solange die Ansicht ruht. In Bewegung werden sie gröber, wenn Ihr Computer nicht mitkommt."
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Automatically download and install updates"
@@ -4051,6 +4059,7 @@ msgstr "Material „{name}“ gelöscht."
 msgid "Deleting a Scene can't be undone."
 msgstr "Das Löschen einer Szene kann nicht rückgängig gemacht werden."
 
+#: src/settings/ViewPane.tsx
 #: src/viewport/MeasurementBox.tsx
 msgid "Depth"
 msgstr "Tiefe"
@@ -4473,6 +4482,10 @@ msgstr "Öffnen per Ablegen fehlgeschlagen: {reason}"
 msgid "duplicate"
 msgstr "duplizieren"
 
+#: src/settings/ViewPane.tsx
+msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+msgstr "Für jeden ebenen Spiegel wird das Modell noch einmal gezeichnet, der größte im Bild zuerst. Die Tiefe gibt an, wie oft ein Spiegel in einem anderen zu sehen ist. Jede Stufe dauert ein Mehrfaches der vorigen."
+
 #: src/kernelErrorCopy/loft.ts
 msgid "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
 msgstr "Jede Führungsschiene muss durch eine passende Ecke oder einen Punkt jeder Form verlaufen, zwischen denen ein Loft erstellt wird, und zwei Schienen müssen die Formen gleich ausrichten."
@@ -4693,6 +4706,10 @@ msgstr "Jedes Objekt im Modell ist geschlossen."
 #: src/panels/LibraryUpdateReview.tsx
 msgid "Every part from the Library matches it."
 msgstr "Alle Teile aus der Bibliothek sind auf dem aktuellen Stand."
+
+#: src/settings/ViewPane.tsx
+msgid "Everything"
+msgstr "Alles"
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Everything from your sources is up to date."
@@ -5039,6 +5056,10 @@ msgstr "Behoben"
 #: src/panels/SentReportsDialog.tsx
 msgid "Fixed in Hefty {v}"
 msgstr "Behoben in Hefty {v}"
+
+#: src/settings/ViewPane.tsx
+msgid "Flat mirrors"
+msgstr "Ebene Spiegel"
 
 #: src/health/healthCopy.ts
 msgid "Flat panel"
@@ -6109,6 +6130,10 @@ msgid "Hide tray"
 msgstr "Ablage ausblenden"
 
 #: src/settings/ViewPane.tsx
+msgid "High"
+msgstr "Hoch"
+
+#: src/settings/ViewPane.tsx
 msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 msgstr "Hinweise sind die kleinen Beschriftungen, die dem Zeiger folgen, wie Endpunkt oder Auf Kante. Der Werkzeugzeiger ist der Cursor in der Form Ihres aktuellen Werkzeugs; ausgeschaltet erhalten Sie den einfachen Pfeil."
 
@@ -7156,6 +7181,10 @@ msgstr "Aktuelle Ansicht angesehen"
 msgid "Looking…"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Low"
+msgstr "Niedrig"
+
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr "Von NoFog Studio: <0>nofogstudio.de</0>"
@@ -7349,6 +7378,10 @@ msgstr "Nur messen; es wird keine Hilfslinie erstellt."
 msgid "Measuring the compressed size…"
 msgstr "Komprimierte Größe wird ermittelt …"
 
+#: src/settings/ViewPane.tsx
+msgid "Medium"
+msgstr "Mittel"
+
 #: src/health/healthCopy.ts
 msgid "Mend"
 msgstr "Reparieren"
@@ -7493,6 +7526,10 @@ msgstr "Die Auswahl an der Ebene durch ihre Mitte spiegeln, quer zur grünen Ach
 #: src/palette/registry.ts
 msgid "Mirror the selection across the plane through its center, across the red axis."
 msgstr "Die Auswahl an der Ebene durch ihre Mitte spiegeln, quer zur roten Achse."
+
+#: src/settings/ViewPane.tsx
+msgid "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
+msgstr "Spiegel, Metall und polierte Böden zeigen, was um sie herum steht. Ausgeschaltet zeigen sie ein schlichtes Studio, das kaum Leistung kostet."
 
 #: src/health/healthCopy.ts
 msgid "Missing textures ({textures})"
@@ -9521,6 +9558,7 @@ msgid "Quadrant"
 msgstr "Quadrant"
 
 #: src/panels/ExportDialog.tsx
+#: src/settings/ViewPane.tsx
 msgid "Quality"
 msgstr "Qualität"
 
@@ -9573,6 +9611,10 @@ msgstr "Vorschaubild neu rendern"
 #: src/panels/LibraryDialog.tsx
 msgid "Re-render Thumbnail"
 msgstr "Vorschaubild neu rendern"
+
+#: src/settings/ViewPane.tsx
+msgid "Reach"
+msgstr "Reichweite"
 
 #: src/settings/serverForm.ts
 msgid "Reachable, but {host} isn't serving a Hefty relay at /relay/."
@@ -9633,6 +9675,7 @@ msgstr "Bereit"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/settings/ViewPane.tsx
 msgid "Realistic Materials"
 msgstr "Realistische Materialien"
 
@@ -9752,6 +9795,10 @@ msgstr "Die zuletzt rückgängig gemachte Änderung wiederholen."
 msgid "reference"
 msgstr "Referenz"
 
+#: src/settings/ViewPane.tsx
+msgid "Reflect the model"
+msgstr "Modell spiegeln"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection"
 msgstr "Spiegelung"
@@ -9763,6 +9810,10 @@ msgstr "Spiegelung (zuerst ein Materialfeld wählen)"
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
 msgstr "Spiegelung für {selectedName}"
+
+#: src/settings/ViewPane.tsx
+msgid "Reflections"
+msgstr "Spiegelungen"
 
 #: src/panels/library/SourceBrowser.tsx
 msgid "Refresh"
@@ -14309,6 +14360,7 @@ msgstr "Höhenbezug"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
 msgstr "Ansicht"
@@ -14449,6 +14501,10 @@ msgstr "Das Isolierte konnte nicht mit einem verbundenen Programm geteilt werden
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
 msgstr "Das zum Bearbeiten Geöffnete konnte nicht mit einem verbundenen Programm geteilt werden. Wenn das wiederholt passiert, nutzen Sie „Fehler melden“."
+
+#: src/settings/ViewPane.tsx
+msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr "Was weiter als diese Entfernung vom Spiegel steht, wird im Spiegelbild ausgeblendet."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"

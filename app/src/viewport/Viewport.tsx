@@ -36,7 +36,7 @@ import { updateFatLineResolutions } from './fatLine'
 import { CANVAS_CLEAR_COLOR, MODEL_LIGHT_RIG, MODEL_SUN_POSITION, REFLECTION_STRENGTH } from './sceneLook'
 import { type PartFrame, buildPartAxes, contextFrame, contextPart, editedInstance, disposePartAxes, framesForSelection, setPartAxesResolution, updatePartAxesScale } from './partAxes'
 import { createReflectionEnvironment } from './studioEnvironment'
-import { currentRealisticMaterials, getShowPartAxes } from '../settings/view'
+import { currentRealisticMaterials, getReflections, getShowPartAxes, subscribeReflections } from '../settings/view'
 import { RenderScheduler } from './renderScheduler'
 import {
   renderPrintPages as runPrintPass,
@@ -65,6 +65,7 @@ import { SnapService, SNAP_RADIUS_PX } from './snapService'
 import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
 import { AmbientOcclusion } from './ambientOcclusion'
 import { StyleView, type PictureSource } from './styleView'
+import { SceneReflections } from './sceneReflections'
 import { backdropColor, mixHex, styleTheme, type StyleSettings } from '../styles/styleSettings'
 import { tagColor } from '../styles/tagColors'
 import { appSceneEnv } from './appSceneEnv'
@@ -1413,6 +1414,9 @@ export interface ViewportApi {
   /** What the view shows of a style, for tests: whether one is on and
    *  whether its pictures are there. */
   getStyleInfo: () => { on: boolean; ready: boolean }
+  /** What the last frame drew for reflections of the model, for tests and
+   *  the debug readout. */
+  getReflectionInfo: () => SceneReflections['info']
   /** Drop the pictures of the last document's styles. */
   forgetStylePictures: () => void
   getClayView: () => ClayView | null
@@ -3254,7 +3258,29 @@ export default function Viewport({
     // View ▸ Ambient Occlusion (`ambientOcclusion.ts`): off until turned on,
     // and drawn only in the Shaded render mode.
     const ambientOcclusion = new AmbientOcclusion(renderer)
-    const styleView = new StyleView(renderer, threeScene, () => scheduleRenderRef.current())
+    const styleView = new StyleView(renderer, threeScene, () => {
+      reflections.invalidate()
+      scheduleRenderRef.current()
+    })
+    // The model in its own mirrors and metal (`sceneReflections.ts`).
+    const reflections = new SceneReflections(
+      renderer,
+      threeScene,
+      sceneRenderer,
+      reflectionEnvironment,
+      [ambient, dirLight],
+      {
+        group: styleView.backdropGroup,
+        shown: () => styleView.style !== null && (styleView.style.sky.show || styleView.style.ground.show),
+        aim: (view, w, h) => styleView.aim(view, w, h),
+      },
+      () => scheduleRenderRef.current(),
+    )
+    reflections.setSettings(getReflections())
+    const unsubscribeReflections = subscribeReflections(() => {
+      reflections.setSettings(getReflections())
+      scheduleRenderRef.current()
+    })
     let ambientOcclusionOn = ambientOcclusionRef.current
     let ambientOcclusionDrawn = false
     const sectionManager = new SectionManager()
@@ -7785,6 +7811,7 @@ export default function Viewport({
           // Read when the pass ends: the theme may change while it runs.
           get reflectionStrength() { return REFLECTION_STRENGTH[lightTheme()] },
           styleView,
+          reflections,
           gridAxes: [infiniteGrid.mesh, originAxes],
           hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
           viewportCssSize: () => ({ width: el.clientWidth, height: el.clientHeight }),
@@ -7877,11 +7904,14 @@ export default function Viewport({
         if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
         else renderer.render(threeScene, camera)
       }
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      if (currentRealisticMaterials()) {
+        reflections.update(camera, size.x, size.y, styleView.style?.edges.show !== false)
+      }
       if (styleView.style === null) {
         base()
         return
       }
-      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
       styleView.draw(threeScene, camera, sceneRenderer, { target: null, width: size.x, height: size.y, scale: renderer.getPixelRatio() }, base)
     }
 
@@ -8670,6 +8700,7 @@ export default function Viewport({
       styleView.setStyle(next, pictures)
       sceneRenderer.setStyle(next, (kind, id) => tagColor(wasmScene, kind === 'object' ? 0 : 2, id))
       applySectionCutLook()
+      reflections.invalidate()
       applyTheme()
       scheduleRender()
     }
@@ -9132,7 +9163,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -11533,6 +11564,7 @@ export default function Viewport({
       }
       // The old environment went with the context; the refresh asks anew.
       reflectionEnvironment.reset()
+      reflections.reset()
       sceneRenderer.refresh()
       needsRender = true
       renderScheduler.request()
@@ -14187,6 +14219,8 @@ export default function Viewport({
         apiRefRef.current.current = null
       }
       ambientOcclusion.dispose()
+      unsubscribeReflections()
+      reflections.dispose()
       styleView.dispose()
       reflectionEnvironment.dispose()
       renderer.dispose()

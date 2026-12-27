@@ -6,6 +6,7 @@ import {
   getZoomWheelStop, setZoomWheelStop, getSmoothCamera, setSmoothCamera,
   getShowToolHints, setShowToolHints, getShowToolPointer, setShowToolPointer,
   getMeasurementsPosition, setMeasurementsPosition,
+  DEFAULT_REFLECTIONS, getReflections, readReflections, setReflections, setRealisticMaterials,
 } from './view'
 
 beforeEach(() => {
@@ -14,6 +15,8 @@ beforeEach(() => {
   setShowToolHints(true)
   setShowToolPointer(true)
   setMeasurementsPosition('top-right')
+  setRealisticMaterials(true)
+  setReflections(DEFAULT_REFLECTIONS)
 })
 
 describe('ViewPane', () => {
@@ -26,7 +29,7 @@ describe('ViewPane', () => {
 
   it('shows today\'s behavior by default', () => {
     render(<ViewPane />)
-    expect(screen.getByRole('slider')).toHaveValue('2')
+    expect(screen.getByRole('slider', { name: 'Zoom wheel speed' })).toHaveValue('2')
     expect(screen.getByRole('checkbox', { name: 'Smooth camera moves' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Show tool hints' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Show tool pointer' })).toBeChecked()
@@ -35,7 +38,7 @@ describe('ViewPane', () => {
 
   it('the slider sets the wheel-speed stop', () => {
     render(<ViewPane />)
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Zoom wheel speed' }), { target: { value: '4' } })
     expect(getZoomWheelStop()).toBe(4)
     expect(localStorage.getItem('hew.settings.zoomWheelSpeed')).toBe('4')
   })
@@ -48,6 +51,29 @@ describe('ViewPane', () => {
     expect(getSmoothCamera()).toBe(false)
     expect(getShowToolHints()).toBe(false)
     expect(getShowToolPointer()).toBe(false)
+  })
+
+  it('sets what reflections may cost, and rests while they are off', () => {
+    render(<ViewPane />)
+    const quality = screen.getByRole('combobox', { name: 'Quality' })
+    fireEvent.change(quality, { target: { value: 'low' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Flat mirrors' }), { target: { value: '5' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Depth' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Reach' }), { target: { value: '10' } })
+    expect(getReflections()).toEqual({ scene: true, quality: 'low', mirrors: 5, depth: 1, reach: 10 })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Reflect the model' }))
+    expect(getReflections().scene).toBe(false)
+    expect(quality).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Realistic Materials' }))
+    expect(screen.getByRole('checkbox', { name: 'Reflect the model' })).toBeDisabled()
+  })
+
+  it('reads stored reflections member by member', () => {
+    expect(readReflections(null)).toBeUndefined()
+    expect(readReflections('not json')).toEqual(DEFAULT_REFLECTIONS)
+    expect(readReflections('{"mirrors":99,"depth":0,"quality":"best","reach":7,"scene":false}')).toEqual({
+      ...DEFAULT_REFLECTIONS, mirrors: 6, depth: 1, scene: false,
+    })
   })
 
   it('the radio sets the Measurements box position', () => {

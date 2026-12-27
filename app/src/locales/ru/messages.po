@@ -2037,6 +2037,14 @@ msgstr "Авто"
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "Режим «Авто» следует настройке светлого/тёмного оформления ОС."
 
+#: src/settings/ViewPane.tsx
+msgid "Automatic"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Automatic draws reflections in full while the view rests, and coarser while it moves if your computer can't keep up."
+msgstr ""
+
 #: src/settings/AdvancedPane.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Automatically download and install updates"
@@ -3993,6 +4001,7 @@ msgstr "Материал «{name}» удалён."
 msgid "Deleting a Scene can't be undone."
 msgstr "Удаление сцены нельзя отменить."
 
+#: src/settings/ViewPane.tsx
 #: src/viewport/MeasurementBox.tsx
 msgid "Depth"
 msgstr "Глубина"
@@ -4383,6 +4392,10 @@ msgstr "Не удалось открыть перетаскиванием: {reas
 msgid "duplicate"
 msgstr "дубликат"
 
+#: src/settings/ViewPane.tsx
+msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
+msgstr ""
+
 #: src/kernelErrorCopy/loft.ts
 msgid "Each rail must run through a matching corner or point on every shape you loft between, and two rails must line the shapes up the same way."
 msgstr "Каждое направляющее ребро должно проходить через соответствующую угловую точку или точку на каждом сечении, между которыми строится тело по сечениям, и два направляющих ребра должны выравнивать сечения одинаково."
@@ -4595,6 +4608,10 @@ msgstr "Каждый объект в модели — тело."
 #: src/panels/LibraryUpdateReview.tsx
 msgid "Every part from the Library matches it."
 msgstr "Совпадает со всеми элементами библиотеки."
+
+#: src/settings/ViewPane.tsx
+msgid "Everything"
+msgstr ""
 
 #: src/panels/SourceUpdateReview.tsx
 msgid "Everything from your sources is up to date."
@@ -4941,6 +4958,10 @@ msgstr "Исправлено"
 #: src/panels/SentReportsDialog.tsx
 msgid "Fixed in Hefty {v}"
 msgstr "Исправлено в Hefty {v}"
+
+#: src/settings/ViewPane.tsx
+msgid "Flat mirrors"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Flat panel"
@@ -5999,6 +6020,10 @@ msgid "Hide tray"
 msgstr "Скрыть лоток"
 
 #: src/settings/ViewPane.tsx
+msgid "High"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
 msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
 msgstr "Подсказки — это небольшие метки, следующие за указателем, например «Концевая точка» или «На ребре». Указатель инструмента — курсор в форме текущего инструмента; если выключить, останется обычная стрелка."
 
@@ -7037,6 +7062,10 @@ msgstr ""
 msgid "Looking…"
 msgstr "Поиск…"
 
+#: src/settings/ViewPane.tsx
+msgid "Low"
+msgstr ""
+
 #: src/panels/AboutDialog.tsx
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr ""
@@ -7230,6 +7259,10 @@ msgstr "Только измерение; направляющая не созд�
 msgid "Measuring the compressed size…"
 msgstr "Измерение сжатого размера…"
 
+#: src/settings/ViewPane.tsx
+msgid "Medium"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Mend"
 msgstr "Исправление"
@@ -7374,6 +7407,10 @@ msgstr "Отразить выделение относительно плоск�
 #: src/palette/registry.ts
 msgid "Mirror the selection across the plane through its center, across the red axis."
 msgstr "Зеркально отразить выделение относительно плоскости через его центр, поперёк красной оси."
+
+#: src/settings/ViewPane.tsx
+msgid "Mirrors, metal, and polished floors show what stands around them. Turned off, they show a plain studio, which costs almost nothing."
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Missing textures ({textures})"
@@ -9385,6 +9422,7 @@ msgid "Quadrant"
 msgstr "Квадрант"
 
 #: src/panels/ExportDialog.tsx
+#: src/settings/ViewPane.tsx
 msgid "Quality"
 msgstr ""
 
@@ -9437,6 +9475,10 @@ msgstr "Перерисовать миниатюру"
 #: src/panels/LibraryDialog.tsx
 msgid "Re-render Thumbnail"
 msgstr "Перерисовать миниатюру"
+
+#: src/settings/ViewPane.tsx
+msgid "Reach"
+msgstr ""
 
 #: src/settings/serverForm.ts
 msgid "Reachable, but {host} isn't serving a Hefty relay at /relay/."
@@ -9497,6 +9539,7 @@ msgstr "Готово"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/settings/ViewPane.tsx
 msgid "Realistic Materials"
 msgstr "Реалистичные материалы"
 
@@ -9616,6 +9659,10 @@ msgstr "Повторить последнее отменённое измене�
 msgid "reference"
 msgstr "образец"
 
+#: src/settings/ViewPane.tsx
+msgid "Reflect the model"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection"
 msgstr ""
@@ -9626,6 +9673,10 @@ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Reflections"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
@@ -14124,6 +14175,7 @@ msgstr "Вертикальная привязка"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
 msgstr "Вид"
@@ -14264,6 +14316,10 @@ msgstr "Изолированное не удалось передать подк
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
 msgstr "Открытое для редактирования не удалось передать подключённой программе. Если это повторяется, используйте «Сообщить об ошибке»."
+
+#: src/settings/ViewPane.tsx
+msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"
