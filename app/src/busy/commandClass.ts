@@ -177,6 +177,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'toggle-assistant': 'live',
   'toggle-materials': 'live',
   'toggle-components': 'live',
+  'toggle-styles': 'live',
   'toggle-tags': 'live',
   'toggle-scenes': 'live',
   'toggle-changes': 'live',

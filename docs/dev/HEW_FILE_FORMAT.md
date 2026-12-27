@@ -2437,7 +2437,7 @@ rejected.
 With `sky` absent the background shows above the horizon; with `ground`
 absent no ground plane is drawn (Hew's grid lines, a drawing aid the
 user toggles, still draw on the ground). Edge and face styles are not
-part of this record; they wait for a styles feature of their own.
+part of this record; `styles` (feature `hefty-styles`) holds them.
 
 **Not undoable.** Like `camera` (§4.11), the view style is view state
 outside the document's undo/redo history, persisted with the document
@@ -2538,6 +2538,7 @@ missing means Hew's own look for that part. Colors are `"#rrggbb"`.
 |---|---|
 | `faces` | How faces are colored |
 | `edges` | Color, width, outlines and stroke of the edges |
+| `axes` | Whether the axes show (`null`: as the view has them) and their three colors (`null`: the usual ones) |
 | `background` | A color, a gradient, a paper or a picture behind the model |
 | `sky`, `ground` | The sky above the horizon and the ground plane |
 | `watermarks` | Up to two pictures over or behind the model |

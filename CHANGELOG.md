@@ -18,6 +18,11 @@ files altogether says so under **Changed**.
 
 ### Added in Hefty
 
+- **Styles** decide how a model is drawn. The new **Styles** section of the tray has 44 of them, from blueprint, graph paper, and pencil to chalk on a board, grass and sky, or a snowy landscape. One click draws the model in one, and every part of it can be changed: face colors, line width, outlines and stroke, the axes and their colors, background and paper, sky and ground, up to two watermarks, and the look of a section. The style is saved in the file, Scenes remember it, and prints and exported pictures show it. Hew and earlier Hefty versions open such a file, show it without the style, and keep it.
+- **Purge Unused…** in the Styles section removes the styles that neither the view nor a Scene uses.
+- A SketchUp file's own look is offered as the style **From the file**. Saving as `.skp` writes what SketchUp has a setting for and names the rest.
+- **Section cuts can be filled** with a color of the style.
+- **The Library comes with materials and styles.** They are listed right away, without adding anything first. **Save to Library** in the Styles panel keeps your own style for other models.
 - **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)
 - **Reflections show the model.** Flat mirrors, polished floors, and glass show what stands in front of them, mirrors in mirrors included. Round things such as a chrome tube reflect what is around them. **Settings ▸ View ▸ Reflections** sets quality, the number of flat mirrors, depth, and reach. With Automatic, reflections get coarser while the view moves if the computer can't keep up, and are drawn in full once it rests. Prints and exported pictures show them too.
 - The Materials panel has a **Presets** row, also from Hew: Mirror, Glass, Water, Polished metal, and Matte.
@@ -26,6 +31,7 @@ files altogether says so under **Changed**.
 
 ### Changed in Hefty
 
+- **Add basic materials** is gone from the Library: the materials are always there. Ones you added before stay and are not listed twice.
 - The **Roughness** slider is now **Reflection** and runs the other way: 0% is matte, 100% a mirror. Materials keep their values.
 - The basic materials Stainless steel, Aluminium, and Copper are real metals now, and the two kinds of glass reflect. Ones already in a Library or a model keep their old values.
 - With Realistic Materials on, a SketchUp or glTF file whose materials state metallic and roughness draws with reflections where it drew with a highlight before.

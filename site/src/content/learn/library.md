@@ -20,11 +20,14 @@ Every item in the library is an ordinary `.hew` file — nothing is locked away 
 
 **In a browser with the folder-picker API** (Chrome and Edge; Brave ships it turned off, but `brave://flags` → "File System Access API" enables it), you can do better: **Settings ▸ Folders ▸ Change…** binds the library to a real folder on disk. Items become ordinary files you can see and back up — the same layout the desktop app uses, so the two can share one folder — and a cloud-synced folder makes the browser library follow you too. The browser may re-ask permission for the folder after a restart; the Library window shows a **Reconnect** button when it does.
 
-Items come in three kinds, which the browser sorts into categories:
+Items come in four kinds, which the browser sorts into categories:
 
 - **Components** — a part saved from a selection: a chair, a hinge, a bracket. Saved as a component definition, so inserting one places an instance.
 - **Materials** — a single palette entry, texture and all.
 - **Models** — a whole document: finished work, a downloaded and cleaned-up import, anything self-standing.
+- **Styles** — a way to draw a model, with its pictures ([Styles](/learn/styles/)).
+
+Materials and styles that come with the app are listed after your own, so the Library is useful from the start. Paint with one or use it right away. They can't be changed or deleted; **Save a copy** puts one into your folder, where it's yours to edit.
 
 The distinction is curatorial, not mechanical. Any item can be **Inserted** into the current model or **Opened** as its own document — the category only decides which action comes first.
 

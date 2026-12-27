@@ -42,6 +42,8 @@ export interface PrintOptions {
   includeGuides: boolean
   /** Standard only. */
   includeGridAxes: boolean
+  /** As shown, with a style: print its background and watermarks too. */
+  styleBackground: boolean
   titleBlock: boolean
   /** Scaled only. */
   marks: boolean
@@ -74,6 +76,7 @@ export function defaultPrintOptions(format: LengthFormat, paper: PaperSpec): Pri
     includeDimensions: true,
     includeGuides: false,
     includeGridAxes: false,
+    styleBackground: false,
     titleBlock: true,
     marks: true,
     overlap: true,
@@ -237,6 +240,9 @@ export interface SceneSource {
   hidden: { objects: bigint[]; instances: bigint[] } | null
   /** `undefined` = not captured (live plane applies); `null` = captured with no plane. */
   section: { origin: [number, number, number]; normal: [number, number, number]; active: boolean } | null | undefined
+  /** The style the Scene shows (`null`: the app's own look); absent keeps the
+   *  one that is on. */
+  style?: number | null
 }
 
 /** Per-segment overrides threaded through `planPrint`. */

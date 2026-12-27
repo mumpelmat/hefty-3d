@@ -509,6 +509,14 @@ describe('MenuBar', () => {
     expect(onToggleMaterials).toHaveBeenCalledOnce()
   })
 
+  it('calls onToggleStyles when View > Styles is mousedown-clicked', () => {
+    const onToggleStyles = vi.fn()
+    render(<MenuBar {...defaultProps} showStyles={false} onToggleStyles={onToggleStyles} />)
+    fireEvent.click(screen.getByRole('button', { name: /^view$/i }))
+    fireEvent.mouseDown(screen.getByText('Styles'))
+    expect(onToggleStyles).toHaveBeenCalledOnce()
+  })
+
   it('calls onToggleComponents when View > Components is mousedown-clicked', () => {
     const onToggleComponents = vi.fn()
     render(<MenuBar {...defaultProps} showComponents={false} onToggleComponents={onToggleComponents} />)

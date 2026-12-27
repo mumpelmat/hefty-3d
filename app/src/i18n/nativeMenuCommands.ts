@@ -147,6 +147,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'win-model-info': 'toggle-model-info',
   'win-materials': 'toggle-materials',
   'win-components': 'toggle-components',
+  'win-styles': 'toggle-styles',
   'win-tags': 'toggle-tags',
   'win-scenes': 'toggle-scenes',
   'win-changes': 'toggle-changes',

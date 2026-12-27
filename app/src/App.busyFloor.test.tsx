@@ -458,6 +458,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'toggle-model-info': return flips('showModelInfo')
     case 'toggle-object-info': return flips('showObjectInfo')
     case 'toggle-materials': return flips('showMaterials')
+    case 'toggle-styles': return flips('showStyles')
     case 'toggle-components': return flips('showComponents')
     case 'toggle-tags': return flips('showTags')
     case 'toggle-scenes': return flips('showScenes')

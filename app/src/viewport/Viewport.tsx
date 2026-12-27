@@ -243,6 +243,7 @@ import { getLengthSystem, getLengthUnit, homeFramingScale, subscribe as subscrib
 import type { EnterOutcome } from '../api/liveBridge'
 import { InfiniteGrid } from './InfiniteGrid'
 import { documentBackdropColors } from './documentBackdrop'
+import { setStyleAxisColors, styleAxisColors } from './axisColors'
 
 /** The backdrop part of a document's view style (`view_style_json`). */
 export interface ViewStyleColors {
@@ -1411,15 +1412,15 @@ export interface ViewportApi {
   setClayView: (view: ClayView | null) => void
   /** The style the document is drawn in (`styles/styleSettings.ts`), null
    *  for Hew's own look. `pictures` answers for the names it uses. */
-  setStyle: (style: StyleSettings | null, pictures: PictureSource) => void
+  setStyle?: (style: StyleSettings | null, pictures: PictureSource) => void
   /** What the view shows of a style, for tests: whether one is on and
    *  whether its pictures are there. */
-  getStyleInfo: () => { on: boolean; ready: boolean }
+  getStyleInfo?: () => { on: boolean; ready: boolean }
   /** What the last frame drew for reflections of the model, for tests and
    *  the debug readout. */
   getReflectionInfo: () => SceneReflections['info']
   /** Drop the pictures of the last document's styles. */
-  forgetStylePictures: () => void
+  forgetStylePictures?: () => void
   getClayView: () => ClayView | null
   /** Test hook: whether AO is on, and whether the last frame drew it. */
   getAmbientOcclusionInfo: () => { on: boolean; drawn: boolean }
@@ -1675,13 +1676,13 @@ const AXIS_DASH_MIN_WORLD = 1e-5
 function buildAxisLine(
   from: [number, number, number],
   to: [number, number, number],
-  color: [number, number, number],
+  color: number,
   dashed: boolean,
 ): Line2 {
   const geo = new LineGeometry()
   geo.setPositions([...from, ...to])
   const mat = new LineMaterial({
-    color: new THREE.Color(color[0], color[1], color[2]).getHex(),
+    color,
     linewidth: dashed ? AXIS_WIDTH_NEG : AXIS_WIDTH_POS,
     dashed,
     // Placeholder pre-first-frame values — `clampOriginAxes` overwrites both
@@ -1918,7 +1919,9 @@ function buildOriginAxes(theme: 'light' | 'dark', halfLength: number = AXIS_HALF
   // read as the axes floating above a cm-scale sketch). The grid is a
   // non-depth-writing backdrop, so there is nothing to z-fight; coincident
   // lines are settled by the depth-bias ladder instead (depthPolicy.ts).
-  const { x: xc, y: yc, z: zc } = ORIGIN_AXIS_COLORS[theme]
+  const own = styleAxisColors()
+  const shown = (k: 'x' | 'y' | 'z', i: number): number => own[i] ?? new THREE.Color(...ORIGIN_AXIS_COLORS[theme][k]).getHex()
+  const [xc, yc, zc] = [shown('x', 0), shown('y', 1), shown('z', 2)]
 
   // X (red): solid +X, dashed -X
   group.add(buildAxisLine([0, 0, 0], [L, 0, 0], xc, false))
@@ -8721,6 +8724,7 @@ export default function Viewport({
     function setStyle(next: StyleSettings | null, pictures: PictureSource): void {
       style = next
       styleView.setStyle(next, pictures)
+      setStyleAxisColors(['x', 'y', 'z'].map((k) => { const c = next?.axes[k as 'x' | 'y' | 'z'] ?? null; return c === null ? null : parseInt(c.slice(1), 16) }))
       sceneRenderer.setStyle(next, (kind, id) => tagColor(wasmScene, kind === 'object' ? 0 : 2, id))
       applySectionCutLook()
       applyTheme()

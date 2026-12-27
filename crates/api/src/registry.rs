@@ -568,7 +568,7 @@ fn library_item_meta_schema() -> serde_json::Value {
         "properties": {
             "id": { "type": "string" },
             "name": { "type": "string" },
-            "category": { "type": "string", "enum": ["component", "material", "model", "profile"] },
+            "category": { "type": "string", "enum": ["component", "material", "model", "profile", "style"] },
             "keywords": { "type": "array", "items": { "type": "string" } },
             "collection": { "type": "string" },
             "saved_at": { "type": "string" },
@@ -587,7 +587,7 @@ fn library_item_schema() -> serde_json::Value {
             "path": { "type": "string" },
             "id": { "type": "string" },
             "name": { "type": "string" },
-            "category": { "type": "string", "enum": ["component", "material", "model", "profile"] },
+            "category": { "type": "string", "enum": ["component", "material", "model", "profile", "style"] },
             "keywords": { "type": "array", "items": { "type": "string" } },
             "collection": { "type": "string" },
             "saved_at": { "type": "string" },
@@ -3658,7 +3658,7 @@ impl Registry {
             cmd.params_schema = serde_json::json!({
                 "type": "object",
                 "properties": {
-                    "category": { "type": "string", "enum": ["component", "material", "model", "profile"] },
+                    "category": { "type": "string", "enum": ["component", "material", "model", "profile", "style"] },
                     "query": { "type": "string", "description": "case-insensitive substring match against name and keywords" },
                     "collection": { "type": "string", "description": "matches this collection path and its subtree" }
                 },

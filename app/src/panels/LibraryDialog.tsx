@@ -25,7 +25,6 @@ import {
   renderItemThumbnail,
   sha256Hex,
   updateItemMeta,
-  writeStarterMaterials,
 } from '../library/itemFiles'
 import {
   buildLibraryItem,
@@ -44,6 +43,9 @@ import { behaviorEnabled, loaderEnabled, previewBuild } from '../preview'
 import { pluginsSide, UpdateDot, useUpdateCount } from '../preview/loaderRoots'
 import { bundledProfiles, profileShapeOfBytes, profileThumbnailPng } from '../library/profiles'
 import type { LibraryCategory, LibraryFileEntry, LibraryItem, LibraryItemSummary } from '../library/types'
+import { builtInItem, builtInNames } from '../library/builtInItems'
+import { itemFileName } from '../library/fileNaming'
+import { styleItemThumbnail } from '../styles/libraryStyles'
 import type { MarkedState } from '../library/libraryUpdates'
 import { measureGridColumns } from './library/gridMeasure'
 import { GridViewGlyph, ListViewGlyph, CloseGlyph, SearchGlyph } from './library/icons'
@@ -230,6 +232,8 @@ export interface LibraryDialogProps {
   /** Profile primary action: arm the Fillet tool with this profile (closes the
    * browser). `bytes` is null for a built-in, which App reads from the kernel. */
   onUseProfile?(item: LibraryItem, bytes: Uint8Array | null): void
+  /** Style primary action: draw the model in it (closes the browser). */
+  onUseStyle?(item: LibraryItem, bytes: Uint8Array): void
   /** A built-in profile's "Save a copy": App opens the save prompt for it. */
   onSaveProfileCopy?(item: LibraryItem): void
   /**
@@ -271,6 +275,7 @@ const CATEGORIES: { value: LibraryCategory | 'all'; label: MessageDescriptor }[]
   { value: 'material', label: msg`Materials` },
   { value: 'model', label: msg`Models` },
   // Profiles belong to the Fillet preview (the Preview wall hides them).
+  { value: 'style', label: msg`Styles` },
   ...(behaviorEnabled('fillet-profiles') ? [{ value: 'profile' as const, label: msg`Profiles` }] : []),
 ]
 
@@ -286,6 +291,7 @@ const CATEGORY_LABEL: Record<LibraryCategory | 'all', MessageDescriptor> = {
   material: msg`Materials`,
   model: msg`Models`,
   profile: msg`Profiles`,
+  style: msg`Styles`,
 }
 
 /** The empty-category sentence, whole per category so each language can
@@ -302,6 +308,8 @@ function emptyCategoryText(category: LibraryCategory | 'all'): string {
       return tCore`No models here yet.`
     case 'profile':
       return tCore`No profiles here yet.`
+    case 'style':
+      return tCore`No styles here yet.`
   }
 }
 
@@ -326,7 +334,7 @@ function hiddenByViewer(el: HTMLElement): boolean {
 function defaultActionLabel(item: LibraryItem): string {
   if (item.category === 'component') return tCore`Insert`
   if (item.category === 'model') return tCore`Open`
-  if (item.category === 'profile') return tCore`Use`
+  if (item.category === 'profile' || item.category === 'style') return tCore`Use`
   return tCore`Paint`
 }
 
@@ -334,7 +342,9 @@ function defaultActionLabel(item: LibraryItem): string {
 function otherActionLabel(item: LibraryItem): string {
   if (item.category === 'component') return tCore`Open`
   if (item.category === 'model') return tCore`Insert`
-  if (item.category === 'profile') return isBuiltInItem(item) ? tCore`Save a copy` : tCore`Open for editing`
+  if (isBuiltInItem(item)) return tCore`Save a copy`
+  if (item.category === 'profile') return tCore`Open for editing`
+  if (item.category === 'style') return tCore`Open`
   return tCore`Add to Palette`
 }
 
@@ -362,6 +372,7 @@ export function LibraryDialog({
   onAddToPalette,
   materialInPalette,
   onUseProfile,
+  onUseStyle,
   onSaveProfileCopy,
   variant = 'modal',
   sources,
@@ -388,9 +399,6 @@ export function LibraryDialog({
   // the grid instead of a false "save something to get started".
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
-  // "Add basic materials" (starterMaterials.ts): running, or why it failed.
-  const [addingStarter, setAddingStarter] = useState(false)
-  const [starterError, setStarterError] = useState<string | null>(null)
   const [folderPath, setFolderPath] = useState<string | null>(null)
 
   const [category, setCategory] = useState<LibraryCategory | 'all'>('component')
@@ -543,7 +551,7 @@ export function LibraryDialog({
           }
         }
         if (!cancelled) {
-          // The built-in profiles ride at the end of the list: bundled with
+          // The built-in profiles, materials and styles ride at the end of the list: bundled with
           // the app, never files in the folder.
           // Without the Fillet preview there are no profiles: neither the
           // built-in ones nor a profile file in the folder is listed.
@@ -552,7 +560,20 @@ export function LibraryDialog({
             ? (await bundledProfiles().catch(() => [])).map((p) => builtInProfileItem(p.id, p.name))
             : []
           const listed = profiles ? built : built.filter((i) => i.category !== 'profile')
-          if (!cancelled) setItems([...listed, ...builtIns])
+          if (cancelled) return
+          setItems([...listed, ...builtIns])
+          setLoading(false)
+          // The materials and styles follow: the first time, each is made.
+          const have = new Set(built.map((i) => i.meta.id).filter((id) => id !== undefined))
+          const more: LibraryItem[] = []
+          for (const name of builtInNames(have)) {
+            const b = await builtInItem(name, i18n)
+            if (cancelled) return
+            if (b === null) continue
+            bytesRef.current.set(name, b.bytes)
+            more.push(b.item)
+          }
+          setItems([...listed, ...builtIns, ...more])
         }
       } catch (err) {
         // list()/webStorage() themselves rejected (storage failure, a lazy
@@ -696,6 +717,18 @@ export function LibraryDialog({
       for (const item of items) {
         if (item.error || item.category === 'material') continue
         if (thumbUrlsRef.current.has(item.contentHash)) continue
+        if (item.category === 'style') {
+          // Drawn with the code the viewport uses, not by the kernel.
+          const b = bytesRef.current.get(item.file.fileName)
+          if (b === undefined) continue
+          const png = await styleItemThumbnail(item.file.fileName, b)
+          if (cancelled) return
+          if (png !== null) {
+            thumbUrlsRef.current.set(item.contentHash, png)
+            bumpVersion()
+          }
+          continue
+        }
         if (item.category === 'profile') {
           // A profile's thumbnail is the end-on section of an edge cut with it,
           // rendered from its shape (and cached the same way).
@@ -875,7 +908,7 @@ export function LibraryDialog({
   // the footer tell them apart from the folder's own files.
   const userItemCount = useMemo(() => items.filter((i) => !isBuiltInItem(i)).length, [items])
   const categoryCounts = useMemo(() => {
-    const counts: Record<LibraryCategory | 'all', number> = { all: items.length, component: 0, material: 0, model: 0, profile: 0 }
+    const counts: Record<LibraryCategory | 'all', number> = { all: items.length, component: 0, material: 0, model: 0, profile: 0, style: 0 }
     for (const item of items) counts[item.category] += 1
     return counts
   }, [items])
@@ -1172,8 +1205,30 @@ export function LibraryDialog({
     if (writeBlocked()) return
     onUseProfile?.(item, isBuiltInItem(item) ? null : (bytesFor(item) ?? null))
   }
+  function handleUseStyle(item: LibraryItem) {
+    const bytes = bytesFor(item)
+    if (bytes && !writeBlocked()) onUseStyle?.(item, bytes)
+  }
+  /** A copy of a built-in material or style in the folder, with an id of its
+   *  own: an ordinary item from then on. */
+  async function handleSaveBuiltInCopy(item: LibraryItem) {
+    const bytes = bytesFor(item)
+    if (!bytes) return
+    const id = crypto.randomUUID()
+    const fileName = itemFileName(item.displayName, id, item.category)
+    try {
+      const copy = await updateItemMeta(bytes, { id, name: item.displayName, category: item.category, savedAt: new Date().toISOString() })
+      await libraryStore().write(fileName, copy)
+      setSelectedFileName(fileName)
+      setReloadToken((n) => n + 1)
+    } catch (err) {
+      const errorText = describeError(err)
+      setActionError(t`Couldn't save changes: ${errorText}`)
+    }
+  }
   function runDefaultAction(item: LibraryItem) {
     if (item.category === 'profile') handleUseProfile(item)
+    else if (item.category === 'style') handleUseStyle(item)
     else if (item.category === 'component') handleInsert(item)
     else if (item.category === 'model') handleOpenAsDocument(item)
     else handlePaintWith(item)
@@ -1182,7 +1237,8 @@ export function LibraryDialog({
     if (item.category === 'profile') {
       if (isBuiltInItem(item)) onSaveProfileCopy?.(item)
       else handleOpenAsDocument(item)
-    } else if (item.category === 'component') handleOpenAsDocument(item)
+    } else if (isBuiltInItem(item)) void handleSaveBuiltInCopy(item)
+    else if (item.category === 'component' || item.category === 'style') handleOpenAsDocument(item)
     else if (item.category === 'model') handleInsert(item)
     else handleAddToPalette(item)
   }
@@ -1942,39 +1998,6 @@ export function LibraryDialog({
                           ? t`Save a selection with “Save to Library” to get started.`
                           : emptyCategoryText(category)}
                     </div>
-                    {/* No materials yet: offer the basic set, written into
-                        the folder as ordinary material items. */}
-                    {query === '' && categoryCounts.material === 0 && (category === 'material' || category === 'all') && (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
-                        <button
-                          type="button"
-                          className="hwlib__btn-secondary"
-                          disabled={addingStarter}
-                          onClick={() => {
-                            setAddingStarter(true)
-                            setStarterError(null)
-                            const store = libraryStore()
-                            void writeStarterMaterials((name, bytes) => store.write(name, bytes), i18n)
-                              .then(() => {
-                                setCategory('material')
-                                setReloadToken((n) => n + 1)
-                              })
-                              .catch((err: unknown) => setStarterError(describeError(err)))
-                              .finally(() => setAddingStarter(false))
-                          }}
-                        >
-                          {addingStarter ? <Trans>Adding…</Trans> : <Trans>Add basic materials</Trans>}
-                        </button>
-                        <div>
-                          <Trans>Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material.</Trans>
-                        </div>
-                        {starterError !== null && (
-                          <div role="alert" style={{ color: 'var(--status-leaky)' }}>
-                            <Trans>Couldn&rsquo;t add the basic materials: {starterError}</Trans>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 ) : view === 'list' ? (
                   <>

@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { MaterialFill } from './LibraryTile'
 import { isBuiltInItem, materialSubline, metadataLine, type CollectionNode, normalizeCollectionPath, savedLine } from '../../library/libraryModel'
 import type { LibraryCategory, LibraryItem } from '../../library/types'
 import { markTooltip, type MarkedState } from '../../library/libraryUpdates'
@@ -32,6 +33,7 @@ const NEW_COLLECTION_VALUE = '\u0000__new__'
 
 function actionLabels(category: LibraryCategory): { primary: string; secondary: string } {
   if (category === 'profile') return { primary: tCore`Use`, secondary: tCore`Open for editing` }
+  if (category === 'style') return { primary: tCore`Use`, secondary: tCore`Open as document` }
   if (category === 'component') return { primary: tCore`Insert`, secondary: tCore`Open as document` }
   if (category === 'model') return { primary: tCore`Open as document`, secondary: tCore`Insert` }
   return { primary: tCore`Paint`, secondary: tCore`Add to palette` }
@@ -254,11 +256,19 @@ export function LibraryDetailPane({
     return (
       <div className="hwlib__detail" style={widthStyle}>
         <div className="hwlib__detail-thumb">
-          {thumbUrl ? <img src={thumbUrl} alt="" className="hwlib__detail-thumb-img" /> : <CubeGlyph />}
+          {item.category === 'material' ? (
+            <div className="hwlib__detail-swatch hwlib__checker"><MaterialFill item={item} textureUrl={textureUrl} /></div>
+          ) : thumbUrl ? <img src={thumbUrl} alt="" className="hwlib__detail-thumb-img" /> : <CubeGlyph />}
         </div>
         <div className="hwlib__detail-name">{item.displayName}</div>
         <p className="hwlib__detail-error" style={{ color: 'var(--text-faint)' }}>
-          <Trans>Built-in profile. Use it in the Fillet tool, or save a copy to edit.</Trans>
+          {item.category === 'material' ? (
+            <Trans>Comes with Hefty. Paint with it, or save a copy to edit.</Trans>
+          ) : item.category === 'style' ? (
+            <Trans>Comes with Hefty. Use it for this model and change it there, or save a copy.</Trans>
+          ) : (
+            <Trans>Built-in profile. Use it in the Fillet tool, or save a copy to edit.</Trans>
+          )}
         </p>
         <div className="hwlib__manage-row">
           <button
@@ -268,7 +278,7 @@ export function LibraryDetailPane({
             title={busyReason}
             onClick={onPrimaryAction}
           >
-            <Trans>Use</Trans>
+            {item.category === 'material' ? <Trans>Paint</Trans> : <Trans>Use</Trans>}
           </button>
           <button type="button" className={btnClass('hwlib__btn-secondary')} onClick={onSecondaryAction}>
             <Trans>Save a copy</Trans>

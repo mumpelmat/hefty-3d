@@ -1199,6 +1199,11 @@ exports[`with no contributed props > the menu bar with View open 1`] = `
 <div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
 <span style="display: flex; align-items: center; gap: 6px;">
 <span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">
+</span>Styles</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 16px; font-size: var(--font-size-menu-item, 13px); color: var(--text-secondary, #ddd); cursor: pointer; font-family: var(--font-family-ui); gap: 32px; white-space: nowrap; background: none;">
+<span style="display: flex; align-items: center; gap: 6px;">
+<span style="width: 12px; font-size: 10px; color: var(--accent-base, #7aaaee);">
 </span>Components</span>
 <span style="font-family: var(--font-family-mono); font-size: var(--font-size-kbd, 11px); color: var(--text-faint, #888); white-space: nowrap; direction: ltr; unicode-bidi: isolate;">Ctrl+Shift+M</span>
 </div>

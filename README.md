@@ -219,16 +219,20 @@ and the Git history after that commit records each.
   projection.
 - View > Clay Model shows every face in one matt light tone. See-through
   materials stay as they are, or turn into clay too.
-- Scenes also keep the render mode, tangent edges and the clay view.
+- Styles draw the model as a blueprint, a pencil sketch, a chalk drawing, a
+  landscape and more: face colors, lines, background, sky and ground,
+  watermarks and filled section cuts. 44 come with the app.
+- Metal, glass and polished materials reflect the model around them.
+- Scenes also keep the render mode, tangent edges, the clay view and the
+  style.
 - The Export dialog writes PNG and JPEG images, optionally one per Scene.
 - Tool previews keep their contours.
 
 **Materials and Library**
 - Materials can be recolored, colorized and given a new picture or tile size.
 - Textures stand upright on walls and move, turn and mirror with their solid.
-- The material palette reaches the Library, and an empty Library offers a set
-  of basic materials (colors, glass, metals, brick, tiles, wood, concrete,
-  grass).
+- The material palette reaches the Library, which comes with materials
+  (colors, glass, metals, brick, tiles, wood, concrete, grass) and styles.
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.

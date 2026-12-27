@@ -493,16 +493,16 @@ const HOVER_BG = 'var(--surface-hover)'
  * TraySection's `headerRight`). Text, not an icon: this is a rarer,
  * consequential action (deletes palette content), so it earns a label
  * rather than a glyph a user might click by reflex. */
-export function PurgeUnusedButton({ onClick }: { onClick: () => void }) {
+export function PurgeUnusedButton({ onClick, title, label }: { onClick: () => void; title?: string; label?: string }) {
   const { t } = useLingui()
   const busyReason = useBusyReason()
   const [hovered, setHovered] = useState(false)
   return (
     <button
       type="button"
-      aria-label={t`Purge Unused…`}
+      aria-label={label ?? t`Purge Unused…`}
       disabled={busyReason !== undefined}
-      title={busyReason ?? t`Delete every unused material and component definition`}
+      title={busyReason ?? title ?? t`Delete every unused material and component definition`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => {

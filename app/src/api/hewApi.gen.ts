@@ -1159,7 +1159,7 @@ export interface LibraryDescribeParams {
 export interface LibraryDescribeResult {
   /** the item's full document attribute dictionaries, namespace -> key -> value */
   attrs: UnspecifiedShape
-  category: "component" | "material" | "model" | "profile"
+  category: "component" | "material" | "model" | "profile" | "style"
   collection?: string
   /** present only when the file failed to parse */
   error?: string
@@ -1214,7 +1214,7 @@ export interface LibraryInsertResult {
  * Preview values of category: profile, from Fillet and Chamfer (`fillet`). A production build neither accepts nor reports them.
  */
 export interface LibraryListParams {
-  category?: "component" | "material" | "model" | "profile"
+  category?: "component" | "material" | "model" | "profile" | "style"
   /** matches this collection path and its subtree */
   collection?: string
   /** case-insensitive substring match against name and keywords */
@@ -1223,7 +1223,7 @@ export interface LibraryListParams {
 
 export interface LibraryListResult {
   folder: string
-  items: ({ category: "component" | "material" | "model" | "profile"; collection?: string; error?: string; id?: string; keywords: string[]; mtime_ms: number; name: string; path: string; remote?: UnspecifiedShape; saved_at?: string; size: number; summary?: UnspecifiedShape })[]
+  items: ({ category: "component" | "material" | "model" | "profile" | "style"; collection?: string; error?: string; id?: string; keywords: string[]; mtime_ms: number; name: string; path: string; remote?: UnspecifiedShape; saved_at?: string; size: number; summary?: UnspecifiedShape })[]
 }
 
 /**
@@ -1326,7 +1326,7 @@ export interface LibraryUpdateMetaParams {
 }
 
 export interface LibraryUpdateMetaResult {
-  category: "component" | "material" | "model" | "profile"
+  category: "component" | "material" | "model" | "profile" | "style"
   collection?: string
   id?: string
   keywords: string[]

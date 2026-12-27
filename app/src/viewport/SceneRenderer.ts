@@ -92,6 +92,7 @@ import { applyAffineToPoint } from '../tools/transformMath'
 import { writeFrameUvs, type UvFrameComponents } from '../tools/uvFrameMath'
 import { shownAnnotationIds } from './shownAnnotations'
 import { WorldBatches } from './worldBatches'
+import { fillProfileInto, keepInside, sectionFillMaterial } from './sectionFill'
 
 /** Default neutral face color (matches DEFAULT_MATERIAL_RGBA in tessellate). */
 const FACE_COLOR_DEFAULT = 0xcccccc
@@ -1145,6 +1146,10 @@ export class SceneRenderer implements ReflectedScene {
   /** The cut outline's color and width (a document style's own, else Hew's). */
   private sectionCutColor = SECTION_CUT_COLOR
   private sectionCutWidthPx = SECTION_CUT_WIDTH_PX
+  /** The color a style fills cut faces with, or null; and the filling, one
+   * mesh per active plane, each cut by the others. */
+  private sectionFillColor: string | null = null
+  private sectionFills: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = []
 
   /** The fat-line context every line this renderer makes belongs to (D16). */
   private readonly fatLines: FatLineContext
@@ -5402,6 +5407,7 @@ export class SceneRenderer implements ReflectedScene {
     this.worldBatches.setFacesLayer(layer, on)
     for (const g of this.instanceGroups.values()) for (const m of g.facesMeshes) set(m)
     for (const b of this.batches.values()) set(b.mesh)
+    for (const m of this.sectionFills) set(m)
   }
 
   /** Put every edge line (tangent edges too) on camera layer `layer`, or take
@@ -5760,10 +5766,12 @@ export class SceneRenderer implements ReflectedScene {
     const out: number[] = []
     for (const plane of clips) {
       const own: number[] = []
-      this._cutWith(plane, own)
+      const area: number[] = []
+      this._cutWith(plane, own, this.sectionFillColor === null ? null : area)
       // A plane's profile where another active plane cuts it away is gone
       // too (a segment is kept when both its ends are kept).
       const others = clips.filter((c) => c !== plane)
+      if (area.length > 0) this._addSectionFill(keepInside(area, others))
       for (let i = 0; i < own.length; i += 6) {
         const keep = others.every(
           (c) =>
@@ -5781,21 +5789,51 @@ export class SceneRenderer implements ReflectedScene {
       // neighbors' cut lines; the bias settles that tie for the line.
       depthBias: DEPTH_BIAS.SKETCH_LINE,
     })
+    // After the paper a hidden-line style lays over the faces (`StyleBackdrop`).
+    this.sectionCutLines.renderOrder = 0.7
     this.sectionCutGroup.add(this.sectionCutLines)
   }
 
-  /** The cut profile of every drawn solid through `plane`, into `out`. */
-  private _cutWith(plane: THREE.Plane, out: number[]): void {
+  private _addSectionFill(triangles: number[]): void {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(triangles, 3))
+    const material = sectionFillMaterial(this.sectionFillColor!, this.faceLook.hewMask)
+    const mesh = new THREE.Mesh(geometry, material)
+    // Drawn with another material, which the section planes cut (the outline's
+    // depth, the print's normals), the filling is left whole.
+    let cut: THREE.Plane[] | null = null
+    mesh.onBeforeRender = (_r, _s, _c, _g, m) => {
+      cut = m.clippingPlanes
+      m.clippingPlanes = null
+    }
+    mesh.onAfterRender = (_r, _s, _c, _g, m) => {
+      m.clippingPlanes = cut
+    }
+    mesh.renderOrder = 0.6
+    this.sectionFills.push(mesh)
+    this.sectionCutGroup.add(mesh)
+  }
+
+  /** The cut profile of every drawn solid through `plane`, into `out`, and
+   * the triangles that fill it into `area`. */
+  private _cutWith(plane: THREE.Plane, out: number[], area: number[] | null): void {
+    const cut = (geometry: THREE.BufferGeometry, matrix: THREE.Matrix4): void => {
+      if (area === null) return cutTrianglesInto(out, geometry, matrix, plane)
+      const solid: number[] = []
+      cutTrianglesInto(solid, geometry, matrix, plane)
+      for (const v of solid) out.push(v)
+      if (solid.length > 0) fillProfileInto(area, solid, plane)
+    }
     this.objectsGroup.updateWorldMatrix(true, true)
     this.instancesGroup.updateWorldMatrix(true, true)
     for (const [id, g] of this.objectGroups) {
       if (this.hiddenObjectIds.has(id) || !g.group.visible || !g.facesMesh.visible) continue
-      cutTrianglesInto(out, g.facesMesh.geometry, g.facesMesh.matrixWorld, plane)
+      cut(g.facesMesh.geometry, g.facesMesh.matrixWorld)
     }
     for (const [id, g] of this.instanceGroups) {
       if (this.hiddenInstanceIds.has(id) || !g.group.visible) continue
       for (const mesh of g.facesMeshes) {
-        if (mesh.visible) cutTrianglesInto(out, mesh.geometry, mesh.matrixWorld, plane)
+        if (mesh.visible) cut(mesh.geometry, mesh.matrixWorld)
       }
     }
     const slot = new THREE.Matrix4()
@@ -5806,7 +5844,7 @@ export class SceneRenderer implements ReflectedScene {
         if (b.suppressedSlots.has(i)) continue
         b.mesh.getMatrixAt(i, slot)
         world.multiplyMatrices(b.mesh.matrixWorld, slot)
-        cutTrianglesInto(out, b.mesh.geometry, world, plane)
+        cut(b.mesh.geometry, world)
       }
     }
   }
@@ -5817,6 +5855,29 @@ export class SceneRenderer implements ReflectedScene {
       this.sectionCutGroup.remove(this.sectionCutLines)
       this.sectionCutLines = null
     }
+    for (const mesh of this.sectionFills) {
+      this.sectionCutGroup.remove(mesh)
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    }
+    this.sectionFills = []
+  }
+
+  /** The filled area of the cut in m², and its triangles. Test/E2E only. */
+  debugSectionFill(): { area: number; triangles: number } {
+    this._flushSectionCut()
+    const t = new THREE.Triangle()
+    let area = 0
+    let triangles = 0
+    for (const mesh of this.sectionFills) {
+      const p = mesh.geometry.getAttribute('position')
+      for (let i = 0; i + 2 < p.count; i += 3) {
+        t.setFromAttributeAndIndices(p, i, i + 1, i + 2)
+        area += t.getArea()
+        triangles++
+      }
+    }
+    return { area, triangles }
   }
 
   /** The section-cut outline segments, as `[ax, ay, az, bx, by, bz]` rows
@@ -6715,7 +6776,7 @@ export class SceneRenderer implements ReflectedScene {
   setStyle(style: StyleSettings | null, tagColorOf: (kind: 'object' | 'instance', id: bigint) => number): void {
     this.style = style
     this.tagColorOf = style?.faces.mode === 'tag' ? tagColorOf : null
-    setFaceLook(this.faceLook, style?.faces ?? null)
+    setFaceLook(this.faceLook, style?.faces ?? null, style?.axes)
     // The hidden-line faces take the backdrop's color; what the backdrop has
     // beside it is drawn over them (`StyleBackdrop`).
     if (style?.faces.mode === 'hidden') {
@@ -6723,7 +6784,12 @@ export class SceneRenderer implements ReflectedScene {
       this.faceLook.hewBack.value.set(style.background.color)
       this.faceLook.hewShade.value = 0
     }
-    setEdgeLook(this.edgeLook, style?.edges ?? null)
+    setEdgeLook(this.edgeLook, style?.edges ?? null, style?.axes)
+    const fill = style?.section.fill ?? null
+    if (fill !== this.sectionFillColor) {
+      this.sectionFillColor = fill
+      this._markSectionCutDirty()
+    }
     this._applyIsolation()
     this._recolorPlainEdges()
   }

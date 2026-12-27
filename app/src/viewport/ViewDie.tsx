@@ -14,7 +14,7 @@
  * keeps its own pointer capture on the die, so a press that starts here and
  * ends over the canvas (or the reverse) leaves no input state behind.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { useLingui } from '@lingui/react/macro'
@@ -63,6 +63,10 @@ export interface ViewDieApi {
 
 export interface ViewDieProps {
   apiRef: { readonly current: ViewDieApi | null }
+  /** The colors to draw in where a style's background is not the app's. */
+  theme?: 'light' | 'dark'
+  /** `--axis-*` tokens in a style's own colors. */
+  colors?: CSSProperties
 }
 
 /** A press that moves less than this is a click (design §2.3). */
@@ -147,7 +151,7 @@ const noFocus = (e: { preventDefault: () => void }): void => {
 /** Longest the die goes without repainting while the camera moves. */
 const DIE_MIN_REPAINT_MS = 66
 
-export function ViewDie({ apiRef }: ViewDieProps) {
+export function ViewDie({ apiRef, theme, colors }: ViewDieProps) {
   const { i18n } = useLingui()
   const [q, setQ] = useState<Quat>([0, 0, 0, 1])
   const [plane, setPlane] = useState<DrawPlaneState | null>(null)
@@ -413,6 +417,7 @@ export function ViewDie({ apiRef }: ViewDieProps) {
     <div
       ref={wrapRef}
       data-testid="view-die"
+      data-theme={theme}
       data-view={viewName}
       data-on-view={solid ? 'true' : 'false'}
       data-draw-active={drawActive ? 'true' : 'false'}
@@ -420,6 +425,7 @@ export function ViewDie({ apiRef }: ViewDieProps) {
       onPointerLeave={() => { setInside(false); if (press.current === null) setHover(null) }}
       onContextMenu={(e) => e.preventDefault()}
       style={{
+        ...colors,
         position: 'absolute',
         top: '16px',
         right: '16px',

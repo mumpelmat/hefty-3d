@@ -182,6 +182,11 @@ msgstr "{0, plural, zero {# مجسّمات مصمتة} one {# مجسّم مصم�
 msgid "{0, plural, one {# station} other {# stations}}"
 msgstr "{0, plural, zero {# محطات} one {# محطة} two {محطتان} few {# محطات} many {# محطةً} other {# محطة}}"
 
+#. placeholder {0}: pendingStylePurge.length
+#: src/App.tsx
+msgid "{0, plural, one {# style} other {# styles}}: {names}"
+msgstr ""
+
 #. placeholder {0}: objects + shapes
 #: src/clipboard/drawingClipboard.ts
 msgid "{0, plural, one {Copied # item} other {Copied # items}}"
@@ -795,6 +800,14 @@ msgstr "{n, plural, zero {تم تحديث # قطع من المكتبة.} one {ت
 #: src/panels/ReportBugDialog.tsx
 msgid "{n} B"
 msgstr "{n} بايت"
+
+#: src/panels/StylesPanel.tsx
+msgid "{n} px"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "{n}%"
+msgstr ""
 
 #: src/io/documentSession.ts
 msgid "{name} — Hefty"
@@ -1661,13 +1674,21 @@ msgstr "إضافة مصدر"
 msgid "Add a source…"
 msgstr "إضافة مصدر…"
 
+#: src/panels/StylesPanel.tsx
+msgid "Add a watermark…"
+msgstr ""
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "Add all"
 msgstr "إضافة الكل"
 
-#: src/panels/LibraryDialog.tsx
-msgid "Add basic materials"
+#: src/panels/StylesPanel.tsx
+msgid "Add another watermark…"
 msgstr ""
+
+#: src/panels/LibraryDialog.tsx
+#~ msgid "Add basic materials"
+#~ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Add color"
@@ -1755,8 +1776,8 @@ msgid "Adding {done} of {total}…"
 msgstr "جارٍ إضافة {done} من {total}…"
 
 #: src/panels/LibraryDialog.tsx
-msgid "Adding…"
-msgstr ""
+#~ msgid "Adding…"
+#~ msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Address of the source"
@@ -1993,6 +2014,10 @@ msgstr "لا توجد قيمة تُكتب لأداة «مصفوفة على ام�
 #~ msgid "Array entry ended — the model changed since the copy"
 #~ msgstr "انتهى إدخال المصفوفة — تغيّر النموذج بعد النسخ"
 
+#: src/panels/StylesPanel.tsx
+msgid "As in the View menu"
+msgstr ""
+
 #: src/io/savePanel.ts
 msgid "As modeled (stored facets)"
 msgstr "كما هو في النموذج (الأسطح المخزّنة)"
@@ -2016,6 +2041,10 @@ msgstr "اسأل مرة أخرى…"
 
 #: src/panels/AssistantPanel.tsx
 msgid "Ask Claude about your model"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Asphalt"
 msgstr ""
 
 #: src/App.tsx
@@ -2089,6 +2118,7 @@ msgstr "محاور"
 #: src/i18n/nativeMenu.ts
 #: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Axes"
 msgstr "المحاور"
 
@@ -2116,6 +2146,10 @@ msgctxt "viewer button"
 msgid "Back"
 msgstr "رجوع"
 
+#: src/panels/StylesPanel.tsx
+msgid "Back color"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "back face"
 msgstr ""
@@ -2124,11 +2158,35 @@ msgstr ""
 msgid "Back to Library"
 msgstr "العودة إلى المكتبة"
 
+#: src/panels/StylesPanel.tsx
+msgid "Back to the picture"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Background"
+msgstr ""
+
+#: src/panels/PrintDialog.tsx
+msgid "Background of the style"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/palette/curveEntries.ts
 #: src/panels/MenuBar.tsx
 msgid "Bake Smooth"
 msgstr "تثبيت التنعيم"
+
+#: src/styles/builtinStyles.ts
+msgid "Balsa wood"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Basic"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Beach"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Behind"
@@ -2217,6 +2275,18 @@ msgstr "أزرق"
 msgid "Blue"
 msgstr "الأزرق"
 
+#: src/panels/StylesPanel.tsx
+msgid "Blue axis"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Blueprint"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Board"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "bolt"
 msgstr "برغي"
@@ -2231,6 +2301,7 @@ msgstr "كلتا النسختين مقفلة"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
 msgid "Bottom"
@@ -2241,6 +2312,11 @@ msgctxt "view"
 msgid "Bottom"
 msgstr "الأسفل"
 
+#: src/panels/StylesPanel.tsx
+msgid "Bottom left"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 #: src/settings/ViewPane.tsx
 msgid "Bottom right"
 msgstr "أسفل اليمين"
@@ -2305,6 +2381,22 @@ msgstr "مضمّن"
 msgid "by {author}"
 msgstr "بواسطة {author}"
 
+#: src/panels/StylesPanel.tsx
+msgid "By axis"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "By tag"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "CAD dark"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "CAD light"
+msgstr ""
+
 #: src/panels/WelcomeScreen.tsx
 msgid "Café Table"
 msgstr "طاولة المقهى"
@@ -2363,9 +2455,17 @@ msgstr "إلغاء"
 msgid "Cancel"
 msgstr "إلغاء"
 
+#: src/panels/StylesPanel.tsx
+msgid "Canvas"
+msgstr ""
+
 #: src/panels/ScenesPanel.tsx
 msgid "Captured Properties"
 msgstr "الخصائص الملتقطة"
+
+#: src/styles/builtinStyles.ts
+msgid "Cardboard"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "carve"
@@ -2384,6 +2484,7 @@ msgid "Category"
 msgstr "الفئة"
 
 #: src/panels/PrintDialog.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Center"
 msgstr "توسيط"
 
@@ -2404,6 +2505,18 @@ msgstr "سنتيمترات"
 
 #: src/library/starterMaterials.ts
 msgid "Ceramic tiles"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Chalk"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Chalk on a blackboard"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Chalk on a green board"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -2463,6 +2576,10 @@ msgstr "تغيّر أثناء الحفظ"
 #: src/panels/MenuBar.tsx
 msgid "Changes"
 msgstr "التغييرات"
+
+#: src/styles/builtinStyles.ts
+msgid "Charcoal"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "check"
@@ -2532,6 +2649,14 @@ msgstr "يتحقق من أن العنوان يقدم مرحل Hefty، ومن ق�
 msgid "Choose a file to attach"
 msgstr "اختر ملفا لإرفاقه"
 
+#: src/panels/StylesPanel.tsx
+msgid "Choose a picture…"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Choose a style to change its colors, lines, and background."
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Choose an image file first."
 msgstr "اختر ملف صورة أولا."
@@ -2588,6 +2713,14 @@ msgstr "أنهت أداة «دائرة» عملها بالفعل. انقر لل�
 msgid "Circle has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «دائرة» الآن."
 
+#: src/styles/builtinStyles.ts
+msgid "City gray"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Classic"
+msgstr ""
+
 #: src/assistant/claudeClient.ts
 msgid "Claude answered with an error: {detail}"
 msgstr ""
@@ -2636,6 +2769,10 @@ msgstr ""
 msgid "clay"
 msgstr ""
 
+#: src/styles/builtinStyles.ts
+msgid "Clay"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "clay glass"
 msgstr ""
@@ -2655,6 +2792,10 @@ msgstr ""
 #: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Clay: Keep Transparent Materials"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Clean"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -3180,17 +3321,42 @@ msgstr "مجموعات"
 msgid "color"
 msgstr "لون"
 
+#: src/panels/StylesPanel.tsx
+msgid "Color"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Color by axis"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Color by tag"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Color for {selectedName}"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Colored pencil"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Coloring book"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Colorize"
 msgstr ""
 
-#: src/panels/LibraryDialog.tsx
-msgid "Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material."
+#: src/library/starterMaterials.ts
+#: src/panels/StylesPanel.tsx
+msgid "Colors"
 msgstr ""
+
+#: src/panels/LibraryDialog.tsx
+#~ msgid "Colors, glass, metals, brick, tiles, wood, concrete and grass, to edit like any material."
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "combine"
@@ -3207,6 +3373,18 @@ msgstr "يتطلب الدمج مجسّمًا مصمتًا على كلا الجا
 #: src/App.tsx
 msgid "Combining…"
 msgstr "جارٍ الدمج…"
+
+#: src/panels/library/LibraryDetailPane.tsx
+msgid "Comes with Hefty. Paint with it, or save a copy to edit."
+msgstr ""
+
+#: src/panels/library/LibraryDetailPane.tsx
+msgid "Comes with Hefty. Use it for this model and change it there, or save a copy."
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Comic"
+msgstr ""
 
 #: src/assistant/assistantTools.ts
 msgid "Command list declined"
@@ -3319,6 +3497,10 @@ msgstr ""
 
 #: src/panels/AssistantPanel.tsx
 msgid "Connecting…"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Construction plan"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -3491,8 +3673,8 @@ msgstr "تعذّر بدء المحدِّث.\n"
 "{error}"
 
 #: src/panels/LibraryDialog.tsx
-msgid "Couldn’t add the basic materials: {starterError}"
-msgstr ""
+#~ msgid "Couldn’t add the basic materials: {starterError}"
+#~ msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Couldn't add thickness: {reason}"
@@ -3687,6 +3869,10 @@ msgstr "العدد أو المقياس"
 msgid "cove"
 msgstr "تقعير"
 
+#: src/panels/StylesPanel.tsx
+msgid "Crayon"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "create component"
 msgstr "إنشاء مكوّن"
@@ -3781,6 +3967,10 @@ msgstr "قص المجسّم المصمت إلى كائنين منفصلين مغ
 #: src/palette/registry.ts
 msgid "Cut every later selected solid out of the first (boolean difference)."
 msgstr "اقطع كل مجسّم مصمت محدد لاحقًا من الأول (فرق منطقي)."
+
+#: src/panels/StylesPanel.tsx
+msgid "Cut line"
+msgstr ""
 
 #: src/print/cutList.ts
 msgid "Cut list"
@@ -3892,6 +4082,7 @@ msgstr "التأخير (ث)"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ScenesPanel.tsx
+#: src/panels/StylesPanel.tsx
 #: src/viewport/deleteLabel.ts
 #: src/viewport/Viewport.tsx
 msgid "Delete"
@@ -4084,6 +4275,10 @@ msgstr "إلغاء تحديد الكل"
 #: src/palette/registry.ts
 msgid "Deselect everything."
 msgstr "إلغاء تحديد كل شيء."
+
+#: src/styles/builtinStyles.ts
+msgid "Desert"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "detach copy"
@@ -4284,6 +4479,10 @@ msgstr "لا تحفظ"
 msgid "Done"
 msgstr "تم"
 
+#: src/panels/StylesPanel.tsx
+msgid "Dotted"
+msgstr ""
+
 #: src/shop/InspectCard.tsx
 msgid "double-tap zooms to part"
 msgstr "النقر المزدوج يكبّر على القطعة"
@@ -4483,6 +4682,10 @@ msgstr "لا توجد قيمة تُكتب لأداة «محاور الرسم» �
 msgid "Drawing pages"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Drawing paper"
+msgstr ""
+
 #: src/panels/DocumentTree.tsx
 msgid "Drop onto a group row, or onto Model to move to the top level — not into itself or its own member."
 msgstr "أفلت على صف مجموعة، أو على نموذج للنقل إلى المستوى الأعلى — وليس داخل نفسه أو أحد أعضائه."
@@ -4494,6 +4697,10 @@ msgstr "فشل فتح الملف الذي تم إفلاته: {reason}"
 #: src/palette/registry.ts
 msgid "duplicate"
 msgstr "تكرار"
+
+#: src/panels/StylesPanel.tsx
+msgid "Duplicate"
+msgstr ""
 
 #: src/settings/ViewPane.tsx
 msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
@@ -4524,6 +4731,10 @@ msgstr "حافة"
 msgctxt "drawn shape"
 msgid "Edge shape"
 msgstr "شكل الحافة"
+
+#: src/panels/StylesPanel.tsx
+msgid "Edges along an axis take its color"
+msgstr ""
 
 #: src/tools/EraserTool.ts
 #~ msgid "Edges of a solid can't be erased."
@@ -4870,6 +5081,10 @@ msgstr "عمق البثق ({unit})"
 msgid "eye height"
 msgstr "ارتفاع العين"
 
+#: src/panels/StylesPanel.tsx
+msgid "Faces"
+msgstr ""
+
 #: src/tools/CircleTool.ts
 #: src/tools/PolygonTool.ts
 msgid "Facing the {axis} plane — click the center to draw on it; ↑ for the ground, Shift pins it."
@@ -4942,6 +5157,10 @@ msgstr "الملف الذي لم يُفتح"
 msgid "fill"
 msgstr "سدّ"
 
+#: src/panels/StylesPanel.tsx
+msgid "Fill cut faces"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Fill small gaps"
 msgstr "سدّ الفجوات الصغيرة"
@@ -4966,6 +5185,10 @@ msgstr "لا توجد قيمة تُكتب لأداة «تقويس» الآن."
 #: src/kernelErrorCopy/blend.ts
 msgid "Fillet needs a solid. This object has gaps."
 msgstr "يحتاج التقويس إلى مجسّم مصمت. في هذا الكائن فجوات."
+
+#: src/panels/StylesPanel.tsx
+msgid "Filling"
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Filling this gap would cut through other faces, so it was left open."
@@ -5007,9 +5230,21 @@ msgstr "تصفية الوسوم"
 msgid "Filter tags…"
 msgstr "تصفية الوسوم…"
 
+#: src/panels/StylesPanel.tsx
+msgid "Find a style"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Find a style…"
+msgstr ""
+
 #: src/io/savePanel.ts
 msgid "Fine (96 segments per turn)"
 msgstr "دقيق (96 شريحةً لكل دورة)"
+
+#: src/styles/builtinStyles.ts
+msgid "Fineliner"
+msgstr ""
 
 #: src/i18n/historyLabels.ts
 msgid "Finish editing component"
@@ -5150,6 +5385,10 @@ msgstr "قلب z"
 msgid "floating toolbar"
 msgstr "شريط أدوات عائم"
 
+#: src/panels/StylesPanel.tsx
+msgid "Floor boards"
+msgstr ""
+
 #: src/library/starterMaterials.ts
 msgid "Floor planks"
 msgstr ""
@@ -5188,6 +5427,14 @@ msgstr "طيران عبر"
 
 #: src/palette/registry.ts
 msgid "focus"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Fog"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Folded paper"
 msgstr ""
 
 #: src/settings/SettingsWindow.tsx
@@ -5338,6 +5585,10 @@ msgstr ""
 msgid "From Point"
 msgstr "من نقطة"
 
+#: src/panels/StylesPanel.tsx
+msgid "From the file"
+msgstr ""
+
 #: src/shop/ShopApp.tsx
 msgid "From your desktop…"
 msgstr "من سطح المكتب…"
@@ -5353,6 +5604,10 @@ msgstr "أمامي"
 msgctxt "view"
 msgid "Front"
 msgstr "أمامي"
+
+#: src/panels/StylesPanel.tsx
+msgid "Front color"
+msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Gathering details…"
@@ -5410,6 +5665,7 @@ msgstr "امنح هذا اللوح سماكة ليصبح مجسّمًا مصمت
 msgid "glass"
 msgstr ""
 
+#: src/library/starterMaterials.ts
 #: src/panels/MaterialPalette.tsx
 msgid "Glass"
 msgstr "زجاج"
@@ -5442,8 +5698,22 @@ msgstr "نموذج glTF (.glb/.gltf)"
 msgid "Go step by step"
 msgstr "سيرًا خطوة بخطوة"
 
+#: src/panels/StylesPanel.tsx
+#: src/styles/builtinStyles.ts
+msgid "Graph paper"
+msgstr ""
+
 #: src/library/starterMaterials.ts
+#: src/panels/StylesPanel.tsx
 msgid "Grass"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Grass and sky"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Grayscale"
 msgstr ""
 
 #. Color of the Y axis in a status-bar hint, lowercase
@@ -5458,6 +5728,10 @@ msgstr "أخضر"
 #: src/tools/moveInput.ts
 msgid "Green"
 msgstr "الأخضر"
+
+#: src/panels/StylesPanel.tsx
+msgid "Green axis"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/DisplayBar.tsx
@@ -5474,6 +5748,7 @@ msgstr "الشبكة والمحاور"
 msgid "Grid view"
 msgstr "عرض الشبكة"
 
+#: src/panels/StylesPanel.tsx
 #: src/viewport/InferenceTooltip.tsx
 msgid "Ground"
 msgstr "الأرض"
@@ -5583,6 +5858,10 @@ msgstr "H"
 msgid "H:"
 msgstr "H:"
 
+#: src/styles/builtinStyles.ts
+msgid "Hand-drawn"
+msgstr ""
+
 #: src/panels/PhoneShareDialog.tsx
 msgid "Handoff URL"
 msgstr "URL التسليم"
@@ -5645,8 +5924,8 @@ msgid "Hefty {version} is ready to install. Hefty will close to finish installin
 msgstr "Hefty {version} جاهز للتثبيت. سيُغلق Hefty لإنهاء التثبيت."
 
 #: src/library/starterMaterials.ts
-msgid "Hefty basic materials"
-msgstr ""
+#~ msgid "Hefty basic materials"
+#~ msgstr ""
 
 #: src/shop/ShopApp.tsx
 msgid "Hefty Beta"
@@ -5777,6 +6056,18 @@ msgstr "تعذّر على Hefty استخدام «{name}» كصورة. احفظه
 msgid "Hefty couldn't work out a clean result where these two objects meet. Move one of them a little and try again. If it keeps happening, please send a bug report with Help ▸ Report Bug."
 msgstr "تعذّر على Hefty التوصل إلى نتيجة نظيفة عند التقاء هذين الكائنين. حرّك أحدهما قليلًا وحاول مرة أخرى. إذا استمر ذلك، فأرسل تقرير خطأ عبر مساعدة ▸ الإبلاغ عن خطأ."
 
+#: src/styles/builtinStyles.ts
+msgid "Hefty dark"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Hefty default"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Hefty default: the look without a style. Always here."
+msgstr ""
+
 #: src/panels/RecoveryDialog.tsx
 msgid "Hefty found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
 msgstr "عثر Hefty على نسخة محفوظة تلقائيا من <0>{firstName}</0> بتاريخ {firstTime} لم تحفظ قبل إغلاق التطبيق."
@@ -5830,6 +6121,10 @@ msgstr ""
 #: src/App.tsx
 msgid "Hefty kept the autosaved copy and will offer it again the next time you open Hefty."
 msgstr "احتفظ Hefty بالنسخة المحفوظة تلقائيًا وسيعرضها عليك مرة أخرى عند فتح Hefty في المرة القادمة."
+
+#: src/styles/builtinStyles.ts
+msgid "Hefty light"
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Hefty lost track of a plugin's work in progress. Nothing was changed; if this keeps happening, use Report Bug."
@@ -6047,6 +6342,10 @@ msgstr "مسدس"
 msgid "hidden line"
 msgstr "خطوط مخفية"
 
+#: src/styles/builtinStyles.ts
+msgid "Hidden line"
+msgstr ""
+
 #: src/io/savePanel.ts
 #: src/panels/ExportDialog.tsx
 #: src/panels/PrintDialog.tsx
@@ -6170,6 +6469,10 @@ msgstr "العرض الرئيسي"
 #: src/panels/library/SourceBrowser.tsx
 msgid "Homepage"
 msgstr "الصفحة الرئيسية"
+
+#: src/panels/StylesPanel.tsx
+msgid "Horizon"
+msgstr ""
 
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Host"
@@ -6305,6 +6608,10 @@ msgstr "في موجه الأوامر، انتقل إلى المجلد الذي �
 msgid "In front"
 msgstr "في المقدمة"
 
+#: src/panels/StylesPanel.tsx
+msgid "In front of the model"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "in model"
 msgstr "في النموذج"
@@ -6332,6 +6639,7 @@ msgstr "في هذا المكوّن، لا يستطيع Hefty بعد إخراج �
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/StylesPanel.tsx
 msgid "In this model"
 msgstr "في هذا النموذج"
 
@@ -6380,6 +6688,11 @@ msgstr "نسخ مستقلة"
 #: src/tools/RotateTool.ts
 msgid "Independent copy"
 msgstr "نسخة مستقلة"
+
+#: src/panels/StylesPanel.tsx
+#: src/styles/builtinStyles.ts
+msgid "Ink"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "insert"
@@ -6667,6 +6980,10 @@ msgstr "أبقِ السطح المنعّم للكائنات المنعّمة ا�
 msgid "Keep the tile's proportions"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Keep transparent materials"
+msgstr ""
+
 #: src/io/docFormat.ts
 msgid "Keeps everything Hefty stores."
 msgstr "يحتفظ بكل ما يخزّنه Hefty."
@@ -6688,6 +7005,11 @@ msgstr "الكلمات المفتاحية"
 msgid "Kind"
 msgstr "النوع"
 
+#: src/panels/StylesPanel.tsx
+#: src/styles/builtinStyles.ts
+msgid "Kraft paper"
+msgstr ""
+
 #. One-letter label for the length of a part
 #. One-letter label for the length of a part
 #. One-letter label for the length of a part
@@ -6708,6 +7030,7 @@ msgid "label"
 msgstr "تسمية"
 
 #: src/panels/PrintDialog.tsx
+#: src/styles/builtinStyles.ts
 msgid "Landscape"
 msgstr "أفقي"
 
@@ -6787,6 +7110,7 @@ msgstr "إبقاء هذا كما هو وإخفاؤه من هذه القائمة"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
 msgid "Left"
@@ -6852,6 +7176,7 @@ msgstr "مكتبة"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/LibraryWindow.tsx
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/panels/ToolRail.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Library"
@@ -6968,9 +7293,21 @@ msgstr "رسم خطي"
 msgid "Line has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «خط» الآن."
 
+#: src/panels/StylesPanel.tsx
+msgid "Line up with the picture…"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Lines"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "lines only"
 msgstr "خطوط فقط"
+
+#: src/panels/StylesPanel.tsx
+msgid "Lines only"
+msgstr ""
 
 #: src/health/healthCopy.ts
 #: src/i18n/historyLabels.ts
@@ -7305,6 +7642,11 @@ msgstr "يدوي"
 msgid "Margins"
 msgstr "الهوامش"
 
+#: src/panels/StylesPanel.tsx
+#: src/styles/builtinStyles.ts
+msgid "Marker"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 msgid "Marks"
 msgstr "العلامات"
@@ -7318,6 +7660,10 @@ msgstr "يطابق المكتبة"
 msgid "Material"
 msgstr "مادة"
 
+#: src/library/libraryModel.ts
+msgid "Material (built-in)"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "materials"
 msgstr "مواد"
@@ -7327,6 +7673,7 @@ msgstr "مواد"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Materials"
 msgstr "المواد"
 
@@ -7471,6 +7818,10 @@ msgstr "دمج تلك النقاط سيطوي الأوجه بعضها على ب�
 msgid "Message to Claude"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Metal"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Metallic"
 msgstr "معدني"
@@ -7609,6 +7960,10 @@ msgstr "سلامة النموذج…"
 #: src/panels/MenuBar.tsx
 msgid "Model Info"
 msgstr "معلومات النموذج"
+
+#: src/styles/builtinStyles.ts
+msgid "Model making"
+msgstr ""
 
 #: src/panels/LibraryDialog.tsx
 msgid "Models"
@@ -7795,6 +8150,10 @@ msgstr "متعدد"
 msgid "My profile"
 msgstr "مقطعي"
 
+#: src/panels/StylesPanel.tsx
+msgid "My styles"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "n-gon"
 msgstr "مضلّع n"
@@ -7807,6 +8166,10 @@ msgstr "مضلّع n"
 #: src/settings/view.ts
 msgid "Name"
 msgstr "الاسم"
+
+#: src/panels/StylesPanel.tsx
+msgid "Name of the style"
+msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Name…"
@@ -7855,6 +8218,10 @@ msgstr "يحتاج إلى ترميم"
 #: src/panels/SentReportsDialog.tsx
 msgid "Needs your help"
 msgstr "بحاجة إلى مساعدتك"
+
+#: src/styles/builtinStyles.ts
+msgid "Neon"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
@@ -7918,6 +8285,10 @@ msgstr "المشهد التالي"
 msgctxt "scene"
 msgid "Next Scene"
 msgstr "المشهد التالي"
+
+#: src/styles/builtinStyles.ts
+msgid "Night"
+msgstr ""
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "No"
@@ -8078,6 +8449,22 @@ msgstr ""
 #: src/panels/library/CatalogView.tsx
 msgid "No sources are listed yet."
 msgstr "لا توجد مصادر مدرجة بعد."
+
+#: src/panels/StylesPanel.tsx
+#~ msgid "No style"
+#~ msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "No style has that name."
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+#~ msgid "No style: Hefty's own look"
+#~ msgstr ""
+
+#: src/panels/LibraryDialog.tsx
+msgid "No styles here yet."
+msgstr ""
 
 #: src/panels/TextDialog.tsx
 msgid "No system fonts were found — your browser may have blocked access without asking."
@@ -8361,6 +8748,7 @@ msgstr "كائن: {label}"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
 msgstr "إيقاف"
@@ -8413,6 +8801,10 @@ msgstr "أوجي"
 msgid "OK"
 msgstr "موافق"
 
+#: src/styles/builtinStyles.ts
+msgid "Old blueprint"
+msgstr ""
+
 #: src/panels/SaveFormatDialog.tsx
 #~ msgid "Older SketchUp version"
 #~ msgstr "إصدار SketchUp أقدم"
@@ -8425,6 +8817,7 @@ msgstr "موافق"
 #~ msgid "Older SketchUp versions (.skp)"
 #~ msgstr "إصدارات SketchUp أقدم (.skp)"
 
+#: src/panels/StylesPanel.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "On"
 msgstr "تشغيل"
@@ -8480,6 +8873,10 @@ msgstr "على الأرض"
 #: src/panels/PrintDialog.tsx
 msgid "On the page"
 msgstr "على الصفحة"
+
+#: src/panels/StylesPanel.tsx
+msgid "One color"
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "One face's entire boundary lies on the other, so this isn't an edge merge. Select the inner face itself and remove it instead."
@@ -8571,6 +8968,7 @@ msgid "Only this one"
 msgstr "هذا فقط"
 
 #: src/panels/MaterialPalette.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Opacity"
 msgstr "العتامة"
 
@@ -8850,6 +9248,14 @@ msgstr "إسقاط متوازٍ"
 msgid "Other models that use it will be offered the update."
 msgstr "سيُعرض التحديث على النماذج الأخرى التي تستخدمه."
 
+#: src/panels/StylesPanel.tsx
+msgid "Outline"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Outline only"
+msgstr ""
+
 #: src/App.tsx
 msgid "Outliner"
 msgstr "شجرة الكائنات"
@@ -8957,6 +9363,7 @@ msgid "paper"
 msgstr "ورق"
 
 #: src/panels/PrintDialog.tsx
+#: src/panels/StylesPanel.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Paper"
 msgstr "ورق"
@@ -9058,6 +9465,10 @@ msgstr "القطع"
 msgid "Parts left out ({parts})"
 msgstr "قطع مستبعدة ({parts})"
 
+#: src/panels/StylesPanel.tsx
+msgid "Parts of the style"
+msgstr ""
+
 #: src/clipboard/linkedPaste.ts
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
@@ -9114,6 +9525,10 @@ msgstr "الكائنات الملصوقة"
 msgid "Pasted shapes"
 msgstr "الأشكال الملصوقة"
 
+#: src/styles/builtinStyles.ts
+msgid "Patent drawing"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "path array"
 msgstr "مصفوفة مسار"
@@ -9122,9 +9537,18 @@ msgstr "مصفوفة مسار"
 #~ msgid "Path Array already finished. Click to start again."
 #~ msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Pattern"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "pdf"
 msgstr "pdf"
+
+#: src/panels/StylesPanel.tsx
+#: src/styles/builtinStyles.ts
+msgid "Pencil"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "pentagon"
@@ -9262,6 +9686,10 @@ msgstr "وضع نسخة"
 msgid "Placing that instance here would make a component contain itself, directly or through another component. Pick a different definition, or explode/make unique the instance that closes the loop."
 msgstr "وضع هذه النسخة هنا سيجعل المكوّن يحتوي على نفسه، مباشرة أو عبر مكوّن آخر. اختر تعريفًا مختلفًا، أو فكك النسخة التي تغلق الحلقة أو اجعلها فريدة."
 
+#: src/panels/StylesPanel.tsx
+msgid "Plain"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "plaster"
 msgstr ""
@@ -9327,6 +9755,10 @@ msgstr "عمودي"
 
 #: src/shop/PrintSheet.tsx
 msgid "Portrait, set by {name}"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Position"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -9437,7 +9869,7 @@ msgstr "طباعة…"
 msgid "Profile"
 msgstr "مقطع"
 
-#: src/panels/library/LibraryListRow.tsx
+#: src/library/libraryModel.ts
 msgid "Profile (built-in)"
 msgstr "مقطع (مدمج)"
 
@@ -9512,6 +9944,14 @@ msgstr "تنظيف"
 #: src/App.tsx
 msgid "Purge failed: {reason}"
 msgstr "فشل التنظيف: {reason}"
+
+#: src/App.tsx
+msgid "Purge unused styles?"
+msgstr ""
+
+#: src/App.tsx
+msgid "Purge unused styles…"
+msgstr ""
 
 #: src/App.tsx
 msgid "Purge unused?"
@@ -9803,6 +10243,10 @@ msgstr "أحمر"
 msgid "Red"
 msgstr "الأحمر"
 
+#: src/panels/StylesPanel.tsx
+msgid "Red axis"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "redo"
 msgstr "إعادة"
@@ -9937,6 +10381,7 @@ msgstr "ذكّرني لاحقًا"
 msgid "remove"
 msgstr "إزالة"
 
+#: src/panels/StylesPanel.tsx
 #: src/settings/ControlsPane.tsx
 msgid "Remove"
 msgstr "إزالة"
@@ -9996,9 +10441,17 @@ msgstr "إزالة الوسم {tagPath} من كل المحدد"
 msgid "Remove tag failed: {errorText}"
 msgstr "فشلت إزالة الوسم: {errorText}"
 
+#: src/App.tsx
+msgid "Remove the styles that neither the view nor a Scene uses"
+msgstr ""
+
 #: src/panels/library/SourceConfirm.tsx
 msgid "Remove this source?"
 msgstr "هل تريد إزالة هذا المصدر؟"
+
+#: src/panels/StylesPanel.tsx
+msgid "Remove watermark {n}"
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Removing those overlaps would leave parts touching at one point. Turn on Separate parts that touch at a point too."
@@ -10108,6 +10561,10 @@ msgstr ""
 msgid "Replace it"
 msgstr "استبداله"
 
+#: src/panels/StylesPanel.tsx
+msgid "Replace picture…"
+msgstr ""
+
 #: src/panels/library/SourceConfirm.tsx
 msgid "Replace the item in your Library?"
 msgstr "هل تريد استبدال العنصر في مكتبتك؟"
@@ -10177,6 +10634,7 @@ msgstr "أعد وضع محاور الرسم: انقر نقطة أصل، ثم ا�
 msgid "Requesting camera access…"
 msgstr "جارٍ طلب الوصول إلى الكاميرا…"
 
+#: src/panels/StylesPanel.tsx
 #: src/settings/ControlsPane.tsx
 msgid "Reset"
 msgstr "إعادة ضبط"
@@ -10360,6 +10818,7 @@ msgstr "لا توجد قيمة تُكتب لأداة «تدوير حول محو�
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
 msgid "Right"
@@ -10491,7 +10950,12 @@ msgid "Sample models"
 msgstr "نماذج تجريبية"
 
 #: src/library/starterMaterials.ts
+#: src/panels/StylesPanel.tsx
 msgid "Sand"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Saturation"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -10600,6 +11064,7 @@ msgstr "حفظ في ملف…"
 #: src/panels/dockLogic.ts
 #: src/panels/MaterialPalette.tsx
 #: src/panels/SaveToLibraryPopover.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Save to Library"
 msgstr "حفظ في المكتبة"
 
@@ -10852,15 +11317,27 @@ msgstr "البحث في الأدوات والإجراءات والمساعدة�
 msgid "Search…"
 msgstr "بحث…"
 
+#: src/panels/StylesPanel.tsx
+msgid "Second color at the bottom"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "section"
 msgstr "مقطع"
+
+#: src/panels/StylesPanel.tsx
+msgid "Section"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
 #: src/panels/MenuBar.tsx
 msgid "Section Cut"
 msgstr "قَطْع المقطع"
+
+#: src/styles/builtinStyles.ts
+msgid "Section drawing"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "section plane"
@@ -11178,6 +11655,10 @@ msgstr ""
 msgid "shading"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Shading"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
 msgid "Shape"
@@ -11221,6 +11702,7 @@ msgid "Shop Mode can only open .hew and .skp files — use the full editor to im
 msgstr "يمكن لوضع الورشة فتح ملفات ‎.hew و ‎.skp فقط — استخدم المحرر الكامل لاستيراد الصيغ الأخرى."
 
 #: src/panels/ReportBugDialog.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Show"
 msgstr "إظهار"
 
@@ -11232,6 +11714,14 @@ msgstr "إظهار {rowLabel}"
 #: src/health/healthCopy.ts
 msgid "Show 200 more"
 msgstr "إظهار 200 أخرى"
+
+#: src/panels/StylesPanel.tsx
+msgid "Show a ground"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Show a sky"
+msgstr ""
 
 #: src/health/healthCopy.ts
 #: src/shop/PartsSheet.tsx
@@ -11258,6 +11748,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "show dock"
 msgstr "إظهار شريط الإجراءات"
+
+#: src/panels/StylesPanel.tsx
+msgid "Show edges"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Show every face in one matt light tone, without colors, pictures or gloss, to judge the form alone."
@@ -11374,6 +11868,10 @@ msgid "Show or hide the Scenes panel."
 msgstr "إظهار أو إخفاء لوحة المشاهد."
 
 #: src/palette/registry.ts
+msgid "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Show or hide the Tags panel."
 msgstr "إظهار أو إخفاء لوحة الوسوم (الطبقات)."
 
@@ -11403,6 +11901,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Show the version, the project Hefty is based on and where its source is."
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Show the whole picture"
 msgstr ""
 
 #: src/settings/ViewPane.tsx
@@ -11442,6 +11944,7 @@ msgstr "شريط جانبي"
 #: src/panels/ExportDialog.tsx
 #: src/panels/library/LibraryListHead.tsx
 #: src/panels/ObjectInfoPanel.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Size"
 msgstr "الحجم"
 
@@ -11481,6 +11984,10 @@ msgstr "رسم تخطيطي {n}"
 #: src/App.tsx
 #~ msgid "Sketch geometry can't be copied yet — use Move with Option/Alt held"
 #~ msgstr "لا يمكن نسخ هندسة الرسم التخطيطي بعد — استخدم أداة التحريك مع الضغط على Option/Alt"
+
+#: src/styles/builtinStyles.ts
+msgid "Sketch paper"
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Sketches can't be part of a group or component. Select only objects, groups, or components."
@@ -11561,6 +12068,14 @@ msgstr "غلّف مجسّمًا مصمتًا عبر شكلين أو أكثر (م
 msgid "Skip This Version"
 msgstr "تخطي هذا الإصدار"
 
+#: src/panels/StylesPanel.tsx
+msgid "Sky"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Sky and ground"
+msgstr ""
+
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
 msgid "Slice"
@@ -11623,6 +12138,14 @@ msgstr "التنعيم: إيقاف"
 
 #: src/viewport/Viewport.tsx
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Snow"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Snowy landscape"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -11728,6 +12251,10 @@ msgstr "حلزون"
 msgid "Split shapes"
 msgstr "تقسيم الأشكال"
 
+#: src/panels/StylesPanel.tsx
+msgid "Squared"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "SSAO"
 msgstr ""
@@ -11748,6 +12275,10 @@ msgstr "قياسي"
 #: src/io/savePanel.ts
 msgid "Standard (48 segments per turn)"
 msgstr "قياسي (48 شريحةً لكل دورة)"
+
+#: src/panels/StylesPanel.tsx
+msgid "Standard colors"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Standard View: Back"
@@ -11843,6 +12374,10 @@ msgstr ""
 msgid "Stopped."
 msgstr "توقف."
 
+#: src/panels/StylesPanel.tsx
+msgid "Stroke"
+msgstr ""
+
 #. Example tag path shown as placeholder text
 #. Example tag path shown as placeholder text
 #: src/panels/ObjectInfoPanel.tsx
@@ -11850,14 +12385,34 @@ msgstr "توقف."
 #~ msgstr "هيكل/سقف"
 
 #: src/io/savePanel.ts
+#: src/library/libraryModel.ts
 #: src/panels/ExportDialog.tsx
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Style"
 msgstr "النمط"
 
+#: src/library/libraryModel.ts
+msgid "Style (built-in)"
+msgstr ""
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/LibraryDialog.tsx
+#: src/panels/MenuBar.tsx
+msgid "Styles"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "styles bar"
+msgstr ""
+
+#: src/io/documentSession.ts
+msgid "Styles edited"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Styles in this model"
 msgstr ""
 
 #: src/palette/curveEntries.ts
@@ -11881,9 +12436,21 @@ msgstr "طرح"
 msgid "Subtracting…"
 msgstr "جارٍ الطرح…"
 
+#: src/styles/builtinStyles.ts
+msgid "Sunset"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Surface"
+msgstr ""
+
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Surface area"
 msgstr "مساحة السطح"
+
+#: src/library/starterMaterials.ts
+msgid "Surfaces"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "svg"
@@ -12034,6 +12601,14 @@ msgstr "تضييق تدريجي"
 #: src/viewport/typedValueUnused.ts
 msgid "Taper has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «تضييق تدريجي» الآن."
+
+#: src/styles/builtinStyles.ts
+msgid "Technical"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "Technical gray"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "template"
@@ -12648,6 +13223,10 @@ msgstr "طرفا الخط هما نفس النقطة. انقر على نقطة �
 msgid "The list below is from the last time Hefty could read this source."
 msgstr "القائمة أدناه من آخر مرة تمكّن فيها Hefty من قراءة هذا المصدر."
 
+#: src/panels/StylesPanel.tsx
+msgid "The look the SketchUp file was saved with"
+msgstr ""
+
 #: src/panels/RescaleConfirmDialog.tsx
 msgid "The measured distance is {measured}. Resize {scopeLabel} — every copy of it — so it becomes {typed}? Geometry outside it stays put."
 msgstr "المسافة المقاسة هي {measured}. هل تريد تغيير حجم {scopeLabel} — كل نسخة منه — ليصبح {typed}؟ ستبقى الهندسة خارجه في مكانها."
@@ -13146,6 +13725,10 @@ msgstr "هذا الملف تالف ولا يمكن عرضه."
 msgid "This file is missing some of its data and can't be opened."
 msgstr "هذا الملف تنقصه بعض بياناته ولا يمكن فتحه."
 
+#: src/panels/StylesPanel.tsx
+msgid "This file is no picture Hefty can read. Choose a PNG or JPEG."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "This file isn't a Hew document. Pick a .hew file saved by Hefty."
 msgstr "هذا الملف ليس مستند Hew. اختر ملف ‎.hew محفوظ بواسطة Hew."
@@ -13599,6 +14182,14 @@ msgstr ""
 msgid "Tile width"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Tiled"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Tiles"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"
 msgstr ""
@@ -13708,6 +14299,10 @@ msgid "Toggle Section Planes"
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "Toggle Styles"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Toggle Tags"
 msgstr "تبديل إظهار الوسوم"
 
@@ -13773,6 +14368,7 @@ msgstr "أدوات"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
+#: src/panels/StylesPanel.tsx
 #: src/print/printJob.ts
 #: src/viewport/ViewDie.tsx
 msgid "Top"
@@ -13783,6 +14379,11 @@ msgctxt "view"
 msgid "Top"
 msgstr "علوي"
 
+#: src/panels/StylesPanel.tsx
+msgid "Top left"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
 #: src/settings/ViewPane.tsx
 msgid "Top right"
 msgstr "أعلى اليمين"
@@ -14060,6 +14661,10 @@ msgstr "أنتج التراجع أو الإعادة نتيجة مختلفة عم
 #: src/palette/registry.ts
 msgid "Undo the last change."
 msgstr "التراجع عن التغيير الأخير."
+
+#: src/panels/StylesPanel.tsx
+msgid "Undo your changes to this style"
+msgstr ""
 
 #: src/settings/serverForm.ts
 msgid "Unexpected answer from {host} (status {status})."
@@ -14538,8 +15143,17 @@ msgid "wasd"
 msgstr "wasd"
 
 #: src/panels/MaterialPalette.tsx
+#: src/panels/StylesPanel.tsx
 msgid "Water"
 msgstr "ماء"
+
+#: src/panels/StylesPanel.tsx
+msgid "Watermark {n}"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Watermarks"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "watertight"
@@ -14604,12 +15218,20 @@ msgstr "حيث يستقر المربع الذي يوضح الرقم الذي ت�
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr "المكان الذي يرفع إليه سطح المكتب والمكان الذي يوجه إليه رمز الاستجابة السريعة (QR) هاتفك. يجب أن يخدم الخادم المستضاف ذاتياً تطبيق ويب Hefty مع الترحيل ضمن ‎/relay/‎ (راجع دليل الاستضافة الذاتية)."
 
+#: src/panels/StylesPanel.tsx
+msgid "Which styles"
+msgstr ""
+
 #: src/library/starterMaterials.ts
 msgid "White"
 msgstr ""
 
 #: src/palette/registry.ts
 msgid "white model"
+msgstr ""
+
+#: src/styles/builtinStyles.ts
+msgid "White model"
 msgstr ""
 
 #: src/settings/units.ts
@@ -14636,6 +15258,14 @@ msgstr "النموذج بأكمله"
 msgid "Whole units"
 msgstr "وحدات كاملة"
 
+#: src/panels/StylesPanel.tsx
+msgid "Whole view"
+msgstr ""
+
+#: src/panels/StylesPanel.tsx
+msgid "Width"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/viewport/Viewport.tsx
@@ -14653,10 +15283,18 @@ msgstr "تحديد نافذة: يختار الكائنات التي يحيط ب�
 msgid "Wireframe"
 msgstr "هيكل سلكي"
 
+#: src/styles/builtinStyles.ts
+msgid "With a picture"
+msgstr ""
+
 #: src/App.tsx
 #: src/health/healthCopy.ts
 msgid "Working…"
 msgstr "جارٍ العمل…"
+
+#: src/styles/builtinStyles.ts
+msgid "Workshop drawing"
+msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "World size must be positive numbers."

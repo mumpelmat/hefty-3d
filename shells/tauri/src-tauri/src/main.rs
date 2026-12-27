@@ -1678,6 +1678,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "win-model-info" => "toggle-model-info",
         "win-materials" => "toggle-materials",
         "win-components" => "toggle-components",
+        "win-styles" => "toggle-styles",
         "win-tags" => "toggle-tags",
         "win-scenes" => "toggle-scenes",
         "win-changes" => "toggle-changes",
@@ -5240,6 +5241,14 @@ fn main() {
                 Some("Shift+CmdOrCtrl+C"),
                 Some("Shift+CmdOrCtrl+C"),
             )?;
+            let win_styles = check_item(
+                handle,
+                &mut checks,
+                "win-styles",
+                lbl!("win-styles"),
+                None,
+                None,
+            )?;
             let win_components = check_item(
                 handle,
                 &mut checks,
@@ -5380,6 +5389,7 @@ fn main() {
                 .item(&win_model_info)
                 .item(&win_object_info)
                 .item(&win_materials)
+                .item(&win_styles)
                 .item(&win_components)
                 .item(&win_tags)
                 .item(&PredefinedMenuItem::separator(handle)?)

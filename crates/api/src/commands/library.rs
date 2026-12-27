@@ -61,7 +61,7 @@ fn unknown_library_item(item: &str) -> CmdError {
 }
 
 /// Every Library category, in the order the schemas list them.
-const CATEGORIES: [&str; 4] = ["component", "material", "model", "profile"];
+const CATEGORIES: [&str; 5] = ["component", "material", "model", "profile", "style"];
 
 /// Parses `s` as one of the category strings `command` takes in this
 /// build, refusing typed (`CmdError::Params`) for anything else — the enum
@@ -72,6 +72,8 @@ const CATEGORIES: [&str; 4] = ["component", "material", "model", "profile"];
 fn parse_category(command: &str, s: &str) -> Result<&'static str, CmdError> {
     let offered: Vec<&'static str> = CATEGORIES
         .into_iter()
+        // The app saves styles; no command writes one.
+        .filter(|c| *c != "style" || command != "hew.library.save")
         .filter(|c| crate::preview::value_gated(command, "category", c).is_none())
         .collect();
     match offered.iter().find(|c| **c == s) {

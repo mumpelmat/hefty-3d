@@ -836,6 +836,13 @@ fn check_item(r: &mut Reader, item: &sources::IndexItem, body: &[u8]) {
         return;
     };
     let category = match meta_category {
+        library::Category::Style => {
+            r.found.add(
+                code::ITEM_MISMATCH,
+                format!("{} is a style, which a source can't hold", item.path),
+            );
+            return;
+        }
         library::Category::Material => Category::Materials,
         library::Category::Model => Category::Models,
         library::Category::Profile => Category::Profiles,

@@ -9,7 +9,7 @@ use crate::meta::Category;
 
 /// The category subfolders a two-segment item name's first segment may
 /// name — mirrors `LIBRARY_CATEGORY_DIRS` (`main.rs`).
-pub const CATEGORY_DIRS: [&str; 4] = ["Components", "Materials", "Models", "Profiles"];
+pub const CATEGORY_DIRS: [&str; 5] = ["Components", "Materials", "Models", "Profiles", "Styles"];
 
 impl Category {
     /// This category's subfolder name.
@@ -19,6 +19,7 @@ impl Category {
             Category::Material => "Materials",
             Category::Model => "Models",
             Category::Profile => "Profiles",
+            Category::Style => "Styles",
         }
     }
 }
@@ -136,6 +137,7 @@ mod tests {
         assert_eq!(Category::Profile.dir_name(), "Profiles");
         assert!(CATEGORY_DIRS.contains(&"Profiles"));
         assert!(valid_item_name("Profiles/ogee-3f2a1b.hew"));
+        assert!(valid_item_name("Styles/blueprint-3f2a1b.hew"));
         assert_eq!(
             item_file_name("My Ogee", "3f2a1bc0-0000", Category::Profile),
             "Profiles/my-ogee-3f2a1b.hew"

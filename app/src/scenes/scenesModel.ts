@@ -95,6 +95,9 @@ export interface SceneEntry {
   display?: DisplayStateJson
   /** The look the Scene restores with its display property (`.skp` scene styles). */
   viewStyle?: ViewStyleJson
+  /** The style the Scene shows: `null` is the app's own look; absent leaves
+   *  the style alone. */
+  style?: number | null
   /** `null` = captured with no plane; absent = not captured. */
   section?: SectionPlaneJson | null
   /** The ids of the section planes the Scene turns on (section-planes.md);
@@ -284,6 +287,7 @@ export function parseScenesJson(json: string): SceneEntry[] {
     if (display !== undefined) entry.display = display
     const viewStyle = parseViewStyleJson(o.viewStyle)
     if (viewStyle !== null) entry.viewStyle = viewStyle
+    if (o.style === null || typeof o.style === 'number') entry.style = o.style
     if ('section' in o) {
       if (o.section === null) entry.section = null
       else {

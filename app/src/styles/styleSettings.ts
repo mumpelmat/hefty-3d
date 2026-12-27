@@ -97,6 +97,15 @@ export interface StyleSettings {
     outline: number
     stroke: Stroke
   }
+  axes: {
+    /** On or off with the style; null leaves it to View ▸ Axes. */
+    show: boolean | null
+    /** Colors of their own, or null for the red, green and blue of the
+     *  theme. */
+    x: Hex | null
+    y: Hex | null
+    z: Hex | null
+  }
   background: {
     color: Hex
     /** The color at the bottom of the view, or null for one color. */
@@ -119,6 +128,7 @@ export const MAX_WATERMARKS = 2
 export const DEFAULT_STYLE: StyleSettings = {
   faces: { mode: 'material', front: '#f4f4f2', back: '#9fb0c0', shade: 1, saturation: 1, glass: true },
   edges: { show: true, color: '#1a1a1a', byAxis: false, width: 1, outline: 0, stroke: 'clean' },
+  axes: { show: null, x: null, y: null, z: null },
   background: { color: '#f2f5f9', bottom: null, paper: 'none', ink: '#c5ccd4', picture: null },
   sky: { show: false, color: '#9cc4e8', horizon: '#eaf3fa' },
   ground: { show: false, color: '#b9c3ce', pattern: 'none', opacity: 1 },
@@ -192,6 +202,7 @@ export function readStyle(raw: unknown, base: StyleSettings = DEFAULT_STYLE): St
   const s = isObject(raw) ? raw : {}
   const faces = objectAt(s, 'faces')
   const edges = objectAt(s, 'edges')
+  const axes = objectAt(s, 'axes')
   const background = objectAt(s, 'background')
   const sky = objectAt(s, 'sky')
   const ground = objectAt(s, 'ground')
@@ -212,6 +223,12 @@ export function readStyle(raw: unknown, base: StyleSettings = DEFAULT_STYLE): St
       width: num(edges.width, 0.5, 8, base.edges.width),
       outline: num(edges.outline, 0, 12, base.edges.outline),
       stroke: oneOf(edges.stroke, STROKES, base.edges.stroke),
+    },
+    axes: {
+      show: axes.show === null ? null : typeof axes.show === 'boolean' ? axes.show : base.axes.show,
+      x: hexOrNull(axes.x, base.axes.x),
+      y: hexOrNull(axes.y, base.axes.y),
+      z: hexOrNull(axes.z, base.axes.z),
     },
     background: {
       color: hex(background.color, base.background.color),

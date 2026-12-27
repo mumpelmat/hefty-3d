@@ -3320,7 +3320,8 @@ writable only by first-party code):
 - **On a library item file's DOCUMENT dictionary** — the item's own
   metadata, written when the item is saved and edited by the library's
   manage flows: `id` (the item's stable library identity, a UUID string),
-  `name`, `category` (`"component"` | `"material"` | `"model"` | `"profile"`),
+  `name`, `category` (`"component"` | `"material"` | `"model"` | `"profile"` |
+  `"style"`),
   `keywords` (list of strings), `collection`, the bookkeeping keys
   `savedAt` and `sourceDoc`, and `prints` (written by every
   save since 1.5): an object mapping each definition's stable id in the

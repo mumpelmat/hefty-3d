@@ -13,21 +13,35 @@ export interface EdgeLook {
   hewByAxis: { value: number }
   /** The plain color, by which an edge that is not picked out is known. */
   hewPlain: { value: THREE.Color }
+  hewAlongX: { value: THREE.Color }
+  hewAlongY: { value: THREE.Color }
+  hewAlongZ: { value: THREE.Color }
   /** As in `faceLook.ts`. */
   hewLimit: { value: THREE.Vector4 }
   hewLimitScale: { value: number }
 }
 
+/** Deep tones of the axes' red, green and blue: an edge is thin. */
+const ALONG = { x: new THREE.Color(0.62, 0.03, 0.03), y: new THREE.Color(0.02, 0.32, 0.06), z: new THREE.Color(0.03, 0.12, 0.62) }
+
 export function edgeLook(): EdgeLook {
   return {
     hewByAxis: { value: 0 },
     hewPlain: { value: new THREE.Color(0) },
+    hewAlongX: { value: ALONG.x.clone() },
+    hewAlongY: { value: ALONG.y.clone() },
+    hewAlongZ: { value: ALONG.z.clone() },
     hewLimit: { value: new THREE.Vector4() },
     hewLimitScale: { value: 0 },
   }
 }
 
-export function setEdgeLook(look: EdgeLook, edges: StyleSettings['edges'] | null): void {
+export function setEdgeLook(look: EdgeLook, edges: StyleSettings['edges'] | null, axes: StyleSettings['axes'] | null = null): void {
+  for (const [k, u] of [['x', look.hewAlongX], ['y', look.hewAlongY], ['z', look.hewAlongZ]] as const) {
+    const own = axes?.[k] ?? null
+    if (own === null) u.value.copy(ALONG[k])
+    else u.value.set(own)
+  }
   look.hewByAxis.value = edges?.byAxis === true ? 1 : 0
   if (edges !== null) look.hewPlain.value.set(edges.color)
 }
@@ -57,16 +71,16 @@ export function axisEdges(m: THREE.LineBasicMaterial, look: EdgeLook): THREE.Lin
     // Along a line the world position changes in the line's own direction,
     // whichever way the pixel's derivative is taken.
     shader.fragmentShader = replaced(
-      replaced(shader.fragmentShader, 'void main() {', 'varying vec3 hewWorld;\nuniform float hewByAxis;\nuniform vec3 hewPlain;\nuniform vec4 hewLimit;\nuniform float hewLimitScale;\nvoid main() {'),
+      replaced(shader.fragmentShader, 'void main() {', 'varying vec3 hewWorld;\nuniform float hewByAxis;\nuniform vec3 hewPlain;\nuniform vec3 hewAlongX;\nuniform vec3 hewAlongY;\nuniform vec3 hewAlongZ;\nuniform vec4 hewLimit;\nuniform float hewLimitScale;\nvoid main() {'),
       '#include <color_fragment>',
       `#include <color_fragment>
       if ( hewByAxis > 0.5 && distance( diffuse, hewPlain ) < 0.004 ) {
         vec3 dx = dFdx( hewWorld ), dy = dFdy( hewWorld );
         vec3 way = dot( dx, dx ) > dot( dy, dy ) ? dx : dy;
         way = abs( way / max( length( way ), 1e-12 ) );
-        if ( way.x > 0.9995 ) diffuseColor.rgb = vec3( 0.62, 0.03, 0.03 );
-        else if ( way.y > 0.9995 ) diffuseColor.rgb = vec3( 0.02, 0.32, 0.06 );
-        else if ( way.z > 0.9995 ) diffuseColor.rgb = vec3( 0.03, 0.12, 0.62 );
+        if ( way.x > 0.9995 ) diffuseColor.rgb = hewAlongX;
+        else if ( way.y > 0.9995 ) diffuseColor.rgb = hewAlongY;
+        else if ( way.z > 0.9995 ) diffuseColor.rgb = hewAlongZ;
       }`,
     )
   }

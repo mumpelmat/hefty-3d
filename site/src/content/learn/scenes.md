@@ -24,7 +24,7 @@ Each Scene remembers five things, and you can turn each one on or off in its det
 | **Hidden objects** | Which objects, groups, and instances are hidden (the Outliner's eye toggles) |
 | **Visible tags** | Which tags are hidden (the Tags panel's eye toggles) |
 | **Section plane** | Whether a section is placed, where it cuts, and whether it's on |
-| **Display** | The View ▸ Grid, Axes, and Guides toggles |
+| **Display** | The View ▸ Grid, Axes, and Guides toggles, and the [style](/learn/styles/) |
 
 Uncheck a property and the Scene stops touching it — a "tags only" Scene that changes what shows without moving the camera is a Scene with Camera unchecked, nothing more. Unchecking drops what was captured; check it again to capture the current state.
 

@@ -29,7 +29,7 @@ import type {
 // Meta parsing (type guards over an untrusted doc_attrs blob)
 // ---------------------------------------------------------------------------
 
-const VALID_CATEGORIES: readonly LibraryCategory[] = ['component', 'material', 'model', 'profile']
+const VALID_CATEGORIES: readonly LibraryCategory[] = ['component', 'material', 'model', 'profile', 'style']
 
 function isValidCategory(v: unknown): v is LibraryCategory {
   return typeof v === 'string' && (VALID_CATEGORIES as readonly string[]).includes(v)
@@ -434,7 +434,16 @@ export function categoryTypeLabel(category: LibraryCategory): string {
       return t({ context: 'library item type', message: 'Model' })
     case 'profile':
       return t`Profile`
+    case 'style':
+      return t`Style`
   }
+}
+
+/** The same for an item that comes with the app. */
+export function builtInTypeLabel(category: LibraryCategory): string {
+  if (category === 'material') return t`Material (built-in)`
+  if (category === 'style') return t`Style (built-in)`
+  return t`Profile (built-in)`
 }
 
 export type ListSortColumn = 'name' | 'type' | 'size'
@@ -552,14 +561,14 @@ export function savedLine(item: LibraryItem, nowMs: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Built-in profiles (bundled with the kernel, not files in the folder)
+// Built-in items (bundled with the app, not files in the folder)
 // ---------------------------------------------------------------------------
 
 /** Prefix of a built-in profile's id and pseudo file name. */
 export const BUILT_IN_PREFIX = 'builtin:'
 
-/** True for a built-in profile row: bundled with the app, read-only (no
- * rename, delete or move), usable and copyable. */
+/** True for a built-in profile, material or style row: bundled with the app,
+ * read-only (no rename, delete or move), usable and copyable. */
 export function isBuiltInItem(item: Pick<LibraryItem, 'file'>): boolean {
   return item.file.fileName.startsWith(BUILT_IN_PREFIX)
 }

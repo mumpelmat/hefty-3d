@@ -30,6 +30,8 @@ export interface TrayLayout {
   modelInfo: boolean
   objectInfo: boolean
   materials: boolean
+  /** Styles section: how the model is drawn. */
+  styles: boolean
   components: boolean
   tags: boolean
   scenes: boolean
@@ -43,7 +45,7 @@ export interface TrayLayout {
 const STORAGE_KEY = 'hew.settings.trayLayout'
 
 // oxlint-disable-next-line lingui/no-unlocalized-strings -- persisted panel ids
-const KEYS = ['modelInfo', 'objectInfo', 'materials', 'components', 'tags', 'scenes', 'changes', 'assistant'] as const
+const KEYS = ['modelInfo', 'objectInfo', 'materials', 'styles', 'components', 'tags', 'scenes', 'changes', 'assistant'] as const
 
 /**  defaults: Object Info + Outliner + Scenes open, Materials + Components +
  * Tags + Changes collapsed. */
@@ -51,6 +53,7 @@ export const DEFAULT_TRAY_LAYOUT: TrayLayout = {
   modelInfo: true,
   objectInfo: true,
   materials: false,
+  styles: false,
   components: false,
   tags: false,
   scenes: true,

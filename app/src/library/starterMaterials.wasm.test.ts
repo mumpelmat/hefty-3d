@@ -1,8 +1,7 @@
 /**
- * The basic materials an empty Library offers, built through the REAL
- * compiled wasm module: every item loads back as a material item with its
- * fixed id and the collection, the pictures decode as textures, the names
- * follow the language, and building twice gives the same files.
+ * The materials that come with the app, built through the REAL compiled wasm
+ * module: every item loads back as a material item with its fixed id, the
+ * pictures decode as textures, and building twice gives the same bytes.
  */
 
 import { readFile } from 'node:fs/promises'
@@ -11,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setupI18n } from '@lingui/core'
 import init, { Scene, read_item_summary_json } from '../wasm/pkg/wasm_api.js'
-import { STARTER_MATERIALS, buildStarterItems, starterId } from './starterMaterials'
+import { STARTER_MATERIALS, buildStarterItem, starterId } from './starterMaterials'
 import { brick, encodePng } from './proceduralTextures'
 import { phongLook } from '../viewport/pbrLook'
 
@@ -27,31 +26,27 @@ const english = () => {
   return i18n
 }
 
-const NOW = new Date('2026-01-01T00:00:00Z')
+const build = (i: number) => buildStarterItem(() => new Scene(), english(), STARTER_MATERIALS[i])
 
 describe('starter materials', () => {
-  it('builds one material item per entry, each with its fixed id, in one collection', () => {
-    const items = buildStarterItems(() => new Scene(), english(), NOW)
-    expect(items).toHaveLength(STARTER_MATERIALS.length)
-    const files = new Set(items.map((i) => i.fileName))
-    expect(files.size).toBe(items.length)
-    for (const [n, item] of items.entries()) {
-      expect(item.fileName).toMatch(/^Materials\/.+\.hew$/)
-      const summary = JSON.parse(read_item_summary_json(item.bytes)) as { doc_attrs: Record<string, Record<string, unknown>>; materials: number }
+  it('builds one material item per entry, each with its fixed id', () => {
+    const ids = new Set<unknown>()
+    for (const [n, m] of STARTER_MATERIALS.entries()) {
+      const summary = JSON.parse(read_item_summary_json(build(n))) as { doc_attrs: Record<string, Record<string, unknown>>; materials: number }
       expect(summary.materials).toBe(1)
       const meta = summary.doc_attrs['hew.library']
-      expect(meta.id).toBe(starterId(STARTER_MATERIALS[n].key))
+      expect(meta.id).toBe(starterId(m.key))
       expect(meta.category).toBe('material')
-      expect(meta.collection).toBe('Hefty basic materials')
+      ids.add(meta.id)
     }
+    expect(ids.size).toBe(STARTER_MATERIALS.length)
   })
 
   it('takes the textured ones into the palette with their picture', () => {
-    const items = buildStarterItems(() => new Scene(), english(), NOW)
     const textured = STARTER_MATERIALS.findIndex((m) => m.texture !== undefined)
     // The item opens as a document whose palette holds the textured material.
     const doc = new Scene()
-    doc.load(items[textured].bytes)
+    doc.load(build(textured))
     const ids = Array.from(doc.material_ids())
     expect(ids.length).toBeGreaterThan(0)
     const info = doc.material_info(ids[ids.length - 1])!
@@ -71,9 +66,8 @@ describe('starter materials', () => {
   })
 
   it('is deterministic', () => {
-    const a = buildStarterItems(() => new Scene(), english(), NOW)
-    const b = buildStarterItems(() => new Scene(), english(), NOW)
-    expect(a.map((i) => Array.from(i.bytes))).toEqual(b.map((i) => Array.from(i.bytes)))
+    const all = () => STARTER_MATERIALS.map((_, i) => Array.from(build(i)))
+    expect(all()).toEqual(all())
   })
 
   it('encodes a PNG the decoder reads at its size', () => {

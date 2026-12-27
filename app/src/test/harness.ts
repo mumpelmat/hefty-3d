@@ -2006,12 +2006,12 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     previewStyle: (json) => {
       const api = deps.getViewportApi()
       if (api === null) return
-      api.setStyle(json === null ? null : readStyle(JSON.parse(json)), async (name) => (await fetch(name)).blob())
+      api.setStyle?.(json === null ? null : readStyle(JSON.parse(json)), async (name) => (await fetch(name)).blob())
     },
     setReflections: (settings) => setReflectionsSetting({ ...getReflections(), ...settings }),
     redraw: () => deps.getViewportApi()?.captureFrame(),
     reflectionInfo: () => deps.getViewportApi()?.getReflectionInfo() ?? { mirrors: 0, passes: 0, probes: 0, step: 0 },
-    styleInfo: () => deps.getViewportApi()?.getStyleInfo() ?? { on: false, ready: true },
+    styleInfo: () => deps.getViewportApi()?.getStyleInfo?.() ?? { on: false, ready: true },
     setRealisticMaterials: (on) => {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')

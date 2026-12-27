@@ -1,5 +1,5 @@
 import { noteDroppedFor } from './library/openPathInLibrary'
-import { Fragment, Suspense, useEffect, useState, useCallback, useRef, useMemo, useSyncExternalStore } from 'react'
+import { Fragment, Suspense, useEffect, useState, useCallback, useRef, useMemo, useSyncExternalStore, type CSSProperties } from 'react'
 import { useSelectionViews } from './useSelectionViews'
 import { useClearSelectionOnDrawTool } from './useClearSelectionOnDrawTool'
 import { i18n } from '@lingui/core'
@@ -203,6 +203,12 @@ import type { TagReveal } from './panels/TagsPanel'
 import { LibraryDialog, type LibrarySideRequest } from './panels/LibraryDialog'
 import { SaveToLibraryPopover } from './panels/SaveToLibraryPopover'
 import { libraryStore } from './io/libraryStore'
+import { builtInItem } from './library/builtInItems'
+import { StylesPanel } from './panels/StylesPanel'
+import { useStyles, type StyleEntry } from './styles/useStyles'
+import { listLibraryStyles, type LibraryStyleRow } from './styles/libraryStyles'
+import { styleTheme, type StyleSettings } from './styles/styleSettings'
+import type { PictureSource } from './viewport/styleView'
 import { useLibraryEditRegistration } from './library/editRegistration'
 import { buildItemGhost } from './library/ghostBuilder'
 import { readItemSummary, renderItemThumbnail, sha256Hex, withoutRemoteNote, withoutRemoteNoteIfAny } from './library/itemFiles'
@@ -746,6 +752,7 @@ export default function App() {
     objectInfo: t`Object Info`,
     outliner: t`Outliner`,
     materials: t`Materials`,
+    styles: t`Styles`,
     components: t`Components`,
     tags: t`Tags`,
     scenes: t`Scenes`,
@@ -1031,6 +1038,8 @@ export default function App() {
   const [showModelInfo, setShowModelInfo] = useState(() => getTrayLayout().modelInfo)
   /** Pane visibility: Materials (MaterialPalette) */
   const [showMaterials, setShowMaterials] = useState(() => getTrayLayout().materials)
+  /** Pane visibility: Styles (StylesPanel) */
+  const [showStyles, setShowStyles] = useState(() => getTrayLayout().styles)
   /** Pane visibility: Components (ComponentsPanel) */
   const [showComponents, setShowComponents] = useState(() => getTrayLayout().components)
   /** Pane visibility: Tags */
@@ -1750,13 +1759,14 @@ export default function App() {
       modelInfo: showModelInfo,
       objectInfo: showObjectInfo,
       materials: showMaterials,
+      styles: showStyles,
       components: showComponents,
       tags: showTags,
       scenes: showScenes,
       changes: showChanges,
       assistant: showAssistant,
     })
-  }, [showModelInfo, showObjectInfo, showMaterials, showComponents, showTags, showScenes, showChanges, showAssistant])
+  }, [showModelInfo, showObjectInfo, showMaterials, showStyles, showComponents, showTags, showScenes, showChanges, showAssistant])
   useEffect(() => {
     return subscribeTrayLayout((layout) => {
       setShowModelInfo(layout.modelInfo)
@@ -1780,7 +1790,10 @@ export default function App() {
   // saved bytes carry "what you were looking at when you last saved" —
   // session view state, NOT undoable (Document::set_camera_state's own
   // doc). A no-op if the viewport hasn't mounted yet (nothing to read).
+  // A style change that has not come to rest goes in too.
+  const flushStylesRef = useRef<() => void>(() => {})
   const pushCameraStateToScene = useCallback((scene: Scene) => {
+    flushStylesRef.current()
     const state = viewportApi.current?.getCameraState()
     if (state === undefined) return
     scene.set_camera_state(
@@ -2712,6 +2725,9 @@ export default function App() {
     if (d.clay !== undefined) setClayKeepsTransparent(d.clay === 'opaque_only')
     if (d.clay !== undefined || d.render_mode !== undefined) setClayOn(d.clay !== undefined)
   }, [])
+  /** A Scene shows the style it was captured with: the kernel has switched
+   *  to it, the list is read again. */
+  const scenesSyncStyle = useCallback(() => stylesRef.current.refresh(), [])
   const scenesSetHiddenState = useCallback((next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => {
     if (next.hiddenKeys !== undefined) setHiddenKeys(next.hiddenKeys)
     if (next.hiddenTagPaths !== undefined) setHiddenTagPaths(next.hiddenTagPaths)
@@ -2741,6 +2757,59 @@ export default function App() {
     setSectionPlaneMenuState({ checked: current !== null && current.active, exists: current !== null })
   }, [])
 
+  // ---------------------------------------------------------------- styles
+  // How the document is drawn (`styles/useStyles.ts`). The kernel holds the
+  // styles; the viewport shows the active one, whoever set it.
+  const stylesShow = useCallback((style: StyleSettings | null, pictures: PictureSource) => {
+    viewportApi.current?.setStyle?.(style, pictures)
+  }, [])
+  const stylesMarkDirty = useCallback(() => {
+    setDocSession((s) => markNonUndoableDirty(s, NON_UNDOABLE_REASON.stylesEdited, Date.now()))
+    armAutosaveTick()
+  }, [armAutosaveTick])
+  const styles = useStyles({
+    scene: state?.scene ?? null,
+    docGeneration,
+    docRev,
+    show: stylesShow,
+    markDirty: stylesMarkDirty,
+    onError: (err) => handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined),
+  })
+  const stylesRef = useRef(styles)
+  stylesRef.current = styles
+  flushStylesRef.current = styles.flush
+  const activeStyleId = styles.active?.id ?? null
+  // The axes: the style in use may say on or off itself. View ▸ Axes then
+  // changes the style; else it is the window's own switch.
+  const styleAxes = styles.active?.settings.axes ?? null
+  const axesShown = styleAxes?.show ?? showAxes
+  const toggleAxes = (): void => {
+    const s = stylesRef.current.active?.settings
+    if (s?.axes.show == null) setShowAxes((v) => !v)
+    else stylesRef.current.change({ ...s, axes: { ...s.axes, show: !s.axes.show } })
+  }
+  /** The style's axis colors for what the page draws over the view. */
+  const axisCss = useMemo((): CSSProperties => {
+    const vars: Record<string, string> = {}
+    if (styleAxes?.x != null) vars['--axis-red'] = styleAxes.x
+    if (styleAxes?.y != null) vars['--axis-green'] = styleAxes.y
+    if (styleAxes?.z != null) vars['--axis-blue'] = styleAxes.z
+    return vars as CSSProperties
+  }, [styleAxes?.x, styleAxes?.y, styleAxes?.z])
+  // The user's own styles in the Library, read when the panel is open.
+  const [libraryStyles, setLibraryStyles] = useState<LibraryStyleRow[]>([])
+  const stylesOpen = showStyles && !trayCollapsed
+  useEffect(() => {
+    if (!stylesOpen) return
+    let live = true
+    const load = () => void listLibraryStyles().then((rows) => { if (live) setLibraryStyles(rows) }).catch(() => {})
+    load()
+    const unsubscribe = libraryStore().subscribe(load)
+    return () => {
+      live = false
+      unsubscribe()
+    }
+  }, [stylesOpen])
   const scenesToast = useCallback((message: string) => handleToastRef.current?.(message), [])
   // A Scene's view style lands in the viewport the way a loaded
   // document's does (the kernel already made it the document's own).
@@ -2758,6 +2827,8 @@ export default function App() {
     setDisplay: scenesSetDisplay,
     setViewStyle: scenesSetViewStyle,
     syncSectionPlanes,
+    syncStyle: scenesSyncStyle,
+    styleId: activeStyleId,
     setHiddenState: scenesSetHiddenState,
     exitAllContexts: handleExitToModel,
     markDirty: scenesMarkDirty,
@@ -4000,6 +4071,8 @@ export default function App() {
   // The section planes and view style the document holds.
   const applyLoadedView = useCallback((scene: Scene) => {
     syncSectionPlanes()
+    // The styles are read again with the new document (`useStyles`).
+    viewportApi.current?.forgetStylePictures?.()
     // The document's view style (kernel `ViewStyle`): a `.skp`'s backdrop
     // and axes follow the file; a document without one is shown Hew's way.
     const styleJson = scene.view_style_json()
@@ -7161,6 +7234,35 @@ export default function App() {
     [handleToast],
   )
 
+  /** The Styles panel's "Save to Library". */
+  const saveStyleToLibrary = (entry: StyleEntry) => {
+    const scene = sceneRef.current
+    if (scene === null) return
+    const id = crypto.randomUUID()
+    const { name } = entry
+    const meta = { id, name, category: 'style', savedAt: new Date().toISOString(), sourceDoc: documentName(docSessionRef.current) }
+    void (async () => {
+      try {
+        const bytes = scene.extract_style_item(entry.id, JSON.stringify(meta))
+        await libraryStore().write(itemFileName(name, id, 'style'), bytes)
+      } catch (err) {
+        handleToast(t`Save to Library failed: ${ph({ reason: friendlyErrorText(err) })}`)
+        return
+      }
+      handleToast(t`Saved "${name}" to library.`)
+    })()
+  }
+
+  /** The Library's "Use" on a style: draw the model in it. */
+  const onLibraryUseStyle = useCallback((_item: LibraryItem, bytes: Uint8Array) => {
+    if (pulseIfHeld()) return
+    setShowLibrary(false)
+    if (stylesRef.current.takeItem(bytes)) {
+      showTray()
+      setShowStyles(true)
+    }
+  }, [showTray])
+
   /** A window editing a Library item is no place to insert one: the item
    * would land in the very file being edited. Says so and answers true. */
   const refuseInsertIntoLibraryEdit = useCallback((): boolean => {
@@ -7647,6 +7749,7 @@ export default function App() {
           camera: cam === undefined ? null : { projection: cam.projection, eye: cam.eye, target: cam.target, up: cam.up, fovDeg: cam.fovDeg, parallelHeight: cam.parallelHeight },
           hidden,
           section,
+          ...(e.style !== undefined ? { style: e.style } : {}),
         })
       } finally {
         resolved.free()
@@ -7701,6 +7804,14 @@ export default function App() {
     }
   }, [docSession.currentRef, docSession.importedName, handleToast])
 
+  /** Show a style (null: the app's own look) for the picture about to be
+   *  taken, and wait for its pictures. */
+  const showStyleForExport = async (api: ViewportApi, id: number | null): Promise<void> => {
+    const s = stylesRef.current
+    api.setStyle?.(s.entries.find((e) => e.id === id)?.settings ?? null, s.pictures)
+    for (let i = 0; i < 100 && api.getStyleInfo?.().ready === false; i++) await new Promise((r) => setTimeout(r, 30))
+  }
+
   // Image export (io/imageExport.ts): the view, or one picture per Scene,
   // rendered by the print pass at the chosen size — a Scene with its own
   // camera, hidden sets and section plane, as printing each Scene does.
@@ -7729,6 +7840,8 @@ export default function App() {
         const camera: PrintPageRequest['camera'] = sc?.camera
           ? { kind: 'pose', projection: sc.camera.projection, eye: sc.camera.eye, target: sc.camera.target, up: sc.camera.up, fovDeg: sc.camera.fovDeg, parallelHeight: sc.camera.parallelHeight }
           : { kind: 'live' }
+        // Each Scene in the style it shows, once its pictures are there.
+        if (sc?.style !== undefined) await showStyleForExport(api, sc.style)
         const [blob] = await api.renderPrintPages([{ camera, widthPx: size.width, heightPx: size.height }], {
           hiddenOverride: sc?.hidden ?? null,
           sectionOverride: sc !== null && sc.section !== undefined ? sc.section : undefined,
@@ -7741,6 +7854,7 @@ export default function App() {
           format: mime,
           quality: image.quality,
           transparentBackground: image.transparent,
+          styleBackground: true,
         })
         pictures.push(new Uint8Array(await blob.arrayBuffer()))
       }
@@ -7748,6 +7862,9 @@ export default function App() {
       exportTargetRef.current = null
       handleToast(t`Export failed: ${ph({ reason: friendlyErrorText(err) })}`)
       return
+    } finally {
+      const s = stylesRef.current
+      if (shots.some((sh) => sh.scene?.style !== undefined)) api.setStyle?.(s.active?.settings ?? null, s.pictures)
     }
     const base = documentBaseName(docSessionRef.current)
     const host = fileHostRef.current
@@ -8746,6 +8863,7 @@ export default function App() {
       // Window pane toggles — must use functional updaters (StrictMode safe)
       case 'toggle-model-info':   toggleSection(setShowModelInfo, trayTitle.outliner); break
       case 'toggle-materials':    toggleSection(setShowMaterials, trayTitle.materials); break
+      case 'toggle-styles':       toggleSection(setShowStyles, trayTitle.styles); break
       case 'toggle-components':   toggleSection(setShowComponents, trayTitle.components); break
       case 'toggle-tags':         toggleSection(setShowTags, trayTitle.tags); break
       case 'toggle-scenes':       toggleSection(setShowScenes, trayTitle.scenes); break
@@ -8757,7 +8875,7 @@ export default function App() {
       case 'toggle-dock':         toggleDock(); break
       case 'toggle-display-bar':  setDisplayBarShown((v) => !v); break
       case 'toggle-debug-log':    setShowDebugLog((v) => !v); break
-      case 'toggle-axes':         setShowAxes((v) => !v); break
+      case 'toggle-axes':         toggleAxes(); break
       case 'toggle-part-axes':    setShowPartAxes(!getShowPartAxes()); break
       case 'toggle-realistic-materials': setRealisticMaterials(!currentRealisticMaterials()); break
       case 'reset-axes':         viewportApi.current?.resetAxes(); break
@@ -8953,6 +9071,7 @@ export default function App() {
     onLibraryPaintWith,
     onLibraryAddToPalette,
     onLibraryUseProfile,
+    onLibraryUseStyle,
     onLibrarySaveProfileCopy,
     openLibraryReview,
     handleToast,
@@ -8965,6 +9084,7 @@ export default function App() {
     onLibraryPaintWith,
     onLibraryAddToPalette,
     onLibraryUseProfile,
+    onLibraryUseStyle,
     onLibrarySaveProfileCopy,
     openLibraryReview,
     handleToast,
@@ -8992,8 +9112,17 @@ export default function App() {
           if (fileName === undefined) return
           // Insert, open, edit, paint, add to palette and use profile are
           // floored here: the Library window may not have heard of the hold.
-          const writes = ['insert', 'open', 'edit', 'paint', 'add-palette', 'use-profile'].includes(payload.action ?? '')
+          const writes = ['insert', 'open', 'edit', 'paint', 'add-palette', 'use-profile', 'use-style'].includes(payload.action ?? '')
           if (writes && bridge.pulseIfHeld()) return
+          // A built-in material or style is made, not read.
+          if (fileName.startsWith('builtin:material/') || fileName.startsWith('builtin:style/')) {
+            const made = await builtInItem(fileName, activeI18n)
+            if (made === null || (writes && bridge.pulseIfHeld())) return
+            if (payload.action === 'paint') bridge.onLibraryPaintWith(made.item, made.bytes)
+            else if (payload.action === 'add-palette') bridge.onLibraryAddToPalette(made.item, made.bytes)
+            else if (payload.action === 'use-style') bridge.onLibraryUseStyle(made.item, made.bytes)
+            return
+          }
           // A built-in profile is not a file: it is read from the kernel.
           if (fileName.startsWith('builtin:')) {
             const bundled = (await bundledProfiles()).find((p) => p.id === fileName)
@@ -9028,6 +9157,7 @@ export default function App() {
             else if (action === 'paint') bridge.onLibraryPaintWith(item, bytes)
             else if (action === 'add-palette') bridge.onLibraryAddToPalette(item, bytes)
             else if (action === 'use-profile') bridge.onLibraryUseProfile(item, bytes)
+            else if (action === 'use-style') bridge.onLibraryUseStyle(item, bytes)
           } catch (err) {
             bridge.handleToast(
               t`Couldn't read library item: ${ph({ reason: err instanceof Error ? err.message : String(err) })}`,
@@ -9490,7 +9620,9 @@ export default function App() {
   // viewport API ref is populated once the viewport mounts; all default to
   // visible so an early run before the ref is ready is a harmless no-op.
   useEffect(() => {
-    viewportApi.current?.setAxesVisible(showAxes)
+    viewportApi.current?.setAxesVisible(axesShown)
+  }, [axesShown])
+  useEffect(() => {
     // A document with a view style records the choice (a save back to its
     // `.skp` writes it); one without keeps none. While a plugin command
     // holds the document the kernel refuses the write (DocumentBusy); the
@@ -9549,7 +9681,7 @@ export default function App() {
   useEffect(() => {
     if (!isTauri || !isMac) return
     const checked: Record<string, boolean> = {
-      'view-axes': showAxes,
+      'view-axes': axesShown,
       'view-part-axes': showPartAxes,
       'view-realistic-materials': realisticMaterials,
       'view-grid': showGrid,
@@ -9567,6 +9699,7 @@ export default function App() {
       'win-model-info': showModelInfo && !trayCollapsed,
       'win-materials': showMaterials && !trayCollapsed,
       'win-components': showComponents && !trayCollapsed,
+      'win-styles': showStyles && !trayCollapsed,
       'win-tags': showTags && !trayCollapsed,
       'win-scenes': showScenes && !trayCollapsed,
       'win-changes': showChanges && !trayCollapsed,
@@ -9675,7 +9808,7 @@ export default function App() {
   }, [
     activeTool,
     deformMode,
-    showAxes,
+    axesShown,
     showPartAxes,
     realisticMaterials,
     showGrid,
@@ -9687,6 +9820,7 @@ export default function App() {
     showSectionPlanes,
     showModelInfo,
     showMaterials,
+    showStyles,
     showComponents,
     showTags,
     showScenes,
@@ -10199,6 +10333,17 @@ export default function App() {
       return n !== undefined && n.length > 0 ? n : t`Component`
     })
     setPendingPurgePreview({ materialNames, definitionNames })
+  }, [handleToast, t])
+
+  /** The Styles section's own Purge Unused…: the styles neither the view nor
+   *  a Scene is drawn in. Hefty's own look is none of the document's styles
+   *  and stays. */
+  const [pendingStylePurge, setPendingStylePurge] = useState<string[] | null>(null)
+  const requestPurgeStyles = useCallback(() => {
+    if (pulseIfHeld()) return
+    const names = stylesRef.current.unused().map((e) => e.name)
+    if (names.length === 0) handleToast(t`Nothing to purge.`)
+    else setPendingStylePurge(names)
   }, [handleToast, t])
 
   const confirmPurgeUnused = useCallback(() => {
@@ -10792,6 +10937,7 @@ export default function App() {
         showModelInfo={showModelInfo && !trayCollapsed}
         showMaterials={showMaterials && !trayCollapsed}
         showComponents={showComponents && !trayCollapsed}
+        showStyles={showStyles && !trayCollapsed}
         showTags={showTags && !trayCollapsed}
         showScenes={showScenes && !trayCollapsed}
         showChanges={showChanges && !trayCollapsed}
@@ -10810,6 +10956,7 @@ export default function App() {
         onToggleModelInfo={() => toggleSection(setShowModelInfo, trayTitle.outliner)}
         onToggleMaterials={() => toggleSection(setShowMaterials, trayTitle.materials)}
         onToggleComponents={() => toggleSection(setShowComponents, trayTitle.components)}
+        onToggleStyles={() => toggleSection(setShowStyles, trayTitle.styles)}
         onToggleTags={() => toggleSection(setShowTags, trayTitle.tags)}
         onToggleScenes={() => toggleSection(setShowScenes, trayTitle.scenes)}
         onToggleChanges={() => toggleSection(setShowChanges, trayTitle.changes)}
@@ -10830,7 +10977,7 @@ export default function App() {
         scenesNavEnabled={scenes.entries.length > 0}
         sceneTransitionsChecked={sceneTransitionsOn}
         onToggleSceneTransitions={() => setSceneTransitions(!sceneTransitionsOn)}
-        showAxes={showAxes}
+        showAxes={axesShown}
         showGrid={showGrid}
         showGuides={showGuides}
         showTangentEdges={tangentEdgesVisible}
@@ -10838,7 +10985,7 @@ export default function App() {
           // The axes flag is recorded in the document's view style, which a
           // running plugin command holds (docs/agents/PLUGINS.md "Compounds").
           if (pulseIfHeld()) return
-          setShowAxes((v) => !v)
+          toggleAxes()
         }}
         showPartAxes={showPartAxes}
         onTogglePartAxes={() => setShowPartAxes(!getShowPartAxes())}
@@ -10924,7 +11071,7 @@ export default function App() {
       {displayBarShown && (
         <DisplayBar
           renderMode={renderMode}
-          showAxes={showAxes}
+          showAxes={axesShown}
           showPartAxes={showPartAxes}
           showGrid={showGrid}
           showGuides={showGuides}
@@ -11099,7 +11246,9 @@ export default function App() {
           {/* Inference & viewport feedback (`07_inference_feedback.md`)
               — all net-new DOM overlays; Viewport.tsx rendered none of this
               before this milestone. */}
-          <InferenceOverlays store={inferenceStore} detailFor={hoverDetailFor} />
+          <div style={{ display: 'contents', ...axisCss }}>
+            <InferenceOverlays store={inferenceStore} detailFor={hoverDetailFor} />
+          </div>
           {/* The in-viewport annotation text editor (docs/design/
               dimensions-text.md): double-click-to-edit an existing dimension/
               leader, or the Text tool's second click wording a new leader. */}
@@ -11144,7 +11293,7 @@ export default function App() {
                 position={measurementsPosition}
               />
             )}
-            <ViewDie apiRef={viewportApi} />
+            <ViewDie apiRef={viewportApi} theme={styles.active === null ? undefined : styleTheme(styles.active.settings)} colors={axisCss} />
           </div>
 
           {/* Selection path (docs/design/selection-path.md): where you are
@@ -11659,6 +11808,19 @@ export default function App() {
             />
           </TraySection>
           <TraySection
+            title={trayTitle.styles}
+            collapsed={!showStyles}
+            onToggle={() => setShowStyles((v) => !v)}
+            headerRight={<PurgeUnusedButton onClick={requestPurgeStyles} label={t`Purge unused styles…`} title={t`Remove the styles that neither the view nor a Scene uses`} />}
+          >
+            <StylesPanel
+              styles={styles}
+              library={libraryStyles}
+              onTakeLibraryStyle={(row) => { if (!pulseIfHeld()) styles.takeItem(row.bytes) }}
+              {...(libraryStore().available() ? { onSaveToLibrary: saveStyleToLibrary } : {})}
+            />
+          </TraySection>
+          <TraySection
             title={trayTitle.components}
             collapsed={!showComponents}
             onToggle={() => setShowComponents((v) => !v)}
@@ -12053,6 +12215,21 @@ export default function App() {
           disabledReason={busyReason}
           onConfirm={confirmPurgeUnused}
           onCancel={() => setPendingPurgePreview(null)}
+        />
+      )}
+
+      {pendingStylePurge !== null && (
+        <ConfirmDialog
+          heading={t`Purge unused styles?`}
+          body={<div>{t`${plural(pendingStylePurge.length, { one: '# style', other: '# styles' })}: ${ph({ names: pendingStylePurge.join(listSeparator()) })}`}</div>}
+          confirmLabel={t`Purge`}
+          danger
+          disabledReason={busyReason}
+          onConfirm={() => {
+            setPendingStylePurge(null)
+            if (!pulseIfHeld()) stylesRef.current.removeUnused()
+          }}
+          onCancel={() => setPendingStylePurge(null)}
         />
       )}
 
@@ -12452,6 +12629,7 @@ export default function App() {
         onAddToPalette={onLibraryAddToPalette}
         materialInPalette={libraryMaterialInPalette}
         onUseProfile={onLibraryUseProfile}
+        onUseStyle={onLibraryUseStyle}
         onSaveProfileCopy={onLibrarySaveProfileCopy}
       />
 

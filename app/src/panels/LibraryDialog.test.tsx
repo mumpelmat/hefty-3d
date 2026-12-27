@@ -93,7 +93,6 @@ function expectEscapeStopsPropagationToWindow(): void {
 // ---------------------------------------------------------------------------
 
 const fx = vi.hoisted(() => ({
-  starterCalls: 0,
   files: new Map<string, Uint8Array>(),
   thumbnails: new Map<string, Uint8Array>(),
   summaries: new Map<string, unknown>(),
@@ -119,6 +118,8 @@ const fx = vi.hoisted(() => ({
   failList: false,
   // The built-in profiles `bundledProfiles` reports (none by default).
   builtIns: [] as { id: string; name: string }[],
+  // The built-in materials and styles, by pseudo file name (none by default).
+  shipped: new Map<string, LibraryItemSummary>(),
 }))
 
 function bytesFor(marker: string): Uint8Array {
@@ -289,14 +290,24 @@ vi.mock('../library/itemFiles', () => ({
   },
   readItemAsset: async () => new Uint8Array([9, 9, 9]),
   sha256Hex: async (bytes: Uint8Array) => `hash-${markerOf(bytes)}`,
-  // The basic materials: one stand-in item written through the store.
-  writeStarterMaterials: async (write: (fileName: string, bytes: Uint8Array) => Promise<void>) => {
-    fx.starterCalls += 1
-    fx.summaries.set('starter', OAK)
-    await write('Materials/oak-5e32e7.hew', bytesFor('starter'))
-    return 1
-  },
 }))
+
+// The materials and styles that come with the app are made by the kernel too:
+// here only the `fx.shipped` ones, by pseudo file name.
+vi.mock('../library/builtInItems', async () => {
+  const { buildLibraryItem } = await import('../library/libraryModel')
+  return {
+    builtInNames: (have: ReadonlySet<string>) =>
+      Array.from(fx.shipped.keys()).filter((n) => !have.has(String(fx.shipped.get(n)!.doc_attrs['hew.library'].id))),
+    builtInItem: async (fileName: string) => {
+      const summary = fx.shipped.get(fileName)
+      if (summary === undefined) return null
+      fx.summaries.set(fileName, summary)
+      const bytes = bytesFor(fileName)
+      return { item: buildLibraryItem({ fileName, size: bytes.length, mtimeMs: 0 }, summary, fileName), bytes }
+    },
+  }
+})
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -399,6 +410,7 @@ beforeEach(() => {
   fx.reconnectCalls = 0
   fx.failList = false
   fx.builtIns = []
+  fx.shipped.clear()
   gridMeasureFx.columns = 3
   localStorage.removeItem('hew.library.view')
   localStorage.removeItem('hew.library.listCols')
@@ -442,7 +454,7 @@ describe('LibraryDialog', () => {
     // 'model') = 2.
     // Profiles: none in this fixture library; the tab itself is a Fillet
     // feature, so a production build has no Profiles count at all.
-    expect(counts).toEqual(featureEnabled('fillet') ? ['5', '2', '1', '2', '0'] : ['5', '2', '1', '2'])
+    expect(counts).toEqual(featureEnabled('fillet') ? ['5', '2', '1', '2', '0', '0'] : ['5', '2', '1', '2', '0'])
   })
 
   it('switches category', async () => {
@@ -1605,7 +1617,7 @@ describe('LibraryDialog', () => {
       expect(within(grid()).getByText('Cove')).toBeInTheDocument()
 
       const counts = Array.from(container.querySelectorAll('.hwlib__cat-count')).map((el) => el.textContent)
-      expect(counts).toEqual(['2', '0', '0', '0', '2'])
+      expect(counts).toEqual(['2', '0', '0', '0', '0', '2'])
       expect(screen.getByText(/2 items, 2 built-in/)).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('tab', { name: ALL_TAB }))
@@ -1620,38 +1632,64 @@ describe('LibraryDialog', () => {
     })
   })
 
-  describe('Add basic materials', () => {
-    it('offers the set where there are no materials, and lists them once added', async () => {
-      fx.files.clear()
-      fx.summaries.clear()
-      fx.starterCalls = 0
-      render(<LibraryDialog {...baseProps()} />)
-      fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
-      fireEvent.click(await within(grid()).findByRole('button', { name: 'Add basic materials' }))
-      await within(grid()).findByText('Oak')
-      expect(fx.starterCalls).toBe(1)
-      expect(fx.files.has('Materials/oak-5e32e7.hew')).toBe(true)
-      expect(within(grid()).queryByRole('button', { name: 'Add basic materials' })).toBeNull()
+  describe('the built-in materials and styles', () => {
+    const PINE = summary({
+      materials: 1,
+      material_entries: OAK.material_entries,
+      doc_attrs: { 'hew.library': { id: 'shipped-pine', name: 'Pine', category: 'material' } },
     })
+    const CHALK = summary({ doc_attrs: { 'hew.library': { id: 'builtin:style/chalk', name: 'Chalk', category: 'style' } } })
+    const ship = () => {
+      fx.shipped.set('builtin:material/pine', PINE)
+      fx.shipped.set('builtin:style/chalk', CHALK)
+    }
 
-    it('is not offered on the Components row, nor once a material is there', async () => {
-      seedDefault()
-      render(<LibraryDialog {...baseProps()} />)
-      await within(grid()).findByText('Theater Chair')
+    it('are listed in an empty Library, each under its own category', async () => {
+      ship()
+      render(<LibraryDialog {...baseProps({ onUseStyle: vi.fn() })} />)
       fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
-      await within(grid()).findByText('Oak')
+      await within(grid()).findByText('Pine')
+      expect(within(grid()).queryByText('Chalk')).toBeNull()
+      fireEvent.click(screen.getByRole('tab', { name: /styles/i }))
+      await within(grid()).findByText('Chalk')
+      expect(within(grid()).queryByText('Pine')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Add basic materials' })).toBeNull()
     })
 
-    it('says why when writing fails', async () => {
-      fx.files.clear()
-      fx.summaries.clear()
-      fx.failWrite = true
-      onTestFinished(() => { fx.failWrite = false })
+    it('leave out a material whose copy is already in the folder', async () => {
+      ship()
+      fx.files.set('Materials/pine.hew', bytesFor('pine-copy'))
+      fx.summaries.set('pine-copy', PINE)
       render(<LibraryDialog {...baseProps()} />)
-      fireEvent.click(screen.getByRole('tab', { name: /materials/i }))
-      fireEvent.click(await within(grid()).findByRole('button', { name: 'Add basic materials' }))
-      expect(await within(grid()).findByRole('alert')).toHaveTextContent(/disk full/)
+      fireEvent.click(screen.getByRole('tab', { name: ALL_TAB }))
+      await within(grid()).findByText('Chalk')
+      expect(within(grid()).getAllByText('Pine')).toHaveLength(1)
+    })
+
+    it('Enter paints with a material and uses a style', async () => {
+      ship()
+      const onPaintWith = vi.fn()
+      const onUseStyle = vi.fn()
+      render(<LibraryDialog {...baseProps({ onPaintWith, onUseStyle })} />)
+      fireEvent.click(screen.getByRole('tab', { name: ALL_TAB }))
+      fireEvent.click(await within(grid()).findByText('Pine'))
+      fireEvent.keyDown(document, { key: 'Enter' })
+      expect(onPaintWith).toHaveBeenCalledOnce()
+      fireEvent.click(await within(grid()).findByText('Chalk'))
+      fireEvent.keyDown(document, { key: 'Enter' })
+      expect(onUseStyle).toHaveBeenCalledOnce()
+      expect(onPaintWith).toHaveBeenCalledOnce()
+    })
+
+    it('cannot be deleted, and save a copy into the folder', async () => {
+      ship()
+      render(<LibraryDialog {...baseProps({ onUseStyle: vi.fn() })} />)
+      fireEvent.click(screen.getByRole('tab', { name: /styles/i }))
+      fireEvent.click(await within(grid()).findByText('Chalk'))
+      expect(screen.queryByRole('button', { name: /delete/i })).toBeNull()
+      fireEvent.click(await screen.findByRole('button', { name: /save a copy/i }))
+      await waitFor(() => expect(Array.from(fx.files.keys()).some((n) => n.startsWith('Styles/'))).toBe(true))
+      expect(fx.files.size).toBe(1)
     })
   })
 

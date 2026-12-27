@@ -54,7 +54,7 @@ Hew composes the pages at the exact paper size with zero margins; when the syste
 
 ## Line art vs As shown
 
-**As shown** prints the model roughly as it looks on screen, but always on white paper under fixed, light-theme lighting — a dark-theme session prints light regardless. It's a 300 dpi image.
+**As shown** prints the model roughly as it looks on screen, but always on white paper under fixed, light-theme lighting — a dark-theme session prints light regardless. It's a 300 dpi image. If the model is drawn in a [style](/learn/styles/), the print is too; **Background of the style** prints its background instead of white paper.
 
 **Line art** prints white faces and black edges, no textures or shading — what you'd measure or cut from; the silhouettes of curved walls (a leg's sides, a rim) are inked too, not just the hard edges. In Scaled mode, Line art is drawn as true vector line work: visible edges, silhouettes, section-cut outlines, and (with **Hidden lines dashed** on) the edges a solid hides behind another. Vector pages stay crisp at any zoom and produce a tiny PDF even across dozens of tiles. If a model is too complex for the vector pass, Hew falls back to a bitmap automatically and says so in the dialog.
 

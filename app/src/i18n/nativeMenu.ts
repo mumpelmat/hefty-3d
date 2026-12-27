@@ -216,6 +216,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'win-object-info': msg`Object Info`,
   'win-materials': msg`Materials`,
   'win-components': msg`Components`,
+  'win-styles': msg`Styles`,
   'win-tags': msg`Tags`,
   'win-scenes': msg`Scenes Panel`,
   'win-changes': msg`Changes`,

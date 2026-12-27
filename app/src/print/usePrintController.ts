@@ -100,6 +100,8 @@ export interface PrintController {
   extras: ExtraPages | null
   /** Whether the "Cut list page" box is ticked (C5: the saved setting, or the per-job choice while a whole-paper set is live). */
   cutListOn: boolean
+  /** The model is drawn in a style, whose background could be printed. */
+  styled: boolean
   /** Ticks or unticks "Cut list page", writing the choice where the box's state lives (C5). */
   setCutList: (on: boolean) => void
   /** The orientation a checked set holds the whole job to, and the name of
@@ -267,6 +269,7 @@ function renderOptions(opts: PrintOptions, plan: PrintPlan, dpi: number, format:
     style: opts.style,
     includeGuides: opts.includeGuides,
     includeGridAxes: opts.mode === 'standard' && opts.includeGridAxes,
+    styleBackground: opts.styleBackground,
     includeAnnotations: opts.includeDimensions,
     restrictTo: plan.restrictTo,
     dpi,
@@ -1049,6 +1052,7 @@ export function usePrintController({ getViewportApi, getScene, getScenes, docume
     cutPageCount: cutPages.length,
     extras,
     cutListOn,
+    styled: api?.getStyleInfo?.().on === true,
     setCutList,
     orientationLock: view.orientation,
     blockedReason,

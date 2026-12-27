@@ -67,6 +67,10 @@ export interface ScenesControllerDeps {
   /** Show the kernel's section planes in the viewport (a Scene that saved
    *  its sections turned planes on and off in the kernel). */
   syncSectionPlanes: () => void
+  /** Show the style the kernel switched to for a Scene. */
+  syncStyle?: () => void
+  /** The style the document is drawn in: another one is a drift. */
+  styleId?: number | null
   /** Replace App's hidden-state React sets after an activation (panel eyes). */
   setHiddenState: (next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => void
   /** Exit every open group/component edit context (root "Model" crumb). */
@@ -150,6 +154,8 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     setDisplay,
     setViewStyle,
     syncSectionPlanes,
+    syncStyle,
+    styleId = null,
     setHiddenState,
     exitAllContexts,
     markDirty,
@@ -173,6 +179,8 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
   setViewStyleRef.current = setViewStyle
   const syncSectionPlanesRef = useRef(syncSectionPlanes)
   syncSectionPlanesRef.current = syncSectionPlanes
+  const syncStyleRef = useRef(syncStyle)
+  syncStyleRef.current = syncStyle
   const setHiddenStateRef = useRef(setHiddenState)
   setHiddenStateRef.current = setHiddenState
   const exitAllContextsRef = useRef(exitAllContexts)
@@ -239,6 +247,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     docRev,
     rev,
     activeSid,
+    styleId,
     display.grid,
     display.axes,
     display.guides,
@@ -342,6 +351,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
           if (style !== null) setViewStyleRef.current(style)
         }
         if (resolved.has_section()) syncSectionPlanesRef.current()
+        syncStyleRef.current?.()
         const cj = resolved.camera_json()
         if (cj !== undefined && api !== null) {
           const cam = parseCameraJson(JSON.parse(cj))

@@ -6,7 +6,7 @@
  * categories: every item is a `.hew` file; the category only decides where
  * it lists and which action is primary (Insert for components/materials,
  * Open for models). */
-export type LibraryCategory = 'component' | 'material' | 'model' | 'profile'
+export type LibraryCategory = 'component' | 'material' | 'model' | 'profile' | 'style'
 
 /** The `hew.library` metadata carried in an item file's own document
  * attribute dictionary — the single source of truth (no separate database).

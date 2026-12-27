@@ -16,11 +16,14 @@ pub enum Category {
     Material,
     Model,
     Profile,
+    /// A style (`kernel::DocumentStyle`): how a model is drawn. The file
+    /// holds the style and nothing else.
+    Style,
 }
 
 impl Category {
     /// Parses the wire/JSON spelling (`"component"` | `"material"` |
-    /// `"model"` | `"profile"`); `None` for anything else. Named `parse` rather than
+    /// `"model"` | `"profile"` | `"style"`); `None` for anything else. Named `parse` rather than
     /// `from_str` to avoid the inherent-method/`FromStr`-trait-method
     /// name clash clippy flags (`should_implement_trait`).
     pub fn parse(s: &str) -> Option<Category> {
@@ -29,6 +32,7 @@ impl Category {
             "material" => Category::Material,
             "model" => Category::Model,
             "profile" => Category::Profile,
+            "style" => Category::Style,
             _ => return None,
         })
     }
@@ -39,6 +43,7 @@ impl Category {
             Category::Material => "material",
             Category::Model => "model",
             Category::Profile => "profile",
+            Category::Style => "style",
         }
     }
 }
@@ -220,6 +225,8 @@ mod tests {
     fn profile_is_a_category_and_derives_from_one_open_chain() {
         assert_eq!(Category::parse("profile"), Some(Category::Profile));
         assert_eq!(Category::Profile.as_str(), "profile");
+        assert_eq!(Category::parse("style"), Some(Category::Style));
+        assert_eq!(Category::Style.as_str(), "style");
         let mut summary = profile_summary();
         assert!(summary.profile_chain_only);
         assert_eq!(derive_category(&summary), Category::Profile);

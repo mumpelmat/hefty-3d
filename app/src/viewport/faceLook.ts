@@ -32,6 +32,10 @@ export interface FaceLook {
    *  is near that limit fades (`sceneReflections.ts`). 0 shows all. */
   hewLimit: Uniform<THREE.Vector4>
   hewLimitScale: Uniform<number>
+  /** The color of a face across each axis. */
+  hewAxisX: Uniform<THREE.Color>
+  hewAxisY: Uniform<THREE.Color>
+  hewAxisZ: Uniform<THREE.Color>
 }
 
 /** A look that changes nothing. */
@@ -45,14 +49,24 @@ export function plainFaceLook(): FaceLook {
     hewMask: { value: 0 },
     hewLimit: { value: new THREE.Vector4() },
     hewLimitScale: { value: 0 },
+    hewAxisX: { value: new THREE.Color(AXIS_FACE_COLORS.x) },
+    hewAxisY: { value: new THREE.Color(AXIS_FACE_COLORS.y) },
+    hewAxisZ: { value: new THREE.Color(AXIS_FACE_COLORS.z) },
   }
 }
 
 /** The colors faces take by the axis they face, light enough to shade. */
 export const AXIS_FACE_COLORS = { x: 0xe07a6e, y: 0x74b57e, z: 0x6f9fe0 } as const
 
-/** Writes a style's face settings into `look`; null is the plain look. */
-export function setFaceLook(look: FaceLook, faces: StyleSettings['faces'] | null): void {
+/** Writes a style's face settings into `look`; null is the plain look. With
+ *  axes in colors of the style's own, a face takes a light tone of them. */
+export function setFaceLook(look: FaceLook, faces: StyleSettings['faces'] | null, axes: StyleSettings['axes'] | null = null): void {
+  const white = new THREE.Color(0xffffff)
+  for (const [k, u] of [['x', look.hewAxisX], ['y', look.hewAxisY], ['z', look.hewAxisZ]] as const) {
+    const own = axes?.[k] ?? null
+    if (own === null) u.value.set(AXIS_FACE_COLORS[k])
+    else u.value.set(own).lerp(white, 0.2)
+  }
   look.hewCoverMode.value = faces?.mode === 'axis' ? 1 : faces?.mode === 'tag' ? 2 : 0
   look.hewFront.value.set(faces?.front ?? '#ffffff')
   look.hewBack.value.set(faces?.back ?? '#ffffff')
@@ -144,9 +158,6 @@ export function followFaceLook(
     own.call(m, shader, renderer)
     Object.assign(shader.uniforms, look, mine, {
       hewClayColor: { value: clayColor },
-      hewAxisX: { value: new THREE.Color(AXIS_FACE_COLORS.x) },
-      hewAxisY: { value: new THREE.Color(AXIS_FACE_COLORS.y) },
-      hewAxisZ: { value: new THREE.Color(AXIS_FACE_COLORS.z) },
     })
     // Placements drawn together carry their tag's color each. Without the
     // attribute it reads as 0, and the material's own color counts.

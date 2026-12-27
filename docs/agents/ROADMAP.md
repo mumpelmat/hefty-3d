@@ -1357,6 +1357,12 @@ below.
   document in its own right. Item metadata (name, keywords, collection,
   provenance) lives in the file's own v14 attribute dictionaries under the
   first-party `hew.library` namespace — no side database
+- Built-in items (`app/src/library/builtInItems.ts`): the materials
+  (`starterMaterials.ts`) and styles (`styles/builtinStyles.ts`) that come
+  with the app are listed after the folder's, read-only, with real item
+  bytes made when they are first shown; a material whose id is already in
+  the folder is left out. Styles are a category of their own
+  (`Category::Style`, the `Styles` folder); a source cannot list them
 - A modal browser (Window ▸ Library, the tool rail, ⇧L, or the command
   palette): category sidebar with counts, name/keyword search, scope
   filters (all / in this model / recently saved), user collections,
@@ -1857,6 +1863,25 @@ below.
   follows the context and ends with it; Model Health's and Make Solid's
   isolation go first and hand back to it. Free drawing, guides and
   annotations have no hidden set and stay dimmed as in any edit
+- Styles (tray ▸ Styles, View ▸ Styles, the palette): how the model is drawn,
+  kept in the document (`crates/kernel/src/document_style.rs`, feature
+  `hefty-styles`, HEW_FILE_FORMAT.md) as view state outside Undo, and by a
+  Scene with its display settings. The kernel stores the settings as opaque
+  JSON; `app/src/styles/styleSettings.ts` is their schema. Faces by material,
+  one color, axis, tag or lines only, through shared uniforms of the face
+  shader (`viewport/faceLook.ts`); edge width, outline and stroke as a
+  screen-space pass whose cost follows the view's size (`linePass.ts`);
+  background, paper, picture, sky, ground and watermarks
+  (`styleBackdrop.ts`); the section line and filled cut faces
+  (`sectionFill.ts`, from the cut profile of each solid). 44 presets in
+  `styles/builtinStyles.ts`. A style may switch the axes and color them
+  (`viewport/axisColors.ts` hands the colors to every cue and handle). The
+  section's Purge Unused removes styles neither the view nor a Scene uses.
+  A `.skp`'s own look is offered as "From the file" and an active style is
+  written into a `.skp`'s display settings (`skp-export/src/style.rs`).
+  Tiles are drawn by the viewport's own code
+  (`styleThumbnails.ts`). Exports of models keep the materials; exported
+  pictures and As shown prints draw the style, prints on white unless asked
 - Display bar (View ▸ Display Bar, off until turned on, kept like the
   dock): a strip under the menu bar, or at the top of the window where the
   OS owns the menu bar, with Shaded / X-ray / Wireframe, Ambient

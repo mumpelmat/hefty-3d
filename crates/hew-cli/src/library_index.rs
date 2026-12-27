@@ -247,6 +247,13 @@ fn read_item(folder: &Path, rel: &str) -> Result<LocalItem, String> {
              or move it out of this folder"
         ));
     }
+    // An index knows no category for styles, and a Hew that meets one it does
+    // not know refuses the whole source.
+    if meta.category == Some(library::Category::Style) {
+        return Err(format!(
+            "{rel}: it is a style, and a source can't hold styles yet. Move it out of this folder"
+        ));
+    }
     if meta.name.is_none() {
         meta.name = Some(library::display_name(&meta, &summary, rel));
     }
@@ -267,7 +274,10 @@ fn local_meta(m: library::ItemMeta) -> LocalMeta {
             Some(library::Category::Material) => sources::Category::Materials,
             Some(library::Category::Model) => sources::Category::Models,
             Some(library::Category::Profile) => sources::Category::Profiles,
-            Some(library::Category::Component) | None => sources::Category::Components,
+            // `read_item` lets no style through.
+            Some(library::Category::Component | library::Category::Style) | None => {
+                sources::Category::Components
+            }
         }),
         keywords: m.keywords,
         collection: m.collection,

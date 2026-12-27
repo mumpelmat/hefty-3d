@@ -135,6 +135,7 @@ export interface MenuBarProps {
   showMaterials?: boolean
   /** Whether the Components pane is visible. */
   showComponents?: boolean
+  showStyles?: boolean
   /** Whether the Tags pane is visible. */
   showTags?: boolean
   /** Whether the Scenes pane is visible (docs/design/scenes.md §5). */
@@ -170,6 +171,7 @@ export interface MenuBarProps {
   onToggleMaterials?: () => void
   /** Toggle the Components pane. */
   onToggleComponents?: () => void
+  onToggleStyles?: () => void
   /** Toggle the Tags pane. */
   onToggleTags?: () => void
   /** Toggle the Scenes pane. */
@@ -1057,6 +1059,7 @@ export function MenuBar({
   showModelInfo = true,
   showMaterials = true,
   showComponents = false,
+  showStyles = false,
   showTags = false,
   showScenes = false,
   showChanges = false,
@@ -1075,6 +1078,7 @@ export function MenuBar({
   onToggleModelInfo,
   onToggleMaterials,
   onToggleComponents,
+  onToggleStyles,
   onToggleTags,
   onToggleScenes,
   onToggleChanges,
@@ -1865,6 +1869,12 @@ export function MenuBar({
               shortcut={sc('toggle-materials')}
               checked={showMaterials}
               onClick={withClose(() => onToggleMaterials?.())}
+            />
+            <CheckMenuItem
+              label={t`Styles`} command="toggle-styles"
+              shortcut={sc('toggle-styles')}
+              checked={showStyles}
+              onClick={withClose(() => onToggleStyles?.())}
             />
             <CheckMenuItem
               label={t`Components`} command="toggle-components"

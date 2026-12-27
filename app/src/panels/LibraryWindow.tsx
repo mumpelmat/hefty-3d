@@ -47,7 +47,7 @@ interface PlacementsPush {
  *  (`library_dispatch` → `library-action`). Bytes are NOT sent — the
  *  document window re-reads the item from the shared store by name. */
 export interface LibraryActionPayload {
-  action: 'insert' | 'open' | 'paint' | 'add-palette' | 'use-profile' | 'save-copy' | 'review' | 'edit'
+  action: 'insert' | 'open' | 'paint' | 'add-palette' | 'use-profile' | 'use-style' | 'save-copy' | 'review' | 'edit'
   fileName: string
   displayName: string
   sourceId: string | null
@@ -180,6 +180,7 @@ export function LibraryWindow() {
         onPaintWith={(item) => dispatch('paint', item, true)}
         onAddToPalette={(item) => dispatch('add-palette', item, false)}
         onUseProfile={(item) => dispatch('use-profile', item, true)}
+        onUseStyle={(item) => dispatch('use-style', item, true)}
         onSaveProfileCopy={(item) => dispatch('save-copy', item, true)}
         // The badge compares kernel content hashes: the document window
         // pushes its palette's hashes; the item's ride in its own summary.

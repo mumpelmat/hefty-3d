@@ -7795,7 +7795,8 @@ One library item's full metadata, manifest summary, and document attributes.
         "component",
         "material",
         "model",
-        "profile"
+        "profile",
+        "style"
       ],
       "type": "string"
     },
@@ -8002,7 +8003,8 @@ List items in the Hew Library, optionally filtered by category, collection, or a
         "component",
         "material",
         "model",
-        "profile"
+        "profile",
+        "style"
       ],
       "type": "string"
     },
@@ -8035,7 +8037,8 @@ List items in the Hew Library, optionally filtered by category, collection, or a
               "component",
               "material",
               "model",
-              "profile"
+              "profile",
+              "style"
             ],
             "type": "string"
           },
@@ -8563,7 +8566,8 @@ Edit a library item's name, keywords, or collection in place.
         "component",
         "material",
         "model",
-        "profile"
+        "profile",
+        "style"
       ],
       "type": "string"
     },

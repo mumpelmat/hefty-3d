@@ -46,7 +46,7 @@ import { readFileIn, subdir, writeFileIn } from './opfs'
 
 /* oxlint-disable lingui/no-unlocalized-strings -- on-disk folder names and storage keys, identifiers */
 /** The category subfolders, identical to the desktop store's. */
-const CATEGORY_DIRS = ['Components', 'Materials', 'Models', 'Profiles'] as const
+const CATEGORY_DIRS = ['Components', 'Materials', 'Models', 'Profiles', 'Styles'] as const
 
 const THUMB_DIR = '.thumbnails'
 

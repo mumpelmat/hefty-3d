@@ -559,7 +559,8 @@ const LIB_CATEGORY: Record<IndexCategory, LibraryCategory> = {
   Models: 'model',
   Profiles: 'profile',
 }
-const INDEX_CATEGORY: Record<LibraryCategory, IndexCategory> = {
+/** A source can hold no styles: a style item is never compared with one. */
+const INDEX_CATEGORY: Record<Exclude<LibraryCategory, 'style'>, IndexCategory> = {
   component: 'Components',
   material: 'Materials',
   model: 'Models',
@@ -1083,6 +1084,8 @@ export function createSources(deps: SourcesDeps): Sources {
         const note = rec.meta.remote
         if (note === undefined || note.source !== src.source || inIndex.has(rec.meta.id)) continue
         if (rec.meta.category === 'profile' && !profiles) continue
+        // A source holds no styles, so none came from one.
+        if (rec.meta.category === 'style') continue
         rows.push({
           id: rec.meta.id,
           name: rec.meta.name,

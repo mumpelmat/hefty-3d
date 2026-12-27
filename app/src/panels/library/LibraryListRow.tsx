@@ -9,7 +9,7 @@
  */
 
 import { useLingui } from '@lingui/react/macro'
-import { categoryTypeLabel, formatBytes, isBuiltInItem } from '../../library/libraryModel'
+import { builtInTypeLabel, categoryTypeLabel, formatBytes, isBuiltInItem } from '../../library/libraryModel'
 import type { LibraryItem } from '../../library/types'
 import type { LibraryListColWidths } from './LibraryListHead'
 import type { MarkedState } from '../../library/libraryUpdates'
@@ -113,7 +113,7 @@ export function LibraryListRow({
         {subText !== undefined && <span className="hwlib__row-state">{subText}</span>}
       </div>
       <div className="hwlib__row-cell hwlib__row-cell--type" style={{ flex: `0 0 ${widths.type}px`, width: widths.type }}>
-        {item.error ? t`Failed to load` : isBuiltInItem(item) ? t`Profile (built-in)` : categoryTypeLabel(item.category)}
+        {item.error ? t`Failed to load` : isBuiltInItem(item) ? builtInTypeLabel(item.category) : categoryTypeLabel(item.category)}
       </div>
       <div className="hwlib__row-cell hwlib__row-cell--size" style={{ flex: '1 1 0', minWidth: 70 }}>
         {isBuiltInItem(item) ? '\u2014' : formatBytes(item.file.size)}

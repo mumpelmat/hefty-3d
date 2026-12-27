@@ -83,6 +83,9 @@ export const NON_UNDOABLE_REASON = {
   get scenesEdited() {
     return t`Scenes edited`
   },
+  get stylesEdited() {
+    return t`Styles edited`
+  },
   get libraryMaterials() {
     return t`Materials added from the Library`
   },

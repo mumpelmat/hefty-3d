@@ -1409,7 +1409,7 @@ describe('App — tray layout persistence', () => {
   })
 
   it('restores each tray section\'s collapsed/expanded state from the persisted layout', async () => {
-    setTrayLayout({ modelInfo: false, objectInfo: false, materials: true, components: false, tags: false, scenes: false, changes: false, assistant: false })
+    setTrayLayout({ modelInfo: false, objectInfo: false, materials: true, styles: false, components: false, tags: false, scenes: false, changes: false, assistant: false })
     await renderAndLoad()
     expect(screen.getByRole('button', { name: /outliner/i })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: /object info/i })).toHaveAttribute('aria-expanded', 'false')

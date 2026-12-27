@@ -36,9 +36,23 @@ export const LIGHT_AXIS_COLORS: [number, number, number] = [0xd6454b, 0x28a055, 
 /** @deprecated alias of {@link DARK_AXIS_COLORS} — kept so existing call sites are unaffected. */
 export const AXIS_COLORS: [number, number, number] = DARK_AXIS_COLORS
 
-/** Look up the axis-color triple for a resolved theme. */
+/** The colors the style in use gives the axes; null is the theme's. */
+let styleColors: readonly (number | null)[] = [null, null, null]
+
+/** Give the axes, and every cue and handle that stands for one, the colors
+ *  of a style (`StyleSettings.axes`). */
+export function setStyleAxisColors(colors: readonly (number | null)[]): void {
+  styleColors = colors
+}
+
+export function styleAxisColors(): readonly (number | null)[] {
+  return styleColors
+}
+
+/** Look up the axis-color triple for a resolved theme, a style's own first. */
 export function axisColorsForTheme(theme: 'light' | 'dark'): [number, number, number] {
-  return theme === 'light' ? LIGHT_AXIS_COLORS : DARK_AXIS_COLORS
+  const own = theme === 'light' ? LIGHT_AXIS_COLORS : DARK_AXIS_COLORS
+  return [styleColors[0] ?? own[0], styleColors[1] ?? own[1], styleColors[2] ?? own[2]]
 }
 
 export interface AxisColorMatch {

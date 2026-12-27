@@ -239,6 +239,8 @@ const INDEX_CAT: Record<LibraryCategory, IndexCategory> = {
   material: 'Materials',
   model: 'Models',
   profile: 'Profiles',
+  // No source holds one; the table is total for the type.
+  style: 'Models',
 }
 
 export interface Published {

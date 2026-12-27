@@ -37,6 +37,7 @@ const LIVE = [
   'toggle-model-info',
   'toggle-object-info',
   'toggle-materials',
+  'toggle-styles',
   'toggle-components',
   'toggle-tags',
   'toggle-scenes',

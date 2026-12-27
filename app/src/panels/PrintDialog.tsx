@@ -750,6 +750,11 @@ function DesktopPrintDialog({ c, onClose }: { c: PrintController; onClose: () =>
                       <input type="checkbox" checked={opts.includeGridAxes} onChange={(e) => setOpts((o) => ({ ...o, includeGridAxes: e.target.checked }))} /> {t`Grid & axes`}
                     </label>
                   )}
+                  {c.styled && opts.style === 'shaded' && (
+                    <label className="hwprint__check">
+                      <input type="checkbox" checked={opts.styleBackground} onChange={(e) => setOpts((o) => ({ ...o, styleBackground: e.target.checked }))} /> {t`Background of the style`}
+                    </label>
+                  )}
                   {opts.mode === 'scaled' && (
                     <label className={`hwprint__check${opts.style !== 'lineart' ? ' hwprint__check--disabled' : ''}`}>
                       <input type="checkbox" disabled={opts.style !== 'lineart'} checked={opts.hiddenDashed} onChange={(e) => setOpts((o) => ({ ...o, hiddenDashed: e.target.checked }))} /> {t`Hidden lines dashed`}
