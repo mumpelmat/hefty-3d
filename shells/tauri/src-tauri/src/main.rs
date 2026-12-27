@@ -352,8 +352,8 @@ struct MenuHandles {
 /// In-memory desktop clipboard for Copy/Cut/Paste/Paste In Place (Lane D,
 /// v1.1-cycle.md): raw `.hew` item bytes from `Scene::extract_item`, shared
 /// across every open document window in this process so a copy in one
-/// window pastes in another. Plain app state — never touches the OS
-/// clipboard, cleared on quit. `None` until the first copy.
+/// window pastes in another. Plain app state, cleared on quit; other
+/// programs are reached through the system's clipboard (`clipboard_share`). `None` until the first copy.
 struct ClipboardState(Mutex<Option<Vec<u8>>>);
 
 /// Store the request body as the shared desktop clipboard (Copy/Cut). The
@@ -383,6 +383,41 @@ fn clipboard_get(app: tauri::AppHandle) -> Result<tauri::ipc::Response, String> 
     let state = app.state::<ClipboardState>();
     let guard = state.0.lock().map_err(|e| e.to_string())?;
     Ok(tauri::ipc::Response::new(guard.clone().unwrap_or_default()))
+}
+
+/// Mark of a copy of Hefty's in the clipboard's HTML
+/// (`app/src/clipboard/sharedClipboard.ts`).
+const CLIPBOARD_MARK: &str = "data-hefty-clipboard";
+
+/// Put a copy on the system's clipboard for other instances and browsers.
+/// The body is the text other programs paste, a NUL, and the HTML that
+/// carries the item. Off the main thread: a large copy takes a moment.
+#[tauri::command(async)]
+fn clipboard_share(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err("clipboard_share expects a raw byte body".to_owned());
+    };
+    let body = std::str::from_utf8(body).map_err(|e| e.to_string())?;
+    let (text, html) = body
+        .split_once('\0')
+        .ok_or("clipboard_share expects a text and its HTML")?;
+    app.clipboard()
+        .write_html(html, Some(text))
+        .map_err(|e| e.to_string())
+}
+
+/// The system clipboard's HTML when it carries a copy of Hefty's, else an
+/// empty response. Read only when the person pastes. Off the main thread, as
+/// a read of what this program wrote can wait for its event loop on Linux.
+#[tauri::command(async)]
+fn clipboard_shared() -> tauri::ipc::Response {
+    let html = arboard::Clipboard::new()
+        .and_then(|mut c| c.get().html())
+        .ok()
+        .filter(|html| html.contains(CLIPBOARD_MARK))
+        .unwrap_or_default();
+    tauri::ipc::Response::new(html.into_bytes())
 }
 
 /// Monotonic counter for extra document windows ("main-2", "main-3", …).
@@ -4053,6 +4088,8 @@ fn main() {
             set_menu_locale,
             clipboard_set,
             clipboard_get,
+            clipboard_share,
+            clipboard_shared,
             push_recent,
             get_recents,
             clear_recent,

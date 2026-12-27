@@ -684,6 +684,10 @@ msgstr ""
 msgid "{n, plural, one {# instance} other {# instances}}"
 msgstr ""
 
+#: src/clipboard/drawingClipboard.ts
+msgid "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+msgstr ""
+
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr ""
@@ -13667,6 +13671,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "There is no drawing step in progress to finish."
+msgstr ""
+
+#: src/App.tsx
+msgid "There is nothing from Hefty on the clipboard."
 msgstr ""
 
 #: src/kernelErrors.ts

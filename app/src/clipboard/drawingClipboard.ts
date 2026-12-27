@@ -217,6 +217,11 @@ export function copiedToast(objects: number, shapes: number): string {
 }
 
 /** The toast for a selection with nothing a Copy can take. */
+/** What a program other than Hefty pastes after a copy. */
+export function copiedForOthers(n: number): string {
+  return plural(n, { one: '# item from Hefty', other: '# items from Hefty' })
+}
+
 export function nothingToCopyToast(): string {
   return t`Nothing to copy`
 }

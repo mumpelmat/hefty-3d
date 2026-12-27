@@ -661,6 +661,10 @@ msgstr "{n, plural, one {# Hilfslinie} other {# Hilfslinien}}"
 msgid "{n, plural, one {# instance} other {# instances}}"
 msgstr "{n, plural, one {# Instanz} other {# Instanzen}}"
 
+#: src/clipboard/drawingClipboard.ts
+msgid "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+msgstr "{n, plural, one {# Element aus Hefty} other {# Elemente aus Hefty}}"
+
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr ""
@@ -13472,6 +13476,10 @@ msgstr "Design"
 #: src/kernelErrors.ts
 msgid "There is no drawing step in progress to finish."
 msgstr "Es läuft kein Zeichenschritt, der abgeschlossen werden könnte."
+
+#: src/App.tsx
+msgid "There is nothing from Hefty on the clipboard."
+msgstr "In der Zwischenablage ist nichts aus Hefty."
 
 #: src/kernelErrors.ts
 msgid "There is nothing in that selection to measure."

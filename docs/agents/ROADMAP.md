@@ -426,6 +426,14 @@ below.
   on a face imprints it and one pasted over drawing arranges with it, as
   Move+copy does; detached shapes stay detached; nodes and drawing are one
   "Paste" undo step. Copy inside a component session stays refused
+- Copy and paste between program instances, browser tabs, and the app and
+  the browser: Copy also puts the item on the system's clipboard, in the
+  HTML (`app/src/clipboard/sharedClipboard.ts`), and a paste takes the one
+  it finds there. The web build writes through a copy event and reads the
+  paste event of the key press, neither of which asks for permission; a menu
+  Paste uses the Clipboard API. The desktop goes through the shell
+  (`clipboard_share`, `clipboard_shared`). Such a paste is an ordinary copy,
+  and Paste In Place puts it where the original stood
 - Slice: cut a solid along a plane into two independent watertight solids
 - Push/pull on any planar face of a solid, not just faces with
   perpendicular neighbors: it follows classic SketchUp translate-and-build —

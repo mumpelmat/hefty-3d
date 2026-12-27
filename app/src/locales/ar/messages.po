@@ -655,6 +655,10 @@ msgstr "{n, plural, zero {# خطوط إرشادية} one {# خط إرشادي} t
 msgid "{n, plural, one {# instance} other {# instances}}"
 msgstr "{n, plural, zero {# نسخ} one {# نسخة} two {نسختان} few {# نسخ} many {# نسخةً} other {# نسخة}}"
 
+#: src/clipboard/drawingClipboard.ts
+msgid "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+msgstr ""
+
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr "{n, plural, zero {لدى # عناصر إصدارات أحدث في مصادرها.} one {لدى # عنصر إصدار أحدث في مصدره.} two {لدى عنصرين إصدار أحدث في مصدريهما.} few {لدى # عناصر إصدارات أحدث في مصادرها.} many {لدى # عنصرًا إصدار أحدث في مصدره.} other {لدى # عنصر إصدار أحدث في مصدره.}}"
@@ -13516,6 +13520,10 @@ msgstr "المظهر"
 #: src/kernelErrors.ts
 msgid "There is no drawing step in progress to finish."
 msgstr "لا توجد خطوة رسم جارية لإنهائها."
+
+#: src/App.tsx
+msgid "There is nothing from Hefty on the clipboard."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "There is nothing in that selection to measure."

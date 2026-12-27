@@ -684,6 +684,10 @@ msgstr "{n, plural, one {# guide} other {# guides}}"
 msgid "{n, plural, one {# instance} other {# instances}}"
 msgstr "{n, plural, one {# instance} other {# instances}}"
 
+#: src/clipboard/drawingClipboard.ts
+msgid "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+msgstr "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
@@ -13680,6 +13684,10 @@ msgstr "Theme"
 #: src/kernelErrors.ts
 msgid "There is no drawing step in progress to finish."
 msgstr "There is no drawing step in progress to finish."
+
+#: src/App.tsx
+msgid "There is nothing from Hefty on the clipboard."
+msgstr "There is nothing from Hefty on the clipboard."
 
 #: src/kernelErrors.ts
 msgid "There is nothing in that selection to measure."

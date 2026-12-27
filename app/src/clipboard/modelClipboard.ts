@@ -30,13 +30,16 @@
  * pulls the shared state in whenever this window regains focus, treating
  * the shell as the cross-window source of truth at that moment while
  * leaving the richer same-window copy (`count`/`kinds`) alone when it's
- * still the freshest thing around (bytes-equal check). On the web build
- * there is no cross-tab channel — the clipboard is per-tab only, a stated
- * limitation, not a gap to close.
+ * still the freshest thing around (bytes-equal check).
+ *
+ * Other tabs, other instances and the other build are reached through the
+ * system's clipboard (`sharedClipboard.ts`): Copy writes there too, and a
+ * paste takes what it finds there (`refreshClipboardFromShared`).
  */
 
 import { isTauri } from '../io/fileHost'
 import { sha256Hex } from '../library/itemFiles'
+import { readShared } from './sharedClipboard'
 
 export interface ClipboardContent {
   bytes: Uint8Array
@@ -221,4 +224,15 @@ export async function refreshClipboardFromShell(): Promise<void> {
   } catch {
     /* shell without the command — leave whatever's local alone */
   }
+}
+
+/** Take the copy in the system's clipboard when another window, program
+ *  instance or browser made it. One this window made keeps what it knows of
+ *  where it came from. Without one, what is held stays. */
+export async function refreshClipboardFromShared(): Promise<void> {
+  const copy = await readShared()
+  if (copy === null) return
+  if (current !== null && current.count >= 0 && bytesEqual(current.bytes, copy.bytes)) return
+  const { count, kinds, placementAffine, drawingCount } = copy.meta
+  current = await withProvenance(copy.bytes, count, kinds, '', placementAffine, null, drawingCount)
 }

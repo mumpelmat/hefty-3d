@@ -1783,6 +1783,7 @@ name = "hew"
 version = "1.6.1"
 dependencies = [
  "anyhow",
+ "arboard",
  "build-version",
  "fontdb",
  "gtk",

@@ -38,6 +38,9 @@ sources = { path = "../../../crates/sources" }
 tauri = { version = "2.11.2", features = [] }
 tauri-plugin-dialog = "~2.8.4"
 tauri-plugin-clipboard-manager = "~2.5.0"
+# The clipboard plugin reads text only; a copy of Hefty's is in the HTML. The
+# same version the plugin builds on, so nothing is compiled twice.
+arboard = { version = "3.6", features = ["wayland-data-control"] }
 # Second launches (Windows/Linux file-association double-clicks) must join the
 # running instance: per-window-label autosave/recovery namespacing and
 # window-state.json assume one process owns the config dir.

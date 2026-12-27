@@ -219,6 +219,8 @@ and the Git history after that commit records each.
   projection.
 - View > Clay Model shows every face in one matt light tone. See-through
   materials stay as they are, or turn into clay too.
+- Copy and paste work between running instances, browser tabs, and the app
+  and the browser.
 - Styles draw the model as a blueprint, a pencil sketch, a chalk drawing, a
   landscape and more: face colors, lines, background, sky and ground,
   watermarks and filled section cuts. 44 come with the app.

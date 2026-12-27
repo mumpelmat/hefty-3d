@@ -25,6 +25,9 @@ export interface KeymapDispatchOptions {
   /** Restricts which commands this surface runs (Shop Mode's three tools);
    *  a chord of any other command is left alone. */
   allow?: (id: string) => boolean
+  /** Commands whose key the browser may act on too: a paste key brings the
+   *  paste event, the one way to the clipboard that asks for nothing. */
+  leaveToBrowser?: (id: string) => boolean
 }
 
 /** A `role="dialog"` that owns the keyboard is open — the same test as
@@ -68,7 +71,7 @@ export function useKeymapDispatch(options: KeymapDispatchOptions): void {
       const res = resolveKeydown(ev, dispatchContext(o))
       if (res.kind === 'ignore') return
       if (res.kind === 'run' && o.allow !== undefined && !o.allow(res.id)) return
-      ev.preventDefault()
+      if (res.kind !== 'run' || o.leaveToBrowser?.(res.id) !== true) ev.preventDefault()
       if (res.kind === 'run') o.run(res.id)
     }
     window.addEventListener('keydown', onKeyDown)

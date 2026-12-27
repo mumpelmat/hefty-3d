@@ -644,6 +644,10 @@ msgstr "{n, plural, one {# направляющая} few {# направляющ
 msgid "{n, plural, one {# instance} other {# instances}}"
 msgstr "{n, plural, one {# экземпляр} few {# экземпляра} many {# экземпляров} other {# экземпляра}}"
 
+#: src/clipboard/drawingClipboard.ts
+msgid "{n, plural, one {# item from Hefty} other {# items from Hefty}}"
+msgstr ""
+
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr "{n, plural, one {# элемент имеет более новую версию в источнике.} few {# элемента имеют более новые версии в источниках.} many {# элементов имеют более новые версии в источниках.} other {# элемента имеют более новые версии в источниках.}}"
@@ -13304,6 +13308,10 @@ msgstr "Тема"
 #: src/kernelErrors.ts
 msgid "There is no drawing step in progress to finish."
 msgstr "Нет незавершённого шага рисования."
+
+#: src/App.tsx
+msgid "There is nothing from Hefty on the clipboard."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "There is nothing in that selection to measure."

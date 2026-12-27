@@ -228,7 +228,7 @@ import type { LibraryCategory, LibraryItem, LibraryItemMeta } from './library/ty
 import type { LibraryPlacement } from './tools/LibraryPlaceTool'
 import { parseInsertResult } from './tools/LibraryPlaceTool'
 import { childPopupOpen } from './settingsEscape'
-import { alreadyHereToast, copiedToast, cutTargets, isCopyableDrawing, nothingToCopyToast, pastedDrawingRefs, withClipboardDrawing, type ClipboardDrawing } from './clipboard/drawingClipboard'
+import { alreadyHereToast, copiedForOthers, copiedToast, cutTargets, isCopyableDrawing, nothingToCopyToast, pastedDrawingRefs, withClipboardDrawing, type ClipboardDrawing } from './clipboard/drawingClipboard'
 import { prepareImageForPlacement, pictureName } from './tools/imageInfo'
 import { classifyDroppedFile, firstDroppableIndex, firstDroppablePath } from './io/dropRouting'
 import { browserImageResizer } from './tools/imageResizer'
@@ -237,9 +237,11 @@ import {
   hasClipboardContent,
   setClipboardBytes,
   refreshClipboardFromShell,
+  refreshClipboardFromShared,
   repointLinkSource,
   type LinkSource,
 } from './clipboard/modelClipboard'
+import { canReadShared, expectPasteEvent, shareCopy } from './clipboard/sharedClipboard'
 import { resolveLinkSource, pasteLinked, planPaste, independentPasteOrigin } from './clipboard/linkedPaste'
 import { getCopiesLinked, subscribeCopiesLinked } from './settings/editing'
 import { routeBooleanMany } from './viewport/placementBoolean'
@@ -3872,7 +3874,8 @@ export default function App() {
       ),
       // Paste/Paste In Place: whether this window's clipboard cache has
       // anything (kept fresh on focus — see the `clipboardAvailable` effect).
-      clipboardHasContent: clipboardAvailable,
+      // Nor can a copy made elsewhere be seen before it is asked for.
+      clipboardHasContent: clipboardAvailable || canReadShared(),
     }
     // docRev: entity lists change on every mutation without changing identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8401,6 +8404,9 @@ export default function App() {
             generation: docGenerationRef.current,
             nodes: structural.map((n) => ({ kind: n.kind as 'object' | 'group' | 'instance', id: n.id })),
           }
+    // For other windows, instances and the browser; now, while the key press
+    // or click still counts for the browser.
+    shareCopy({ bytes, meta: { count: objects + shapes, kinds, drawingCount: shapes, placementAffine } }, copiedForOthers(objects + shapes))
     void setClipboardBytes(bytes, objects + shapes, kinds, clipboardSourceIdRef.current, placementAffine, linkSource, shapes).then(() => {
       setClipboardAvailable(true)
       handleToast(copiedToast(objects, shapes))
@@ -8445,8 +8451,15 @@ export default function App() {
       // window's own cache already matches the shell's bytes — see its
       // doc comment.
       await refreshClipboardFromShell()
+      // A copy made in another instance or in the browser comes through the
+      // system's clipboard.
+      await refreshClipboardFromShared()
       const content = getClipboard()
-      if (content === null) return // nothing to paste; the shortcut/menu is a silent no-op
+      if (content === null) {
+        handleToast(t`There is nothing from Hefty on the clipboard.`)
+        return
+      }
+      setClipboardAvailable(true)
       const scene = sceneRef.current
       if (scene === null) return
 
@@ -9610,6 +9623,11 @@ export default function App() {
       // `toolCapturesKey`, so this never cuts a typed entry short.
       if (isToolAction(id) && !busyBlocks(id, heldNow())) setToolActivationSeq((s) => s + 1)
       menuActionRef.current(id)
+    },
+    leaveToBrowser: (id) => {
+      if (isTauri || (id !== 'edit-paste' && id !== 'edit-paste-in-place') || heldNow()) return false
+      expectPasteEvent()
+      return true
     },
     welcomeOpen: () => welcomeOpenRef.current,
     busyNow: heldNow,
