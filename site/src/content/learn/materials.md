@@ -49,7 +49,7 @@ With **View ▸ Realistic Materials** on, every material that isn't plain reflec
 
 - **Flat faces are mirrors.** A mirror on the wall, a polished floor, or a pane of glass shows the model in front of it. A mirror seen in another mirror shows it too.
 - **Round things**, such as a chrome tube or a copper pot, reflect what is around them, seen from their middle. Move something nearby, and the reflection follows a moment after you let go.
-- **Where there is no model**, a reflection shows a plain studio: a bright ceiling, gray walls with upright light strips, and a dark floor. With a style that has a sky or a ground, mirrors show those.
+- **Where there is no model**, a flat mirror shows the ground and the sky of the view. Round things show a plain studio there: a bright ceiling, gray walls with upright light strips, and a dark floor.
 
 [Reflections](/learn/viewing/#reflections) says how to set what this may cost on a slower computer.
 

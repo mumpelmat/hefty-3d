@@ -238,9 +238,9 @@ export class SceneReflections {
     private readonly source: ReflectedScene,
     private readonly environment: ReflectionEnvironment,
     private readonly lights: readonly THREE.Object3D[],
-    /** Extra things a reflection shows (a style's sky and ground), fitted to
-     *  the camera they are drawn from. */
-    private readonly backdrop: { group: THREE.Object3D; shown: () => boolean; aim: (camera: ViewCamera, w: number, h: number) => void },
+    /** The sky and the ground behind the model, hidden outside of a mirror
+     *  and fitted to the camera it is drawn from. */
+    private readonly backdrop: { group: THREE.Object3D; update: (camera: ViewCamera, w: number, h: number) => void },
     private readonly redraw: () => void,
   ) {
     this.layer.set(REFLECTED_LAYER)
@@ -380,15 +380,13 @@ export class SceneReflections {
       clear: r.getClearColor(new THREE.Color()),
       alpha: r.getClearAlpha(),
       background: this.scene.background,
-      backdrop: this.backdrop.group.visible,
     }
     this.source.setFacesLayer(REFLECTED_LAYER, true)
     // Thin lines in a coarse picture would come out as thick steps.
     this.source.setEdgesLayer(REFLECTED_LAYER, lines && scale >= 0.6)
     for (const l of this.lights) l.layers.enable(REFLECTED_LAYER)
-    const sky = this.backdrop.shown()
-    this.backdrop.group.visible = sky
-    this.backdrop.group.traverse((o) => { if (sky) o.layers.enable(REFLECTED_LAYER) })
+    this.backdrop.group.visible = true
+    this.backdrop.group.traverse((o) => o.layers.set(REFLECTED_LAYER))
     try {
       this.scene.background = null
       r.setClearColor(0x000000, 0)
@@ -402,8 +400,7 @@ export class SceneReflections {
       this.source.setFacesLayer(REFLECTED_LAYER, false)
       this.source.setEdgesLayer(REFLECTED_LAYER, false)
       for (const l of this.lights) l.layers.disable(REFLECTED_LAYER)
-      this.backdrop.group.traverse((o) => o.layers.disable(REFLECTED_LAYER))
-      this.backdrop.group.visible = saved.backdrop
+      this.backdrop.group.visible = false
       this.scene.background = saved.background
       r.setClearColor(saved.clear, saved.alpha)
       r.autoClear = saved.autoClear
@@ -431,7 +428,7 @@ export class SceneReflections {
       if (inner.length > 0) this.drawLevel(view, inner, Math.max(64, w >> 1), Math.max(64, h >> 1), depth - 1, Math.min(count, INNER_MIRRORS))
       else this.hang([], null)
       view.layers.mask = this.layer.mask
-      if (this.backdrop.group.visible) this.backdrop.aim(view, w, h)
+      this.backdrop.update(view, w, h)
       target.viewport.set((i % columns) * w, Math.floor(i / columns) * h, w, h)
       target.scissor.copy(target.viewport)
       target.scissorTest = true
@@ -530,7 +527,7 @@ export class SceneReflections {
     const cube = this.cube
     const saved = {
       target: r.getRenderTarget(), autoClear: r.autoClear, clear: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(),
-      background: this.scene.background, backdrop: this.backdrop.group.visible,
+      background: this.scene.background,
     }
     this.source.setFacesLayer(REFLECTED_LAYER, true)
     for (const l of this.lights) l.layers.enable(REFLECTED_LAYER)
@@ -571,7 +568,6 @@ export class SceneReflections {
     } finally {
       this.source.setFacesLayer(REFLECTED_LAYER, false)
       for (const l of this.lights) l.layers.disable(REFLECTED_LAYER)
-      this.backdrop.group.visible = saved.backdrop
       this.scene.background = saved.background
       r.setClearColor(saved.clear, saved.alpha)
       r.autoClear = saved.autoClear

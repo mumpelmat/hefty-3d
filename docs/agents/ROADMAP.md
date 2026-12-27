@@ -1296,8 +1296,8 @@ below.
 - Reflections of the model (`sceneReflections.ts`, `mirrorLook.ts`), in the
   editor, Shop Mode, As shown prints and exported pictures: the largest flat
   reflective faces in view are planar mirrors, each a second drawing of the
-  scene into a shared texture that the face looks up by its plane, nested to a
-  set depth; other reflective faces use a cube probe at the middle of their
+  scene, with the view's ground and sky behind it, into a shared texture that
+  the face looks up by its plane, nested to a set depth; other reflective faces use a cube probe at the middle of their
   object, laid over the studio and redrawn once the model rests. Settings ▸
   View ▸ Reflections (`hew.settings.reflections`): on or off, quality
   (automatic, low, medium, high), flat mirrors 1 to 6, depth 1 to 4, reach.

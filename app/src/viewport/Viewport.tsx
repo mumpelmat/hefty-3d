@@ -66,7 +66,8 @@ import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type Render
 import { AmbientOcclusion } from './ambientOcclusion'
 import { StyleView, type PictureSource } from './styleView'
 import { SceneReflections } from './sceneReflections'
-import { backdropColor, mixHex, styleTheme, type StyleSettings } from '../styles/styleSettings'
+import { StyleBackdrop } from './styleBackdrop'
+import { backdropColor, mixHex, readStyle, styleTheme, type Hex, type StyleSettings } from '../styles/styleSettings'
 import { tagColor } from '../styles/tagColors'
 import { appSceneEnv } from './appSceneEnv'
 import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
@@ -3187,6 +3188,8 @@ export default function Viewport({
     // (CSS variables) already updates live via `data-theme`. It waits for a
     // print pass to finish: a print does not depend on the theme.
     let themeUnsubscribed = false
+    // Set below, once there are reflections to tell.
+    let applyMirrorBackdropRef: (() => void) | null = null
     function applyTheme(): void {
       if (themeUnsubscribed) return
       const theme = getResolvedTheme()
@@ -3197,6 +3200,7 @@ export default function Viewport({
       dirLight.intensity = rig.directional
       sceneRendererRef.current?.setReflectionStrength(REFLECTION_STRENGTH[lightTheme()])
       applyGridColors()
+      applyMirrorBackdropRef?.()
       rebuildOriginAxes(viewTheme())
       applyShopGradientBackground()
       // The edit-context dim opacity is theme-tuned too (component-edit-
@@ -3262,6 +3266,26 @@ export default function Viewport({
       reflections.invalidate()
       scheduleRenderRef.current()
     })
+    // What a flat mirror shows behind the model: the sky and the ground of
+    // the view, or a mirror beside an empty floor would look cut off. It is
+    // drawn in reflections only.
+    const mirrorBackdrop = new StyleBackdrop()
+    threeScene.add(mirrorBackdrop.group)
+    function applyMirrorBackdrop(): void {
+      const hex = (n: number): Hex => `#${n.toString(16).padStart(6, '0')}`
+      // The grid's shader writes its ground color to the screen as it holds
+      // it (`InfiniteGrid.ts`), which is not the color it was given.
+      const ground = new THREE.Color(GROUND_GRID_COLORS[currentTheme].ground)
+      const plain = {
+        background: { color: hex(CANVAS_CLEAR_COLOR[currentTheme]) },
+        ground: { show: infiniteGrid.mesh.visible, color: hex(ground.getHex(THREE.LinearSRGBColorSpace)) },
+      }
+      // Paper, picture and watermarks belong to the sheet, not to the room.
+      const own = style === null ? readStyle(plain) : { ...style, background: { ...style.background, paper: 'none' as const, picture: null }, watermarks: [] }
+      mirrorBackdrop.setStyle({ ...own, faces: { ...own.faces, mode: 'material' } }, () => null)
+      mirrorBackdrop.group.visible = false
+      reflections.invalidate()
+    }
     // The model in its own mirrors and metal (`sceneReflections.ts`).
     const reflections = new SceneReflections(
       renderer,
@@ -3269,13 +3293,11 @@ export default function Viewport({
       sceneRenderer,
       reflectionEnvironment,
       [ambient, dirLight],
-      {
-        group: styleView.backdropGroup,
-        shown: () => styleView.style !== null && (styleView.style.sky.show || styleView.style.ground.show),
-        aim: (view, w, h) => styleView.aim(view, w, h),
-      },
+      mirrorBackdrop,
       () => scheduleRenderRef.current(),
     )
+    applyMirrorBackdropRef = applyMirrorBackdrop
+    applyMirrorBackdrop()
     reflections.setSettings(getReflections())
     const unsubscribeReflections = subscribeReflections(() => {
       reflections.setSettings(getReflections())
@@ -8679,6 +8701,7 @@ export default function Viewport({
 
     function setGridVisible(visible: boolean): void {
       infiniteGrid.mesh.visible = visible
+      applyMirrorBackdrop()
       scheduleRender()
     }
 
@@ -8700,7 +8723,6 @@ export default function Viewport({
       styleView.setStyle(next, pictures)
       sceneRenderer.setStyle(next, (kind, id) => tagColor(wasmScene, kind === 'object' ? 0 : 2, id))
       applySectionCutLook()
-      reflections.invalidate()
       applyTheme()
       scheduleRender()
     }
@@ -14221,6 +14243,7 @@ export default function Viewport({
       ambientOcclusion.dispose()
       unsubscribeReflections()
       reflections.dispose()
+      mirrorBackdrop.dispose()
       styleView.dispose()
       reflectionEnvironment.dispose()
       renderer.dispose()
