@@ -36,6 +36,7 @@
  * this is in the scene.
  */
 import * as THREE from 'three'
+import { ownLook } from './faceLook'
 
 /** World objects from which on they are drawn in chunks. */
 export const WORLD_BATCH_MINIMUM = 2000
@@ -102,9 +103,16 @@ function materialOf(part: THREE.Mesh | THREE.LineSegments, index: number): THREE
   return Array.isArray(m) ? m[index] : m
 }
 
-/** Whether the clay view covers the material's own look (`clayView.ts`). */
-function clayOf(m: THREE.Material): number {
-  return (m.userData.clay as { value: number } | undefined)?.value ?? 0
+/** Whether what covers the materials' own colors is the same on both
+ *  (`faceLook.ts`). */
+function sameCover(a: THREE.Material, b: THREE.Material): boolean {
+  const la = ownLook(a)
+  const lb = ownLook(b)
+  if (la === undefined || lb === undefined) return la === lb
+  return (
+    la.hewClay.value === lb.hewClay.value && la.hewCover.value === lb.hewCover.value &&
+    la.hewFlip.value === lb.hewFlip.value && la.hewTag.value.equals(lb.hewTag.value)
+  )
 }
 
 /** Whether two materials draw the same: everything `SceneRenderer` ever sets
@@ -124,7 +132,7 @@ export function sameLook(a: THREE.Material, b: THREE.Material): boolean {
     if ((ca?.length ?? 0) !== (cb?.length ?? 0)) return false
     if (ca !== null && cb !== null && ca.some((p, i) => p !== cb[i])) return false
   }
-  if (clayOf(a) !== clayOf(b)) return false
+  if (!sameCover(a, b)) return false
   const pa = a as THREE.MeshPhongMaterial
   const pb = b as THREE.MeshPhongMaterial
   if (!pa.color.equals(pb.color)) return false
@@ -147,7 +155,9 @@ export function sameLook(a: THREE.Material, b: THREE.Material): boolean {
 /** Materials that may share a look have the same key (see `sameLook`). */
 function lookKey(m: THREE.Material): string {
   const p = m as THREE.MeshPhongMaterial
-  return `${m.type}|${m.side}|${m.opacity}|${m.polygonOffsetFactor}|${p.color.getHex()}|${p.map?.id ?? ''}`
+  const own = ownLook(m)
+  const cover = own === undefined ? '' : `${own.hewCover.value}|${own.hewTag.value.getHex()}`
+  return `${m.type}|${m.side}|${m.opacity}|${m.polygonOffsetFactor}|${p.color.getHex()}|${p.map?.id ?? ''}|${cover}`
 }
 
 /** Whether a face material's own paint lets nothing through. Glass is drawn
@@ -200,6 +210,7 @@ export class WorldBatches {
   private childrenStale = false
   private active = false
   private facesLayers = new Map<number, boolean>()
+  private edgesLayers = new Map<number, boolean>()
 
   constructor(
     private readonly scene: THREE.Object3D,
@@ -242,6 +253,12 @@ export class WorldBatches {
   setFacesLayer(layer: number, on: boolean): void {
     this.facesLayers.set(layer, on)
     for (const c of this.chunks) if (c.drawable instanceof THREE.Mesh) this.applyLayers(c.drawable)
+  }
+
+  /** Follow `SceneRenderer.setEdgesLayer`: the chunks of lines are edges. */
+  setEdgesLayer(layer: number, on: boolean): void {
+    this.edgesLayers.set(layer, on)
+    for (const c of this.chunks) if (!(c.drawable instanceof THREE.Mesh)) this.applyLayers(c.drawable)
   }
 
   /** Bring what is drawn up to date. Before every render. */
@@ -581,7 +598,7 @@ export class WorldBatches {
     drawable.name = 'ObjectChunk'
     drawable.matrixAutoUpdate = false
     drawable.parent = this.root
-    if (drawable instanceof THREE.Mesh) this.applyLayers(drawable)
+    this.applyLayers(drawable)
     const chunk: Chunk = { drawable, index, slots: new Set(), built: pieces.length, lead: null }
     let base = 0
     let at = 0
@@ -602,10 +619,10 @@ export class WorldBatches {
     this.setLead(chunk, this.vote(chunk, () => true))
   }
 
-  private applyLayers(mesh: THREE.Mesh): void {
-    for (const [layer, on] of this.facesLayers) {
-      if (on) mesh.layers.enable(layer)
-      else mesh.layers.disable(layer)
+  private applyLayers(drawable: THREE.Object3D): void {
+    for (const [layer, on] of drawable instanceof THREE.Mesh ? this.facesLayers : this.edgesLayers) {
+      if (on) drawable.layers.enable(layer)
+      else drawable.layers.disable(layer)
     }
   }
 }

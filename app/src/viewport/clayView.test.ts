@@ -24,8 +24,8 @@ describe('clayView', () => {
     // A renamed chunk would leave a face half in clay without an error.
     expect(fragmentShader).toContain('uniform float hewClay;')
     expect(fragmentShader).toContain('mix( diffuseColor.rgb, hewClayColor, hewClay )')
-    expect(fragmentShader).toContain('mix( normal, hewFormNormal, hewClay )')
-    expect(fragmentShader).toContain('material.specularColor *= 1.0 - hewClay')
+    expect(fragmentShader).toContain('mix( normal, hewFormNormal, hewCovered )')
+    expect(fragmentShader).toContain('material.specularColor *= 1.0 - hewCovered')
   })
 
   it('takes a reflective face too, as rough and not metallic, and keeps its shader', () => {
@@ -36,9 +36,9 @@ describe('clayView', () => {
     const shader = { uniforms: { ...lib.uniforms }, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }
     m.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms)
     expect(shader.fragmentShader).toContain('mix( diffuseColor.rgb, hewClayColor, hewClay )')
-    expect(shader.fragmentShader).toContain('roughnessFactor = mix( roughnessFactor, 1.0, hewClay )')
-    expect(shader.fragmentShader).toContain('metalnessFactor *= 1.0 - hewClay')
-    expect(shader.fragmentShader).toContain('hewPlainSpecular * ( 1.0 - hewClay )')
+    expect(shader.fragmentShader).toContain('roughnessFactor = mix( roughnessFactor, 1.0, max( hewClay, hewCover ) )')
+    expect(shader.fragmentShader).toContain('metalnessFactor *= 1.0 - max( hewClay, hewCover )')
+    expect(shader.fragmentShader).toContain('hewPlainSpecular * ( 1.0 - max( hewClay, hewCover ) )')
     expect(shader.fragmentShader).toContain('hewViewFade')
     expect(m.customProgramCacheKey()).not.toBe(own)
   })

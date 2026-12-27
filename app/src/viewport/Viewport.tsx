@@ -64,6 +64,9 @@ import { PLANE_PIPS, cursorPlaneOf, pipClickAction, pipEnabledFor, pipWillReleas
 import { SnapService, SNAP_RADIUS_PX } from './snapService'
 import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
 import { AmbientOcclusion } from './ambientOcclusion'
+import { StyleView, type PictureSource } from './styleView'
+import { backdropColor, mixHex, styleTheme, type StyleSettings } from '../styles/styleSettings'
+import { tagColor } from '../styles/tagColors'
 import { appSceneEnv } from './appSceneEnv'
 import { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
 export { buildAncestorChain, computeLitInstances, resolvePickToSelectable } from './pickResolve'
@@ -1404,6 +1407,14 @@ export interface ViewportApi {
   setAmbientOcclusion: (on: boolean) => void
   /** The clay view (View ▸ Clay Model), null for the model's own colours. */
   setClayView: (view: ClayView | null) => void
+  /** The style the document is drawn in (`styles/styleSettings.ts`), null
+   *  for Hew's own look. `pictures` answers for the names it uses. */
+  setStyle: (style: StyleSettings | null, pictures: PictureSource) => void
+  /** What the view shows of a style, for tests: whether one is on and
+   *  whether its pictures are there. */
+  getStyleInfo: () => { on: boolean; ready: boolean }
+  /** Drop the pictures of the last document's styles. */
+  forgetStylePictures: () => void
   getClayView: () => ClayView | null
   /** Test hook: whether AO is on, and whether the last frame drew it. */
   getAmbientOcclusionInfo: () => { on: boolean; drawn: boolean }
@@ -2975,7 +2986,18 @@ export default function Viewport({
     // the theme's clear color and ground tint (`setViewStyle`).
     let viewStyle: ViewStyleColors | null = null
     const rgb = (c: [number, number, number]): number => (c[0] << 16) | (c[1] << 8) | c[2]
+    // The style the document is drawn in (`styles/styleSettings.ts`), or
+    // null for Hew's own look. It brings its own light and backdrop, and
+    // handles, labels and grid lines take the theme that shows on it.
+    let style: StyleSettings | null = null
+    const viewTheme = (): ResolvedTheme => (style === null ? currentTheme : styleTheme(style))
+    /** How the scene is lit: a style looks the same in both app themes. */
+    const lightTheme = (): ResolvedTheme => (style === null ? currentTheme : 'light')
     function applyBackdrop(): void {
+      if (style !== null) {
+        renderer.setClearColor(style.background.color)
+        return
+      }
       if (viewStyle === null) {
         renderer.setClearColor(CANVAS_CLEAR_COLOR[currentTheme])
         return
@@ -3116,6 +3138,13 @@ export default function Viewport({
     // the theme's line colors — and no fill at all for a style without a
     // ground, where the lines alone draw over the backdrop.
     function applyGridColors(): void {
+      if (style !== null) {
+        const back = backdropColor(style)
+        const ink = viewTheme() === 'light' ? '#1a2430' : '#e8eef4'
+        infiniteGrid.setScreenColors(back, mixHex(back, ink, 0.09), mixHex(back, ink, 0.2))
+        infiniteGrid.setGroundFilled(false)
+        return
+      }
       const gridColors = GROUND_GRID_COLORS[currentTheme]
       const ground = viewStyle === null ? gridColors.ground : viewStyle.ground === null ? gridColors.ground : rgb(viewStyle.ground)
       infiniteGrid.setColors(ground, gridColors.minor, gridColors.major)
@@ -3159,12 +3188,12 @@ export default function Viewport({
       const theme = getResolvedTheme()
       currentTheme = theme
       applyBackdrop()
-      const rig = MODEL_LIGHT_RIG[theme]
+      const rig = MODEL_LIGHT_RIG[lightTheme()]
       ambient.intensity = rig.ambient
       dirLight.intensity = rig.directional
-      sceneRendererRef.current?.setReflectionStrength(REFLECTION_STRENGTH[theme])
+      sceneRendererRef.current?.setReflectionStrength(REFLECTION_STRENGTH[lightTheme()])
       applyGridColors()
-      rebuildOriginAxes(theme)
+      rebuildOriginAxes(viewTheme())
       applyShopGradientBackground()
       // The edit-context dim opacity is theme-tuned too (component-edit-
       // parity.md Finding 2) — re-apply it so a context already active when
@@ -3225,6 +3254,7 @@ export default function Viewport({
     // View ▸ Ambient Occlusion (`ambientOcclusion.ts`): off until turned on,
     // and drawn only in the Shaded render mode.
     const ambientOcclusion = new AmbientOcclusion(renderer)
+    const styleView = new StyleView(renderer, threeScene, () => scheduleRenderRef.current())
     let ambientOcclusionOn = ambientOcclusionRef.current
     let ambientOcclusionDrawn = false
     const sectionManager = new SectionManager()
@@ -7753,11 +7783,12 @@ export default function Viewport({
           dirLight,
           lightRig: MODEL_LIGHT_RIG.light,
           // Read when the pass ends: the theme may change while it runs.
-          get reflectionStrength() { return REFLECTION_STRENGTH[currentTheme] },
+          get reflectionStrength() { return REFLECTION_STRENGTH[lightTheme()] },
+          styleView,
           gridAxes: [infiniteGrid.mesh, originAxes],
           hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
           viewportCssSize: () => ({ width: el.clientWidth, height: el.clientHeight }),
-          liveTheme: () => readAppliedTheme(),
+          liveTheme: () => (style === null ? readAppliedTheme() : viewTheme()),
           liveSection: () => getSectionState(),
         },
         pages,
@@ -7842,8 +7873,16 @@ export default function Viewport({
     function drawScene(effDist: number): void {
       ambientOcclusionDrawn =
         ambientOcclusionOn && sceneRenderer.getRenderMode() === 'shaded' && AmbientOcclusion.supported(renderer)
-      if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
-      else renderer.render(threeScene, camera)
+      const base = (): void => {
+        if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
+        else renderer.render(threeScene, camera)
+      }
+      if (styleView.style === null) {
+        base()
+        return
+      }
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      styleView.draw(threeScene, camera, sceneRenderer, { target: null, width: size.x, height: size.y, scale: renderer.getPixelRatio() }, base)
     }
 
     function captureFrame(): { width: number; height: number; cssWidth: number; cssHeight: number; pixels: Uint8Array } {
@@ -8613,10 +8652,33 @@ export default function Viewport({
       scheduleRender()
     }
 
-    function setViewStyle(style: ViewStyleColors | null): void {
+    /** The section cut's look: the style's, else the file's own. */
+    let fileCut: { color: [number, number, number] | null; width: number | null } = { color: null, width: null }
+    function applySectionCutLook(): void {
+      if (style === null) {
+        sceneRenderer.setSectionCutStyle(fileCut.color, fileCut.width)
+        return
+      }
+      const n = parseInt(style.section.color.slice(1), 16)
+      sceneRenderer.setSectionCutStyle([(n >> 16) & 255, (n >> 8) & 255, n & 255], style.section.width)
+    }
+
+    /** Draw in `next` (null: Hew's own look). `pictures` answers for the
+     *  names the style uses. */
+    function setStyle(next: StyleSettings | null, pictures: PictureSource): void {
+      style = next
+      styleView.setStyle(next, pictures)
+      sceneRenderer.setStyle(next, (kind, id) => tagColor(wasmScene, kind === 'object' ? 0 : 2, id))
+      applySectionCutLook()
+      applyTheme()
+      scheduleRender()
+    }
+
+    function setViewStyle(next: ViewStyleColors | null): void {
       // Section cut look follows the file; the backdrop goes through the gate.
-      viewStyle = documentBackdropColors(style)
-      sceneRenderer.setSectionCutStyle(style?.sectionCutColor ?? null, style?.sectionCutWidth ?? null)
+      viewStyle = documentBackdropColors(next)
+      fileCut = { color: next?.sectionCutColor ?? null, width: next?.sectionCutWidth ?? null }
+      applySectionCutLook()
       applyBackdrop()
       applyGridColors()
       scheduleRender()
@@ -9070,7 +9132,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -11285,7 +11347,7 @@ export default function Viewport({
         // resolution cache below (updateFatLineResolutions's doc comment)).
         // `readAppliedTheme()` is just a DOM attribute read, so it pays
         // neither cost.
-        const appliedTheme = readAppliedTheme()
+        const appliedTheme = style === null ? readAppliedTheme() : viewTheme()
         sceneRenderer.updateAnnotationBillboards(camera, el.clientWidth, el.clientHeight, appliedTheme)
         // X-ray and Wireframe edges follow the same applied theme (light
         // edges on the dark canvas); a no-op unless the theme changed.
@@ -14125,6 +14187,7 @@ export default function Viewport({
         apiRefRef.current.current = null
       }
       ambientOcclusion.dispose()
+      styleView.dispose()
       reflectionEnvironment.dispose()
       renderer.dispose()
       el.removeChild(renderer.domElement)

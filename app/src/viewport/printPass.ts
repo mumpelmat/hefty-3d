@@ -28,6 +28,8 @@
 import * as THREE from 'three'
 import type { CameraRig } from './cameraRig'
 import type { RenderMode, SceneRenderer } from './SceneRenderer'
+import type { StyleView } from './styleView'
+import { needsLinePass } from './linePass'
 import { getFatLineResolution, makeFatSegments, disposeFatSegments, setFatLineWidthScale, updateFatLineResolutions } from './fatLine'
 import { GUIDE_COLOR } from './guideColors'
 
@@ -95,6 +97,9 @@ export interface PrintRenderOptions {
    *  paper's white. Edges stay clean: the pass clears to transparent black
    *  and the readback is un-premultiplied before encoding. */
   transparentBackground?: boolean
+  /** Draw the style's background and watermarks too (As shown with a style).
+   *  Off, the page keeps its white or see-through ground. */
+  styleBackground?: boolean
 }
 
 /** Everything the pass needs from the mount effect. */
@@ -109,6 +114,8 @@ export interface PrintPassHandles {
   lightRig: { ambient: number; directional: number }
   /** The live reflection strength, put back after a pass, which draws at 1. */
   reflectionStrength: number
+  /** The style the model is drawn in; an As shown page takes it over. */
+  styleView: StyleView
   gridAxes: THREE.Object3D[]
   hideAlways: THREE.Object3D[]
   /** Live viewport CSS size, to restore fat-line resolution / billboards. */
@@ -596,6 +603,50 @@ class SilhouetteCompositor {
   }
 }
 
+/** A page in a style: the finished picture without multisampling, which the
+ *  style's lines and marks are drawn over. (Drawing on into the multisampled
+ *  target would not do: a graphics chip may drop its contents once they have
+ *  been resolved.) */
+class StyledPage {
+  private rt: THREE.WebGLRenderTarget | null = null
+  private readonly scene = new THREE.Scene()
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  private readonly geometry = new THREE.PlaneGeometry(2, 2)
+  private readonly material = new THREE.ShaderMaterial({
+    uniforms: { tColor: { value: null } },
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- GLSL source, not copy
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- GLSL source, not copy
+    fragmentShader: 'varying vec2 vUv; uniform sampler2D tColor; void main() { gl_FragColor = texture2D( tColor, vUv ); }',
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.NoBlending,
+  })
+
+  constructor() {
+    const quad = new THREE.Mesh(this.geometry, this.material)
+    quad.frustumCulled = false
+    this.scene.add(quad)
+  }
+
+  copy(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget, W: number, H: number): THREE.WebGLRenderTarget {
+    if (this.rt === null || this.rt.width !== W || this.rt.height !== H) {
+      this.rt?.dispose()
+      this.rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, stencilBuffer: false, colorSpace: THREE.SRGBColorSpace })
+    }
+    this.material.uniforms.tColor.value = from.texture
+    renderer.setRenderTarget(this.rt)
+    renderer.render(this.scene, this.camera)
+    return this.rt
+  }
+
+  dispose(): void {
+    this.rt?.dispose()
+    this.geometry.dispose()
+    this.material.dispose()
+  }
+}
+
 /** Print passes run one at a time: a preview pass still in flight when the
  * user clicks Print… must finish before the print pass reshapes the scene. */
 let passChain: Promise<unknown> = Promise.resolve()
@@ -688,8 +739,14 @@ async function renderPrintPagesNow(
   sceneRenderer.setReflectionStrength(1)
   undo.push(() => sceneRenderer.setReflectionStrength(h.reflectionStrength))
 
+  // As shown takes the document's style over: its face colors, its lines at
+  // their physical size and, when asked for, its background. Line art is a
+  // drawing of its own and stays as it is.
+  const styled = opts.style === 'shaded' && h.styleView.style !== null ? h.styleView.style : null
+  const withBackdrop = styled !== null && opts.styleBackground === true && !transparent
+  if (!withBackdrop) hide(h.styleView.backdropGroup)
   const edgeWidthPx = mmToDevicePx(EDGE_WEIGHT_MM[opts.style], opts.dpi)
-  sceneRenderer.beginPrintPass({ style: opts.style, restrictTo: opts.restrictTo, includeGuides: opts.includeGuides, sketchLineWidthPx: edgeWidthPx, hiddenOverride: opts.hiddenOverride ?? null })
+  sceneRenderer.beginPrintPass({ style: opts.style, restrictTo: opts.restrictTo, includeGuides: opts.includeGuides, sketchLineWidthPx: edgeWidthPx, hiddenOverride: opts.hiddenOverride ?? null, keepEdges: styled !== null })
   undo.push(() => sceneRenderer.endPrintPass())
   if (opts.sectionOverride !== undefined) {
     const saved = h.liveSection()
@@ -700,7 +757,7 @@ async function renderPrintPagesNow(
   // Fat edge overlay in place of the hidden native edges.
   const overlay = new THREE.Group()
   overlay.name = 'PrintEdgeOverlay'
-  const edgePositions = sceneRenderer.collectPrintEdgeSegments()
+  const edgePositions = styled === null ? sceneRenderer.collectPrintEdgeSegments() : new Float32Array()
   if (edgePositions.length >= 6) {
     overlay.add(
       makeFatSegments(edgePositions, {
@@ -748,6 +805,8 @@ async function renderPrintPagesNow(
   })
   const silhouettes = wantsSilhouettePass(opts.style, sceneRenderer.getRenderMode()) ? new SilhouetteCompositor() : null
   undo.push(() => silhouettes?.dispose())
+  const styledPage = styled === null ? null : new StyledPage()
+  undo.push(() => styledPage?.dispose())
 
   const restore = (): void => {
     for (let i = undo.length - 1; i >= 0; i--) undo[i]()
@@ -782,11 +841,23 @@ async function renderPrintPagesNow(
       // viewport at the page size for the draw (before binding the target,
       // which takes its own viewport from the target), then restore.
       renderer.setViewport(0, 0, W, H)
+      if (withBackdrop) h.styleView.aim(cam, W / k, H / k)
+      // A style draws its edges over the finished page, or has none.
+      const thinEdges = styled !== null && styled.edges.show && !needsLinePass(styled)
+      if (styled !== null && !thinEdges) sceneRenderer.setEdgesDrawn(false)
       renderer.setRenderTarget(rt)
-      renderer.render(scene, cam)
+      try {
+        renderer.render(scene, cam)
+      } finally {
+        if (styled !== null && !thinEdges) sceneRenderer.setEdgesDrawn(true)
+      }
       // Line art: ink the silhouettes of curved walls (a view-dependent
       // outline no edge list holds) over the page, in the edge weight.
-      const readFrom = silhouettes !== null ? silhouettes.render(renderer, scene, sceneRenderer, cam, rt, W, H, edgeWidthPx) : rt
+      let readFrom = silhouettes !== null ? silhouettes.render(renderer, scene, sceneRenderer, cam, rt, W, H, edgeWidthPx) : rt
+      if (styledPage !== null) {
+        readFrom = styledPage.copy(renderer, rt, W, H)
+        h.styleView.drawOver(scene, cam, sceneRenderer, { target: readFrom, width: W, height: H, scale: k }, withBackdrop)
+      }
       renderer.setRenderTarget(null)
       renderer.setViewport(savedViewport)
       const pixels = new Uint8Array(W * H * 4)

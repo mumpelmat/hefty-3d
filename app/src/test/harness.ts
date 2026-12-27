@@ -33,6 +33,7 @@ import type { PrintPlan } from '../print/printJob'
 import { buildPdfFromSpec, setPdfPlanTap, type PdfSpec } from '../print/pdf'
 import type { ViewportApi } from '../viewport/Viewport'
 import { setRealisticMaterials as setRealisticMaterialsSetting } from '../settings/view'
+import { readStyle } from '../styles/styleSettings'
 import type { IsolationTarget } from '../viewport/isolation'
 import { nodeKindToNumber, type NodeKind, type NodeRef, type SelItem } from '../panels/treeModel'
 import { worldBoundsForSelection } from '../panels/objectBounds'
@@ -1429,6 +1430,11 @@ export interface HewTestHarness {
   /** Set the Realistic Materials preference and apply it to the viewport
    *  before returning, so the next `pixelColorAt` reads the new mode. */
   setRealisticMaterials(on: boolean): void
+  /** Draw the view in a style given as its settings JSON (null: Hew's own
+   *  look), past the document. Its pictures are `data:` URLs. */
+  previewStyle(json: string | null): void
+  /** Whether a style is on and its pictures have arrived. */
+  styleInfo(): { on: boolean; ready: boolean }
 }
 
 declare global {
@@ -1990,6 +1996,12 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       api.selectAll()
     },
 
+    previewStyle: (json) => {
+      const api = deps.getViewportApi()
+      if (api === null) return
+      api.setStyle(json === null ? null : readStyle(JSON.parse(json)), async (name) => (await fetch(name)).blob())
+    },
+    styleInfo: () => deps.getViewportApi()?.getStyleInfo() ?? { on: false, ready: true },
     setRealisticMaterials: (on) => {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')

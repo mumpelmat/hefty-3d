@@ -180,6 +180,10 @@ export class InfiniteGrid {
       blendEquation: THREE.AddEquation,
       blendSrc: THREE.SrcAlphaFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
+      // The canvas stays opaque under a line: its alpha times its own alpha
+      // would let the page shine through as a pale line.
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       // A BACKDROP, not an occluder: opaque-pass (transparent: false) so it
       // draws before the model, at renderOrder -1 so it's first within that
       // pass, and with no depth write so everything drawn after paints over
@@ -247,6 +251,17 @@ export class InfiniteGrid {
     (this.material.uniforms.uGroundColor.value as THREE.Color).set(groundColor)
     ;(this.material.uniforms.uMinorColor.value as THREE.Color).set(minorColor)
     ;(this.material.uniforms.uMajorColor.value as THREE.Color).set(majorColor)
+  }
+
+  /** `setColors` for colors as they are to appear: the shader writes what
+   * it holds straight to the screen, so they are kept as they are here. */
+  setScreenColors(ground: string, minor: string, major: string): void {
+    const set = (name: string, hex: string): void => {
+      ;(this.material.uniforms[name].value as THREE.Color).setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace)
+    }
+    set('uGroundColor', ground)
+    set('uMinorColor', minor)
+    set('uMajorColor', major)
   }
 
   /** The ground fill color and whether it paints (test accessor). */

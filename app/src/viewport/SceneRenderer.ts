@@ -58,6 +58,9 @@ import { applyGuideStipple, GUIDE_DEFAULT_STIPPLE } from './guideStipple'
 import { GUIDE_COLOR } from './guideColors'
 import { drawnAsClay, makeClayable, setClay, type ClayView } from './clayView'
 import { ReflectiveMaterial } from './reflectiveMaterial'
+import { ownLook, plainFaceLook, setFaceLook } from './faceLook'
+import { axisEdges, edgeLook, setEdgeLook } from './edgeLook'
+import type { StyleSettings } from '../styles/styleSettings'
 import { phongLook } from './pbrLook'
 import { windowFor, guideReach, guideSpanOf, stretchToUse, guideOverlayPositions, GUIDE_POINT_MARKER_HALF_SIZE, type GuideWindow } from './guideWindow'
 
@@ -731,6 +734,9 @@ export interface PrintPassOptions {
    * weight — a sketch line should not print heavier than an object edge).
    * Omit to leave sketch widths to the caller's fat-line scaling. */
   sketchLineWidthPx?: number
+  /** Leave the edges in the scene: the page is drawn in a style, whose own
+   *  pass draws them (`linePass.ts`). */
+  keepEdges?: boolean
   /** Replace the hidden sets for the pass (a Scene's resolved leaf sets —
    * authoritative, may unhide what the live view hides). */
   hiddenOverride?: { objects: bigint[]; instances: bigint[] } | null
@@ -2058,7 +2064,8 @@ export class SceneRenderer {
    * from colliding with the stock line program in the shader cache.
    */
   private _makeTangentEdgeMaterial(): THREE.LineBasicMaterial {
-    return new THREE.LineBasicMaterial({ color: EDGE_COLOR, transparent: true, opacity: TANGENT_EDGE_OPACITY })
+    const color = this.style === null ? EDGE_COLOR : this._edgeColor()
+    return axisEdges(new THREE.LineBasicMaterial({ color, transparent: true, opacity: TANGENT_EDGE_OPACITY }), this.edgeLook)
   }
 
   private _makeCageMaterial(): THREE.LineBasicMaterial {
@@ -2146,7 +2153,7 @@ export class SceneRenderer {
         )
     }
     mat.customProgramCacheKey = () => 'hew_instanced_edges'
-    return mat
+    return axisEdges(mat, this.edgeLook)
   }
 
   /**
@@ -2355,7 +2362,7 @@ export class SceneRenderer {
 
       const edgeGeo = new THREE.BufferGeometry()
       edgeGeo.setAttribute('position', new THREE.BufferAttribute(cached.edgePositions, 3))
-      const edgeMat = new THREE.LineBasicMaterial({ color: this._edgeColor() })
+      const edgeMat = axisEdges(new THREE.LineBasicMaterial({ color: this._edgeColor() }), this.edgeLook)
       const edgesLines = new THREE.LineSegments(edgeGeo, edgeMat)
       edgesLines.name = `InstanceEdge_${instanceId}_${memberId}_${pi}`
       edgesLines.matrixAutoUpdate = false
@@ -2681,6 +2688,7 @@ export class SceneRenderer {
       m.side = backSide ?? (side === THREE.DoubleSide ? THREE.FrontSide : side)
       m.polygonOffsetFactor = DEPTH_BIAS.BACK_PAINT
       m.polygonOffsetUnits = DEPTH_BIAS.BACK_PAINT
+      m.userData.backPaint = true
     })
 
     // If palette is empty for some reason, fall back to a single default mat.
@@ -2710,7 +2718,9 @@ export class SceneRenderer {
     // button read white, its back paint drawn over its own front).
     for (const m of materials) {
       m.userData.naturalSide = m.side
-      makeClayable(m)
+      makeClayable(m, this.faceLook)
+      const own = ownLook(m)
+      if (own !== undefined && m.userData.backPaint === true) own.hewFlip.value = 1
       this._applyFaceMat(m, 1)
     }
 
@@ -2845,7 +2855,7 @@ export class SceneRenderer {
       // Edge lines
       const edgeGeo = new THREE.BufferGeometry()
       edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3))
-      const edgeMat = new THREE.LineBasicMaterial({ color: this._edgeColor() })
+      const edgeMat = axisEdges(new THREE.LineBasicMaterial({ color: this._edgeColor() }), this.edgeLook)
       const edgesLines = new THREE.LineSegments(edgeGeo, edgeMat)
 
       const group = new THREE.Group()
@@ -4981,19 +4991,21 @@ export class SceneRenderer {
       if (opts.restrictTo !== null) hideObj(this.sketchGroup)
     }
 
-    // Native edges (replaced by the caller's fat overlay) and every
-    // selection/hover overlay.
-    for (const g of this.objectGroups.values()) {
-      hideObj(g.edgesLines)
-      hideObj(g.tangentLines)
-    }
-    for (const g of this.instanceGroups.values()) {
-      for (const e of g.edgesLines) hideObj(e)
-      for (const t of g.tangentLines) hideObj(t)
-    }
-    for (const b of this.batches.values()) {
-      hideObj(b.edges)
-      hideObj(b.tangent)
+    // Native edges (replaced by the caller's fat overlay, or drawn by the
+    // style's own pass) and every selection/hover overlay.
+    if (opts.keepEdges !== true) {
+      for (const g of this.objectGroups.values()) {
+        hideObj(g.edgesLines)
+        hideObj(g.tangentLines)
+      }
+      for (const g of this.instanceGroups.values()) {
+        for (const e of g.edgesLines) hideObj(e)
+        for (const t of g.tangentLines) hideObj(t)
+      }
+      for (const b of this.batches.values()) {
+        hideObj(b.edges)
+        hideObj(b.tangent)
+      }
     }
     hideObj(this.guideHighlight)
     hideObj(this.annotationHighlight)
@@ -5387,6 +5399,29 @@ export class SceneRenderer {
     this.worldBatches.setFacesLayer(layer, on)
     for (const g of this.instanceGroups.values()) for (const m of g.facesMeshes) set(m)
     for (const b of this.batches.values()) set(b.mesh)
+  }
+
+  /** Put every edge line (tangent edges too) on camera layer `layer`, or take
+   * it off. */
+  setEdgesLayer(layer: number, on: boolean): void {
+    const set = (o: THREE.Object3D | null): void => {
+      if (o === null) return
+      if (on) o.layers.enable(layer)
+      else o.layers.disable(layer)
+    }
+    for (const g of this.objectGroups.values()) {
+      set(g.edgesLines)
+      set(g.tangentLines)
+    }
+    this.worldBatches.setEdgesLayer(layer, on)
+    for (const g of this.instanceGroups.values()) {
+      for (const e of g.edgesLines) set(e)
+      for (const t of g.tangentLines) set(t)
+    }
+    for (const b of this.batches.values()) {
+      set(b.edges)
+      set(b.tangent)
+    }
   }
 
   /** Every solid face mesh the renderer draws — object faces, materialized
@@ -6523,6 +6558,7 @@ export class SceneRenderer {
 
   /** The plain (unselected) edge color right now. */
   private _edgeColor(): number {
+    if (this.style !== null) return parseInt(this.style.edges.color.slice(1), 16)
     return edgeColorFor(this.renderMode, this.edgeTheme)
   }
 
@@ -6576,7 +6612,13 @@ export class SceneRenderer {
   private _applyFaceMat(m: THREE.Material, factor: number): void {
     const clay = drawnAsClay(m, this.clayView)
     setClay(m, clay)
-    const base = clay ? 1 : ((m.userData.baseOpacity as number | undefined) ?? 1)
+    // A style's color covers what the clay view leaves: the same rule, with
+    // glass kept or not by the style.
+    const faces = this.style?.faces
+    const covered = !clay && faces !== undefined && faces.mode !== 'material' && drawnAsClay(m, faces.glass ? 'opaque_only' : 'all')
+    const own = ownLook(m)
+    if (own !== undefined) own.hewCover.value = covered ? 1 : 0
+    const base = clay || covered ? 1 : ((m.userData.baseOpacity as number | undefined) ?? 1)
     const viewFade = factor * (this.renderMode === 'xray' ? XRAY_FACE_OPACITY : 1)
     // The view's share of the opacity, apart from the material's own: what a
     // reflection fades by.
@@ -6594,7 +6636,71 @@ export class SceneRenderer {
     m.colorWrite = this.renderMode !== 'wireframe'
   }
 
+  // ── Style ────────────────────────────────────────────────────────────────
+
+  /** The style the model is drawn in (`styles/styleSettings.ts`), or null for
+   *  Hew's own look. */
+  private style: StyleSettings | null = null
+  private readonly faceLook = plainFaceLook()
+  private readonly edgeLook = edgeLook()
+  /** The color of a node's tag, for a style that colors faces by tag. */
+  private tagColorOf: ((kind: 'object' | 'instance', id: bigint) => number) | null = null
+
+  getStyle(): StyleSettings | null {
+    return this.style
+  }
+
+  /** Draw in `style`. Colors, light and lines change in place; no geometry
+   *  is rebuilt. `tagColorOf` is asked only by a style that colors by tag,
+   *  so call again when tags change. */
+  setStyle(style: StyleSettings | null, tagColorOf: (kind: 'object' | 'instance', id: bigint) => number): void {
+    this.style = style
+    this.tagColorOf = style?.faces.mode === 'tag' ? tagColorOf : null
+    setFaceLook(this.faceLook, style?.faces ?? null)
+    // The hidden-line faces take the backdrop's color; what the backdrop has
+    // beside it is drawn over them (`StyleBackdrop`).
+    if (style?.faces.mode === 'hidden') {
+      this.faceLook.hewFront.value.set(style.background.color)
+      this.faceLook.hewBack.value.set(style.background.color)
+      this.faceLook.hewShade.value = 0
+    }
+    setEdgeLook(this.edgeLook, style?.edges ?? null)
+    this._applyIsolation()
+    this._recolorPlainEdges()
+  }
+
+  /** While on, faces erase and leave no color (`linePass.ts`). */
+  setMasking(on: boolean): void {
+    this.faceLook.hewMask.value = on ? 1 : 0
+  }
+
+  /** Whether edges are drawn with the rest of the scene. A style that draws
+   *  them itself, or none, takes them out for the frame. */
+  setEdgesDrawn(on: boolean): void {
+    this.setEdgesLayer(0, on)
+  }
+
+  /** Write the tag color of every placement of a batch, which share one
+   *  material. */
+  private _writeBatchTags(batch: MemberBatch): void {
+    const geometry = batch.mesh.geometry
+    if (this.tagColorOf === null) {
+      if (geometry.getAttribute('hewTagI') !== undefined) geometry.deleteAttribute('hewTagI')
+      return
+    }
+    const colors = new Float32Array(batch.slots.length * 3)
+    const c = new THREE.Color()
+    batch.slots.forEach((slot, i) => c.setHex(this.tagColorOf!('instance', slot.instanceId)).toArray(colors, i * 3))
+    geometry.setAttribute('hewTagI', new THREE.InstancedBufferAttribute(colors, 3))
+  }
+
+  private _setTagColor(m: THREE.Material, kind: 'object' | 'instance', id: bigint): void {
+    const own = ownLook(m)
+    if (own !== undefined && this.tagColorOf !== null) own.hewTag.value.setHex(this.tagColorOf(kind, id))
+  }
+
   private _setBatchOpacity(batch: MemberBatch, opacity: number): void {
+    this._writeBatchTags(batch)
     const setFaceMatOpacity = (m: THREE.Material) => this._applyFaceMat(m, opacity)
     const mat = batch.mesh.material
     if (Array.isArray(mat)) {
@@ -6617,7 +6723,10 @@ export class SceneRenderer {
       // Isolation fades the members that are only context.
       const factor = this._isolationMemberFactor(g.instanceId, g.memberIds[i])
       const op = opacity * factor
-      const setFaceMatOpacity = (m: THREE.Material) => this._applyFaceMat(m, op)
+      const setFaceMatOpacity = (m: THREE.Material) => {
+        this._setTagColor(m, 'instance', g.instanceId)
+        this._applyFaceMat(m, op)
+      }
       const mat = mesh.material
       if (Array.isArray(mat)) {
         for (const m of mat) {
@@ -6638,7 +6747,10 @@ export class SceneRenderer {
     this.worldBatches.touch(g.objectId)
     const opacity = baseOpacity * (this.isolationFade?.objects.has(g.objectId) ? ISOLATION_FADE_OPACITY : 1)
     const mat = g.facesMesh.material
-    const setFaceMatOpacity = (m: THREE.Material) => this._applyFaceMat(m, opacity)
+    const setFaceMatOpacity = (m: THREE.Material) => {
+      this._setTagColor(m, 'object', g.objectId)
+      this._applyFaceMat(m, opacity)
+    }
     if (Array.isArray(mat)) {
       for (const m of mat) {
         setFaceMatOpacity(m as THREE.Material)

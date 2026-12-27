@@ -75,6 +75,7 @@ function setup(live: number, opts: { failAt?: number } = {}) {
     dirLight,
     lightRig: { ambient: 2, directional: 1.7 },
     reflectionStrength: live,
+    styleView: { style: null, backdropGroup: new THREE.Object3D() } as unknown as PrintPassHandles['styleView'],
     gridAxes: [],
     hideAlways: [],
     viewportCssSize: () => ({ width: 100, height: 100 }),

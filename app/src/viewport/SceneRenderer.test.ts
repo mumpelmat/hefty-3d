@@ -26,6 +26,7 @@
  * plain-object style as `panels/scenePanels.test.tsx`.
  */
 
+import { readStyle } from '../styles/styleSettings'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import * as THREE from 'three'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
@@ -3399,7 +3400,7 @@ describe('SceneRenderer — whole-model render mode (X-ray / Wireframe)', () => 
         return [one.color.getHex(), one.opacity, one.transparent, one.vertexColors, one.map]
       })
     const before = exported()
-    const clay = (m: THREE.Material): number => (m.userData.clay as { value: number }).value
+    const clay = (m: THREE.Material): number => (m.userData.look as { hewClay: { value: number } }).hewClay.value
 
     renderer.setClayView('opaque_only')
     expect([clay(stone), clay(glass)]).toEqual([1, 0])
@@ -3416,6 +3417,48 @@ describe('SceneRenderer — whole-model render mode (X-ray / Wireframe)', () => 
     renderer.setRenderMode('shaded')
     renderer.setClayView(null)
     expect(clay(facesMaterial(renderer.objectsGroup, 'Object_1'))).toBe(0)
+  })
+
+  it('a style covers faces and recolors edges in place, gives way to clay, and never reaches an export', () => {
+    const renderer = new SceneRenderer(new THREE.Scene(), makeScene({ objects: { '1': true, '2': true } }))
+    renderer.refresh()
+    const stone = facesMaterial(renderer.objectsGroup, 'Object_1')
+    const glass = facesMaterial(renderer.objectsGroup, 'Object_2')
+    glass.userData.baseOpacity = 0.3
+    const own = (m: THREE.Material) => m.userData.look as { hewClay: { value: number }; hewCover: { value: number }; hewTag: { value: THREE.Color } }
+    const cover = (m: THREE.Material): number => own(m).hewCover.value
+    const edge = (): number => {
+      let hex = -1
+      renderer.objectsGroup.traverse((o) => { if (o instanceof THREE.LineSegments && hex < 0) hex = (o.material as THREE.LineBasicMaterial).color.getHex() })
+      return hex
+    }
+    const colors = (): unknown[] =>
+      renderer.buildExportScene().children.map((c) => {
+        const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[]
+        return (Array.isArray(m) ? m[0] : m).color.getHex()
+      })
+    const before = colors()
+    const plainEdge = edge()
+
+    renderer.setStyle(readStyle({ faces: { mode: 'single' }, edges: { color: '#123456' } }), () => 0)
+    expect([cover(stone), cover(glass)]).toEqual([1, 0])
+    expect(glass.opacity).toBeCloseTo(0.3)
+    expect(edge()).toBe(0x123456)
+    renderer.setStyle(readStyle({ faces: { mode: 'single', glass: false } }), () => 0)
+    expect([cover(stone), cover(glass), glass.opacity]).toEqual([1, 1, 1])
+    // The clay view goes over the style.
+    renderer.setClayView('all')
+    expect([cover(stone), own(stone).hewClay.value]).toEqual([0, 1])
+    renderer.setClayView(null)
+    // By tag, each object takes the color it is asked for.
+    renderer.setStyle(readStyle({ faces: { mode: 'tag' } }), (_kind, id) => (id === 1n ? 0xff0000 : 0x00ff00))
+    expect([own(stone).hewTag.value.getHex(), own(glass).hewTag.value.getHex()]).toEqual([0xff0000, 0x00ff00])
+    expect(colors()).toEqual(before)
+
+    renderer.setStyle(null, () => 0)
+    expect([cover(stone), cover(glass)]).toEqual([0, 0])
+    expect(glass.opacity).toBeCloseTo(0.3)
+    expect(edge()).toBe(plainEdge)
   })
 
   it('Wireframe: faces write neither color nor depth, and edges still draw', () => {
