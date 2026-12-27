@@ -192,7 +192,7 @@ export async function compareStrings(browser: Browser, page: PlanPage, pdfPng: B
       }),
     )
     const refPng = await p.screenshot({ type: 'png', fullPage: false })
-    // Standard-14 text ("HEW", the numbers) is drawn by poppler in whatever
+    // Standard-14 text ("Hefty", the numbers) is drawn by poppler in whatever
     // font it substitutes for Helvetica, so no reference can match it: its
     // box, grown a little, is left out of every comparison on both sides.
     const ignore = boxes.filter((b) => b.mode === 'builtin').map((b) => ({ x0: b.x - 2, y0: b.y - 2, x1: b.x + b.w + 2, y1: b.y + b.h + 2 }))

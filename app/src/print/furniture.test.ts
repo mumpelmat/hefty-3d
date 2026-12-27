@@ -80,10 +80,10 @@ describe('page furniture', () => {
     expect(bar[2]).toMatchObject({ w: layout.scaleBar!.paperMm, strokeMm: FURNITURE.barStrokeMm })
     expect(texts(items, 'scale-bar-label')).toEqual(['0', '1', '2', '3', '4 cm'])
     expect(texts(items, 'scale-bar-caption')).toEqual(['40 mm'])
-    // Title block: big tile id, page line with the tile, bold HEW.
+    // Title block: big tile id, page line with the tile, bold Hefty.
     expect(texts(items, 'title-tile')).toEqual(['A1'])
     expect(texts(items, 'title-page')[0]).toBe('Page 1 of 6 · Tile A1 · 17 Aug 2026 ·')
-    expect(items.find((i) => i.role === 'title-brand')).toMatchObject({ text: 'HEW', bold: true })
+    expect(items.find((i) => i.role === 'title-brand')).toMatchObject({ text: 'Hefty', bold: true })
     expect(texts(items, 'title-scale')).toEqual(['1:1 (1 cm = 1 cm)'])
     expect(texts(items, 'title-view')).toEqual(['Top view · Model'])
     // The title rule is 0.25 mm at the drawing's bottom edge.

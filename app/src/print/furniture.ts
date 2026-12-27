@@ -187,9 +187,9 @@ export function baseline(top: number, sizeMm: number): number {
   return top + sizeMm * 0.78
 }
 
-/** Estimated advance of "HEW" at 700 weight in ems (Helvetica-Bold
- * H+E+W = 2.333 em) — right-anchors the brand mark beside its line. */
-const BRAND_EM = 2.333
+/** Estimated advance of "Hefty" at 700 weight in ems (Helvetica-Bold
+ * H+e+f+t+y = 2.5 em) — right-anchors the brand mark beside its line. */
+const BRAND_EM = 2.5
 
 /** Content of the title block, already resolved to strings. */
 export interface TitleBlockContent {
@@ -258,7 +258,7 @@ export function titleBlockItems(layout: PrintLayout, content: TitleBlockContent)
       items.push(text(cx, baseline(top + mainSize * 1.2 + 0.8, F.subNoteMm), content.centerSub, F.subNoteMm, 'center', 'title-scale-sub', INK.secondary))
     }
   }
-  // Right: tile id over the page line, or page over date; "HEW" in bold,
+  // Right: tile id over the page line, or page over date; "Hefty" in bold,
   // the rest of its line ("Page 5 of 6 · Tile B2 · 17 Aug 2026 ·") anchored
   // just left of it. An empty date (headless) simply drops out.
   const brandW = BRAND_EM * F.pageLineMm
@@ -267,13 +267,13 @@ export function titleBlockItems(layout: PrintLayout, content: TitleBlockContent)
     items.push(text(right, top + F.tileIdMm * 0.78, content.tileId, F.tileIdMm, 'right', 'title-tile', INK.text, true))
     const lineBase = baseline(top + F.tileIdMm + 0.9, F.pageLineMm)
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- the product name
-    items.push(text(right, lineBase, 'HEW', F.pageLineMm, 'right', 'title-brand', INK.rule, true))
+    items.push(text(right, lineBase, 'Hefty', F.pageLineMm, 'right', 'title-brand', INK.rule, true))
     items.push(text(right - brandW - 0.6, lineBase, `${dated([content.pageText])} ·`, F.pageLineMm, 'right', 'title-page', INK.secondary))
   } else {
     items.push(text(right, baseline(top, F.pageLineSingleMm), content.pageText, F.pageLineSingleMm, 'right', 'title-page', INK.secondary))
     const lineBase = baseline(top + F.pageLineSingleMm * 1.2 + 0.8, F.pageLineMm)
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- the product name
-    items.push(text(right, lineBase, 'HEW', F.pageLineMm, 'right', 'title-brand', INK.rule, true))
+    items.push(text(right, lineBase, 'Hefty', F.pageLineMm, 'right', 'title-brand', INK.rule, true))
     if (content.dateText !== '') items.push(text(right - brandW - 0.6, lineBase, `${content.dateText} ·`, F.pageLineMm, 'right', 'title-date', INK.secondary))
   }
   return items

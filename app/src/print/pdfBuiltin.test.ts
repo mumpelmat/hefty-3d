@@ -1,6 +1,6 @@
 /**
  * Oracle for work package F4: `builtin` from the furniture role (decision 9
- * and the F4 row of section 6, docs/design/pdf-fonts.md). The HEW brand mark
+ * and the F4 row of section 6, docs/design/pdf-fonts.md). The Hefty brand mark
  * (role 'title-brand') stays in Helvetica in embedded mode.
  *
  * Contract: `furnitureToPdfItems` in `app/src/print/pdf.ts` sets
@@ -22,8 +22,8 @@ function t(role: FurnitureRole, text = 'x'): FurnitureItem {
 
 describe('furnitureToPdfItems builtin flag', () => {
   it('marks the brand mark builtin', () => {
-    const [it] = furnitureToPdfItems([t('title-brand', 'HEW')])
-    expect(it).toMatchObject({ kind: 'text', text: 'HEW', builtin: true })
+    const [it] = furnitureToPdfItems([t('title-brand', 'Hefty')])
+    expect(it).toMatchObject({ kind: 'text', text: 'Hefty', builtin: true })
   })
   it('does not mark any other role', () => {
     const roles: FurnitureRole[] = ['title-doc', 'title-view', 'title-scale', 'trim-caption', 'neighbor-label']

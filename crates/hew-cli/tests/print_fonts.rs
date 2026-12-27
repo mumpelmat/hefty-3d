@@ -22,9 +22,10 @@ use pdf::{Pdf, Type0Font};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-/// SHA-256 of the plain document below, built by `hew-cli` on main before
-/// embedded fonts (`ed26d8b7`).
-const PLAIN_PINNED: &str = "79781158e1ea63029f667653019f8983ba3df20d8fb60abf0badf6978e33bff9";
+/// SHA-256 of the plain document below: what `hew-cli` built on main before
+/// embedded fonts (`ed26d8b7`), with the title block's mark reading Hefty
+/// where it read HEW. No other operator on the page differs.
+const PLAIN_PINNED: &str = "6cf94445be3256f829a7e6a784b3583eb1f9997189ecfbc774070d19da714f50";
 
 fn base64_decode(s: &str) -> Vec<u8> {
     fn val(c: u8) -> u32 {

@@ -242,9 +242,9 @@ test.describe('PDF fonts offline', () => {
     expect(text).not.toContain('/Type0')
     expect(text).not.toContain('/FontFile2')
     expect(text).toContain('/BaseFont /Helvetica')
-    // The "HEW" mark is still drawn, as text, in Helvetica.
+    // The "Hefty" mark is still drawn, as text, in Helvetica.
     const items = plan.pages.flatMap((p) => p.items as { kind: string; text?: string; builtin?: boolean }[])
-    expect(items.some((i) => i.kind === 'text' && i.text === 'HEW' && i.builtin === true)).toBe(true)
+    expect(items.some((i) => i.kind === 'text' && i.text === 'Hefty' && i.builtin === true)).toBe(true)
     // No error toast and nothing failed in the dialog.
     await expect(page.locator('[data-status=saved]')).toBeVisible()
     await expect(page.locator('[data-testid=toast]')).toHaveCount(0)

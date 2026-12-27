@@ -47,6 +47,7 @@ files altogether says so under **Changed**.
 - With it off, metals are drawn lighter than before.
 - A GLB export writes a material's own metallic and roughness, where every material used to export as 0 and 0.8, and marks see-through materials so that other viewers draw them see-through. A metallic or roughness map is not exported.
 - Importing a glTF or GLB file merges two materials only when their metallic and roughness match as well.
+- The title block of a printed page ends with Hefty instead of HEW.
 
 ### Fixed in Hefty
 

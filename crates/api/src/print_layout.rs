@@ -678,7 +678,7 @@ pub enum Furniture {
         /// bottom, glyph tops to the right); 0 for ordinary text.
         rotate_deg: f64,
         /// Always drawn in the PDF's built-in Helvetica, also when the
-        /// document embeds fonts (the "HEW" mark; BRAND_EM measures it).
+        /// document embeds fonts (the "Hefty" mark; BRAND_EM measures it).
         builtin: bool,
     },
     Rect {
@@ -748,8 +748,8 @@ const TRIM_WIDTH_MM: f64 = 0.3;
 const TRIM_CAPTION_MM: f64 = 2.3;
 const NEIGHBOR_LABEL_MM: f64 = 2.6;
 const NEIGHBOR_INSET_MM: f64 = 2.0;
-/// Estimated advance of "HEW" at 700 weight, ems.
-const BRAND_EM: f64 = 2.333;
+/// Estimated advance of "Hefty" at 700 weight, ems.
+const BRAND_EM: f64 = 2.5;
 
 /// Baseline y for a text box whose top is `top` (ascender ≈ 0.78 em).
 fn baseline(top: f64, size_mm: f64) -> f64 {
@@ -784,7 +784,7 @@ fn bold(x: f64, y: f64, t: &str, size: f64, align: TextAlign, gray: f64) -> Furn
     }
 }
 
-/// The "HEW" mark: bold, and kept in Helvetica-Bold in every PDF so that
+/// The "Hefty" mark: bold, and kept in Helvetica-Bold in every PDF so that
 /// `BRAND_EM` stays its true width (docs/design/pdf-fonts.md decision 11).
 fn brand(x: f64, y: f64, t: &str, size: f64, align: TextAlign, gray: f64) -> Furniture {
     Furniture::Text {
@@ -953,7 +953,7 @@ pub fn title_block_items(layout: &Layout, content: &TitleBlockContent<'_>) -> Ve
         }
         _ => {}
     }
-    // Right: tile id over the page line, or page over date; "HEW" in bold.
+    // Right: tile id over the page line, or page over date; "Hefty" in bold.
     let brand_w = BRAND_EM * PAGE_LINE_MM;
     match content.tile_id {
         Some(id) => {
@@ -969,7 +969,7 @@ pub fn title_block_items(layout: &Layout, content: &TitleBlockContent<'_>) -> Ve
             items.push(brand(
                 right,
                 line_base,
-                "HEW",
+                "Hefty",
                 PAGE_LINE_MM,
                 TextAlign::Right,
                 ink::RULE,
@@ -1001,7 +1001,7 @@ pub fn title_block_items(layout: &Layout, content: &TitleBlockContent<'_>) -> Ve
             items.push(brand(
                 right,
                 line_base,
-                "HEW",
+                "Hefty",
                 PAGE_LINE_MM,
                 TextAlign::Right,
                 ink::RULE,
@@ -1439,7 +1439,7 @@ mod tests {
                 .iter()
                 .any(|t| t == "Page 1 of 6 · Tile A1 · 17 Aug 2026 ·")
         );
-        assert!(texts.iter().any(|t| t == "HEW"));
+        assert!(texts.iter().any(|t| t == "Hefty"));
         assert!(texts.iter().any(|t| t == "2 in"));
         assert_eq!(texts.iter().filter(|t| *t == "✂ trim").count(), 2);
         assert!(

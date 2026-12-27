@@ -118,7 +118,7 @@ pub enum Item {
     /// the page about the anchor (90 = reads top-to-bottom, glyph tops to
     /// the right — CSS `writing-mode: vertical-rl`); 0 for ordinary text.
     /// A `builtin` item is always written in the standard-14 fonts, also in
-    /// embedded mode (the "HEW" mark).
+    /// embedded mode (the "Hefty" mark).
     Text {
         x: f64,
         y: f64,

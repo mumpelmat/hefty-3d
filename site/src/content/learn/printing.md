@@ -16,7 +16,7 @@ Standard mode prints one page: whatever the viewport is currently framing, lette
 
 Controls: **Zoom**, **Paper** (Letter, Legal, Tabloid, A5, A4, A3, or **Custom…** — type a width and height in your working units, anything from 50 mm to 1200 mm a side), **Orientation** (Auto picks landscape when the viewport — or, under Fit, the model — is wider than tall), **Margins** (Normal ½ in, Narrow ¼ in), **Style**, and **Include** (Dimensions & text, Guides, Grid & axes, Cut list page, Title block). If the document has [Scenes](/learn/scenes/), a **Pages** control appears — **Current view** or **Each Scene**.
 
-The title block, when on, is a strip along the bottom: the document name over the view or Scene name at the left; page *x* of *y*, the date, and the Hew mark at the right. Click any page in the preview to see it at 100 % — real print size on the desktop, where Hew can measure the display; the browser's nominal 96 dpi on the web — and drag to pan around it; click again to go back.
+The title block, when on, is a strip along the bottom: the document name over the view or Scene name at the left; page *x* of *y*, the date, and the Hefty mark at the right. Click any page in the preview to see it at 100 % — real print size on the desktop, where Hew can measure the display; the browser's nominal 96 dpi on the web — and drag to pan around it; click again to go back.
 
 ## Scaled
 
