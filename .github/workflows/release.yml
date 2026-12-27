@@ -31,7 +31,8 @@
 #   Updater    latest.json assembled from the per-platform .sig assets by a
 #              final job (NOT tauri-action's per-job merge, which loses
 #              updates when parallel matrix jobs race the read-modify-write)
-#   Notes      the release body gets a platform × architecture download
+#   Notes      the release body gets docs/releases/X.Y.Z.md (required, but
+#              for a pre-release) and a platform × architecture download
 #              table once all assets exist; it never overwrites a body that
 #              already carries one, so hand-edited draft notes survive
 #              re-runs
@@ -94,9 +95,17 @@ jobs:
     steps:
       - name: Parse and guard the tag
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-pre\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))?$ ]]; then
             echo "::error::Tag '$TAG' is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-pre.LABEL (a number or a name such as plugin-m1) — refusing to release."
+            exit 1
+          fi
+          # The release page opens with these notes. Asked for here, before
+          # anything is built, and not when the page is written an hour later.
+          if [[ "$TAG" != *-pre.* ]] && ! gh api "repos/$GITHUB_REPOSITORY/contents/docs/releases/${TAG#v}.md?ref=$TAG" --silent; then
+            echo "::error::docs/releases/${TAG#v}.md is not in $TAG. Write the release notes, then tag again."
             exit 1
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
@@ -1030,7 +1039,14 @@ jobs:
               echo "A pre-release tag is a preview build of \`main\` (HEW_PREVIEW=1)."
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            LEAD="_Draft: replace this line with release highlights before publishing._"
+            # The notes the update window shows, without their title: the
+            # page has one of its own.
+            LEAD="$(gh api -H 'Accept: application/vnd.github.raw' \
+              "repos/$GITHUB_REPOSITORY/contents/docs/releases/$VERSION.md?ref=$TAG" | sed '1{/^## /d;}')"
+            if [ -z "${LEAD//[[:space:]]/}" ]; then
+              echo "::error::docs/releases/$VERSION.md has no text."
+              exit 1
+            fi
           fi
 
           body="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.body')"
