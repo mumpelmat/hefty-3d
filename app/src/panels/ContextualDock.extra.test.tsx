@@ -26,13 +26,13 @@ const order = () => [...screen.getByTestId('contextual-dock').querySelectorAll('
 
 describe('ContextualDock extra verbs', () => {
   it.each<[string, NodeRef[], boolean]>([
-    ['nothing selected', [], false],
+    ['nothing selected in an open group', [], false],
     ['an object', [obj(1n)], false],
     ['two objects', [obj(1n), obj(2n)], false],
     ['a sketch', [{ kind: 'sketch', id: 3n }], false],
-    ['a hovered sketch region', [], true],
+    ['a hovered sketch region in an open group', [], true],
   ])('appends them after the first-party verbs with %s', (_name, selectedIds, hovering) => {
-    render(<ContextualDock selectedIds={selectedIds} hoveringSketchRegion={hovering} onRun={vi.fn()} extraVerbs={[verb('x:1'), verb('x:2')]} />)
+    render(<ContextualDock selectedIds={selectedIds} hoveringSketchRegion={hovering} isolating={selectedIds.length === 0 ? false : undefined} onRun={vi.fn()} extraVerbs={[verb('x:1'), verb('x:2')]} />)
     expect(order().slice(-2)).toEqual(['x:1', 'x:2'])
     expect(order().length).toBeGreaterThan(2)
     // The hover preview greys first-party verbs, not these.
@@ -40,7 +40,7 @@ describe('ContextualDock extra verbs', () => {
   })
 
   it('shows the label and the note, and the icon as an img or a generic one', () => {
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} extraVerbs={[verb('a', { icon: ICON }), verb('b')]} />)
+    render(<ContextualDock selectedIds={[obj(1n)]} onRun={vi.fn()} extraVerbs={[verb('a', { icon: ICON }), verb('b')]} />)
     expect(chip('a')).toHaveTextContent('Label a')
     expect(chip('a')).toHaveTextContent('Note a')
     expect(chip('a').querySelector('img')).toHaveAttribute('src', ICON)
@@ -50,7 +50,7 @@ describe('ContextualDock extra verbs', () => {
 
   it('runs an enabled one through onRun and ignores a disabled one, which shows its title', () => {
     const onRun = vi.fn()
-    render(<ContextualDock selectedIds={[]} onRun={onRun} extraVerbs={[verb('a'), verb('b', { enabled: false, title: 'Cannot now' }), verb('c', { enabled: false })]} />)
+    render(<ContextualDock selectedIds={[obj(1n)]} onRun={onRun} extraVerbs={[verb('a'), verb('b', { enabled: false, title: 'Cannot now' }), verb('c', { enabled: false })]} />)
     expect(chip('b')).toBeDisabled()
     expect(chip('c')).toBeDisabled()
     expect(chip('b').getAttribute('title')).toContain('Cannot now')
@@ -68,7 +68,7 @@ describe('ContextualDock extra verbs', () => {
 
   it('shows hostile text as text', () => {
     const text = '<img src=x onerror=alert(1)>'
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} extraVerbs={[verb('a', { label: text, note: `${text}n` })]} />)
+    render(<ContextualDock selectedIds={[obj(1n)]} onRun={vi.fn()} extraVerbs={[verb('a', { label: text, note: `${text}n` })]} />)
     expect(chip('a')).toHaveTextContent(text)
     expect(chip('a').querySelector('img')).toBeNull()
   })
@@ -77,7 +77,7 @@ describe('ContextualDock extra verbs', () => {
 describe('ContextualDock Isolate toggle', () => {
   it('is there only while something is open for editing, and shows its state', () => {
     const onRun = vi.fn()
-    const { rerender } = render(<ContextualDock selectedIds={[]} onRun={onRun} />)
+    const { rerender } = render(<ContextualDock selectedIds={[obj(1n)]} onRun={onRun} />)
     expect(order()).not.toContain('toggle-isolate-edit')
     rerender(<ContextualDock selectedIds={[]} onRun={onRun} isolating={false} />)
     expect(chip('toggle-isolate-edit').getAttribute('aria-pressed')).toBe('false')

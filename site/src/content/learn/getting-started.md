@@ -32,7 +32,7 @@ Hew is laid out roughly in three columns.
 
 On the left is the **tool rail** which shows the primary available tools for quick access, along with their keyboard hot keys. The search field just above the tool rail is the **command palette** - this is a very powerful way of searching for almost anything in Hew (tools, objects, components, materials, help, and more).
 
-In the center is the primary Hew 3D viewport, which is where you interact with the model. It shows a **blue Z axis**, **red X axis**, and **green Y axis** that meet at the **origin**. The cursor will snap to an axis if it gets close. In the upper left are a few convenience buttons that will quick switch the camera. Centered on the bottom is the **contextual dock** - the contents of this dock change depending on Hew's current state to show you the most likely next tools or actions.
+In the center is the primary Hew 3D viewport, which is where you interact with the model. It shows a **blue Z axis**, **red X axis**, and **green Y axis** that meet at the **origin**. The cursor will snap to an axis if it gets close. In the upper left are a few convenience buttons that will quick switch the camera. Select something and the **contextual dock** appears, centered on the bottom - the contents of this dock change depending on Hew's current state to show you the most likely next tools or actions.
 
 On the right are the information panes, mostly empty in a new document. The **Object Info** shows the specific info for the selected object; **Outliner** shows all of the objects in their physical hierarchical relationship; **Materials** shows available textures and paint colors; and **Tags** offers up a way to logically organize the objects.
 

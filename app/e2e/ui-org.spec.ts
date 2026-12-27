@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { openGroup } from './helpers/openGroup'
 import type { CameraParams } from './helpers/projectWorldToScreen'
 import { menus } from './helpers/offset'
 import { aim, clickAt, moveTo, shot } from './helpers/shapes'
@@ -318,8 +319,9 @@ test('dock, sketch row: Revolve goes straight to the axis', async ({ page }) => 
   await page.waitForFunction(() => window.__hew_test!.getObjectCount() === 1)
 })
 
-test('dock, hover preview: with nothing selected, hovering a drawn shape enables Push/Pull, Revolve, and Loft only', async ({ page }) => {
+test('dock, hover preview: in an open group with nothing selected, hovering a drawn shape enables Push/Pull, Revolve, and Loft only', async ({ page }) => {
   const ctx = await aim(page, CAMERA)
+  await openGroup(page)
   await buildSketchScene(page)
   await page.getByRole('radio', { name: 'Select' }).click()
   await moveTo(page, ctx, 1.5, 0.5, 0)
@@ -329,7 +331,8 @@ test('dock, hover preview: with nothing selected, hovering a drawn shape enables
   const enabled = await dock(page).getByRole('button').evaluateAll((els) =>
     els.filter((e) => !(e as HTMLButtonElement).disabled).map((e) => e.getAttribute('title')),
   )
-  expect(enabled).toEqual(offeredTools(['Push/Pull', 'Revolve', 'Loft']))
+  // The open group brings its own switch along.
+  expect(enabled).toEqual([...offeredTools(['Push/Pull', 'Revolve', 'Loft']), 'Isolate While Editing'])
   await shot(page, 'dock-hover-preview')
 })
 

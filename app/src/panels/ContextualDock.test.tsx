@@ -11,8 +11,17 @@ const instance = (id: bigint): NodeRef => ({ kind: 'instance', id })
 const sketch = (id: bigint): NodeRef => ({ kind: 'sketch', id })
 
 describe('ContextualDock', () => {
-  it('shows the Empty (draw-tool) verb set when nothing is selected', () => {
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} />)
+  it('stays away while nothing is selected and nothing is open, over a drawn shape too', () => {
+    const { rerender } = render(<ContextualDock selectedIds={[]} onRun={vi.fn()} />)
+    expect(screen.queryByTestId('contextual-dock')).toBeNull()
+    rerender(<ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion />)
+    expect(screen.queryByTestId('contextual-dock')).toBeNull()
+    rerender(<ContextualDock selectedIds={[obj(1n)]} onRun={vi.fn()} />)
+    expect(screen.getByTestId('contextual-dock')).toBeInTheDocument()
+  })
+
+  it('shows the Empty (draw-tool) verb set when nothing is selected inside an open group', () => {
+    render(<ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} />)
     expect(screen.getByText('DRAW')).toBeInTheDocument()
     expect(screen.getByText('Rectangle')).toBeInTheDocument()
     expect(screen.getByText('Line')).toBeInTheDocument()
@@ -251,7 +260,7 @@ describe('ContextualDock', () => {
   // --- Active-tool highlight  ---
 
   it('does NOT highlight the first (primary) verb when it is not the active tool', () => {
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} activeToolId="tool-arc" />)
+    render(<ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} activeToolId="tool-arc" />)
     // Rectangle is first in EMPTY_VERBS (the old "primary" slot) but Arc is
     // the actual active tool here — Rectangle must render unselected.
     const rectangleBtn = screen.getByRole('button', { name: 'Rectangle' })
@@ -260,7 +269,7 @@ describe('ContextualDock', () => {
   })
 
   it('highlights the verb matching activeToolId, wherever it sits in the list', () => {
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} activeToolId="tool-arc" />)
+    render(<ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} activeToolId="tool-arc" />)
     const arcBtn = screen.getByRole('button', { name: 'Arc' })
     expect(arcBtn.style.border).toContain('var(--accent-border)')
     // aria-pressed mirrors the highlight — the machine-readable contract the
@@ -269,7 +278,7 @@ describe('ContextualDock', () => {
   })
 
   it('highlights nothing when activeToolId is undefined', () => {
-    render(<ContextualDock selectedIds={[]} onRun={vi.fn()} />)
+    render(<ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} />)
     for (const label of ['Rectangle', 'Line', 'Circle', 'Arc']) {
       const btn = screen.getByRole('button', { name: label })
       expect(btn.style.border).toBe('1px solid transparent')
@@ -338,7 +347,7 @@ describe('ContextualDock', () => {
 
   it('shows the Sketch verb set when selection is empty and hoveringSketchRegion is set', () => {
     render(
-      <ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} hoveringSketchRegion />,
     )
     expect(screen.getByText('SKETCH')).toBeInTheDocument()
     expect(screen.getByText('Push/Pull')).toBeInTheDocument()
@@ -347,7 +356,7 @@ describe('ContextualDock', () => {
 
   it('shows the ordinary empty (draw-tool) verb set when hoveringSketchRegion is false', () => {
     render(
-      <ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion={false} />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} hoveringSketchRegion={false} />,
     )
     expect(screen.getByText('DRAW')).toBeInTheDocument()
     expect(screen.getByText('Rectangle')).toBeInTheDocument()
@@ -372,7 +381,7 @@ describe('ContextualDock', () => {
   it('clicking the hover-previewed Push/Pull verb dispatches the same id as a real Sketch selection', () => {
     const onRun = vi.fn()
     render(
-      <ContextualDock selectedIds={[]} onRun={onRun} hoveringSketchRegion />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={onRun} hoveringSketchRegion />,
     )
     fireEvent.click(screen.getByText('Push/Pull'))
     expect(onRun).toHaveBeenCalledWith('tool-pushpull')
@@ -382,7 +391,7 @@ describe('ContextualDock', () => {
 
   it('hover-preview: Push/Pull, Revolve, and Loft are enabled where offered; the other sketch verbs render disabled', () => {
     render(
-      <ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} hoveringSketchRegion />,
     )
     for (const label of ['Push/Pull', 'Revolve', 'Loft'].filter((l) => toolAllowed(l))) {
       expect(screen.getByRole('button', { name: label })).not.toBeDisabled()
@@ -400,7 +409,7 @@ describe('ContextualDock', () => {
   it('hover-preview: clicking a disabled verb does not dispatch', () => {
     const onRun = vi.fn()
     render(
-      <ContextualDock selectedIds={[]} onRun={onRun} hoveringSketchRegion />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={onRun} hoveringSketchRegion />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Move' }))
     expect(onRun).not.toHaveBeenCalled()
@@ -408,7 +417,7 @@ describe('ContextualDock', () => {
 
   it('hover-preview: disabled verbs do not light up on hover', () => {
     render(
-      <ContextualDock selectedIds={[]} onRun={vi.fn()} hoveringSketchRegion />,
+      <ContextualDock selectedIds={[]} isolating={false} onRun={vi.fn()} hoveringSketchRegion />,
     )
     const btn = screen.getByRole('button', { name: 'Move' })
     fireEvent.mouseEnter(btn)

@@ -22,8 +22,8 @@ const all: DockGates = { canGroup: true, canMakeComponent: true, canBoolean: tru
 const none: DockGates = { canGroup: false, canMakeComponent: false }
 
 const VARIANTS: [string, Partial<ContextualDockProps> & { selectedIds: NodeRef[] }][] = [
-  ['nothing selected', { selectedIds: [] }],
-  ['hovering a sketch region', { selectedIds: [], hoveringSketchRegion: true }],
+  ['nothing selected in an open group', { selectedIds: [], isolating: false }],
+  ['hovering a sketch region in an open group', { selectedIds: [], hoveringSketchRegion: true, isolating: false }],
   ['an object', { selectedIds: [node('object')], gates: all }],
   ['an object, little applies', { selectedIds: [node('object')], gates: none }],
   ['a group', { selectedIds: [node('group')], gates: all }],

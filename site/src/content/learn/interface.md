@@ -8,7 +8,7 @@ Hew's window has the same layout on the web, macOS, Windows, and Linux. The only
 
 <docs-video theme="dark" slug="interface" label="interface demonstration"></docs-video>
 
-![The default Hew window: menu bar, tool rail on the left, 3D viewport in the center, panels tray on the right, contextual dock at the bottom, status bar along the base](/docs/ui-default.webp)
+![The default Hew window: menu bar, tool rail on the left, 3D viewport in the center, panels tray on the right, contextual dock at the bottom while something is selected, status bar along the base](/docs/ui-default.webp)
 
 ## The viewport
 
@@ -42,18 +42,18 @@ Commands that need a particular selection — the booleans, Group, Make Componen
 
 ## The contextual dock
 
-The floating bar at the bottom-center of the viewport follows your selection and offers the most likely next actions:
+The floating bar at the bottom-center of the viewport follows your selection and offers the most likely next actions. It shows while something is selected or while a group, component, or object is open for editing:
 
 | Selection | Dock shows |
 |---|---|
-| Nothing | Rectangle, Line, Circle, Arc |
+| Nothing, with a group, component, or object open | Rectangle, Line, Circle, Arc, 3D Text |
 | An Object | Push/Pull, Move, Paint, Make Component, Save to Library, Erase |
 | A group | Edit, Move, Scale, Make Component, Ungroup, Erase |
 | A component instance | Edit, Move, Scale, Make Unique, Explode |
 | Several things | Move, Union, Subtract, Intersect, Group, Erase |
 | A sketch | Push/Pull, Follow Me, Move, Rotate, Erase |
 
-Group, Make Component, and the three boolean chips appear only when the selection qualifies (Group needs two or more siblings; Make Component takes objects and groups, not instances; Union, Subtract, and Intersect need solids that can be combined). Hover a drawn shape with nothing selected and the sketch row previews, with Push/Pull ready to click. Everything on the dock also lives in the menus (Edit is a double-click on the group or component); nothing is reachable only from it.
+Group, Make Component, and the three boolean chips appear only when the selection qualifies (Group needs two or more siblings; Make Component takes objects and groups, not instances; Union, Subtract, and Intersect need solids that can be combined). Inside an open group, hover a drawn shape with nothing selected and the sketch row previews, with Push/Pull ready to click. Everything on the dock also lives in the menus (Edit is a double-click on the group or component); nothing is reachable only from it.
 
 If you'd rather not have it, turn it off with **View ▸ Contextual Dock**. It stays off, across restarts too, until you turn it back on there.
 

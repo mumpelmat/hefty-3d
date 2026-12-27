@@ -236,7 +236,7 @@ test('Select: clicking rendered geometry selects it; clicking empty ground clear
   // Clicking far-away empty ground is a pick miss → selection clears.
   await clickWorld(page, ctx, -3, -3, 0)
   await page.waitForFunction(() => window.__hew_test!.getSelection().length === 0)
-  await expect(page.locator('.hew-dock')).toContainText('DRAW')
+  await expect(page.locator('.hew-dock')).toHaveCount(0)
 })
 
 // ---------------------------------------------------------------------------
@@ -254,9 +254,9 @@ test('Delete key: removes the click-selected object through the live handler', a
 
   await page.keyboard.press('Delete')
   await page.waitForFunction(() => window.__hew_test!.getObjectCount() === 0)
-  // The selection emptied with the object, and the dock fell back to DRAW.
+  // The selection emptied with the object, and the dock went with it.
   expect(await page.evaluate(() => window.__hew_test!.getSelection())).toHaveLength(0)
-  await expect(page.locator('.hew-dock')).toContainText('DRAW')
+  await expect(page.locator('.hew-dock')).toHaveCount(0)
 })
 
 // ---------------------------------------------------------------------------

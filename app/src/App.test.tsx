@@ -1569,6 +1569,9 @@ describe('App — hiding the tray and compacting the tool rail', () => {
   it('View ▸ Contextual Dock turns the dock off and back on, and persists it', async () => {
     await renderAndLoad()
     const dock = () => document.querySelector('[data-dock-context]')
+    // Nothing is selected and nothing is open: there is no dock to turn off.
+    expect(dock()).toBeNull()
+    act(() => (window as unknown as { __hew_test: { selectNodes(n: { kind: string; id: string }[]): void } }).__hew_test.selectNodes([{ kind: 'object', id: '1' }]))
     expect(dock()).not.toBeNull()
     expect(viewItem('Contextual Dock').textContent).toContain('✓')
     fireEvent.mouseDown(viewItem('Contextual Dock'))
@@ -7177,7 +7180,8 @@ describe('App — plugin menus and toolbars', () => {
     await started()
     expect(rail().getByText('Wombat bar')).toBeInTheDocument()
     expect(isOff(railButton(/wombat mark/i)!)).toBe(true)
-    expect(dockChip(MARK)).toBeDisabled()
+    // With nothing selected the dock stays away, the plugin's verbs with it.
+    expect(screen.queryByTestId('contextual-dock')).toBeNull()
     fireEvent.click(railButton(/wombat mark/i)!)
     expect(runAction).not.toHaveBeenCalled()
 
@@ -7257,6 +7261,7 @@ describe('App — plugin menus and toolbars', () => {
   it('draws nothing while the plugin-contributions behavior is off', async () => {
     pluginSeam.gateOff = true
     await started()
+    selectObject()
     expect(railButton(/wombat/i)).toBeNull()
     expect(menubar().queryByRole('button', { name: 'Example Menus' })).toBeNull()
     expect(dockChip(TELL)).toBeNull()

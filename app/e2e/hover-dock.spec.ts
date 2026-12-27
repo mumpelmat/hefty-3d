@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { openGroup } from './helpers/openGroup'
 import * as THREE from 'three'
 import { worldToPagePixel, type Mat4, type CanvasRect } from './helpers/projectWorldToScreen'
 
@@ -130,6 +131,7 @@ test.beforeEach(async ({ page }) => {
 
 test('hover dock updates immediately after undo even with NO further pointer movement (mechanism a)', async ({ page }) => {
   const { pixelFor, moveTo, expectDockContext, dockContextNow } = await setupHoverRig(page)
+  await openGroup(page)
 
   // A free-standing sketch, drawn straight through the kernel (harness
   // `drawRectangle`, like the other tool specs) so it carries no selection
@@ -154,6 +156,7 @@ test('hover dock updates immediately after undo even with NO further pointer mov
 
 test('hover dock keeps toggling between ground and sketches after an undo (no wedge beyond mechanism a)', async ({ page }) => {
   const { pixelFor, moveTo, expectDockContext, expectCameraStillPinned } = await setupHoverRig(page)
+  await openGroup(page)
 
   await page.evaluate(() => window.__hew_test!.drawRectangle([-1, -1, 0], [1, 1, 0]))
 

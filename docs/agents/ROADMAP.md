@@ -1842,7 +1842,8 @@ below.
 - Room to model on demand: the tool rail compacts to icons (View ▸ Compact
   Tool Rail, or its chevron), the tray hides entirely (View ▸ Tray, or its
   chevron), and the contextual dock can be turned off (View ▸ Contextual
-  Dock). No keyboard shortcuts, by design. Each open window keeps its own
+  Dock). The dock shows for a selection and inside an open group, component
+  or object, not over an idle model. No keyboard shortcuts, by design. Each open window keeps its own
   layout; the last one set is what a new window or the next launch starts
   with. A section asked for while the tray is hidden brings the tray back with
   that section open, and a field mid-edit inside a closing section or tray

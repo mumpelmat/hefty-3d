@@ -219,7 +219,8 @@ export interface ContextualDockProps {
    * `menuGates` memo the Object menu uses. Omitted (tests, storybook-style mounts) = ungated. */
   gates?: DockGates
   /** Isolate While Editing's state while a part is open for editing: the
-   *  dock then offers it as a toggle. Absent when nothing is open. */
+   *  dock then offers it as a toggle. Absent when nothing is open, and the
+   *  dock then waits for a selection. */
   isolating?: boolean
   /** Extra verbs, drawn after the first-party ones and run through `onRun`. */
   extraVerbs?: ExtraItem[]
@@ -243,7 +244,9 @@ export function ContextualDock({
   // actual selection, or null for guides or annotations alone) is left untouched.
   const hoverPreviewOnly = baseContext === 'empty' && hoveringSketchRegion
   const context = hoverPreviewOnly ? 'sketch' : baseContext
-  if (context === null) return null
+  // With nothing selected the dock shows only inside an open group,
+  // component or object. The drawing tools have their place in the rail.
+  if (context === null || (baseContext === 'empty' && isolating === undefined)) return null
 
   const verbs = dockVerbsFor(context, gates)
 

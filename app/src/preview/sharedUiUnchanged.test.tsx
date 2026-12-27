@@ -59,7 +59,7 @@ describe('with no contributed props', () => {
     ['an object', [{ kind: 'object' as const, id: 1n }], false],
     ['a hovered region', [], true],
   ])('the contextual dock with %s', (_n, selectedIds, hover) => {
-    const { container } = render(<ContextualDock selectedIds={selectedIds} hoveringSketchRegion={hover} onRun={noop} />)
+    const { container } = render(<ContextualDock selectedIds={selectedIds} hoveringSketchRegion={hover} isolating={selectedIds.length === 0 ? false : undefined} onRun={noop} />)
     expect(markup(container)).toMatchSnapshot()
   })
 

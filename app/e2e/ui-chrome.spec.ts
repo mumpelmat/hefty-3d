@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openGroup } from './helpers/openGroup'
 import { isMac } from './helpers/platform'
 
 /**
@@ -88,7 +89,13 @@ function dock(page: import('@playwright/test').Page) {
   return page.locator('.hew-dock')
 }
 
-test('dock: empty context shows the DRAW verb set including Arc', async ({ page }) => {
+test('dock: with nothing selected and nothing open there is none', async ({ page }) => {
+  await expect(page.getByRole('radiogroup', { name: 'Tools' })).toBeVisible()
+  await expect(dock(page)).toHaveCount(0)
+})
+
+test('dock: an open group with nothing selected shows the DRAW verb set including Arc', async ({ page }) => {
+  await openGroup(page)
   await expect(dock(page)).toBeVisible()
   await expect(dock(page)).toContainText('DRAW')
   for (const verb of ['Rectangle', 'Line', 'Circle', 'Arc']) {
@@ -99,7 +106,8 @@ test('dock: empty context shows the DRAW verb set including Arc', async ({ page 
 test('dock: only the ACTUAL active tool is highlighted — never the first verb by default', async ({
   page,
 }) => {
-  // Fresh app: active tool is Select, which has no dock verb → nothing pressed.
+  await openGroup(page)
+  // The active tool is Select, which has no dock verb → nothing pressed.
   for (const verb of ['Rectangle', 'Line', 'Circle', 'Arc']) {
     await expect(dock(page).getByRole('button', { name: verb })).toHaveAttribute(
       'aria-pressed',
@@ -118,6 +126,7 @@ test('dock: only the ACTUAL active tool is highlighted — never the first verb 
 })
 
 test('dock: clicking a verb dispatches the tool action (same path as menus)', async ({ page }) => {
+  await openGroup(page)
   await dock(page).getByRole('button', { name: 'Circle' }).click()
   await expect(
     page.getByRole('radiogroup', { name: 'Tools' }).getByRole('radio', { name: 'Circle' }),
@@ -142,9 +151,9 @@ test('dock: selecting an object swaps the context chip and verb set', async ({ p
   // The DRAW set is gone.
   await expect(dock(page).getByRole('button', { name: 'Arc' })).toHaveCount(0)
 
-  // Clearing the selection returns the DRAW context.
+  // Clearing the selection takes the dock away.
   await page.evaluate(() => window.__hew_test!.selectObjects([]))
-  await expect(dock(page)).toContainText('DRAW')
+  await expect(dock(page)).toHaveCount(0)
 })
 
 // ---------------------------------------------------------------------------

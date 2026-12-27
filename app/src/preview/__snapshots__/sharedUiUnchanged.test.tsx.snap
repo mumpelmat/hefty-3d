@@ -248,6 +248,13 @@ exports[`with no contributed props > the contextual dock with a hovered region 1
 </span>
 <span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Erase</span>
 </button>
+<button type="button" data-dock-verb="toggle-isolate-edit" aria-pressed="false" aria-disabled="false" title="Isolate While Editing" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px var(--space-6, 13px); min-width: 60px; border: 1px solid transparent; border-radius: var(--radius-panel-item, 11px); background: none; color: var(--text-secondary); opacity: 1; cursor: pointer; font-family: var(--font-family-ui);">
+<span aria-hidden="true" style="width: 21px; height: 21px; display: block; overflow: hidden; flex-shrink: 0;">
+<svg fill="currentColor" width="21" height="21" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+</svg>
+</span>
+<span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Isolate</span>
+</button>
 </div>"
 `;
 
@@ -344,6 +351,13 @@ exports[`with no contributed props > the contextual dock with nothing selected 1
 </svg>
 </span>
 <span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">3D Text…</span>
+</button>
+<button type="button" data-dock-verb="toggle-isolate-edit" aria-pressed="false" aria-disabled="false" title="Isolate While Editing" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px var(--space-6, 13px); min-width: 60px; border: 1px solid transparent; border-radius: var(--radius-panel-item, 11px); background: none; color: var(--text-secondary); opacity: 1; cursor: pointer; font-family: var(--font-family-ui);">
+<span aria-hidden="true" style="width: 21px; height: 21px; display: block; overflow: hidden; flex-shrink: 0;">
+<svg fill="currentColor" width="21" height="21" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+</svg>
+</span>
+<span style="font-size: var(--font-size-dock-label, 11px); font-weight: 400; white-space: nowrap;">Isolate</span>
 </button>
 </div>"
 `;

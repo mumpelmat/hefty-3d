@@ -36,6 +36,7 @@ files altogether says so under **Changed**.
 ### Changed in Hefty
 
 - In the Scenes and Styles sections every icon says what it does as soon as the pointer rests on it, the dot of a Scene included.
+- The contextual dock at the bottom shows only while something is selected or a group, component, or object is open. Its drawing tools are in the tool rail.
 - **Add basic materials** is gone from the Library: the materials are always there. Ones you added before stay and are not listed twice.
 - The **Roughness** slider is now **Reflection** and runs the other way: 0% is matte, 100% a mirror. Materials keep their values.
 - The basic materials Stainless steel, Aluminium, and Copper are real metals now, and the two kinds of glass reflect. Ones already in a Library or a model keep their old values.
