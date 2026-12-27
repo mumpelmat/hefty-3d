@@ -109,6 +109,12 @@ test('tray: View > Tray toggles it and the menu check mark follows', async ({ pa
 
 test('dock: View > Contextual Dock turns it off, and it stays off across a reload', async ({ page }) => {
   const dock = page.locator('[data-dock-context]')
+  // The dock is there for a selection, so each check has one.
+  const select = () => page.evaluate(() => {
+    const h = window.__hew_test!
+    h.selectNodes([{ kind: 'object', id: h.drawBox([0, 0, 0], [1, 1, 0], 1) }])
+  })
+  await select()
   await expect(dock).toBeVisible()
   const dockItem = async () => {
     await page.getByTestId('menu-bar').getByRole('button', { name: 'View' }).click()
@@ -119,6 +125,8 @@ test('dock: View > Contextual Dock turns it off, and it stays off across a reloa
   await expect(dock).toHaveCount(0)
   await page.reload()
   await ready(page)
+  await select()
+  await expect(page.getByText('1 object')).toBeVisible()
   await expect(dock).toHaveCount(0)
   await expect(await dockItem()).not.toContainText('✓')
 

@@ -942,6 +942,8 @@ test('Fillet options card: field keys leave the pick armed and pointer-over-card
 test('Fillet options card: collapse, rail positioning and dock centering at 1280 pixels', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await setup(page)
+  const id = await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 2, 0], 1))
+  await page.evaluate((id) => window.__hew_test!.selectObjects([id]), id)
   await page.keyboard.press('Shift+F')
   const card = page.getByRole('region', { name: 'Fillet options' })
   const dock = page.getByTestId('contextual-dock')
@@ -961,6 +963,8 @@ test('Fillet options card: collapse, rail positioning and dock centering at 1280
   await expect(card.getByText('Shape', { exact: true })).not.toBeVisible()
   await page.getByRole('radio', { name: 'Line', exact: true }).click()
   await expect(card).toHaveCount(0)
+  // Another tool drops the selection, and the dock with it.
+  await page.evaluate((id) => window.__hew_test!.selectObjects([id]), id)
   const centered = await dock.evaluate((el) => {
     const viewport = (el as HTMLElement).offsetParent!.getBoundingClientRect()
     const rect = el.getBoundingClientRect()
@@ -1077,6 +1081,8 @@ test.describe('Fillet responsive dock acceptance', () => {
       await expect(card.getByRole('button', { name: 'Collapse Fillet options' })).toBeVisible()
       await page.getByRole('radio', { name: 'Line', exact: true }).click()
       await expect(card).toHaveCount(0)
+      // Another tool drops the selection, and the dock with it.
+      await page.evaluate((id) => window.__hew_test!.selectObjects([id]), id)
       const center = await dock.evaluate(el => {
         const p = (el as HTMLElement).offsetParent!.getBoundingClientRect(), r = el.getBoundingClientRect()
         return { actual: r.x + r.width / 2, expected: p.x + p.width / 2 }

@@ -50,6 +50,10 @@ test.beforeEach(async ({ page }) => {
   })
   await page.goto('/')
   await page.waitForFunction(() => window.__hew_test?.isReady() === true, null, { timeout: 15_000 })
+  // The studio alone: these checks measure a material, and reflections of the
+  // model take a software renderer seconds a frame and come out coarser when
+  // it falls behind (`scene-reflections.spec.ts` checks those).
+  await page.evaluate(() => window.__hew_test!.setReflections({ scene: false }))
 })
 
 // ---------------------------------------------------------------- helpers
