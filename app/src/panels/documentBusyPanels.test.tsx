@@ -393,7 +393,7 @@ describe('document_busy: Material palette', () => {
     expect(props.onSaveToLibrary).not.toHaveBeenCalled()
   })
 
-  it('Opacity, Metallic and Roughness are disabled with the reason', () => {
+  it('Opacity, Metallic and Reflection are disabled with the reason', () => {
     setup()
     const sliders = screen.getAllByRole('slider')
     expect(sliders).toHaveLength(3)

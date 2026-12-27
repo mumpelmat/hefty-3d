@@ -2413,6 +2413,10 @@ msgid "Change component axes"
 msgstr "تغيير محاور المكوّن"
 
 #: src/i18n/historyLabels.ts
+#~ msgid "Change material look"
+#~ msgstr "تغيير مظهر المادة"
+
+#: src/i18n/historyLabels.ts
 msgid "Change material opacity"
 msgstr "تغيير عتامة المادة"
 
@@ -5385,6 +5389,10 @@ msgstr "امنح هذا اللوح سماكة ليصبح مجسّمًا مصمت
 msgid "glass"
 msgstr ""
 
+#: src/panels/MaterialPalette.tsx
+msgid "Glass"
+msgstr "زجاج"
+
 #: src/palette/registry.ts
 msgid "glb"
 msgstr "glb"
@@ -7301,6 +7309,10 @@ msgstr "مواد مضافة"
 msgid "Materials added from the Library"
 msgstr "مواد مضافة من المكتبة"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Matte"
+msgstr "مطفي"
+
 #: src/TitleBar.tsx
 msgid "Maximize"
 msgstr "تكبير"
@@ -7472,6 +7484,10 @@ msgstr "تصغير"
 
 #: src/palette/registry.ts
 msgid "mirror"
+msgstr "مرآة"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Mirror"
 msgstr "مرآة"
 
 #: src/palette/registry.ts
@@ -9241,6 +9257,10 @@ msgstr "وجه الكاميرا نحو رمز QR على الحاسوب."
 msgid "Points"
 msgstr "النقاط"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Polished metal"
+msgstr "معدن مصقول"
+
 #: src/palette/registry.ts
 msgid "polygon"
 msgstr "مضلّع"
@@ -9318,6 +9338,10 @@ msgstr "التفضيلات"
 #: src/shop/DocumentMenu.tsx
 msgid "Preparing…"
 msgstr "جارٍ التحضير…"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Presets"
+msgstr "إعدادات جاهزة"
 
 #: src/settings/ControlsPane.tsx
 msgid "Press a key…"
@@ -9638,6 +9662,11 @@ msgstr "قراءة الملف ({size})"
 msgid "Ready"
 msgstr "جاهز"
 
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Realistic Materials"
+msgstr "المواد الواقعية"
+
 #: src/settings/ControlsPane.tsx
 msgid "Reassign"
 msgstr "إعادة تعيين"
@@ -9753,6 +9782,18 @@ msgstr "أعد آخر تغيير تم التراجع عنه."
 #: src/palette/registry.ts
 msgid "reference"
 msgstr "مرجع"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Reflection"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "Reflection (select a material swatch first)"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "Reflection for {selectedName}"
+msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
 msgid "Refresh"
@@ -10319,16 +10360,16 @@ msgid "Rotate the selection around an inferred axis."
 msgstr "تدوير التحديد حول محور مستنتج."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Roughness"
-msgstr "الخشونة"
+#~ msgid "Roughness"
+#~ msgstr "الخشونة"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Roughness (select a material swatch first)"
-msgstr "الخشونة (حدد عيّنة مادة أولاً)"
+#~ msgid "Roughness (select a material swatch first)"
+#~ msgstr "الخشونة (حدد عيّنة مادة أولاً)"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Roughness for {selectedName}"
-msgstr "خشونة {selectedName}"
+#~ msgid "Roughness for {selectedName}"
+#~ msgstr "خشونة {selectedName}"
 
 #: src/palette/registry.ts
 msgid "round"
@@ -13588,6 +13629,10 @@ msgid "Toggle Part Axes"
 msgstr "تبديل إظهار محاور القطعة"
 
 #: src/palette/registry.ts
+msgid "Toggle Realistic Materials"
+msgstr "تبديل إظهار المواد الواقعية"
+
+#: src/palette/registry.ts
 msgid "Toggle Scenes"
 msgstr "تبديل إظهار المشاهد"
 
@@ -13746,6 +13791,10 @@ msgstr "حوّل الكائنات ذات الشكل نفسه إلى نسخ مر�
 #: src/health/healthCopy.ts
 msgid "Turn open shapes into solids so you can push, pull, combine, or 3D print them."
 msgstr "تحويل الأشكال المفتوحة إلى مجسّمات مصمتة بحيث يمكنك دفعها أو سحبها أو دمجها أو طباعتها ثلاثية الأبعاد."
+
+#: src/palette/registry.ts
+msgid "Turn realistic reflective materials on or off."
+msgstr ""
 
 #: src/palette/curveEntries.ts
 msgid "Turn Smooth off for the selected objects."
@@ -14427,6 +14476,10 @@ msgstr "سماكة الجدار"
 #: src/palette/registry.ts
 msgid "wasd"
 msgstr "wasd"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Water"
+msgstr "ماء"
 
 #: src/palette/registry.ts
 msgid "watertight"

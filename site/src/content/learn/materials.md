@@ -1,6 +1,6 @@
 ---
 title: "Materials"
-description: "Paint faces or fill whole objects from a per-document palette of colors and textures that survives every modeling operation, and adjust opacity for glass and other see-through materials."
+description: "Paint faces or fill whole objects from a per-document palette of colors and textures that survives every modeling operation, adjust opacity for glass and other see-through materials, and set a mirror, glass, water, or metal look with one click."
 order: 14
 ---
 
@@ -19,13 +19,41 @@ The panel contains:
 - A **filter** field at the top: type to narrow the swatch list to materials whose name contains what you typed (case-insensitive). The **Default** swatch always stays visible regardless of the filter, and filtering never changes your current selection.
 - **Default (unpainted)** is the built-in neutral gray. Select it to "paint with nothing," i.e. to reset faces back to unpainted.
 - Your **material swatches**: click one to make it the current material and pick up the **Paint** tool in one move — the very next click paints with it (see [Painting](#painting) below). Texture materials show a thumbnail.
+- **Presets**: Mirror, Glass, Water, Polished metal, and Matte. Each sets the selected swatch's opacity, metallic, and reflection in one click (see [Presets](#presets) below).
 - **Opacity**: drag the slider to make the selected swatch translucent — glass, screens, scrims, anything meant to be seen through. Works the same for colors and textures.
+- **Metallic** and **Reflection**: drag to make the selected swatch look like metal, polished or matte (see [Metallic and reflection](#metallic-and-reflection) below).
 - **Add color** and **Add texture** are collapsed by default — click either header to expand it. In Add color, name the material and click the swatch button to open the color picker; **+ Add color** stays disabled until you've actually picked a color.
 - **Add texture**: choose a PNG or JPEG image and give it a real-world size, width and height. A bare number is meters, and a length with a unit, such as `600mm` or `2'`, is read as typed. The image tiles across faces at that physical scale.
 
-## Metallic and roughness
+## Presets
 
-Select a swatch and drag **Metallic** or **Roughness** to give the material a physically based look: metal and a polished or matte surface, each from 0% to 100%. A plain material is not metallic and fully rough. Hew shows an approximation in the viewport (a Phong-shaded stand-in, not a full physically based render). A SketchUp file's metallic, roughness, normal, and occlusion maps open and draw. Saving as SketchUp 2027 writes all of it back. SketchUp 2026 leaves out occlusion maps, SketchUp 2025 leaves out a few more attributes, and SketchUp 2024 and older keep the material's color and texture but not its metallic and roughness values or its maps. The save notice says what was left out. Each change is one undo step.
+The **Presets** row sets a material's Opacity, Metallic, and Reflection in one click. Select a swatch, then click a preset:
+
+| Preset | Opacity | Metallic | Reflection |
+|---|---|---|---|
+| **Mirror** | 100% | 100% | 100% |
+| **Glass** | 25% | 0% | 100% |
+| **Water** | 70% | 50% | 95% |
+| **Polished metal** | 100% | 100% | 75% |
+| **Matte** | 100% | 0% | 0% |
+
+A preset changes those three values and nothing else, so the material keeps its name, color, and texture. The sliders move to the new values, and you can drag any of them afterward. A click is one undo step, listed as "Edit material". Clicking a preset the material already matches does nothing.
+
+Matte is the plain setting: it takes the shine off a material and makes it fully opaque.
+
+## Metallic and reflection
+
+Select a swatch and drag **Metallic** or **Reflection**, each from 0% to 100%. Metallic moves the surface from paint toward metal. Reflection runs from matte at 0% to a mirror at 100%. A plain material has both at 0%. Each change is one undo step. Files and other programs store the opposite of Reflection, called roughness: 75% reflection is a roughness of 0.25.
+
+With **View ▸ Realistic Materials** on, every material that isn't plain reflects a built-in studio: a bright ceiling, gray walls with upright light strips, and a dark floor. A polished surface shows the room sharply and a rougher one blurs it. Turn the view and the reflection moves across the face.
+
+The reflection is of that studio, never of your model. A Mirror face does not show the chair in front of it, and two mirrors facing each other show the room, not each other.
+
+A see-through material keeps its whole reflection: Glass at 25% opacity reflects as brightly as it would at 100%, and a bright reflection covers part of what is behind it. Plain materials and unpainted faces look the same with the setting on or off, including a material made see-through with the Opacity slider alone.
+
+With Realistic Materials off, the sliders and presets still set the same values, and Hew draws them with a highlight and no reflection. [Controlling what you see](/learn/viewing/#controlling-what-you-see) covers the setting.
+
+A SketchUp file's metallic, roughness, normal, and occlusion maps open with the file. Hew draws the normal map. It keeps the other three and saves them back, but draws the material from its Metallic and Reflection values alone. Saving as SketchUp 2027 writes all of it back. SketchUp 2026 leaves out occlusion maps, SketchUp 2025 leaves out a few more attributes, and SketchUp 2024 and older keep the material's color and texture but not its metallic and roughness values or its maps. The save notice says what was left out.
 
 ## Renaming and deleting a material
 
@@ -106,4 +134,4 @@ Painted faces keep their materials through splitting, push/pull, slicing, and bo
 
 ## Materials and export
 
-glTF/GLB export carries your colors and embedded textures with the model. Use it when the receiving app should see materials. STL has no concept of color; it exports bare geometry. See [Import and export](/learn/import-export/).
+glTF/GLB export carries your colors, embedded textures, opacity, and metallic and roughness values with the model, so a Mirror or Glass material looks the part in another viewer. USDZ carries the same values without textures. Use it when the receiving app should see materials. STL has no concept of color; it exports bare geometry. See [Import and export](/learn/import-export/).

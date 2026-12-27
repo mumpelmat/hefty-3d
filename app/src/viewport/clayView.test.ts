@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { ReflectiveMaterial } from './reflectiveMaterial'
 import { drawnAsClay, makeClayable, setClay } from './clayView'
 
 function face(baseOpacity = 1): THREE.MeshPhongMaterial {
@@ -25,6 +26,21 @@ describe('clayView', () => {
     expect(fragmentShader).toContain('mix( diffuseColor.rgb, hewClayColor, hewClay )')
     expect(fragmentShader).toContain('mix( normal, hewFormNormal, hewClay )')
     expect(fragmentShader).toContain('material.specularColor *= 1.0 - hewClay')
+  })
+
+  it('takes a reflective face too, as rough and not metallic, and keeps its shader', () => {
+    const m = new ReflectiveMaterial({ color: 0x336699, metalness: 1, roughness: 0 })
+    const own = m.customProgramCacheKey()
+    makeClayable(m)
+    const lib = THREE.ShaderLib.standard
+    const shader = { uniforms: { ...lib.uniforms }, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }
+    m.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms)
+    expect(shader.fragmentShader).toContain('mix( diffuseColor.rgb, hewClayColor, hewClay )')
+    expect(shader.fragmentShader).toContain('roughnessFactor = mix( roughnessFactor, 1.0, hewClay )')
+    expect(shader.fragmentShader).toContain('metalnessFactor *= 1.0 - hewClay')
+    expect(shader.fragmentShader).toContain('hewPlainSpecular * ( 1.0 - hewClay )')
+    expect(shader.fragmentShader).toContain('hewViewFade')
+    expect(m.customProgramCacheKey()).not.toBe(own)
   })
 
   it('switches through the uniform of each material and leaves its look alone', () => {

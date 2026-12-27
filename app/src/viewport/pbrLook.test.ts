@@ -11,9 +11,10 @@ describe('phongLook', () => {
     expect(look.specular[1]).toBeCloseTo(look.specular[2], 6)
   })
 
-  it('takes the diffuse light from a metal and tints its highlight', () => {
+  it('takes some of the diffuse light from a metal, never most, and tints its highlight', () => {
     const look = phongLook(base, 1, 0.3)
-    expect(look.diffuseScale).toBeLessThan(0.3)
+    // Nothing is reflected in its place here, so a metal must not go black.
+    expect(look.diffuseScale).toBeCloseTo(0.65, 6)
     expect(look.specular[0]).toBeGreaterThan(look.specular[2])
   })
 

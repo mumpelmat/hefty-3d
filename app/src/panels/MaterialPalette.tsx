@@ -9,9 +9,12 @@
  *   - Opacity slider — adjusts the selected swatch's alpha (color or
  *     texture alike) → set_material_alpha(). Live while dragging, but only
  *     commits to the kernel (one undo step) on release.
- *   - Metallic and Roughness sliders — the selected swatch's physically based
- *     surface factors → set_material_pbr(). Same drag-then-commit shape as
+ *   - Metallic and Reflection sliders — the selected swatch's physically based
+ *     surface factors → set_material_pbr() (Reflection is 1 - roughness). Same drag-then-commit shape as
  *     opacity; the viewport applies them in place through `onAlphaCommitted`.
+ *   - Preset row (Mirror, Glass, Water, Polished metal, Matte) — one click
+ *     sets opacity, metallic and roughness → set_material_look(), one undo
+ *     step, then `onAlphaCommitted` like the sliders.
  *   - Per-swatch Rename (✎ button, or double-click the name — Finder-style,
  *     like TagsPanel) and Delete (× button; the caller decides whether to
  *     confirm, based on `material_usage`).
@@ -45,6 +48,7 @@ import { useIsRtl } from '../i18n/direction'
 import { readTextureSize, unreadableEntry } from '../tools/typedEntry'
 import { kernelErrorMessage, parseKernelErrorCode } from '../kernelErrors'
 import { useEffect, useRef, useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { MATERIAL_SENTINEL } from '../tools/PaintTool'
@@ -169,6 +173,16 @@ const BTN_STYLE: React.CSSProperties = {
   width: '100%',
 }
 
+/** The preset row: each sets exactly these three values on the selected
+ *  material (alpha 0 to 255, metallic and roughness 0 to 1). */
+const PRESETS = [
+  { label: msg`Mirror`, alpha: 255, metallic: 1, roughness: 0 },
+  { label: msg`Glass`, alpha: 64, metallic: 0, roughness: 0 },
+  { label: msg`Water`, alpha: 178, metallic: 0.5, roughness: 0.05 },
+  { label: msg`Polished metal`, alpha: 255, metallic: 1, roughness: 0.25 },
+  { label: msg`Matte`, alpha: 255, metallic: 0, roughness: 1 },
+]
+
 /**
  * Alpha (0–255) as a display percentage, clamped so only the exact extremes
  * read as "0%"/"100%" — plain rounding would show e.g. alpha=254 as "100%",
@@ -291,7 +305,7 @@ export function MaterialPalette({
   onFocusMaterial,
   onOpenLibraryMaterials,
 }: Props) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const busyReason = useBusyReason()
   const busy = busyReason !== undefined
   // Suppress the docRev-triggers-re-render lint — we intentionally use it to
@@ -504,6 +518,17 @@ export function MaterialPalette({
   const commitSurfaceRef = useRef(commitSurface)
   commitSurfaceRef.current = commitSurface
   useEffect(() => () => commitSurfaceRef.current(), [])
+
+  // A preset replaces all three values, so a slider drag still pending is
+  // dropped rather than committed (the buttons keep focus on the slider, so
+  // no blur commits it first).
+  function applyPreset({ alpha, metallic, roughness }: (typeof PRESETS)[number]) {
+    if (selectedMaterialInfo === undefined || busy) return
+    setDraggingAlpha(null)
+    setDraggingSurface(null)
+    scene.set_material_look(currentMaterialId, alpha, metallic, roughness)
+    onAlphaCommitted()
+  }
 
   // --- Add sub-pane collapse state ---
   // Independent per sub-pane, session-only (no persistence) — both start
@@ -990,8 +1015,29 @@ export function MaterialPalette({
         </div>
       )}
 
-      {/* Opacity */}
+      {/* Presets */}
       <div style={{ borderTop: '1px solid var(--border-hairline, #444)', margin: '2px 0' }} />
+      <div role="group" aria-label={t`Presets`} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+        {PRESETS.map((preset) => (
+          <button
+            key={preset.label.id}
+            type="button"
+            disabled={selectedMaterialInfo === undefined || busy}
+            title={busyReason}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => applyPreset(preset)}
+            style={{
+              ...BTN_STYLE,
+              width: 'auto',
+              flex: '1 0 auto',
+              opacity: selectedMaterialInfo === undefined ? 0.4 : 1,
+              cursor: selectedMaterialInfo === undefined ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {i18n._(preset.label)}
+          </button>
+        ))}
+      </div>
       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
         <span style={{ width: '58px', color: 'var(--text-tertiary, #aaa)', fontSize: '10px' }}>{t`Opacity`}</span>
         <input
@@ -1025,14 +1071,16 @@ export function MaterialPalette({
         </span>
       </div>
 
-      {/* Surface: metallic and roughness */}
+      {/* Surface: metallic, and the roughness turned round as Reflection:
+          more of it mirrors more. */}
       {(['metallic', 'roughness'] as const).map((which) => {
         const stored =
           selectedMaterialInfo === undefined
             ? which === 'metallic' ? 0 : 1
             : which === 'metallic' ? selectedMaterialInfo.metallic() : selectedMaterialInfo.roughness()
-        const value = draggingSurface?.[which] ?? stored
-        const label = which === 'metallic' ? t`Metallic` : t`Roughness`
+        const factor = draggingSurface?.[which] ?? stored
+        const percent = Math.round((which === 'metallic' ? factor : 1 - factor) * 100)
+        const label = which === 'metallic' ? t`Metallic` : t`Reflection`
         return (
           <div key={which} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
             <span style={{ width: '58px', color: 'var(--text-tertiary, #aaa)', fontSize: '10px' }}>{label}</span>
@@ -1043,9 +1091,10 @@ export function MaterialPalette({
               step="1"
               disabled={selectedMaterialInfo === undefined || busy}
               title={busyReason}
-              value={Math.round(value * 100)}
+              value={percent}
               onChange={(e) => {
-                const v = Number(e.target.value) / 100
+                const shown = Number(e.target.value)
+                const v = (which === 'metallic' ? shown : 100 - shown) / 100
                 const cur = draggingSurface ?? {
                   metallic: selectedMaterialInfo?.metallic() ?? 0,
                   roughness: selectedMaterialInfo?.roughness() ?? 1,
@@ -1059,10 +1108,10 @@ export function MaterialPalette({
                 selectedMaterialInfo !== undefined
                   ? which === 'metallic'
                     ? t`Metallic for ${selectedName}`
-                    : t`Roughness for ${selectedName}`
+                    : t`Reflection for ${selectedName}`
                   : which === 'metallic'
                     ? t`Metallic (select a material swatch first)`
-                    : t`Roughness (select a material swatch first)`
+                    : t`Reflection (select a material swatch first)`
               }
               style={{
                 flex: 1,
@@ -1071,7 +1120,7 @@ export function MaterialPalette({
               }}
             />
             <span style={{ width: '32px', textAlign: 'end', color: 'var(--text-tertiary, #aaa)' }}>
-              {Math.round(value * 100)}%
+              {percent}%
             </span>
           </div>
         )

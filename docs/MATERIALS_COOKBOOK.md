@@ -287,18 +287,23 @@ white and pure black, because shading doesn't show on them: stay between
 
 ## Metal
 
-Hefty shows metal in a simplified way, without reflections, and `metallic`
-darkens the color. At 1 only a fifth of the color is left. **Use 0.2 to 0.4**,
-and a lighter color than you would expect.
+From Hefty 1.7.0 on, metal reflects a built-in studio (**View ▸ Realistic
+Materials**). **Use `metallic` 1** for bare metal and 0 for everything painted
+or rusted; a value in between looks like neither. `roughness` sets how sharp
+the reflection is. The Materials panel shows it the other way round, as
+**Reflection**: a roughness of 0.3 reads as 70%.
+
+Hefty 1.6 has no reflections and draws `metallic` 1 much too dark. For a set
+that has to look right there as well, use 0.3.
 
 | Kind | `color` | `metallic` | `roughness` |
 | --- | --- | --- | --- |
-| Stainless steel, brushed | `#c9cbcd` | 0.3 | 0.35 |
-| Aluminium, anodized | `#d4d6d8` | 0.25 | 0.45 |
-| Brass | `#d3ab5c` | 0.3 | 0.3 |
-| Copper | `#cf8455` | 0.3 | 0.35 |
-| Bronze, dark | `#8a6b4c` | 0.3 | 0.45 |
-| Raw steel | `#8f9294` | 0.25 | 0.6 |
+| Stainless steel, brushed | `#e0e2e4` | 1 | 0.35 |
+| Aluminium, anodized | `#eceef0` | 1 | 0.45 |
+| Brass | `#d3ab5c` | 1 | 0.3 |
+| Copper | `#cf8455` | 1 | 0.35 |
+| Bronze, dark | `#8a6b4c` | 1 | 0.45 |
+| Raw steel | `#8f9294` | 1 | 0.6 |
 | Powder coat, anthracite | `#3a3f43` | 0 | 0.7 |
 | Weathering steel | `#8d4f2f` | 0 | 0.95 |
 
@@ -317,7 +322,7 @@ and a lighter color than you would expect.
       "collection": "Metal",
       "keywords": ["metal", "brass", "gold"],
       "surface": { "type": "plain", "color": "#d3ab5c" },
-      "metallic": 0.3,
+      "metallic": 1,
       "roughness": 0.3
     },
     {
@@ -482,11 +487,11 @@ of `texture`.
 ### By hand
 
 Ask the assistant for the picture as PNG or JPEG, the width and height it
-covers, and values for Metallic and Roughness. Then:
+covers, and values for Metallic and Reflection. Then:
 
 1. Open **Materials** in the tray, and expand **Add texture**.
 2. Choose the picture, enter width and height (`600mm` works), and add it.
-3. Select the new swatch, and set **Metallic** and **Roughness**.
+3. Select the new swatch, and set **Metallic** and **Reflection**.
 4. Choose **Save to Library**.
 
 If a picture lies the wrong way on one face, **Tools ▸ Position Texture** turns
@@ -516,7 +521,7 @@ publish the folder as
 | Pieces are too large or small | Check `piece`: it is in meters, so 60 cm is `0.6` |
 | A spot repeats like a grid | More `columns` and `rows`, less `contrast`, or a larger `size` |
 | Single boards or tiles stick out | Lower `tone_spread`, or try another `seed` |
-| Metal is much too dark | `metallic` of 0.2 to 0.4, and a lighter `color` |
+| Metal is much too dark | Turn on **View ▸ Realistic Materials**, or take a lighter `color` |
 | It looks washed out or flat | A darker `color`. Bright faces in the sun come close to white. |
 | It flickers or blurs at a distance | Wider joints, less fine detail, a smaller `size` |
 | `it does not repeat` | The picture has a seam. Leave out `"seamless": true`. |

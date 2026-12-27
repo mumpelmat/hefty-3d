@@ -228,6 +228,7 @@ describe('class by family (section 5)', () => {
       'toggle-clay-transparent',
       'toggle-isolate-edit',
       'toggle-part-axes',
+      'toggle-realistic-materials',
       'toggle-section-active',
       'toggle-section-planes',
       'scenes-transitions',

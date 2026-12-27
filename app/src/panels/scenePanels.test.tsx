@@ -1842,7 +1842,7 @@ describe('MaterialPalette', () => {
     expect((scene as any).set_material_alpha).not.toHaveBeenCalled()
   })
 
-  it('releasing the metallic or roughness slider commits both factors once through set_material_pbr', () => {
+  it('releasing the metallic or reflection slider commits both factors once through set_material_pbr', () => {
     const mockInfo = {
       r: () => 200,
       g: () => 180,
@@ -1858,20 +1858,21 @@ describe('MaterialPalette', () => {
     const onAlphaCommitted = vi.fn()
     render(<MaterialPalette {...baseProps} scene={scene} currentMaterialId={7n} onAlphaCommitted={onAlphaCommitted} />)
     const metallic = screen.getByRole('slider', { name: /metallic/i }) as HTMLInputElement
-    const roughness = screen.getByRole('slider', { name: /roughness/i }) as HTMLInputElement
-    expect([metallic.value, roughness.value]).toEqual(['80', '40'])
-    fireEvent.change(roughness, { target: { value: '10' } })
+    const reflection = screen.getByRole('slider', { name: /reflection/i }) as HTMLInputElement
+    // Roughness 0.4 reads as 60 % reflection.
+    expect([metallic.value, reflection.value]).toEqual(['80', '60'])
+    fireEvent.change(reflection, { target: { value: '90' } })
     expect((scene as any).set_material_pbr).not.toHaveBeenCalled()
-    fireEvent.blur(roughness)
+    fireEvent.blur(reflection)
     expect((scene as any).set_material_pbr).toHaveBeenCalledTimes(1)
     expect((scene as any).set_material_pbr).toHaveBeenCalledWith(7n, 0.8, 0.1)
     expect(onAlphaCommitted).toHaveBeenCalledTimes(1)
   })
 
-  it('the metallic and roughness sliders are disabled with no material selected', () => {
+  it('the metallic and reflection sliders are disabled with no material selected', () => {
     render(<MaterialPalette {...baseProps} scene={makeScene()} />)
     expect(screen.getByRole('slider', { name: /metallic/i })).toBeDisabled()
-    expect(screen.getByRole('slider', { name: /roughness/i })).toBeDisabled()
+    expect(screen.getByRole('slider', { name: /reflection/i })).toBeDisabled()
   })
 
   it('releasing the opacity slider commits set_material_alpha and onAlphaCommitted once, and does not double-fire onDocumentChanged', () => {

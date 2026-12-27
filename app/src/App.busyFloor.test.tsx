@@ -453,6 +453,7 @@ function ranCheck(id: string): () => Promise<void> {
     case 'toggle-clay-transparent': return flips('clayKeepsTransparent')
     case 'toggle-isolate-edit': return flips('isolateWhileEditing')
     case 'toggle-part-axes': return flips('showPartAxes')
+    case 'toggle-realistic-materials': return flips('showRealisticMaterials')
     case 'scenes-transitions': return flips('sceneTransitionsChecked')
     case 'toggle-model-info': return flips('showModelInfo')
     case 'toggle-object-info': return flips('showObjectInfo')

@@ -33,12 +33,14 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { updateFatLineResolutions } from './fatLine'
-import { CANVAS_CLEAR_COLOR, MODEL_LIGHT_RIG, MODEL_SUN_POSITION } from './sceneLook'
+import { CANVAS_CLEAR_COLOR, MODEL_LIGHT_RIG, MODEL_SUN_POSITION, REFLECTION_STRENGTH } from './sceneLook'
 import { type PartFrame, buildPartAxes, contextFrame, contextPart, editedInstance, disposePartAxes, framesForSelection, setPartAxesResolution, updatePartAxesScale } from './partAxes'
-import { getShowPartAxes } from '../settings/view'
+import { createReflectionEnvironment } from './studioEnvironment'
+import { currentRealisticMaterials, getShowPartAxes } from '../settings/view'
 import { RenderScheduler } from './renderScheduler'
 import {
   renderPrintPages as runPrintPass,
+  afterPrintPasses,
   computeViewPlaneExtent,
   type PrintPageRequest,
   type PrintRenderOptions,
@@ -251,7 +253,7 @@ import { isRenderStatsActive, recordRender } from './renderStats'
 import {
   currentGpuEnvironment,
   webglUnavailableMessage,
-  detectRenderProfile,
+  sessionRenderProfile,
   shouldShowSoftwareNotice,
 } from './gpuCapability'
 
@@ -1375,6 +1377,9 @@ export interface ViewportApi {
   setAxesVisible: (visible: boolean) => void
   /** Show/hide the part-axes overlay (View ▸ Part Axes). */
   setPartAxesVisible: (visible: boolean) => void
+  /** View ▸ Realistic Materials: draw reflective materials with their
+   *  reflection, or every face as with the mode off. */
+  setRealisticMaterials: (on: boolean) => void
   /** The part-axes overlay as drawn now: its visibility and each triad's origin (test accessor). */
   getPartAxesInfo: () => { visible: boolean; origins: [number, number, number][] }
   /** Show/hide the ground grid (View ▸ Grid). */
@@ -2925,7 +2930,7 @@ export default function Viewport({
     // its software fallback). three throws in that case; catch it and show
     // environment-specific guidance instead of an unhandled error + blank grey
     // panel, then bail out of setup.
-    const gpuProfile = detectRenderProfile()
+    const gpuProfile = sessionRenderProfile()
     let renderer: THREE.WebGLRenderer
     try {
       renderer = new THREE.WebGLRenderer({ antialias: gpuProfile.antialias })
@@ -3146,14 +3151,18 @@ export default function Viewport({
     // Live theme reactivity: Settings > Theme can change at any time while
     // the viewport is mounted, so the clear color, light rig, and ground
     // plane need to follow it without a reload — everything else in the app
-    // (CSS variables) already updates live via `data-theme`.
-    const unsubscribeTheme = subscribeTheme(() => {
+    // (CSS variables) already updates live via `data-theme`. It waits for a
+    // print pass to finish: a print does not depend on the theme.
+    let themeUnsubscribed = false
+    function applyTheme(): void {
+      if (themeUnsubscribed) return
       const theme = getResolvedTheme()
       currentTheme = theme
       applyBackdrop()
       const rig = MODEL_LIGHT_RIG[theme]
       ambient.intensity = rig.ambient
       dirLight.intensity = rig.directional
+      sceneRendererRef.current?.setReflectionStrength(REFLECTION_STRENGTH[theme])
       applyGridColors()
       rebuildOriginAxes(theme)
       applyShopGradientBackground()
@@ -3166,10 +3175,17 @@ export default function Viewport({
       const themedTool = toolControllerRef.current?.activeTool
       if (themedTool !== undefined) updateFaceCueRef.current?.(themedTool)
       scheduleRenderRef.current()
-    })
+    }
+    const unsubscribeTheme = subscribeTheme(() => afterPrintPasses(applyTheme))
 
     // ------------------------------------------------------------------ scene renderer
-    const sceneRenderer = new SceneRenderer(threeScene, wasmScene, appSceneEnv())
+    // Built when a reflective face first needs it, never at mount.
+    const reflectionEnvironment = createReflectionEnvironment(renderer)
+    const sceneRenderer = new SceneRenderer(threeScene, wasmScene, {
+      ...appSceneEnv(),
+      reflectionEnvironment: reflectionEnvironment.get,
+    })
+    sceneRenderer.setReflectionStrength(REFLECTION_STRENGTH[currentTheme])
     sceneRendererRef.current = sceneRenderer
     // A selected thing that is locked (or sits inside something locked)
     // draws its edges red instead of orange.
@@ -3182,6 +3198,7 @@ export default function Viewport({
     })
     sceneRenderer.onUnrenderable = () =>
       onToastRef.current?.(t`Part of this file can't be drawn, so it was left out. The rest of the model is unaffected.`)
+    sceneRenderer.setRealisticMaterials(currentRealisticMaterials())
     // Initial refresh (empty scene is fine — just populates nothing)
     sceneRenderer.refresh()
     sceneRenderer.refreshGuides()
@@ -6059,8 +6076,17 @@ export default function Viewport({
       scheduleRender()
     }
 
+    /** The palette's live state on the built materials. A change of shader
+     *  rebuilds the faces, so what holds the old ones is redone, as for the
+     *  Realistic materials toggle. */
+    function syncPalette(): void {
+      if (!sceneRenderer.syncPaletteOpacity()) return
+      siblingPreview.invalidate()
+      refreshAcquireHover(undefined, true)
+    }
+
     function syncMaterialOpacity(): void {
-      sceneRenderer.syncPaletteOpacity()
+      syncPalette()
       onDocumentChangedRef.current?.()
       scheduleRender()
     }
@@ -7134,7 +7160,7 @@ export default function Viewport({
       } finally {
         change.free()
       }
-      sceneRenderer.syncPaletteOpacity()
+      syncPalette()
       // Notify the active tool its own cached descriptions of committed
       // kernel geometry may now be stale (`onHistoryChanged`, `types.ts`) —
       // this function is the single choke point both `runUndo` and
@@ -7726,6 +7752,8 @@ export default function Viewport({
           ambient,
           dirLight,
           lightRig: MODEL_LIGHT_RIG.light,
+          // Read when the pass ends: the theme may change while it runs.
+          get reflectionStrength() { return REFLECTION_STRENGTH[currentTheme] },
           gridAxes: [infiniteGrid.mesh, originAxes],
           hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
           viewportCssSize: () => ({ width: el.clientWidth, height: el.clientHeight }),
@@ -8561,6 +8589,14 @@ export default function Viewport({
       scheduleRender()
     }
     applyContextAxesRef.current = applyContextAxes
+    function setRealisticMaterials(on: boolean): void {
+      // A change rebuilds every face, as an edit would, but the document is
+      // the same: only what holds the old meshes or materials is redone.
+      siblingPreview.invalidate()
+      sceneRenderer.setRealisticMaterials(on)
+      refreshAcquireHover(undefined, true)
+      scheduleRender()
+    }
 
     function setAxesVisible(visible: boolean): void {
       originAxes.visible = visible
@@ -9034,7 +9070,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -11433,6 +11469,8 @@ export default function Viewport({
         contextLostOverlay.remove()
         contextLostOverlay = null
       }
+      // The old environment went with the context; the refresh asks anew.
+      reflectionEnvironment.reset()
       sceneRenderer.refresh()
       needsRender = true
       renderScheduler.request()
@@ -14057,6 +14095,7 @@ export default function Viewport({
       window.removeEventListener('blur', onFovDragWindowBlur)
       resizeObserver.disconnect()
       unsubscribeTheme()
+      themeUnsubscribed = true
       unsubscribeZoomWheelSpeed()
       unsubscribeSmoothCamera()
       unsubscribeToolPointer()
@@ -14086,6 +14125,7 @@ export default function Viewport({
         apiRefRef.current.current = null
       }
       ambientOcclusion.dispose()
+      reflectionEnvironment.dispose()
       renderer.dispose()
       el.removeChild(renderer.domElement)
       el.style.position = ''

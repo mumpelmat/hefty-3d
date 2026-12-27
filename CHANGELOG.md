@@ -16,6 +16,21 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Added in Hefty
+
+- **View ▸ Realistic Materials** draws metal, glass, and polished materials with reflections. They reflect a built-in studio, not the model. Plain materials look the same on or off. The setting is kept on this computer and starts on where the graphics card draws the view. Taken over from Hew. (Hew 7cbfaccb, by Kurt Granroth)
+- The Materials panel has a **Presets** row, also from Hew: Mirror, Glass, Water, Polished metal, and Matte.
+- GLB and USDZ export write a material's metallic and roughness, and importing a glTF or GLB file reads them.
+
+### Changed in Hefty
+
+- The **Roughness** slider is now **Reflection** and runs the other way: 0% is matte, 100% a mirror. Materials keep their values.
+- The basic materials Stainless steel, Aluminium, and Copper are real metals now, and the two kinds of glass reflect. Ones already in a Library or a model keep their old values.
+- With Realistic Materials on, a SketchUp or glTF file whose materials state metallic and roughness draws with reflections where it drew with a highlight before.
+- With it off, metals are drawn lighter than before.
+- A GLB export writes a material's own metallic and roughness, where every material used to export as 0 and 0.8, and marks see-through materials so that other viewers draw them see-through. A metallic or roughness map is not exported.
+- Importing a glTF or GLB file merges two materials only when their metallic and roughness match as well.
+
 ## [1.6.1] (2026-12-26) - The "Clay Model" Release
 
 ### Added in Hefty

@@ -1,10 +1,12 @@
 /**
  * pbrLook — a material's metallic and roughness factors as the viewport's
- * Blinn-Phong parameters. The viewport shades with `MeshPhongMaterial`
- * (no environment map, no PBR pipeline), so this is an approximation that
- * keeps the two factors legible: rough surfaces get a wide, dim highlight,
+ * Blinn-Phong parameters, for when Realistic Materials is off or cannot be
+ * drawn (`reflectiveMaterial.ts` is the real thing). `MeshPhongMaterial` has
+ * no environment to reflect, so this is an approximation that keeps the two
+ * factors legible: rough surfaces get a wide, dim highlight,
  * smooth ones a tight, bright one, and a metal tints its highlight with its
- * own colour and loses most of its diffuse light. A material with no
+ * own colour and loses a third of its diffuse light: enough to tell it from
+ * paint, not so much that it turns black with nothing to reflect. A material with no
  * physically based properties keeps three's Phong defaults, so nothing that
  * never had them changes.
  */
@@ -41,6 +43,6 @@ export function phongLook(
   return {
     shininess,
     specular: specular.map((c) => Math.min(1, c)) as [number, number, number],
-    diffuseScale: 1 - 0.8 * m,
+    diffuseScale: 1 - 0.35 * m,
   }
 }
