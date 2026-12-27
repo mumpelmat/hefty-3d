@@ -43,6 +43,7 @@ mod folders;
 mod merge;
 mod pbr;
 mod source;
+mod style;
 mod texture;
 
 pub use merge::{
@@ -1231,6 +1232,14 @@ impl<'d> Author<'d> {
         let p = self.next_pid;
         self.next_pid += 1;
         p
+    }
+
+    /// The settings of one of the document's styles.
+    pub(crate) fn styled(
+        &self,
+        id: Option<u64>,
+    ) -> Option<serde_json::Map<String, serde_json::Value>> {
+        Some(self.doc.styles().get(id?)?.settings.clone())
     }
 
     fn note(&mut self, what: &str) {
@@ -2507,12 +2516,20 @@ impl<'d> Author<'d> {
             }
             // The scene's look: a style of SketchUp's defaults with the
             // backdrop and axes the scene captured.
-            let rendering = s.view_style.map(|v| {
+            let mut rendering = s.view_style.map(|v| {
                 saved |= SceneProperties::STYLE_AND_FOG;
                 let mut r = skpwright::RenderingOptions::sketchup_default();
                 style_into(&mut r, v, true);
                 r
             });
+            // The style the scene is drawn in, where it has one of its own.
+            if let Some(style) = self.styled(s.style.flatten()) {
+                saved |= SceneProperties::STYLE_AND_FOG;
+                let r = rendering.get_or_insert_with(skpwright::RenderingOptions::sketchup_default);
+                if style::document_style_into(r, &style) {
+                    self.note(style::STYLE_NOTE);
+                }
+            }
             self.model.scenes.push(skpwright::Scene {
                 name: s.name.clone(),
                 description: s.description.clone(),
@@ -2764,6 +2781,17 @@ impl<'d> Author<'d> {
                 .rendering
                 .get_or_insert_with(skpwright::RenderingOptions::sketchup_default);
             style_into(r, v, fresh);
+            self.model_hew.set("view_style", Value::Bool(true));
+        }
+        // The style the document is drawn in goes over it.
+        if let Some(style) = self.styled(self.doc.styles().active()) {
+            let r = self
+                .model
+                .rendering
+                .get_or_insert_with(skpwright::RenderingOptions::sketchup_default);
+            if style::document_style_into(r, &style) {
+                self.note(style::STYLE_NOTE);
+            }
             self.model_hew.set("view_style", Value::Bool(true));
         }
         self.geo_reference();

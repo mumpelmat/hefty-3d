@@ -4355,6 +4355,10 @@ impl<'d> Author<'d> {
                         }
                         None => merged.rendering = Some(theirs),
                     }
+                    let style = self.styled(self.doc.scenes()[k].style.flatten());
+                    if let (Some(style), Some(r)) = (style, &mut merged.rendering) {
+                        crate::style::document_style_into(r, &style);
+                    }
                 }
                 let hidden = SceneProperties::HIDDEN_GEOMETRY
                     | SceneProperties::HIDDEN_GEOMETRY_2
