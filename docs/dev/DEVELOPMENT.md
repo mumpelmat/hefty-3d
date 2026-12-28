@@ -323,6 +323,12 @@ that serve same-origin routes, share-relay and bug-intake, carry
 `npx wrangler deploy` whenever those routes change. The beta is deliberately
 unlinked from the website and the README, so do not add links to it there.
 
+`node scripts/set-version.mjs X.Y.Z` sets the version in the source tree
+before a release: the workspace, the desktop shell, the app, the README, the
+lockfiles, the API transcripts and the USDZ golden. The version a released
+build shows comes from its tag. `app/src/versionFields.test.ts` fails when
+the fields disagree.
+
 ## 3. The rules
 
 These are non-negotiable. They are cited from code comments as
