@@ -16,7 +16,7 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
-## [1.7.0] (2026-12-27) - The "Styles" Release
+## [1.7.0] (2026-12-28) - The "Styles" Release
 
 ### Added in Hefty
 
