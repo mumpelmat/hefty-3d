@@ -64,8 +64,8 @@ msgid "\"{libraryItemGoneName}\" was removed from the Library while you were edi
 msgstr "„{libraryItemGoneName}“ wurde aus der Bibliothek entfernt, während Sie es bearbeitet haben. Speichern Sie es wieder als Element in der Bibliothek, oder brechen Sie ab, dann wird nichts gespeichert."
 
 #: src/App.tsx
-msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
-msgstr "„{matDeleteName}“ – verwendet auf {matDeleteUsage, plural, one {# Fläche} other {# Flächen}} – löschen und Farbe entfernen?"
+#~ msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
+#~ msgstr "„{matDeleteName}“ – verwendet auf {matDeleteUsage, plural, one {# Fläche} other {# Flächen}} – löschen und Farbe entfernen?"
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
@@ -82,6 +82,10 @@ msgstr "„{name}“ ist gesperrt und wurde nicht aktualisiert. Heben Sie zuerst
 #: src/library/libraryUpdates.ts
 msgid "“{name}” is open for editing and was not updated. Close the open group or component first."
 msgstr "„{name}“ ist zum Bearbeiten geöffnet und wurde nicht aktualisiert. Schließen Sie zuerst die geöffnete Gruppe oder Komponente."
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "\"{name}\" is used on {usage, plural, one {# face} other {# faces}}."
+msgstr "„{name}“ wird auf {usage, plural, one {# Fläche} other {# Flächen}} verwendet."
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "“{name}” leaves your list. Items you already added stay in your Library."
@@ -4597,6 +4601,7 @@ msgstr "Verzögerung (s)"
 #: src/palette/registry.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ScenesPanel.tsx
 #: src/panels/StylesPanel.tsx
@@ -4708,6 +4713,7 @@ msgstr "Aufprägung löschen"
 msgid "Delete instance"
 msgstr "Instanz löschen"
 
+#: src/App.tsx
 #: src/i18n/historyLabels.ts
 msgid "Delete material"
 msgstr "Material löschen"
@@ -4720,7 +4726,7 @@ msgstr "Material {name} löschen"
 msgid "Delete material failed: {reason}"
 msgstr "Material löschen fehlgeschlagen: {reason}"
 
-#: src/App.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 msgid "Delete material?"
 msgstr "Material löschen?"
 
@@ -8819,6 +8825,10 @@ msgstr "Material"
 msgid "Material (built-in)"
 msgstr "Material (eingebaut)"
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Material to use instead"
+msgstr "Stattdessen verwendetes Material"
+
 #: src/palette/registry.ts
 msgid "materials"
 msgstr "Materialien"
@@ -12063,6 +12073,10 @@ msgstr "reparieren"
 msgid "Replace “{replaceName}”"
 msgstr "„{replaceName}“ ersetzen"
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace and Delete"
+msgstr "Ersetzen und löschen"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Replace image"
 msgstr "Bild ersetzen"
@@ -12074,6 +12088,10 @@ msgstr "Bild ersetzen…"
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace it"
 msgstr "Ersetzen"
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace it with"
+msgstr "Material ersetzen durch"
 
 #: src/panels/StylesPanel.tsx
 msgid "Replace picture…"
@@ -12087,6 +12105,10 @@ msgstr "Element in Ihrer Bibliothek ersetzen?"
 #: src/panels/SourceUpdateReview.tsx
 msgid "Replace your changes"
 msgstr "Ihre Änderungen ersetzen"
+
+#: src/App.tsx
+msgid "Replaced material \"{name}\" with \"{other}\"."
+msgstr "Material „{name}“ durch „{other}“ ersetzt."
 
 #: src/App.tsx
 msgid "Replaced profile \"{name}\"."
@@ -17444,6 +17466,10 @@ msgstr "Was seine Befehle tun dürfen oder was es Hefty hinzufügt, hat sich ge�
 #: src/settings/ViewPane.tsx
 msgid "What stands farther from a mirror than this fades out of its reflection."
 msgstr "Was weiter als diese Entfernung vom Spiegel steht, wird im Spiegelbild ausgeblendet."
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "What wears it goes back to the default material."
+msgstr "Was damit gefärbt ist, bekommt wieder das Standardmaterial."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"

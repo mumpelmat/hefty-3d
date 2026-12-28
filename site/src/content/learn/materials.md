@@ -63,7 +63,7 @@ A SketchUp file's metallic, roughness, normal, and occlusion maps open with the 
 
 Double-click a swatch's name (or click the pencil next to it) to rename it in place — type the new name and press `Enter`, or `Esc` to back out.
 
-Click the `×` next to a swatch to delete it from the palette. A material nothing is using disappears immediately. One that's actually painted on a face or set as an object's base asks first — "Used on N faces — delete and unpaint them?" — since deleting it unpaints every face and object it touches. Either way it's a single undoable step.
+Click the `×` next to a swatch to delete it from the palette. A material nothing is using disappears immediately. One that the model wears asks first. Check **Replace it with** and choose another material, and every face, object, and component copy that wore the old one takes the new one. Without the check they go back to unpainted. Either way it is one undo step. A material on something locked can't be deleted, and the question says so.
 
 Not sure what's actually in use? **Purge Unused** — in the [Components panel](/learn/groups-and-components/#components-panel) or File ▸ Purge Unused… — removes every material (and component definition) nothing references in one step, after showing you what it would remove.
 

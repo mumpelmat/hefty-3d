@@ -18,6 +18,7 @@ files altogether says so under **Changed**.
 
 ### Changed in Hefty
 
+- Deleting a material that the model wears can put another in its place: check **Replace it with** and choose one. Faces, components, and backs take it, and one Undo brings the old one back. A material on something locked says so before you click.
 - The welcome screen shows the version under the logo. The wall clock and the café table are gone; **Models in the Library…** opens the Library on its models instead.
 - A shape drawn on a solid that isn't open no longer cuts into its face. It lies on the face as a drawing of its own, and Push/Pull makes a new solid of it. To draw on the faces themselves, open the solid with a double-click first. **Settings ▸ Editing ▸ Draw directly on closed solids** brings the old way back.
 - One click with the Select tool outside an open group, component, or solid steps out of it, one level at a time. It used to take a double-click on empty space. A double-click opens what the first click selects, on its edges as well as its faces.

@@ -61,8 +61,8 @@ msgid "\"{libraryItemGoneName}\" was removed from the Library while you were edi
 msgstr "\"{libraryItemGoneName}\" was removed from the Library while you were editing it. Save it back to the Library as an item again, or cancel and nothing is saved."
 
 #: src/App.tsx
-msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
-msgstr "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
+#~ msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
+#~ msgstr "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
@@ -79,6 +79,10 @@ msgstr "“{name}” is locked and was not updated. Unlock it first."
 #: src/library/libraryUpdates.ts
 msgid "“{name}” is open for editing and was not updated. Close the open group or component first."
 msgstr "“{name}” is open for editing and was not updated. Close the open group or component first."
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "\"{name}\" is used on {usage, plural, one {# face} other {# faces}}."
+msgstr "\"{name}\" is used on {usage, plural, one {# face} other {# faces}}."
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "“{name}” leaves your list. Items you already added stay in your Library."
@@ -4673,6 +4677,7 @@ msgstr "Delay (s)"
 #: src/palette/registry.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ScenesPanel.tsx
 #: src/panels/StylesPanel.tsx
@@ -4784,6 +4789,7 @@ msgstr "Delete imprint"
 msgid "Delete instance"
 msgstr "Delete instance"
 
+#: src/App.tsx
 #: src/i18n/historyLabels.ts
 msgid "Delete material"
 msgstr "Delete material"
@@ -4796,7 +4802,7 @@ msgstr "Delete material {name}"
 msgid "Delete material failed: {reason}"
 msgstr "Delete material failed: {reason}"
 
-#: src/App.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 msgid "Delete material?"
 msgstr "Delete material?"
 
@@ -8907,6 +8913,10 @@ msgstr "Material"
 msgid "Material (built-in)"
 msgstr "Material (built-in)"
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Material to use instead"
+msgstr "Material to use instead"
+
 #: src/palette/registry.ts
 msgid "materials"
 msgstr "materials"
@@ -12207,6 +12217,10 @@ msgstr "repair"
 msgid "Replace “{replaceName}”"
 msgstr "Replace “{replaceName}”"
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace and Delete"
+msgstr "Replace and Delete"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Replace image"
 msgstr "Replace image"
@@ -12218,6 +12232,10 @@ msgstr "Replace image…"
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace it"
 msgstr "Replace it"
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace it with"
+msgstr "Replace it with"
 
 #: src/panels/StylesPanel.tsx
 msgid "Replace picture…"
@@ -12231,6 +12249,10 @@ msgstr "Replace the item in your Library?"
 #: src/panels/SourceUpdateReview.tsx
 msgid "Replace your changes"
 msgstr "Replace your changes"
+
+#: src/App.tsx
+msgid "Replaced material \"{name}\" with \"{other}\"."
+msgstr "Replaced material \"{name}\" with \"{other}\"."
 
 #: src/App.tsx
 msgid "Replaced profile \"{name}\"."
@@ -17689,6 +17711,10 @@ msgstr "What its commands may do, or what it adds to Hefty, changed."
 #: src/settings/ViewPane.tsx
 msgid "What stands farther from a mirror than this fades out of its reflection."
 msgstr "What stands farther from a mirror than this fades out of its reflection."
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "What wears it goes back to the default material."
+msgstr "What wears it goes back to the default material."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "What’s included"

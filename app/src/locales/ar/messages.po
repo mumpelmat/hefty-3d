@@ -62,8 +62,8 @@ msgid "\"{libraryItemGoneName}\" was removed from the Library while you were edi
 msgstr "تمت إزالة \"{libraryItemGoneName}\" من المكتبة أثناء تحريرك له. احفظه في المكتبة كعنصر مرة أخرى، أو ألغِ ولن يُحفظ شيء."
 
 #: src/App.tsx
-msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
-msgstr "\"{matDeleteName}\" — مستخدمة على {matDeleteUsage, plural, zero {# أوجه} one {# وجه} two {وجهين} few {# أوجه} many {# وجهًا} other {# وجه}} — هل تريد حذفها وإزالة الطلاء عنها؟"
+#~ msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
+#~ msgstr "\"{matDeleteName}\" — مستخدمة على {matDeleteUsage, plural, zero {# أوجه} one {# وجه} two {وجهين} few {# أوجه} many {# وجهًا} other {# وجه}} — هل تريد حذفها وإزالة الطلاء عنها؟"
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
@@ -80,6 +80,10 @@ msgstr "“{name}” مقفل ولم يُحدَّث. ألغِ قفله أولا�
 #: src/library/libraryUpdates.ts
 msgid "“{name}” is open for editing and was not updated. Close the open group or component first."
 msgstr "“{name}” مفتوح للتحرير ولم يُحدَّث. أغلق المجموعة أو المكوّن المفتوح أولاً."
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "\"{name}\" is used on {usage, plural, one {# face} other {# faces}}."
+msgstr ""
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "“{name}” leaves your list. Items you already added stay in your Library."
@@ -4606,6 +4610,7 @@ msgstr "التأخير (ث)"
 #: src/palette/registry.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ScenesPanel.tsx
 #: src/panels/StylesPanel.tsx
@@ -4717,6 +4722,7 @@ msgstr "حذف الأثر"
 msgid "Delete instance"
 msgstr "حذف نسخة"
 
+#: src/App.tsx
 #: src/i18n/historyLabels.ts
 msgid "Delete material"
 msgstr "حذف مادة"
@@ -4729,7 +4735,7 @@ msgstr "حذف المادة {name}"
 msgid "Delete material failed: {reason}"
 msgstr "تعذر حذف المادة: {reason}"
 
-#: src/App.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 msgid "Delete material?"
 msgstr "حذف المادة؟"
 
@@ -8827,6 +8833,10 @@ msgstr "مادة"
 msgid "Material (built-in)"
 msgstr ""
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Material to use instead"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "materials"
 msgstr "مواد"
@@ -12094,6 +12104,10 @@ msgstr "إصلاح"
 msgid "Replace “{replaceName}”"
 msgstr "استبدال “{replaceName}”"
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace and Delete"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Replace image"
 msgstr ""
@@ -12105,6 +12119,10 @@ msgstr ""
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace it"
 msgstr "استبداله"
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace it with"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Replace picture…"
@@ -12118,6 +12136,10 @@ msgstr "هل تريد استبدال العنصر في مكتبتك؟"
 #: src/panels/SourceUpdateReview.tsx
 msgid "Replace your changes"
 msgstr "استبدال تغييراتك"
+
+#: src/App.tsx
+msgid "Replaced material \"{name}\" with \"{other}\"."
+msgstr ""
 
 #: src/App.tsx
 msgid "Replaced profile \"{name}\"."
@@ -17506,6 +17528,10 @@ msgstr "تغيّر ما يمكن لأوامرها فعله، أو ما تضيف�
 
 #: src/settings/ViewPane.tsx
 msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr ""
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "What wears it goes back to the default material."
 msgstr ""
 
 #: src/panels/ReportBugDialog.tsx

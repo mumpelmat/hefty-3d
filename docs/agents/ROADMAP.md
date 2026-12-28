@@ -1354,9 +1354,8 @@ below.
 - A searchable material palette, with the add-color and add-texture panels
   collapsed until needed
 - Rename and delete a palette material from the Materials panel; deleting
-  a material used on faces or as an object's default unpaints them (with
-  a confirmation naming how many), and Purge Unused clears out whatever
-  nothing references
+  one that is used asks first, and can put another material in its place
+  everywhere in the same undo step (`MaterialDeleteDialog.tsx`)
 - Edit a palette material in place (the ⚙ on its row, or the panel's
   "Edit" section for the selected swatch): its color, or for a texture the
   Colorize tint (white shows the image as it is), a new or replaced image,

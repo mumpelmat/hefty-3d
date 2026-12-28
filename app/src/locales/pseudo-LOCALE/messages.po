@@ -61,8 +61,8 @@ msgid "\"{libraryItemGoneName}\" was removed from the Library while you were edi
 msgstr ""
 
 #: src/App.tsx
-msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
-msgstr ""
+#~ msgid "\"{matDeleteName}\" — used on {matDeleteUsage, plural, one {# face} other {# faces}} — delete and unpaint them?"
+#~ msgstr ""
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
@@ -78,6 +78,10 @@ msgstr ""
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” is open for editing and was not updated. Close the open group or component first."
+msgstr ""
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "\"{name}\" is used on {usage, plural, one {# face} other {# faces}}."
 msgstr ""
 
 #: src/panels/library/SourceConfirm.tsx
@@ -4665,6 +4669,7 @@ msgstr ""
 #: src/palette/registry.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/ScenesPanel.tsx
 #: src/panels/StylesPanel.tsx
@@ -4776,6 +4781,7 @@ msgstr ""
 msgid "Delete instance"
 msgstr ""
 
+#: src/App.tsx
 #: src/i18n/historyLabels.ts
 msgid "Delete material"
 msgstr ""
@@ -4788,7 +4794,7 @@ msgstr ""
 msgid "Delete material failed: {reason}"
 msgstr ""
 
-#: src/App.tsx
+#: src/panels/MaterialDeleteDialog.tsx
 msgid "Delete material?"
 msgstr ""
 
@@ -8894,6 +8900,10 @@ msgstr ""
 msgid "Material (built-in)"
 msgstr ""
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Material to use instead"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "materials"
 msgstr ""
@@ -12194,6 +12204,10 @@ msgstr ""
 msgid "Replace “{replaceName}”"
 msgstr ""
 
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace and Delete"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Replace image"
 msgstr ""
@@ -12204,6 +12218,10 @@ msgstr ""
 
 #: src/panels/SaveToLibraryPopover.tsx
 msgid "Replace it"
+msgstr ""
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "Replace it with"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -12217,6 +12235,10 @@ msgstr ""
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/SourceUpdateReview.tsx
 msgid "Replace your changes"
+msgstr ""
+
+#: src/App.tsx
+msgid "Replaced material \"{name}\" with \"{other}\"."
 msgstr ""
 
 #: src/App.tsx
@@ -17664,6 +17686,10 @@ msgstr ""
 
 #: src/settings/ViewPane.tsx
 msgid "What stands farther from a mirror than this fades out of its reflection."
+msgstr ""
+
+#: src/panels/MaterialDeleteDialog.tsx
+msgid "What wears it goes back to the default material."
 msgstr ""
 
 #: src/panels/ReportBugDialog.tsx

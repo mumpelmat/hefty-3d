@@ -61,6 +61,7 @@ interface OpenStepProgress {
 import { TagsPanel } from './panels/TagsPanel'
 import { ComponentsPanel, PurgeUnusedButton } from './panels/ComponentsPanel'
 import { ConfirmDialog } from './panels/ConfirmDialog'
+import { MaterialDeleteDialog } from './panels/MaterialDeleteDialog'
 import { getBusy, notifyBusy, pulseBusy, setOpenHold, subscribeBusy, useBusy } from './api/busyState'
 import { busyBlocks } from './busy/commandClass'
 import { NATIVE_MENU_COMMANDS, NATIVE_MENU_NEVER_GREYED } from './i18n/nativeMenuCommands'
@@ -115,6 +116,7 @@ import { pumpEvents } from './api/eventPump'
 import { createSelectionWriter } from './selectionWriter'
 import { install as installConsoleCapture, restore as restoreConsoleCapture } from './log/consoleCapture'
 import { MATERIAL_SENTINEL } from './tools/PaintTool'
+import { inHistoryBracket } from './tools/transformSelection'
 import { EDIT_CONTEXT_HINT_CODE } from './tools/faceDraw'
 import { getToolStageLabel, subscribeToolStageLabel } from './tools/stageLabel'
 import {
@@ -1390,6 +1392,8 @@ export default function App() {
     id: bigint
     name: string
     usage: number
+    others: { id: bigint; name: string }[]
+    blocked: string | null
   } | null>(null)
   /** A component-definition delete pending confirmation (used by >0
    *  instances). */
@@ -10626,12 +10630,17 @@ export default function App() {
   }, [handleDocumentChanged])
 
   /** Actually deletes the material — the shared tail of both the
-   *  immediate (unused) and confirmed (used) delete paths. */
-  const doDeleteMaterial = useCallback((id: bigint, name: string) => {
+   *  immediate (unused) and confirmed (used) delete paths. With a
+   *  `replacement`, everything that wears it takes that first, in the same
+   *  undo step. */
+  const doDeleteMaterial = useCallback((id: bigint, name: string, replacement: bigint | null = null) => {
     const scene = sceneRef.current
     if (scene === null) return
     try {
-      scene.delete_material(id)
+      inHistoryBracket(scene, t`Delete material`, () => {
+        if (replacement !== null) scene.replace_material(true, MATERIAL_SENTINEL, id, replacement)
+        scene.delete_material(id)
+      }, replacement !== null)
     } catch (err: unknown) {
       handleToast(t`Delete material failed: ${ph({ reason: friendlyErrorText(err) })}`)
       return
@@ -10640,8 +10649,9 @@ export default function App() {
     // bookkeeping — re-tessellate so the viewport actually shows it.
     refreshAfterPanelMutation()
     // The Paint tool must never keep a deleted material as "current".
-    setCurrentMaterialId((cur) => (cur === id ? MATERIAL_SENTINEL : cur))
-    handleToast(t`Deleted material "${name}".`)
+    setCurrentMaterialId((cur) => (cur === id ? (replacement ?? MATERIAL_SENTINEL) : cur))
+    const other = replacement === null ? undefined : scene.material_info(replacement)?.name()
+    handleToast(other === undefined ? t`Deleted material "${name}".` : t`Replaced material "${name}" with "${other}".`)
   }, [refreshAfterPanelMutation, handleToast])
 
   /** MaterialPalette's × button: an unused material deletes immediately;
@@ -10658,7 +10668,22 @@ export default function App() {
       doDeleteMaterial(id, name)
       return
     }
-    setPendingMaterialDelete({ id, name, usage })
+    // A locked thing that wears it keeps it. Tried and taken back, so the
+    // dialog can say so before the click.
+    let blocked: string | null = null
+    scene.history_bracket_open()
+    try {
+      scene.delete_material(id)
+    } catch (err: unknown) {
+      blocked = friendlyErrorText(err)
+    } finally {
+      scene.history_bracket_abort()
+    }
+    const others = Array.from(scene.material_ids())
+      .filter((m) => m !== id)
+      .map((m) => ({ id: m, name: scene.material_info(m)?.name() ?? '' }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+    setPendingMaterialDelete({ id, name, usage, others, blocked })
   }, [doDeleteMaterial])
 
   // ---------------------------------------------------------------- components: rename/delete
@@ -10803,9 +10828,6 @@ export default function App() {
   }
 
   // Confirmation-dialog bodies: whole sentences with the counts pluralized.
-  const matDeleteName = pendingMaterialDelete?.name ?? ''
-  const matDeleteUsage = pendingMaterialDelete?.usage ?? 0
-  const materialDeleteBody = t`"${matDeleteName}" — used on ${plural(matDeleteUsage, { one: '# face', other: '# faces' })} — delete and unpaint them?`
   const compDeleteName = pendingComponentDelete?.name ?? ''
   const compDeleteUsage = pendingComponentDelete?.usage ?? 0
   const componentDeleteBody = t`Delete "${compDeleteName}" and its ${plural(compDeleteUsage, { one: '# instance', other: '# instances' })}?`
@@ -12613,17 +12635,17 @@ export default function App() {
           actually used somewhere (v1.1 assets lane); an unused one deletes
           immediately with no modal. */}
       {pendingMaterialDelete !== null && (
-        <ConfirmDialog
-          heading={t`Delete material?`}
-          body={materialDeleteBody}
-          confirmLabel={t`Delete`}
-          danger
-          disabledReason={busyReason}
-          onConfirm={() => {
+        <MaterialDeleteDialog
+          name={pendingMaterialDelete.name}
+          usage={pendingMaterialDelete.usage}
+          others={pendingMaterialDelete.others}
+          blocked={pendingMaterialDelete.blocked}
+          busyReason={busyReason}
+          onConfirm={(replacement) => {
             if (pulseIfHeld()) return
             const { id, name } = pendingMaterialDelete
             setPendingMaterialDelete(null)
-            doDeleteMaterial(id, name)
+            doDeleteMaterial(id, name, replacement)
           }}
           onCancel={() => setPendingMaterialDelete(null)}
         />
