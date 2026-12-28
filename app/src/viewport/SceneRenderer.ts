@@ -226,8 +226,19 @@ const SECTION_WIDGET_MIN_HALF_EXTENT = 0.5
  * model rather than skimming its silhouette. */
 const SECTION_WIDGET_COVERAGE_MARGIN = 0.05
 /**
- * Opacity of entities faded out by the active editing context (isolation) —
- * siblings and the rest of the world while something is being edited.
+ * How far the faces of what surrounds the thing being edited go toward the
+ * color behind the model. They stay opaque and keep their material, as the
+ * model around an open group does in SketchUp; their edges and all drawings
+ * fade by `CONTEXT_DIM_OPACITY`.
+ */
+const CONTEXT_FACE_DIM: Record<'light' | 'dark', number> = {
+  light: 0.3,
+  dark: 0.35,
+}
+/**
+ * Opacity of the lines faded out by the active editing context (isolation):
+ * edges and drawings of siblings and the rest of the world while something
+ * is being edited.
  * SketchUp-style light dim: clearly present, clearly secondary, NOT the
  * former flat 0.15 (playtest Finding 2), which read as "both instances
  * nearly invisible" in light mode and left the edited instance itself
@@ -2417,13 +2428,8 @@ export class SceneRenderer implements ReflectedScene {
       this._applyInstanceMemberColors(instanceId)
     }
     group.visible = this._instanceDrawn(instanceId)
-    const anyContextActive = this.activeLitSet !== null || this.activeLitInstanceSet !== null
-    const isLit = this.activeLitInstanceSet !== null && this.activeLitInstanceSet.has(instanceId)
-    const dimmed = anyContextActive && !isLit
     const g = this.instanceGroups.get(instanceId)
-    if (g !== undefined) {
-      this._setInstanceOpacity(g, dimmed ? this._dimOpacity() : 1)
-    }
+    if (g !== undefined) this._setInstanceOpacity(g, 1)
   }
 
   /** Return a materialized placement to its batch slots. */
@@ -3500,7 +3506,7 @@ export class SceneRenderer implements ReflectedScene {
   private _writeDefDrawingState(): void {
     const states = this.defDrawStates
     if (states === null) return
-    const anyContextActive = this.activeLitSet !== null || this.activeLitInstanceSet !== null
+    const anyContextActive = this._anyContextActive()
     const dim = this._dimOpacity()
     const dimmedBatches = new Set<DefDrawBatch>()
     for (const [id, rows] of this.defDrawRows) {
@@ -6432,44 +6438,45 @@ export class SceneRenderer implements ReflectedScene {
     return this.sectionClipPlane === null ? this.otherClipPlanes : [this.sectionClipPlane, ...this.otherClipPlanes]
   }
 
-  /** The theme-tuned dim opacity for whatever is NOT the active editing
+  /** Tell the renderer the color behind the model, which dimmed faces go
+   *  toward. */
+  setBackdropColor(color: number | string): void {
+    this.faceLook.hewBackdrop.value.set(color)
+  }
+
+  /** The theme-tuned dim opacity for the lines of whatever is NOT the active editing
    *  context — read the same way the rest of the renderer reads theme
    *  (`env.theme`, asked at each use). */
   private _dimOpacity(): number {
     return CONTEXT_DIM_OPACITY[this.env.theme()]
   }
 
+  private _anyContextActive(): boolean {
+    return this.activeLitSet !== null || this.activeLitInstanceSet !== null
+  }
+
+  /** Whether an object is only what surrounds the editing context. */
+  private _objectDimmed(id: bigint): boolean {
+    return this.activeLitSet !== null && !this.activeLitSet.has(id)
+  }
+
+  /** Whether a placement is only what surrounds the editing context. The
+   *  instance actually being edited (component-edit-parity.md Finding 2)
+   *  stays fully lit even though SOME context is active. */
+  private _instanceDimmed(id: bigint): boolean {
+    return this._anyContextActive() && !(this.activeLitInstanceSet?.has(id) ?? false)
+  }
+
   private _applyIsolation(): void {
     this.contentRevision++
-    const dim = this._dimOpacity()
-    for (const [id, g] of this.objectGroups) {
-      const dimmed = this.activeLitSet !== null && !this.activeLitSet.has(id)
-      this._setObjectOpacity(g, dimmed ? dim : 1)
-    }
+    for (const g of this.objectGroups.values()) this._setObjectOpacity(g, 1)
     this._applyInstanceIsolation()
     this._applySketchIsolation()
   }
 
   private _applyInstanceIsolation(): void {
-    // Batched placements are never individually lit (a lit instance
-    // materializes out of its batch in `_syncMaterialized`), so batch
-    // dimming is uniform: dim whenever any editing context is active.
-    const anyContextActive = this.activeLitSet !== null || this.activeLitInstanceSet !== null
-    const dim = this._dimOpacity()
-    for (const batch of this.batches.values()) {
-      this._setBatchOpacity(batch, anyContextActive ? dim : 1)
-    }
-    for (const [id, g] of this.instanceGroups) {
-      // The instance actually being edited (component-edit-parity.md
-      // Finding 2) stays fully lit even though SOME context is active —
-      // the bug this replaces dimmed every instance, edited one included,
-      // the moment any context (`activeLitSet` is non-null for an instance
-      // context too — it also carries the definition's member OBJECT ids
-      // for the world-object loop above) was active at all.
-      const isLit = this.activeLitInstanceSet !== null && this.activeLitInstanceSet.has(id)
-      const dimmed = anyContextActive && !isLit
-      this._setInstanceOpacity(g, dimmed ? dim : 1)
-    }
+    for (const batch of this.batches.values()) this._setBatchOpacity(batch)
+    for (const g of this.instanceGroups.values()) this._setInstanceOpacity(g, 1)
   }
 
   /**
@@ -6668,15 +6675,16 @@ export class SceneRenderer implements ReflectedScene {
   }
 
   /**
-   * Apply opacity for one solid face material. `factor` is the dim / fade
-   * multiplier from isolation or shop mode. X-ray multiplies `XRAY_FACE_OPACITY`
+   * Apply opacity for one solid face material. `factor` is the fade
+   * multiplier from isolation or shop mode; `dimmed` puts the face back as
+   * what surrounds the editing context, opaque (`CONTEXT_FACE_DIM`). X-ray multiplies `XRAY_FACE_OPACITY`
    * in and turns depth write off (so edges and hidden geometry read through);
    * wireframe writes neither color nor depth, so faces vanish and do not hide
    * edges. Picking follows the mode in the kernel (`Scene.set_render_mode`).
    * The clay view is settled here too: a see-through material it takes is
    * opaque.
    */
-  private _applyFaceMat(m: THREE.Material, factor: number): void {
+  private _applyFaceMat(m: THREE.Material, factor: number, dimmed = false): void {
     const clay = drawnAsClay(m, this.clayView)
     setClay(m, clay)
     // A style's color covers what the clay view leaves: the same rule, with
@@ -6684,7 +6692,10 @@ export class SceneRenderer implements ReflectedScene {
     const faces = this.style?.faces
     const covered = !clay && faces !== undefined && faces.mode !== 'material' && drawnAsClay(m, faces.glass ? 'opaque_only' : 'all')
     const own = ownLook(m)
-    if (own !== undefined) own.hewCover.value = covered ? 1 : 0
+    if (own !== undefined) {
+      own.hewCover.value = covered ? 1 : 0
+      own.hewDim.value = dimmed ? CONTEXT_FACE_DIM[this.env.theme()] : 0
+    }
     const base = clay || covered ? 1 : ((m.userData.baseOpacity as number | undefined) ?? 1)
     const viewFade = factor * (this.renderMode === 'xray' ? XRAY_FACE_OPACITY : 1)
     // The view's share of the opacity, apart from the material's own: what a
@@ -6824,9 +6835,14 @@ export class SceneRenderer implements ReflectedScene {
     if (own !== undefined && this.tagColorOf !== null) own.hewTag.value.setHex(this.tagColorOf(kind, id))
   }
 
-  private _setBatchOpacity(batch: MemberBatch, opacity: number): void {
+  /** Batched placements are never individually lit (a lit instance
+   *  materializes out of its batch in `_syncMaterialized`), so batch dimming
+   *  is uniform: dim whenever any editing context is active. */
+  private _setBatchOpacity(batch: MemberBatch): void {
     this._writeBatchTags(batch)
-    const setFaceMatOpacity = (m: THREE.Material) => this._applyFaceMat(m, opacity)
+    const dimmed = this._anyContextActive()
+    const opacity = dimmed ? this._dimOpacity() : 1
+    const setFaceMatOpacity = (m: THREE.Material) => this._applyFaceMat(m, 1, dimmed)
     const mat = batch.mesh.material
     if (Array.isArray(mat)) {
       for (const m of mat) {
@@ -6844,13 +6860,15 @@ export class SceneRenderer implements ReflectedScene {
   }
 
   private _setInstanceOpacity(g: InstanceMeshGroup, opacity: number): void {
+    const dimmed = this._instanceDimmed(g.instanceId)
+    const lineDim = dimmed ? this._dimOpacity() : 1
     g.facesMeshes.forEach((mesh, i) => {
       // Isolation fades the members that are only context.
       const factor = this._isolationMemberFactor(g.instanceId, g.memberIds[i])
       const op = opacity * factor
       const setFaceMatOpacity = (m: THREE.Material) => {
         this._setTagColor(m, 'instance', g.instanceId)
-        this._applyFaceMat(m, op)
+        this._applyFaceMat(m, op, dimmed)
       }
       const mat = mesh.material
       if (Array.isArray(mat)) {
@@ -6861,20 +6879,22 @@ export class SceneRenderer implements ReflectedScene {
         setFaceMatOpacity(mat as THREE.Material)
       }
       const edgeMat = g.edgesLines[i].material as THREE.LineBasicMaterial
-      edgeMat.opacity = op
-      edgeMat.transparent = op < 1
+      edgeMat.opacity = op * lineDim
+      edgeMat.transparent = edgeMat.opacity < 1
       const tangent = g.tangentLines[i]
-      if (tangent !== null) (tangent.material as THREE.LineBasicMaterial).opacity = op * TANGENT_EDGE_OPACITY
+      if (tangent !== null) (tangent.material as THREE.LineBasicMaterial).opacity = op * lineDim * TANGENT_EDGE_OPACITY
     })
   }
 
   private _setObjectOpacity(g: ObjectMeshGroup, baseOpacity: number): void {
     this.worldBatches.touch(g.objectId)
     const opacity = baseOpacity * (this.isolationFade?.objects.has(g.objectId) ? ISOLATION_FADE_OPACITY : 1)
+    const dimmed = this._objectDimmed(g.objectId)
+    const lineOpacity = opacity * (dimmed ? this._dimOpacity() : 1)
     const mat = g.facesMesh.material
     const setFaceMatOpacity = (m: THREE.Material) => {
       this._setTagColor(m, 'object', g.objectId)
-      this._applyFaceMat(m, opacity)
+      this._applyFaceMat(m, opacity, dimmed)
     }
     if (Array.isArray(mat)) {
       for (const m of mat) {
@@ -6884,10 +6904,10 @@ export class SceneRenderer implements ReflectedScene {
       setFaceMatOpacity(mat as THREE.Material)
     }
     const edgeMat = g.edgesLines.material as THREE.LineBasicMaterial
-    edgeMat.opacity = opacity
-    edgeMat.transparent = opacity < 1
+    edgeMat.opacity = lineOpacity
+    edgeMat.transparent = lineOpacity < 1
     if (g.tangentLines !== null) {
-      ;(g.tangentLines.material as THREE.LineBasicMaterial).opacity = opacity * TANGENT_EDGE_OPACITY
+      ;(g.tangentLines.material as THREE.LineBasicMaterial).opacity = lineOpacity * TANGENT_EDGE_OPACITY
     }
   }
 
@@ -6901,7 +6921,7 @@ export class SceneRenderer implements ReflectedScene {
    * the context render full-contrast").
    */
   private _applySketchIsolation(): void {
-    const anyContextActive = this.activeLitSet !== null || this.activeLitInstanceSet !== null
+    const anyContextActive = this._anyContextActive()
     const dim = this._dimOpacity()
     for (const lines of [this.sketchLines, this.sketchLinesAttached, this.sketchLinesPlain]) {
       if (lines === null) continue

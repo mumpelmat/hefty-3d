@@ -634,6 +634,7 @@ export class ModelViewer {
         this.lightModel(this.model)
         this.model.renderer.setReflectionStrength(REFLECTION_STRENGTH[theme])
         this.model.renderer.setEdgeTheme(theme)
+        this.model.renderer.setBackdropColor(CANVAS_CLEAR_COLOR[theme])
         if (this.session.context.length > 0) this.model.renderer.refreshThemeDependentIsolation()
       }
       this.updateChrome()
@@ -909,6 +910,7 @@ export class ModelViewer {
     this.model = model
     this.lightModel(model)
     renderer.setReflectionStrength(REFLECTION_STRENGTH[this.theme])
+    renderer.setBackdropColor(CANVAS_CLEAR_COLOR[this.theme])
     // Before the first `refresh`, so the faces are built once.
     renderer.setRealisticMaterials(this.realisticMaterials)
 

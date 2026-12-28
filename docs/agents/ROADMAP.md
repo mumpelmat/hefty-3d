@@ -1224,7 +1224,7 @@ below.
 ### Objects & organization
 
 - Document outliner with click-to-select and double-click to enter an
-  object's editing context, with the rest of the scene dimmed for focus
+  object's editing context, with the rest of the scene opaque and lighter for focus
 - Move an object, group, or component instance into a group, or back out
   to the top level, without touching its geometry: drag its Outliner row
   onto a group row (or the root Model row), or Cut it, edit the group, and

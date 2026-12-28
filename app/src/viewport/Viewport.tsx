@@ -3041,16 +3041,11 @@ export default function Viewport({
     const viewTheme = (): ResolvedTheme => (style === null ? currentTheme : styleTheme(style))
     /** How the scene is lit: a style looks the same in both app themes. */
     const lightTheme = (): ResolvedTheme => (style === null ? currentTheme : 'light')
+    const backdrop = (): Hex | number =>
+      style !== null ? style.background.color : viewStyle === null ? CANVAS_CLEAR_COLOR[currentTheme] : rgb(viewStyle.sky ?? viewStyle.background)
     function applyBackdrop(): void {
-      if (style !== null) {
-        renderer.setClearColor(style.background.color)
-        return
-      }
-      if (viewStyle === null) {
-        renderer.setClearColor(CANVAS_CLEAR_COLOR[currentTheme])
-        return
-      }
-      renderer.setClearColor(rgb(viewStyle.sky ?? viewStyle.background))
+      renderer.setClearColor(backdrop())
+      sceneRendererRef.current?.setBackdropColor(backdrop())
     }
     applyBackdrop()
     renderer.setSize(el.clientWidth, el.clientHeight)
@@ -3266,6 +3261,7 @@ export default function Viewport({
       reflectionEnvironment: reflectionEnvironment.get,
     })
     sceneRenderer.setReflectionStrength(REFLECTION_STRENGTH[currentTheme])
+    sceneRenderer.setBackdropColor(backdrop())
     sceneRendererRef.current = sceneRenderer
     // A selected thing that is locked (or sits inside something locked)
     // draws its edges red instead of orange.

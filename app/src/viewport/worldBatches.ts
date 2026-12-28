@@ -111,7 +111,7 @@ function sameCover(a: THREE.Material, b: THREE.Material): boolean {
   if (la === undefined || lb === undefined) return la === lb
   return (
     la.hewClay.value === lb.hewClay.value && la.hewCover.value === lb.hewCover.value &&
-    la.hewFlip.value === lb.hewFlip.value && la.hewTag.value.equals(lb.hewTag.value)
+    la.hewFlip.value === lb.hewFlip.value && la.hewDim.value === lb.hewDim.value && la.hewTag.value.equals(lb.hewTag.value)
   )
 }
 
@@ -156,7 +156,7 @@ export function sameLook(a: THREE.Material, b: THREE.Material): boolean {
 function lookKey(m: THREE.Material): string {
   const p = m as THREE.MeshPhongMaterial
   const own = ownLook(m)
-  const cover = own === undefined ? '' : `${own.hewCover.value}|${own.hewTag.value.getHex()}`
+  const cover = own === undefined ? '' : `${own.hewCover.value}|${own.hewDim.value}|${own.hewTag.value.getHex()}`
   return `${m.type}|${m.side}|${m.opacity}|${m.polygonOffsetFactor}|${p.color.getHex()}|${p.map?.id ?? ''}|${cover}`
 }
 

@@ -19,6 +19,7 @@ files altogether says so under **Changed**.
 ### Fixed in Hefty
 
 - Turning the view with the middle mouse button shows the Orbit cursor, and the Pan cursor with `Shift` held. The cursor of the tool in hand used to stay.
+- With a group or component open, the rest of the model stays opaque and keeps its material, only lighter. It used to turn see-through.
 - The German interface is complete again. About 180 texts, most of them for the sources in the Library, showed in English.
 
 ### Added, from Hew

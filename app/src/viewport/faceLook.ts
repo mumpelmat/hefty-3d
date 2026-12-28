@@ -36,6 +36,8 @@ export interface FaceLook {
   hewAxisX: Uniform<THREE.Color>
   hewAxisY: Uniform<THREE.Color>
   hewAxisZ: Uniform<THREE.Color>
+  /** What a dimmed face goes toward: the color behind the model. */
+  hewBackdrop: Uniform<THREE.Color>
 }
 
 /** A look that changes nothing. */
@@ -52,6 +54,7 @@ export function plainFaceLook(): FaceLook {
     hewAxisX: { value: new THREE.Color(AXIS_FACE_COLORS.x) },
     hewAxisY: { value: new THREE.Color(AXIS_FACE_COLORS.y) },
     hewAxisZ: { value: new THREE.Color(AXIS_FACE_COLORS.z) },
+    hewBackdrop: { value: new THREE.Color(0xffffff) },
   }
 }
 
@@ -82,6 +85,9 @@ export interface OwnLook {
   hewTag: Uniform<THREE.Color>
   /** 1 on a painted back, whose front side is the back of the face. */
   hewFlip: Uniform<number>
+  /** How far the face goes toward the backdrop, 0 to 1: what surrounds the
+   *  thing being edited. It stays opaque and keeps its material. */
+  hewDim: Uniform<number>
 }
 
 export function ownLook(m: THREE.Material): OwnLook | undefined {
@@ -94,6 +100,8 @@ uniform vec3 hewClayColor;
 uniform float hewCover;
 uniform vec3 hewTag;
 uniform float hewFlip;
+uniform float hewDim;
+uniform vec3 hewBackdrop;
 uniform float hewCoverMode;
 uniform vec3 hewFront;
 uniform vec3 hewBack;
@@ -150,6 +158,7 @@ export function followFaceLook(
     hewCover: { value: 0 },
     hewTag: { value: new THREE.Color(0xffffff) },
     hewFlip: { value: 0 },
+    hewDim: { value: 0 },
   }
   m.userData.look = mine
   const own = m.onBeforeCompile
@@ -189,7 +198,7 @@ export function followFaceLook(
     fragment = replaced(
       fragment,
       '#include <opaque_fragment>',
-      'outgoingLight = mix( diffuseColor.rgb, outgoingLight, hewShade );\n#include <opaque_fragment>',
+      'outgoingLight = mix( mix( diffuseColor.rgb, outgoingLight, hewShade ), hewBackdrop, hewDim );\n#include <opaque_fragment>',
     )
     fragment = replaced(
       fragment,

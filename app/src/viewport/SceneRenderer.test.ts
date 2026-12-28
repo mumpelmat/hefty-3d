@@ -41,6 +41,7 @@ import { ScaleTool } from '../tools/ScaleTool'
 import type { NodeRef } from '../panels/treeModel'
 import { setThemeSetting } from '../settings/theme'
 import { createFatLineContext } from './fatLine'
+import { ownLook } from './faceLook'
 import { expandByVisibleObject } from './visibleBounds'
 import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
@@ -342,6 +343,11 @@ function materializedGroups(root: THREE.Group): THREE.Group[] {
     if (o instanceof THREE.Group && o.name.startsWith('Instance_')) out.push(o)
   })
   return out
+}
+
+/** How far a face goes toward the backdrop, as what surrounds an edit. */
+function faceDim(m: THREE.Material): number {
+  return ownLook(m)!.hewDim.value
 }
 
 function batchMaterial(mesh: THREE.InstancedMesh): THREE.MeshPhongMaterial {
@@ -1729,11 +1735,14 @@ describe('SceneRenderer — hidden/selected/isolation interactions (RR17)', () =
     expect(faceMat.opacity).toBe(1)
     // ...its batch slot is suppressed so it doesn't double-draw...
     expect(slotMatrices(batch).filter(isDegenerate)).toHaveLength(1)
-    // ...and the remaining batched placements dim — the theme-tuned
+    // ...and the remaining batched placements dim, opaque: their faces go
+    // toward the backdrop and their edges fade by the theme-tuned
     // CONTEXT_DIM_OPACITY (component-edit-parity.md Finding 2; this suite
     // runs in the node env, where `getResolvedTheme()` has no `matchMedia`
     // to resolve 'auto' against and falls back to 'dark').
-    expect(batchMaterial(batch).opacity).toBeCloseTo(0.55)
+    expect(batchMaterial(batch).opacity).toBe(1)
+    expect(batchMaterial(batch).transparent).toBe(false)
+    expect(faceDim(batchMaterial(batch))).toBeCloseTo(0.35)
     const batchEdges = instancedEdges(renderer.instancesGroup)[0]
     expect((batchEdges.material as THREE.LineBasicMaterial).opacity).toBeCloseTo(0.55)
 
@@ -1742,7 +1751,7 @@ describe('SceneRenderer — hidden/selected/isolation interactions (RR17)', () =
     // Exit: the placement returns to its batch, and the batch un-dims.
     expect(renderer.instancesGroup.getObjectByName('Instance_11')).toBeUndefined()
     expect(slotMatrices(batch).filter(isDegenerate)).toHaveLength(0)
-    expect(batchMaterial(batch).opacity).toBe(1)
+    expect(faceDim(batchMaterial(batch))).toBe(0)
     expect((batchEdges.material as THREE.LineBasicMaterial).opacity).toBe(1)
   })
 
@@ -2127,11 +2136,13 @@ describe('SceneRenderer — definition-owned sketch rendering (component-edit-pa
 })
 
 describe('SceneRenderer — edit-context dimming (component-edit-parity.md Finding 2)', () => {
-  // These literals mirror `CONTEXT_DIM_OPACITY` in SceneRenderer.ts — kept
+  // These literals mirror `CONTEXT_DIM_OPACITY` (lines) and
+  // `CONTEXT_FACE_DIM` (faces) in SceneRenderer.ts — kept
   // as plain numbers here (not exported) so this suite pins the OBSERVABLE
-  // contract (what opacity actually lands on the geometry) rather than
+  // contract (what actually lands on the geometry) rather than
   // reaching into the module's internals.
   const DIM = { light: 0.65, dark: 0.55 } as const
+  const FACE_DIM = { light: 0.3, dark: 0.35 } as const
 
   afterEach(() => {
     // `theme.ts` is a module-level singleton — restore the default so a
@@ -2155,7 +2166,7 @@ describe('SceneRenderer — edit-context dimming (component-edit-parity.md Findi
   }
 
   for (const theme of ['light', 'dark'] as const) {
-    it(`${theme} theme: edited instance ≈ full opacity; its sibling and the world dim to ${DIM[theme]}`, () => {
+    it(`${theme} theme: the edited instance is drawn in full; its sibling and the world go back, opaque, by ${FACE_DIM[theme]}`, () => {
       setThemeSetting(theme)
       const scene = makeMixedScene()
       const renderer = new SceneRenderer(new THREE.Scene(), scene)
@@ -2167,28 +2178,32 @@ describe('SceneRenderer — edit-context dimming (component-edit-parity.md Findi
       renderer.setActiveContext(new Set([2n]), new Set([10n]))
 
       // World object 1n: never the thing being edited from inside an
-      // instance context, so it takes the theme's dim value.
-      expect(facesMaterial(renderer.objectsGroup, 'Object_1').opacity).toBeCloseTo(DIM[theme])
+      // instance context, so it takes the theme's dim value. It stays
+      // opaque: nothing behind it shows through.
+      const world = facesMaterial(renderer.objectsGroup, 'Object_1')
+      expect(faceDim(world)).toBeCloseTo(FACE_DIM[theme])
+      expect(world).toMatchObject({ opacity: 1, transparent: false, depthWrite: true })
 
-      // Edited instance (10n): materializes at (near-)full opacity.
+      // Edited instance (10n): materializes in full.
       const edited = renderer.instancesGroup.getObjectByName('Instance_10') as THREE.Group
       expect(edited).toBeDefined()
       const editedFace = edited.children.find((c) => (c as THREE.Mesh).isMesh === true) as THREE.Mesh
       const editedMat = (Array.isArray(editedFace.material) ? editedFace.material[0] : editedFace.material) as THREE.MeshPhongMaterial
       expect(editedMat.opacity).toBe(1)
+      expect(faceDim(editedMat)).toBe(0)
 
       // Sibling instance (11n) of the SAME definition: stays batched (never
       // individually lit) and its batch dims — this is the placement the
       // pre-fix bug dimmed identically to the edited one, since member ids
       // alone can't tell two instances of one definition apart.
       const batch = instancedBatches(renderer.instancesGroup)[0]
-      expect(batchMaterial(batch).opacity).toBeCloseTo(DIM[theme])
+      expect(faceDim(batchMaterial(batch))).toBeCloseTo(FACE_DIM[theme])
+      expect(batchMaterial(batch).opacity).toBe(1)
 
-      // Exiting the context restores everyone to full opacity regardless of
-      // theme.
+      // Exiting the context restores everyone regardless of theme.
       renderer.setActiveContext(null, null)
-      expect(facesMaterial(renderer.objectsGroup, 'Object_1').opacity).toBe(1)
-      expect(batchMaterial(instancedBatches(renderer.instancesGroup)[0]).opacity).toBe(1)
+      expect(faceDim(facesMaterial(renderer.objectsGroup, 'Object_1'))).toBe(0)
+      expect(faceDim(batchMaterial(instancedBatches(renderer.instancesGroup)[0]))).toBe(0)
     })
   }
 
@@ -3372,7 +3387,7 @@ describe('SceneRenderer — whole-model render mode (X-ray / Wireframe)', () => 
     expect(m.version).toBe(v2)
   })
 
-  it('X-ray multiplies in the per-material opacity and the isolation dim', () => {
+  it('X-ray multiplies in the per-material opacity; what surrounds the editing context goes back on top of it', () => {
     const renderer = new SceneRenderer(new THREE.Scene(), makeScene({ objects: { '1': true } }))
     renderer.refresh()
     const m = facesMaterial(renderer.objectsGroup, 'Object_1')
@@ -3380,9 +3395,11 @@ describe('SceneRenderer — whole-model render mode (X-ray / Wireframe)', () => 
     renderer.setRenderMode('xray')
     expect(m.opacity).toBeCloseTo(0.2)
     renderer.setActiveContext(new Set([99n]), null)
-    expect(m.opacity).toBeCloseTo(0.4 * 0.5 * 0.55)
+    expect(m.opacity).toBeCloseTo(0.2)
+    expect(faceDim(m)).toBeCloseTo(0.35)
     renderer.setActiveContext(null, null)
     expect(m.opacity).toBeCloseTo(0.2)
+    expect(faceDim(m)).toBe(0)
   })
 
   it('the clay view covers opaque faces, glass only when asked, and never the exported material', () => {
@@ -4344,14 +4361,16 @@ describe('SceneRenderer — reflective materials: view factors (D7)', () => {
     const renderer = glassHost()
     renderer.setActiveContext(new Set([99n]), null)
     const m = objectMat(renderer, 1)
-    const dim = m.userData.viewFade as number
-    expect(dim).toBeGreaterThan(0)
-    expect(dim).toBeLessThan(1)
-    expectFade(m, dim)
+    // The dim is the face shader's, over the reflection too: the material
+    // is as see-through as it is anywhere else.
+    expect(faceDim(m)).toBeCloseTo(0.35)
+    expectFade(m, 1)
     renderer.setRenderMode('xray')
-    expectFade(m, dim * 0.4)
+    expect(faceDim(m)).toBeCloseTo(0.35)
+    expectFade(m, 0.4)
     renderer.setRenderMode('shaded')
     renderer.setActiveContext(null, null)
+    expect(faceDim(m)).toBe(0)
     expectFade(m, 1)
   })
 
@@ -4391,9 +4410,10 @@ describe('SceneRenderer — reflective materials: view factors (D7)', () => {
     expectFade(loose(), 0.4, 1)
     renderer.setRenderMode('shaded')
     renderer.setActiveContext(new Set([99n]), new Set())
-    expect(batched().userData.viewFade).toBeLessThan(1)
-    expectFade(batched(), batched().userData.viewFade as number, 1)
-    expect(loose().userData.viewFade).toBeCloseTo(batched().userData.viewFade as number)
+    expect(faceDim(batched())).toBeCloseTo(0.35)
+    expectFade(batched(), 1, 1)
+    expect(faceDim(loose())).toBeCloseTo(0.35)
+    expectFade(loose(), 1, 1)
   })
 
   it('wireframe hides reflective faces as it does any other', () => {
