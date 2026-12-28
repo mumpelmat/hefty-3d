@@ -7,7 +7,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import {
   WelcomeScreen,
-  BUNDLED_SAMPLES,
   GETTING_STARTED_URL,
 } from './WelcomeScreen'
 import { getShowWelcome, setShowWelcome } from '../settings/welcomeScreen'
@@ -18,7 +17,7 @@ function makeProps() {
     onClose: vi.fn(),
     onOpen: vi.fn(),
     onOpenRecent: vi.fn(),
-    onOpenSample: vi.fn(),
+    onOpenLibraryModels: vi.fn(),
     onOpenWebRecent: vi.fn(),
     showOnStartup: true,
     onShowOnStartupChange: vi.fn(),
@@ -41,32 +40,31 @@ describe('WelcomeScreen beta note', () => {
     )
   })
 
-  it('shows nothing extra in a normal build', () => {
+  it('shows the version, and nothing about a beta, in a normal build', () => {
     vi.stubGlobal('__HEW_BETA__', false)
+    vi.stubGlobal('__HEW_VERSION__', '1.7.1')
     render(<WelcomeScreen {...makeProps()} />)
+    expect(screen.getByTestId('welcome-version')).toHaveTextContent('Version 1.7.1')
     expect(screen.queryByTestId('welcome-beta-note')).toBeNull()
     expect(screen.queryByText(/Beta build/)).toBeNull()
   })
 })
 
 describe('WelcomeScreen', () => {
-  it('renders the dialog with both bundled samples and the guide link', () => {
+  it('renders the dialog with the ways in and the guide link', () => {
     render(<WelcomeScreen {...makeProps()} />)
     expect(screen.getByRole('dialog', { name: /welcome to hefty/i })).toBeInTheDocument()
-    expect(screen.getByText('Wall Clock')).toBeInTheDocument()
-    expect(screen.getByText('Café Table')).toBeInTheDocument()
+    expect(screen.getByText('Open a file…')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: /getting-started guide/i })
     expect(link).toHaveAttribute('href', GETTING_STARTED_URL)
     expect(link).toHaveAttribute('target', '_blank')
   })
 
-  it('clicking a sample reports that sample entry', () => {
+  it('leads to the models in the Library', () => {
     const props = makeProps()
     render(<WelcomeScreen {...props} />)
-    fireEvent.click(screen.getByText('Café Table'))
-    expect(props.onOpenSample).toHaveBeenCalledWith(
-      BUNDLED_SAMPLES.find((s) => s.file === 'cafe-table.hew'),
-    )
+    fireEvent.click(screen.getByText('Models in the Library…'))
+    expect(props.onOpenLibraryModels).toHaveBeenCalledTimes(1)
   })
 
   it('hides the Recent section when empty and lists basenames (capped at 5) when not', () => {

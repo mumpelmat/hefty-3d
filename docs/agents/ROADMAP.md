@@ -2012,9 +2012,10 @@ below.
 - Stage-aware status-bar guidance: every tool tells you what to do next
   ("Click the opposite corner — or type exact dimensions"), updating live
   as the gesture advances
-- A welcome screen on bare launches: recent files, the bundled samples,
-  and a getting-started link, with a persisted "show on startup" toggle
-- Bundled sample models, generated through the kernel's own API: a wall
+- A welcome screen on bare launches: the version, recent files, the
+  Library's models, and a getting-started link, with a persisted "show on
+  startup" toggle
+- Sample models for the test suite (`app/e2e/fixtures/samples/`), generated through the kernel's own API: a wall
   clock (a true-curve oak rim, twelve brass hour markers as component
   instances, grouped hands, a translucent glass cover on a tag) and a
   café table (a textured oak top on walnut cylinder legs, crossed

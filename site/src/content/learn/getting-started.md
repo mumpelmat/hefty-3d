@@ -10,7 +10,7 @@ Rather than draw one lonely box, you'll build a real project: a little desk-orga
 
 ## 1. Choose centimeters on the welcome screen
 
-On a fresh launch, a welcome screen offers the ability to start modeling in the blank document, open a file, or load a bundled sample.
+On a fresh launch, a welcome screen offers the ability to start modeling in the blank document, open a file, or look at the models in your [Library](/learn/library/). It also shows which version you have.
 
 Before moving on, set the **Units** dropdown. This guide works in centimeters, so choose **Centimeters**.
 
@@ -20,7 +20,7 @@ Every step below types its unit explicitly, so any setting works — but with ce
 
 Click **Start modeling** to head into the blank document.
 
-![The welcome screen on a fresh launch: sample models, an Open card, and the Units dropdown set to Centimeters](/docs/welcome-screen.webp)
+![The welcome screen on a fresh launch: the version under the logo, the Open cards, and the Units dropdown set to Centimeters](/docs/welcome-screen.webp)
 
 (Did you turn the welcome screen off earlier? The same choice lives in [Settings](/learn/settings/).)
 

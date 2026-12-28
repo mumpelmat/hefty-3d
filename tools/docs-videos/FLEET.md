@@ -78,9 +78,9 @@ two reference scenes before writing anything.
 - `h.iso()` resets the camera (also `Top`/`Front` buttons by role).
   `h.orbit(dx, dy, ms)` = middle-drag. Pan = right-button drag via
   `page.mouse` with `{ button: 'right' }`. Zoom = `page.mouse.wheel`.
-- `startCapture({ sample: 'Café Table' })` loads the bundled sample:
+- `startCapture({ sample: 'Café Table' })` loads the sample model:
   objects `Tabletop`, `Pen Cup`, group `Base`; badge "2 objects ✓ solid";
-  document title "Café Table". Textured, ready to film.
+  document title "cafe-table.hew". Textured, ready to film.
 - `Escape` exits/steps back any tool. `Cmd-Z` = `page.keyboard.press('Meta+z')`.
 - The status bar (bottom) names the active tool + next step — good shot
   material; the solid badge lives bottom-right.

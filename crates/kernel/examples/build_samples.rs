@@ -1,4 +1,4 @@
-//! Builds the bundled sample models through the public [`Document`] API —
+//! Builds the sample models of the test suite through the public [`Document`] API —
 //! the same operations the app performs — and writes them as `.hew` files.
 //! Because the kernel is deterministic, regenerating produces byte-stable
 //! output; the samples double as living exercises of the real modeling
@@ -6,7 +6,7 @@
 //! rotated poses, groups, tags, textured materials, guides).
 //!
 //! Usage: `cargo run -p kernel --example build_samples -- <out-dir>`
-//! (the repo's bundled copies live in `app/public/samples/`).
+//! (the repo's copies live in `app/e2e/fixtures/samples/`).
 //!
 //! Texture assets are CC0 color maps embedded at build time — see
 //! `sample_assets/README.md` for provenance.

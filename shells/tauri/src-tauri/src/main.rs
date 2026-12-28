@@ -3409,6 +3409,7 @@ fn library_window_url(side: Option<&str>) -> &'static str {
     match side {
         Some("plugins") => "index.html#library/plugins",
         Some("materials") => "index.html#library/materials",
+        Some("models") => "index.html#library/models",
         _ => "index.html#library",
     }
 }
@@ -3419,6 +3420,7 @@ fn library_side_payload(side: Option<&str>) -> Option<serde_json::Value> {
     match side {
         Some("plugins") => Some(serde_json::json!({ "side": "plugins" })),
         Some("materials") => Some(serde_json::json!({ "side": "materials" })),
+        Some("models") => Some(serde_json::json!({ "side": "models" })),
         _ => None,
     }
 }
@@ -3427,7 +3429,8 @@ fn library_side_payload(side: Option<&str>) -> Option<serde_json::Value> {
 /// Settings-window pattern, but resizable: the Library is a working
 /// surface, not a fixed-form preferences pane. `side` asks for one side of
 /// the window (`"plugins"`, or `"materials"`: the Library side on its
-/// Materials row, for the Materials palette); without it a new window opens on the Library
+/// Materials row, for the Materials palette, or `"models"`: on its Models
+/// row, for the welcome screen); without it a new window opens on the Library
 /// and an open one stays as it is.
 #[tauri::command]
 async fn open_library_window(app: tauri::AppHandle, side: Option<String>) -> Result<(), String> {
@@ -7531,6 +7534,10 @@ mod tests {
             library_window_url(Some("materials")),
             "index.html#library/materials"
         );
+        assert_eq!(
+            library_window_url(Some("models")),
+            "index.html#library/models"
+        );
         // A side nobody defined is the Library, and never reaches the URL.
         for unknown in ["", "library", "Plugins", "plugins/x", "../x", "plugins#"] {
             assert_eq!(
@@ -7551,6 +7558,10 @@ mod tests {
         assert_eq!(
             library_side_payload(Some("materials")),
             Some(serde_json::json!({ "side": "materials" }))
+        );
+        assert_eq!(
+            library_side_payload(Some("models")),
+            Some(serde_json::json!({ "side": "models" }))
         );
         // With no side the window is only focused: its side does not change.
         assert_eq!(library_side_payload(None), None);

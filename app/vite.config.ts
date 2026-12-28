@@ -156,16 +156,15 @@ function stripPreviewRegistry(): Plugin {
         },
 
         workbox: {
-          // Precache the app shell (js, css, html), icons, the Rust kernel WASM,
-          // and the bundled sample models (.hew — the welcome screen fetches
-          // them, so they must work offline too).
+          // Precache the app shell (js, css, html), icons, and the Rust
+          // kernel WASM.
           // The optimized WASM kernel is about 16.1 MiB; the ceiling sits at
           // 18 MiB so kernel growth fails the build here rather than silently
           // dropping the WASM from the precache.
           // The four Noto files Save PDF embeds (src/print/pdfFonts.ts) are
           // precached too, so the PDF fonts work offline; `NotoSans*` is the
           // Sans and Sans Arabic files and not the 3D Text fonts.
-          globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico,hew}', 'assets/NotoSans*.ttf'],
+          globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico}', 'assets/NotoSans*.ttf'],
           // Test lanes build against an unoptimized (--no-opt) kernel of ~18 MB
           // (the harness-enabled desktop build, VITE_HEW_TEST=1, or a lane that
           // sets HEW_UNOPTIMIZED_WASM=1) and are never shipped, so they get a

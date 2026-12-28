@@ -40,7 +40,7 @@ const getPlugins = (page: Page): Locator => page.getByRole('region', { name: 'Ge
 const pkgOf = (file: string, id: string, name: string): Pkg => ({ buffer: readFileSync(join(PACKAGES, file)), id, name })
 const alpha100 = pkgOf('alpha-1.0.0.hewplugin', ALPHA, 'Alpha')
 const alpha120 = pkgOf('alpha-1.2.0.hewplugin', ALPHA, 'Alpha')
-const SAMPLE_DOC = resolve(HERE, '../public/samples/cafe-table.hew')
+const SAMPLE_DOC = resolve(HERE, 'fixtures/samples/cafe-table.hew')
 const START_CHECK_LINE = 'Hefty checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
 const GONE = 'This version is no longer available.'
 const CHECK_LABEL = 'Check for new and changed items'

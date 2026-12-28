@@ -1707,8 +1707,8 @@ msgid "A fillet that runs into this one can't be rebuilt after that change. Chan
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
-msgstr ""
+#~ msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
+#~ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "A group can't be moved into itself or into one of its own members. Pick a different group, or move it out to the top level."
@@ -1799,8 +1799,8 @@ msgid "A program on this computer asked to load a plugin from this folder:"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
-msgstr ""
+#~ msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
+#~ msgstr ""
 
 #: src/scenes/scenesModel.ts
 msgid "A Scene named \"{name}\" already exists."
@@ -2611,6 +2611,10 @@ msgstr ""
 msgid "Beta build {betaVersion}. Files saved here may not open in the released Hefty."
 msgstr ""
 
+#: src/panels/WelcomeScreen.tsx
+#~ msgid "Beta build {version}. Files saved here may not open in the released Hefty."
+#~ msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "bevel"
 msgstr ""
@@ -2809,8 +2813,8 @@ msgid "CAD light"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Café Table"
-msgstr ""
+#~ msgid "Café Table"
+#~ msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -4339,8 +4343,8 @@ msgid "Couldn't open the picture: {reason}"
 msgstr ""
 
 #: src/App.tsx
-msgid "Couldn't open the sample: {reason}"
-msgstr ""
+#~ msgid "Couldn't open the sample: {reason}"
+#~ msgstr ""
 
 #: src/panels/PrintDialog.tsx
 msgid "Couldn’t open the system print dialog."
@@ -5939,6 +5943,10 @@ msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Finish what you're doing first, then try again."
+msgstr ""
+
+#: src/panels/WelcomeScreen.tsx
+msgid "Finished models to open or to place in your own."
 msgstr ""
 
 #: src/kernelErrors.ts
@@ -9212,6 +9220,10 @@ msgstr ""
 msgid "Models"
 msgstr ""
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Models in the Library…"
+msgstr ""
+
 #: src/tools/toolRegistry.ts
 msgid "Modify"
 msgstr ""
@@ -9701,7 +9713,11 @@ msgid "No messages yet."
 msgstr ""
 
 #: src/panels/LibraryDialog.tsx
-msgid "No models here yet."
+#~ msgid "No models here yet."
+#~ msgstr ""
+
+#: src/panels/LibraryDialog.tsx
+msgid "No models here yet. Save a whole document with File ▸ Save to Library…"
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -12642,8 +12658,8 @@ msgid "same shape"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Sample models"
-msgstr ""
+#~ msgid "Sample models"
+#~ msgstr ""
 
 #: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
@@ -17423,6 +17439,10 @@ msgstr ""
 msgid "Version {pluginVersion}"
 msgstr ""
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Version {version}"
+msgstr ""
+
 #: src/plugins/InstalledPane.tsx
 msgid "Version {version} is on the Hew plugin list."
 msgstr ""
@@ -17553,8 +17573,8 @@ msgid "wall"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Wall Clock"
-msgstr ""
+#~ msgid "Wall Clock"
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "wall thickness"

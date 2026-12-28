@@ -49,7 +49,7 @@ test('unified Open, via Welcome "Open a file…": a .hew pick loads straight thr
 }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.removeItem('hew.settings.showWelcome'))
-  await armFilePicker(page, 'wall-clock.hew', fixture('public/samples/wall-clock.hew'))
+  await armFilePicker(page, 'wall-clock.hew', fixture('e2e/fixtures/samples/wall-clock.hew'))
 
   const welcome = page.getByRole('dialog', { name: /welcome to hefty/i })
   await expect(welcome).toBeVisible()

@@ -398,7 +398,7 @@ async function openFile(page, path) {
   await wait(page, 600)
 }
 const DESK = resolve(process.env.HOME, 'Documents/Hew/desk-set.hew')
-const CAFE = resolve(APP_DIR, 'public/samples/cafe-table.hew')
+const CAFE = resolve(APP_DIR, 'e2e/fixtures/samples/cafe-table.hew')
 
 
 /** Same as File > Open but without a title: load saved bytes straight in. */

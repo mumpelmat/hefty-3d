@@ -335,7 +335,7 @@ test('palette: clicking dead space inside the dialog keeps focus in the search f
 // Welcome screen
 // ---------------------------------------------------------------------------
 
-test('welcome screen: appears on a first bare launch and a sample opens end-to-end', async ({
+test('welcome screen: appears on a first bare launch with the version, and leads to the models in the Library', async ({
   page,
 }) => {
   // The suite-wide storageState seeds the opt-out so every other spec boots
@@ -349,11 +349,10 @@ test('welcome screen: appears on a first bare launch and a sample opens end-to-e
   const dialog = page.getByRole('dialog', { name: /welcome to hefty/i })
   await expect(dialog).toBeVisible()
 
-  // Opening a bundled sample exercises the whole path: fetch from the served
-  // public/ dir, kernel load, dialog dismissal, scene populated.
-  await dialog.getByText('Wall Clock').click()
+  await expect(dialog.getByTestId('welcome-version')).toHaveText(/^Version \d+\.\d+\.\d+/)
+
+  // The Library opens on its Models row, which says how to fill it.
+  await dialog.getByText('Models in the Library…').click()
   await expect(dialog).not.toBeVisible()
-  await page.waitForFunction(() => (window.__hew_test?.getObjectCount() ?? 0) > 0, null, {
-    timeout: 15_000,
-  })
+  await expect(page.getByText('No models here yet. Save a whole document with File ▸ Save to Library…')).toBeVisible()
 })

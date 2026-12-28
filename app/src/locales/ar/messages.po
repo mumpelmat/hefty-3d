@@ -1678,8 +1678,8 @@ msgid "A fillet that runs into this one can't be rebuilt after that change. Chan
 msgstr "لا يمكن إعادة بناء تقويس يتقاطع مع هذا التقويس بعد ذلك التغيير. غيّر ذلك التقويس أو أزله أولاً."
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
-msgstr "قطعة مكتملة: حلقة من خشب البلوط بمنحنيات حقيقية، وعلامات ساعات نحاسية كمكونات، وغطاء زجاجي شبه شفاف."
+#~ msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
+#~ msgstr "قطعة مكتملة: حلقة من خشب البلوط بمنحنيات حقيقية، وعلامات ساعات نحاسية كمكونات، وغطاء زجاجي شبه شفاف."
 
 #: src/kernelErrors.ts
 msgid "A group can't be moved into itself or into one of its own members. Pick a different group, or move it out to the top level."
@@ -1770,8 +1770,8 @@ msgid "A program on this computer asked to load a plugin from this folder:"
 msgstr "طلب برنامج على هذا الحاسوب تحميل إضافة من هذا المجلد:"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
-msgstr "طاولة مستديرة بسطح من بلوط بخامة، وأرجل أسطوانية من الجوز، وعوارض متقاطعة، وكوب أقلام موضوع عليها."
+#~ msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
+#~ msgstr "طاولة مستديرة بسطح من بلوط بخامة، وأرجل أسطوانية من الجوز، وعوارض متقاطعة، وكوب أقلام موضوع عليها."
 
 #: src/scenes/scenesModel.ts
 msgid "A Scene named \"{name}\" already exists."
@@ -2572,6 +2572,10 @@ msgstr "BETA"
 msgid "Beta build {betaVersion}. Files saved here may not open in the released Hefty."
 msgstr "إصدار تجريبي {betaVersion}. قد لا تُفتح الملفات المحفوظة هنا في إصدار Hefty الرسمي."
 
+#: src/panels/WelcomeScreen.tsx
+#~ msgid "Beta build {version}. Files saved here may not open in the released Hefty."
+#~ msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "bevel"
 msgstr "شطف"
@@ -2770,8 +2774,8 @@ msgid "CAD light"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Café Table"
-msgstr "طاولة المقهى"
+#~ msgid "Café Table"
+#~ msgstr "طاولة المقهى"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -4280,8 +4284,8 @@ msgid "Couldn't open the picture: {reason}"
 msgstr "تعذّر فتح الصورة: {reason}"
 
 #: src/App.tsx
-msgid "Couldn't open the sample: {reason}"
-msgstr "تعذّر فتح النموذج التجريبي: {reason}"
+#~ msgid "Couldn't open the sample: {reason}"
+#~ msgstr "تعذّر فتح النموذج التجريبي: {reason}"
 
 #: src/panels/PrintDialog.tsx
 msgid "Couldn’t open the system print dialog."
@@ -5878,6 +5882,10 @@ msgstr "أنهِ تحرير المكوّن قبل تغيير محاوره."
 #: src/kernelErrors.ts
 msgid "Finish what you're doing first, then try again."
 msgstr "أنهِ ما تعمل عليه أولاً، ثم حاول مرة أخرى."
+
+#: src/panels/WelcomeScreen.tsx
+msgid "Finished models to open or to place in your own."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Finishing this step needed the drawing it just closed and couldn't find it, so nothing was placed and the model was left unchanged. If this keeps happening, use Report Bug to capture the session."
@@ -9145,6 +9153,10 @@ msgstr ""
 msgid "Models"
 msgstr "النماذج"
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Models in the Library…"
+msgstr ""
+
 #: src/tools/toolRegistry.ts
 msgid "Modify"
 msgstr "تعديل"
@@ -9629,8 +9641,12 @@ msgid "No messages yet."
 msgstr "لا رسائل بعد."
 
 #: src/panels/LibraryDialog.tsx
-msgid "No models here yet."
-msgstr "لا توجد نماذج هنا بعد."
+#~ msgid "No models here yet."
+#~ msgstr "لا توجد نماذج هنا بعد."
+
+#: src/panels/LibraryDialog.tsx
+msgid "No models here yet. Save a whole document with File ▸ Save to Library…"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "No object became solid. To undo what did change, choose Edit ▸ Undo."
@@ -12546,8 +12562,8 @@ msgid "same shape"
 msgstr "الشكل نفسه"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Sample models"
-msgstr "نماذج تجريبية"
+#~ msgid "Sample models"
+#~ msgstr "نماذج تجريبية"
 
 #: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
@@ -17265,6 +17281,10 @@ msgstr "يتطلب الإصدار {newer} إصدارًا أحدث من Hew."
 msgid "Version {pluginVersion}"
 msgstr "الإصدار {pluginVersion}"
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Version {version}"
+msgstr ""
+
 #: src/plugins/InstalledPane.tsx
 msgid "Version {version} is on the Hew plugin list."
 msgstr "الإصدار {version} موجود في قائمة إضافات Hew."
@@ -17395,8 +17415,8 @@ msgid "wall"
 msgstr "جدار"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Wall Clock"
-msgstr "ساعة حائط"
+#~ msgid "Wall Clock"
+#~ msgstr "ساعة حائط"
 
 #: src/palette/registry.ts
 msgid "wall thickness"

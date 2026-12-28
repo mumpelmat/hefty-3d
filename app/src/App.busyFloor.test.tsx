@@ -808,7 +808,7 @@ describe('the welcome list (D22)', () => {
   it.each([
     ['Open', () => probe.welcome.onOpen()],
     ['a recent file', () => probe.welcome.onOpenRecent('/models/a.hew')],
-    ['a sample', () => probe.welcome.onOpenSample({ file: 'chair.hew', title: 'Chair' })],
+    ['the models in the Library', () => probe.welcome.onOpenLibraryModels()],
     [
       'a browser recent',
       () => {

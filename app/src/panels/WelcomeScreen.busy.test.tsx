@@ -6,7 +6,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setBusy } from '../api/busyState'
-import { BUNDLED_SAMPLES, WelcomeScreen } from './WelcomeScreen'
+import { WelcomeScreen } from './WelcomeScreen'
 
 const REASON = 'Waiting for Cut List to finish'
 const hold = () => act(() => setBusy({ plugin: 'com.example.parts', pluginName: 'Parts', label: 'Cut List', startedAt: 0, cancel: () => {} }))
@@ -19,7 +19,7 @@ const props = () => ({
   onClose: vi.fn(),
   onOpen: vi.fn(),
   onOpenRecent: vi.fn(),
-  onOpenSample: vi.fn(),
+  onOpenLibraryModels: vi.fn(),
   webRecents: [{ id: 'r1', name: 'bench.hew', timestamp: 0 }] as never,
   onOpenWebRecent: vi.fn(),
   showOnStartup: true,
@@ -30,7 +30,7 @@ const props = () => ({
 
 /** The buttons that open a document. */
 const openers = () =>
-  [/shed\.hew/, /bench\.hew/, /Open a file/, ...BUNDLED_SAMPLES.map((s) => new RegExp(s.title))].map(
+  [/shed\.hew/, /bench\.hew/, /Open a file/, /Models in the Library/].map(
     (name) => screen.getByRole('button', { name }) as HTMLButtonElement,
   )
 
@@ -44,7 +44,7 @@ describe('WelcomeScreen while the document is held (D22)', () => {
       expect(button.title, button.textContent ?? '').toBe(REASON)
       fireEvent.click(button)
     }
-    expect([p.onOpen, p.onOpenRecent, p.onOpenWebRecent, p.onOpenSample].flatMap((f) => f.mock.calls)).toEqual([])
+    expect([p.onOpen, p.onOpenRecent, p.onOpenWebRecent, p.onOpenLibraryModels].flatMap((f) => f.mock.calls)).toEqual([])
   })
 
   it('leaves Start modeling, units and the startup switch working', () => {

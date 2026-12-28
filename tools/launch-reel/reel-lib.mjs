@@ -22,6 +22,7 @@ const { chromium } = require('@playwright/test');
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { basename } from 'path';
 import { loadavg } from 'os';
+import { openSample } from '../samples.mjs';
 
 export const APP = 'http://localhost:5199/';
 export const W = 1920, H = 1080;
@@ -82,7 +83,7 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
  * Launch the app, hide its chrome, and return the gesture helpers.
  *   out      capture directory (video + capture-meta.json + stills)
  *   units    welcome-screen units selection
- *   sample   bundled sample to open instead of a blank document
+ *   sample   sample model (tools/samples.mjs) to open instead of a blank document
  *   model    absolute path of a .hew to drop onto the blank document
  */
 export async function startCapture({ out, units = 'Centimeters', sample = null, model = null,
@@ -113,13 +114,9 @@ export async function startCapture({ out, units = 'Centimeters', sample = null, 
   await page.goto(APP);
   await page.getByRole('button', { name: 'Start modeling' }).waitFor({ timeout: 20000 });
   await page.locator('select').first().selectOption({ label: units });
-  if (sample) {
-    await page.getByText(sample, { exact: false }).first().click();
-    await page.waitForTimeout(3500);
-  } else {
-    await page.getByRole('button', { name: 'Start modeling' }).click();
-    await page.waitForTimeout(1000);
-  }
+  await page.getByRole('button', { name: 'Start modeling' }).click();
+  await page.waitForTimeout(1000);
+  if (sample) await openSample(page, sample);
   const dismiss = page.getByRole('button', { name: 'Dismiss' });
   if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
 

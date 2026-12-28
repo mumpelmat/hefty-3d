@@ -1667,8 +1667,8 @@ msgid "A fillet that runs into this one can't be rebuilt after that change. Chan
 msgstr "Скругление, которое смыкается с этим, нельзя перестроить после такого изменения. Сначала измените или удалите то скругление."
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
-msgstr "Готовое изделие: обод из дуба с истинными кривыми, латунные часовые метки как компоненты и полупрозрачная стеклянная крышка."
+#~ msgid "A finished piece: true-curve oak rim, brass hour markers as components, and a translucent glass cover."
+#~ msgstr "Готовое изделие: обод из дуба с истинными кривыми, латунные часовые метки как компоненты и полупрозрачная стеклянная крышка."
 
 #: src/kernelErrors.ts
 msgid "A group can't be moved into itself or into one of its own members. Pick a different group, or move it out to the top level."
@@ -1751,8 +1751,8 @@ msgid "A program on this computer asked to load a plugin from this folder:"
 msgstr "Программа на этом компьютере просит загрузить плагин из этой папки:"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
-msgstr "Круглый стол с текстурной дубовой столешницей, ореховыми цилиндрическими ножками, перекрёстными проножками и стоящим на нём стаканом для ручек."
+#~ msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
+#~ msgstr "Круглый стол с текстурной дубовой столешницей, ореховыми цилиндрическими ножками, перекрёстными проножками и стоящим на нём стаканом для ручек."
 
 #: src/scenes/scenesModel.ts
 msgid "A Scene named \"{name}\" already exists."
@@ -2548,6 +2548,10 @@ msgstr "БЕТА"
 msgid "Beta build {betaVersion}. Files saved here may not open in the released Hefty."
 msgstr "Бета-сборка {betaVersion}. Файлы, сохранённые здесь, могут не открыться в выпущенной версии Hefty."
 
+#: src/panels/WelcomeScreen.tsx
+#~ msgid "Beta build {version}. Files saved here may not open in the released Hefty."
+#~ msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "bevel"
 msgstr "фаска"
@@ -2746,8 +2750,8 @@ msgid "CAD light"
 msgstr ""
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Café Table"
-msgstr "Столик кафе"
+#~ msgid "Café Table"
+#~ msgstr "Столик кафе"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -4217,8 +4221,8 @@ msgid "Couldn't open the picture: {reason}"
 msgstr "Не удалось открыть изображение: {reason}"
 
 #: src/App.tsx
-msgid "Couldn't open the sample: {reason}"
-msgstr "Не удалось открыть образец: {reason}"
+#~ msgid "Couldn't open the sample: {reason}"
+#~ msgstr "Не удалось открыть образец: {reason}"
 
 #: src/panels/PrintDialog.tsx
 msgid "Couldn’t open the system print dialog."
@@ -5767,6 +5771,10 @@ msgstr "Завершите редактирование компонента, п
 #: src/kernelErrors.ts
 msgid "Finish what you're doing first, then try again."
 msgstr "Сначала завершите текущее действие, затем повторите попытку."
+
+#: src/panels/WelcomeScreen.tsx
+msgid "Finished models to open or to place in your own."
+msgstr ""
 
 #: src/kernelErrors.ts
 msgid "Finishing this step needed the drawing it just closed and couldn't find it, so nothing was placed and the model was left unchanged. If this keeps happening, use Report Bug to capture the session."
@@ -9018,6 +9026,10 @@ msgstr ""
 msgid "Models"
 msgstr "Модели"
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Models in the Library…"
+msgstr ""
+
 #: src/tools/toolRegistry.ts
 msgid "Modify"
 msgstr "Изменить"
@@ -9498,8 +9510,12 @@ msgid "No messages yet."
 msgstr "Сообщений пока нет."
 
 #: src/panels/LibraryDialog.tsx
-msgid "No models here yet."
-msgstr "Моделей пока нет."
+#~ msgid "No models here yet."
+#~ msgstr "Моделей пока нет."
+
+#: src/panels/LibraryDialog.tsx
+msgid "No models here yet. Save a whole document with File ▸ Save to Library…"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "No object became solid. To undo what did change, choose Edit ▸ Undo."
@@ -12375,8 +12391,8 @@ msgid "same shape"
 msgstr "та же форма"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Sample models"
-msgstr "Примеры моделей"
+#~ msgid "Sample models"
+#~ msgstr "Примеры моделей"
 
 #: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
@@ -17021,6 +17037,10 @@ msgstr "Версии {newer} требуется более новая верси
 msgid "Version {pluginVersion}"
 msgstr "Версия {pluginVersion}"
 
+#: src/panels/WelcomeScreen.tsx
+msgid "Version {version}"
+msgstr ""
+
 #: src/plugins/InstalledPane.tsx
 msgid "Version {version} is on the Hew plugin list."
 msgstr "Версия {version} есть в списке плагинов Hew."
@@ -17151,8 +17171,8 @@ msgid "wall"
 msgstr "стена"
 
 #: src/panels/WelcomeScreen.tsx
-msgid "Wall Clock"
-msgstr "Настенные часы"
+#~ msgid "Wall Clock"
+#~ msgstr "Настенные часы"
 
 #: src/palette/registry.ts
 msgid "wall thickness"

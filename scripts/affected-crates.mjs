@@ -72,7 +72,6 @@ const READ_ACROSS = [
   { re: /^corpus\/curves\//, crate: "api" },
   { re: /^corpus\/refusals\//, crate: "api" },
   { re: /^app\/e2e\/fixtures\//, crate: "kernel" },
-  { re: /^app\/public\/samples\//, crate: "kernel" },
   { re: /^crates\/[^/]+\/tests\/fixtures\/.*\.hew$/, crate: "kernel" },
 ];
 

@@ -1,6 +1,6 @@
 # Sample-model texture assets
 
-Wood color maps embedded into the bundled sample documents by
+Wood color maps embedded into the sample documents by
 `build_samples.rs` (see that example's header for the build command).
 
 Both images are downscaled 512×512 JPEG color maps from

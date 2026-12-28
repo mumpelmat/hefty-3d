@@ -139,7 +139,7 @@ fi
 # ---------------------------------------------------------------------------
 # The app-side paths and corpus/ are fixtures that Rust tests read across
 # crate lines (scripts/affected-crates.mjs has the list).
-if has '^(crates/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|clippy\.toml$|\.?rustfmt\.toml$|\.cargo/|preview-features\.json$|app/e2e/fixtures/|app/public/samples/|corpus/)'; then
+if has '^(crates/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|clippy\.toml$|\.?rustfmt\.toml$|\.cargo/|preview-features\.json$|app/e2e/fixtures/|corpus/)'; then
   step "cargo fmt --check"
   cargo fmt --check
 

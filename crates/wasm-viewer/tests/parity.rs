@@ -1500,7 +1500,7 @@ fn built_document() -> Vec<u8> {
     let c = cube(&mut s, [0.0, 0.0, 4.0], 1.0);
     s.set_node_name(0, a, Some("A".into())).expect("name");
 
-    let png = include_bytes!("../../../app/public/samples/cafe-table.hew");
+    let png = include_bytes!("../../../app/e2e/fixtures/samples/cafe-table.hew");
     let image = stored_entry(png, "textures/tex_0.jpg");
     let textured = s
         .add_texture_material("Wood".into(), 255, 255, 255, 255, &image, 1, 0.5, 0.25)
@@ -1623,7 +1623,7 @@ fn built_document() -> Vec<u8> {
 /// What only an import brings: a mesh and a drawing still marked imported, a
 /// material with a normal map, and annotations carrying tags.
 fn imported_document() -> Vec<u8> {
-    let png = include_bytes!("../../../app/public/samples/cafe-table.hew");
+    let png = include_bytes!("../../../app/e2e/fixtures/samples/cafe-table.hew");
     let image = stored_entry(png, "textures/tex_0.jpg");
     let map = PbrMap {
         image: image.clone(),

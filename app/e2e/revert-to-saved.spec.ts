@@ -16,7 +16,7 @@ declare global {
   }
 }
 
-const bytes = Array.from(readFileSync(resolve(process.cwd(), 'public/samples/wall-clock.hew')))
+const bytes = Array.from(readFileSync(resolve(process.cwd(), 'e2e/fixtures/samples/wall-clock.hew')))
 
 async function armFilePicker(page: Page): Promise<void> {
   await offerSavePicker(page)

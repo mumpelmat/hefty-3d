@@ -259,7 +259,8 @@ export type LibrarySide = 'library' | 'plugins'
 export interface LibrarySideRequest {
   side: LibrarySide
   /** On the Library side, the sidebar row to show (the Materials palette
-   * asks for `material`). Absent, the row stays as it is. */
+   * asks for `material`, the welcome screen
+   * for `model`). Absent, the row stays as it is. */
   category?: LibraryCategory | 'all'
   seq: number
 }
@@ -306,7 +307,7 @@ function emptyCategoryText(category: LibraryCategory | 'all'): string {
     case 'material':
       return tCore`No materials here yet.`
     case 'model':
-      return tCore`No models here yet.`
+      return tCore`No models here yet. Save a whole document with File ▸ Save to Library…`
     case 'profile':
       return tCore`No profiles here yet.`
     case 'style':
@@ -2015,7 +2016,7 @@ export function LibraryDialog({
                     <div>
                       {query !== ''
                         ? t`No items match your search.`
-                        : userItemCount === 0
+                        : userItemCount === 0 && category !== 'model'
                           ? t`Save a selection with “Save to Library” to get started.`
                           : emptyCategoryText(category)}
                     </div>

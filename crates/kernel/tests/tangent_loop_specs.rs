@@ -2101,7 +2101,7 @@ fn every_hew_fixture_in_the_repo_loads_under_the_stricter_validator() {
         "crates/wasm-api/tests/fixtures",
         "crates/skp-export/tests/fixtures",
         "app/e2e/fixtures",
-        "app/public/samples",
+        "app/e2e/fixtures/samples",
     ];
     let mut n = 0;
     for d in dirs {

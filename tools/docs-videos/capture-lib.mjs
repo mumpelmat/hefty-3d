@@ -12,6 +12,7 @@ const require = createRequire(new URL('../../app/package.json', import.meta.url)
 const { chromium } = require('@playwright/test');
 import { mkdirSync, writeFileSync } from 'fs';
 import { loadavg } from 'os';
+import { openSample } from '../samples.mjs';
 
 export const APP = 'http://localhost:5199/';
 export const W = 1920, H = 1080;
@@ -190,13 +191,9 @@ export async function startCapture({ out, headless = true, units = 'Centimeters'
   await page.goto(APP);
   await page.getByRole('button', { name: 'Start modeling' }).waitFor({ timeout: 20000 });
   await page.locator('select').first().selectOption({ label: units });
-  if (sample) {
-    await page.getByText(sample, { exact: false }).first().click();
-    await page.waitForTimeout(3500);   // sample fetch + tessellate + frame
-  } else {
-    await page.getByRole('button', { name: 'Start modeling' }).click();
-    await page.waitForTimeout(1200);
-  }
+  await page.getByRole('button', { name: 'Start modeling' }).click();
+  await page.waitForTimeout(1200);
+  if (sample) await openSample(page, sample);
   const dismiss = page.getByRole('button', { name: 'Dismiss' });
   if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
 

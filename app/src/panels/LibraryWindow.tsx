@@ -115,14 +115,16 @@ export function LibraryWindow() {
       ? { side: 'plugins', seq: 1 }
       : window.location.hash === '#library/materials'
         ? { side: 'library', category: 'material', seq: 1 }
-        : undefined,
+        : window.location.hash === '#library/models'
+          ? { side: 'library', category: 'model', seq: 1 }
+          : undefined,
   )
 
   useEffect(() => {
     const unlisten = listen<{ side?: unknown }>('library-show-side', (event) => {
       const side = event.payload?.side
-      if (side === 'materials') {
-        setSideRequest((prev) => ({ side: 'library', category: 'material', seq: (prev?.seq ?? 0) + 1 }))
+      if (side === 'materials' || side === 'models') {
+        setSideRequest((prev) => ({ side: 'library', category: side === 'models' ? 'model' : 'material', seq: (prev?.seq ?? 0) + 1 }))
         return
       }
       if (side !== 'library' && side !== 'plugins') return
