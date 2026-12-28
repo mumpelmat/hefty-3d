@@ -203,11 +203,12 @@ export function extractDocErrDelegators(libRs: string): string[] {
  * with no kernel enum behind them.
  */
 export const APP_ERROR_CODES = [
-  'DrawingKeepsTags',
   'EnterRefused',
   'ImageUnusable',
   'InvalidSelection',
+  'LockEndOn',
   'NestedComponentInContext',
+  'NotInPlane',
   'RegionNotPushable',
   'RegionSliver',
   'RetypeEnded',

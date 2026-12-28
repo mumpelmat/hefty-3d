@@ -154,6 +154,28 @@ describe('WorldBatches', () => {
     expect(drawnXs(scene, 'faces')).toEqual(faceXs([0, 10]))
   })
 
+  it('draws again an object shown by itself in a chunk that was all hidden', () => {
+    const objects = Array.from({ length: 8 }, (_, i) => object(i * 2))
+    // Two of another look, so hiding them hides one whole chunk.
+    const green = [object(100), object(102)]
+    for (const o of green) {
+      for (const m of o.facesMesh.material as THREE.MeshPhongMaterial[]) m.color.set(0x00ff00)
+    }
+    const { scene, batches, map } = world([...objects, ...green])
+    batches.sync()
+    expect(batches.stats().resting).toBe(10)
+    for (const o of green) o.group.visible = false
+    batches.touchAll()
+    batches.sync()
+    expect(drawnXs(scene, 'faces')).toEqual(faceXs(objects.map((_, i) => i * 2)))
+
+    // Shown again with only that object named, as a fade does.
+    green[0].group.visible = true
+    batches.touch([...map.keys()][objects.length])
+    batches.sync()
+    expect(drawnXs(scene, 'faces')).toEqual(faceXs([...objects.map((_, i) => i * 2), 100]))
+  })
+
   it('hides a kind of part for all of them', () => {
     const { scene, map, batches } = world([object(0), object(10)])
     batches.sync()

@@ -66,7 +66,7 @@ describe('ConsentSheet', () => {
       new_optional: [],
       removed: [],
       removed_optional: [],
-      startup_newly: false,
+      startup_newly: false, windows_newly: false,
     }
     open({ id, replaces: { name: 'Parts Lister', version: '1.0.0' }, update })
     idLine(id)
@@ -95,7 +95,7 @@ describe('ConsentSheet', () => {
     expect(within(dialog).getByText('May ask for later')).toBeInTheDocument()
     expect(within(dialog).getByText('Ask you to pick files, and save files you choose')).toBeInTheDocument()
     expect(within(dialog).getByText(UNSIGNED_LINE)).toBeInTheDocument()
-    const warnings = within(dialog).getByRole('group', { name: 'Warnings from Hew' })
+    const warnings = within(dialog).getByRole('group', { name: 'Warnings from Hefty' })
     expect(within(warnings).getByText('Can send what it reads from your model to api.example.com.')).toBeInTheDocument()
   })
 
@@ -127,7 +127,7 @@ describe('ConsentSheet', () => {
         new_optional: [],
         removed: [],
         removed_optional: [],
-        startup_newly: false,
+        startup_newly: false, windows_newly: false,
       },
     })
     expect(within(dialog).getAllByText('Read and write the clipboard')).toHaveLength(1)
@@ -143,7 +143,7 @@ describe('ConsentSheet', () => {
   it('in review mode shows the line the host chose for the reason, and the old name when it changed', () => {
     const { dialog } = open({
       review: true,
-      review_line: 'This plugin now starts with Hefty.',
+      review_line: { code: 'review_startup_added', args: {} },
       source: { kind: 'dir', path: '/home/me/plugin' },
       replaces: { name: 'Old Name', version: '1.0.0' },
     })
@@ -166,7 +166,7 @@ describe('ConsentSheet', () => {
         new_optional: [],
         removed: [{ name: 'files', text: '' }],
         removed_optional: [{ name: 'network:api.example.com', text: 'Connect to api.example.com (checked by Hefty)' }],
-        startup_newly: false,
+        startup_newly: false, windows_newly: false,
       },
     })
     expect(within(dialog).getByRole('heading', { name: "Allow this plugin's changes?" })).toBeInTheDocument()
@@ -190,7 +190,7 @@ describe('ConsentSheet', () => {
     const { dialog } = open({
       review: true,
       source: { kind: 'dir', path: '/home/me/plugin' },
-      update: { from_version: '1.2.0', added: [], new_optional: [], removed: [{ name: 'files', text: '' }], removed_optional: [], startup_newly: false },
+      update: { from_version: '1.2.0', added: [], new_optional: [], removed: [{ name: 'files', text: '' }], removed_optional: [], startup_newly: false, windows_newly: false },
     })
     expect(within(dialog).getByText('It asks for nothing new.')).toBeInTheDocument()
     const removed = dialog.querySelector('[data-consent="removed"]') as HTMLElement
@@ -216,7 +216,7 @@ describe('ConsentSheet', () => {
         from_version: '1.0.0',
         added: [{ name: 'files', text: '' }],
         new_optional: [{ name: 'clipboard', text: '' }],
-        startup_newly: true,
+        startup_newly: true, windows_newly: false,
       },
     })
     expect(screen.getByText('Replaces Parts Lister v1.0.0. Hefty cannot check it is the same author.')).toBeInTheDocument()
@@ -232,7 +232,7 @@ describe('ConsentSheet', () => {
     const { dialog } = open({
       version: '1.0.0',
       replaces: { name: 'Parts Lister', version: '1.0.0' },
-      update: { from_version: '1.0.0', added: [], new_optional: [], startup_newly: false },
+      update: { from_version: '1.0.0', added: [], new_optional: [], startup_newly: false, windows_newly: false },
     })
     expect(within(dialog).getByText('Install Parts Lister again?')).toBeInTheDocument()
     expect(within(dialog).getByText('Version 1.0.0')).toBeInTheDocument()
@@ -247,7 +247,7 @@ describe('ConsentSheet', () => {
       name: 'Parts Lister Pro',
       version: '1.0.0',
       replaces: { name: 'Parts Lister', version: '1.0.0' },
-      update: { from_version: '1.0.0', added: [], new_optional: [], startup_newly: false },
+      update: { from_version: '1.0.0', added: [], new_optional: [], startup_newly: false, windows_newly: false },
     })
     expect(within(dialog).getByRole('heading', { name: 'Install Parts Lister Pro again?' })).toBeInTheDocument()
     expect(within(dialog).getByText('Version 1.0.0')).toBeInTheDocument()
@@ -380,7 +380,7 @@ describe('ConsentSheet in grant mode', () => {
     expect(within(dialog).getByText('Parts Lister')).toBeInTheDocument()
     expect(within(dialog).getByText('It would also be able to')).toBeInTheDocument()
     expect(within(dialog).getByText('Ask you to pick files, and save files you choose')).toBeInTheDocument()
-    expect(within(within(dialog).getByRole('group', { name: 'Warnings from Hew' })).getByText('Can write files you choose.')).toBeInTheDocument()
+    expect(within(within(dialog).getByRole('group', { name: 'Warnings from Hefty' })).getByText('Can write files you choose.')).toBeInTheDocument()
     // Nothing of an install: not the source, the unsigned line, the full list or the plugin's own words.
     expect(within(dialog).queryByText('From file')).toBeNull()
     expect(within(dialog).queryByText(UNSIGNED_LINE)).toBeNull()
@@ -409,6 +409,21 @@ describe('ConsentSheet in grant mode', () => {
   it('says so when the change adds nothing', () => {
     const { dialog } = openGrant({}, { added: [], warnings: [] })
     expect(within(dialog).getByText('Nothing new.')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('group', { name: 'Warnings from Hew' })).toBeNull()
+    expect(within(dialog).queryByRole('group', { name: 'Warnings from Hefty' })).toBeNull()
+  })
+})
+
+describe('the review line is worded from its code', () => {
+  beforeEach((ctx) => requiresPreview(ctx, 'plugins'))
+
+  it('shows both names of a clash on their own lines', () => {
+    const { dialog } = open({
+      review: true,
+      review_line: { code: 'review_command_name_taken', args: { command: 'com.a.run', other: 'Other Tool' } },
+      source: { kind: 'dir', path: '/home/me/plugin' },
+    })
+    expect(dialog.textContent).toContain('A command in this plugin has the same name as one in another plugin.')
+    expect(dialog.textContent).toContain('com.a.run')
+    expect(dialog.textContent).toContain('Other Tool')
   })
 })

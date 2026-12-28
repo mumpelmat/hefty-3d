@@ -102,11 +102,17 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "DraftBoundaryEdgeTouched" => {
             "A solid's own edges can't be moved or erased by drawing. Push/Pull or a boolean changes the solid itself."
         }
+        "RetraceReplayDiverged" => {
+            "Hefty couldn't finish that drawing on the face, and nothing was changed. If this keeps happening, use Report Bug."
+        }
         "RegionNotPushable" => {
             "That shape can't be pushed or pulled: part of it is drawn on the solid's face and part is loose, so the face can't hold it. Move the drawing clear of the edge, or push/pull the neighboring pieces instead."
         }
         "RegionSliver" => {
             "That shape is too thin to push or pull — the face can't hold a sliver that small."
+        }
+        "LockEndOn" => {
+            "The pointer can’t set a length along this lock from here. Type one, point at something to match it, or use Orbit to change the view."
         }
         "SketchGestureNotOpen" => "The drawing tools got out of step. Press Escape and try again.",
         "DegenerateGuide" => {
@@ -160,6 +166,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         }
         "WallNeighborNonPlanar" => {
             "Moving this face would bend a face that touches it out of flat, so it was refused. Adjust or simplify the touching faces first."
+        }
+        "TouchingHolesThrough" => {
+            "Pushing all the way through here would leave walls that touch along a single line, which a solid can’t have. Push less than the full thickness."
         }
         "EmptyPath" => {
             "Follow Me needs a path. Select or click the line, curve, or face edge to follow."
@@ -240,9 +249,6 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         }
         "NotInPlane" => {
             "A shape on a face can only move within the face's plane. Slide, turn, or scale it on the face, or delete it and draw it again where you want it."
-        }
-        "DrawingKeepsTags" => {
-            "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
         }
         "NestedNotFlat" => {
             "Something inside this shape has already been pushed or pulled, so the shape cannot move. Undo that push/pull or flatten it first."
@@ -733,6 +739,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         }
         "BadMendPlan" => "Couldn't read those Mend settings.",
         "BadHistoryBudget" => "The undo memory limit has to be a size of zero or more.",
+        "NonManifoldResult/sliver" => {
+            "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
+        }
         _ => return None,
     })
 }

@@ -135,8 +135,9 @@ impl TextureAxes {
     }
 
     /// The axes after `t` has moved the Object they belong to. A turn or a
-    /// reflection turns or reflects them; a plain stretch leaves them where
-    /// they are, so the point it holds still keeps its texture.
+    /// reflection turns or reflects them. A plain stretch leaves them and
+    /// their origin where they are; one that also turns or reflects carries
+    /// the origin through the whole of `t`, like any other point.
     pub(crate) fn moved(&self, t: &Transform) -> TextureAxes {
         let m = t.to_affine();
         let linear = [
@@ -149,7 +150,8 @@ impl TextureAxes {
             return TextureAxes {
                 origin: t.apply_point(self.origin),
                 ..*self
-            };
+            }
+            .settled();
         }
         let Some(turn) = nearest_orthonormal(linear) else {
             return *self;
@@ -170,6 +172,26 @@ impl TextureAxes {
             // Orthonormal again, so rounding never adds up over many moves.
             axes: nearest_orthonormal(turned).unwrap_or(turned),
         }
+        .settled()
+    }
+
+    /// With the model's origin and axes made exact again where rounding
+    /// left them a hair off, so an Object moved and moved back reads as one
+    /// that never moved.
+    fn settled(mut self) -> TextureAxes {
+        let unit = TextureAxes::default();
+        if self
+            .axes
+            .iter()
+            .zip(&unit.axes)
+            .all(|(a, b)| a.approx_eq(*b, SAME_DIRECTION))
+        {
+            self.axes = unit.axes;
+        }
+        if self.origin.approx_eq(unit.origin, SAME_DIRECTION) {
+            self.origin = unit.origin;
+        }
+        self
     }
 
     /// The compact text a file holds ([`Self::parse`] reads it), or `None`
@@ -348,6 +370,14 @@ mod tests {
         for i in 0..3 {
             assert!(close(both.axes[i], only.axes[i]));
         }
+    }
+
+    #[test]
+    fn turning_back_leaves_the_models_own_axes_exactly() {
+        let turn = Transform::rotation(Vec3::new(1.0, 1.0, 0.3), 0.7).unwrap();
+        let back = turn.inverse().unwrap();
+        let axes = TextureAxes::legacy().moved(&turn).moved(&back);
+        assert_eq!(axes, TextureAxes::legacy());
     }
 
     #[test]

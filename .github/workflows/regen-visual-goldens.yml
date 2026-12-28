@@ -4,6 +4,9 @@
 # Playwright's pinned Chromium) with --update-snapshots, then uploads the
 # regenerated PNGs as a build artifact.
 #
+# The kernel is the preview build, as in ci.yml's visual lane. The steps live
+# in scripts/ci/jobs/regen-visual-goldens.sh.
+#
 # The workflow deliberately does NOT commit: goldens are reviewed and
 # committed by the maintainer. Download the `visual-goldens` artifact,
 # unzip it over app/e2e/visual/ (it contains the *.spec.ts-snapshots/
@@ -12,10 +15,11 @@
 # Run this when ci.yml's visual lane goes red on a change that MEANT to alter
 # what the viewport renders — and, most often, on a Playwright bump, which
 # brings a new pinned Chromium and so a new bundled SwiftShader. That lane
-# blocks now, so such a PR waits: run this workflow against its branch, commit
-# the PNGs onto that branch, and the PR goes green. A red visual lane on a
-# change that did NOT intend to alter rendering is a regression, not a regen —
-# read the diff before reaching for this.
+# blocks, so the change waits: run this workflow on the branch whose run is
+# red (for a dependency catch-up, `ready`), commit the PNGs on top of it as a
+# follow-up commit, and push again. A red visual lane on a change that did NOT
+# intend to alter rendering is a regression, not a regen — read the diff
+# before reaching for this.
 
 name: Regen Visual Goldens
 
@@ -57,33 +61,14 @@ jobs:
           restore-keys: |
             pnpm-${{ runner.os }}-
 
-      - name: Install JS dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The app dev server imports the wasm bindings from app/src/wasm/pkg;
-      # Playwright's webServer boots vite, so the build must exist first.
-      - name: Build kernel to WASM (web)
-        run: |
-          wasm-pack build crates/wasm-api --target web --no-opt --out-dir ../../app/src/wasm/pkg
-          wasm-pack build crates/wasm-viewer --target web --no-opt --out-dir ../../app/src/wasm/pkg-viewer
-
+      # Installing the browser needs Playwright from the JS dependencies.
       - name: Install Playwright Chromium
-        run: pnpm --dir app exec playwright install --with-deps chromium
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir app exec playwright install --with-deps chromium
 
-      - name: Regenerate goldens (visual project, --update-snapshots)
-        env:
-          CI: '1'
-        run: pnpm --dir app run e2e:visual:update
-
-      # Prove self-consistency: the suite must pass against the PNGs it just
-      # wrote, or the regen itself is unstable and must not be committed.
-      - name: Verify the fresh goldens pass
-        env:
-          CI: '1'
-        run: pnpm --dir app run e2e:visual
-
-      - name: Show which goldens changed
-        run: git -C . status --short app/e2e/visual || true
+      - name: Regenerate goldens and verify them
+        run: bash scripts/ci/jobs/regen-visual-goldens.sh
 
       - name: Upload regenerated goldens
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

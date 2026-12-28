@@ -65,9 +65,15 @@ so.
 10. **Crash containment.** A background that throws, hangs, times out, or
     is killed produces a typed error on its in-flight requests, a notice,
     and no other effect. (Lands with the realm.)
-11. **Plugins make no network requests of their own.** All outbound
-    traffic goes through `hew.net.fetch`, which enforces the manifest's
-    host list in the host. (Lands with the network proxy.)
+11. **No permission gives a plugin the network.** A `network:` line is
+    refused when a package is staged, and `hew.net.fetch` does not exist.
+    A plugin's background has no way out on any engine measured. A
+    plugin's window is a web page, and its script can make some engines
+    contact a host of its choosing in ways Hew cannot stop from inside
+    the page; "What a window can still reach" says which engines, how
+    much can leave, and what was not measured. The one thing meant to
+    leave is an address the person reads in full and opens
+    (`hew.ui.open_url`).
 12. **An API major stays served for two years after its successor**,
     through an adapter.
 13. **Compute-then-commit is the default write pattern.** A plugin reads,
@@ -415,7 +421,7 @@ it makes that would change the document is refused `-32001` with
 and for anything else the plugin does meanwhile: a timer, an event
 listener, a window handler. Catch the refusal and try again once the
 command has ended, or make the change inside a `mutating` command; a
-handler that lets the refusal escape stops the plugin. While one of the
+handler that lets the refusal escape fails its command. While one of the
 plugin's `mutating` commands runs, writes are allowed and join that
 command's undo entry. Saving, exporting and changing the selection or the
 view are not model changes and are not refused.
@@ -1004,8 +1010,17 @@ it as often as needed with `hew.component.place`: a hundred placements
 are one definition. The plugin needs only `model.write`; the call
 carries the bytes, so no file permission is involved. The plugin supplies
 bytes it already holds: a file bundled with it, or bytes it obtained by
-whatever means it is permitted (the app has no command that reads a file
-for a plugin).
+whatever means it is permitted. The command also takes a `path` in
+place of `bytes_base64`, for `hew-cli` and other unrestricted clients;
+a plugin that sets it is refused `path_not_granted`, and the app has no
+command that reads a file for a plugin.
+
+The command is model-mutating, so it fits inside `hew.doc.transact`
+with the placements, which reach the definition by
+`{ "$ref": "<label>#/definition" }`: importing a part and placing it is
+then one undo step. Called on its own it answers `{ definition, reused,
+report }` directly, as it always has. All the imports of one request
+share a 64 MiB limit on their files and images (`import_too_large`).
 
 The definition is keyed by a hash of the format, the units, the bytes,
 and any images, so the same file with other units is a different part. Importing
@@ -1314,8 +1329,8 @@ as it runs.
 opens a window or whose command is declared `mutating`: Shop cannot change
 the model, and a plugin has no windows there. Toolbars and dock verbs do not
 appear in Shop. A command declared `read_only` that writes anyway is refused
-on the plugin's own grant, and a handler that does not catch that stops the
-plugin.
+on the plugin's own grant, and a handler that does not catch that fails its
+command.
 
 Plugin actions have no keyboard shortcuts.
 
@@ -1332,7 +1347,7 @@ command there answers `not_available_in_shop`.
 | Where Hew runs | Plugin windows |
 |---|---|
 | The web app, in any browser on any system | on |
-| Linux desktop | on, with WebKitGTK 2.42 or newer |
+| Linux desktop | on |
 | macOS desktop | on |
 | Windows desktop | on, not yet checked on a real PC |
 
@@ -1345,9 +1360,15 @@ window was open. Where windows are off, `hew.ui.open`
 answers `host_capability_missing` with the reason ("Plugin windows are not
 available on macOS yet."), actions that open a window are hidden as in Shop
 Mode, and the other window commands find nothing open. Everything else a
-plugin does works there. On a Linux desktop whose WebKitGTK is older than
-2.42 the answer says so: that version cannot turn off link preconnect, which
-a page could use to reach the network.
+plugin does works there.
+
+On a Linux desktop whose WebKitGTK is older than 2.42 windows open too, but
+that version cannot turn off link preconnect, which a page could use to reach
+the network. Hew says so before the plugin is turned on: the consent sheets,
+the plugin's cards and page, and the shell's own confirmations carry the
+warning that its window may be able to send what the plugin reads to the
+internet. The same warning shows until the shell has answered that link
+preconnect is off.
 
 To try windows where they are off, use a test build (`VITE_HEW_TEST=1`
 with `HEW_PREVIEW=1`) and call `__hew_test.plugins.allowPluginWindows()` in
@@ -1389,7 +1410,8 @@ has no access to Hew's page and no connection to the bus: it reaches
 `hew.*` commands through the plugin's background. Its `console` goes to the
 browser's developer tools only.
 
-A page is cut off from the network and from storage:
+A page is cut off from storage and, except as "What a window can still
+reach" says, from the network:
 
 - `fetch`, `XMLHttpRequest`, `sendBeacon`, WebSockets and every other
   request are refused by the frame's policy.
@@ -1401,7 +1423,8 @@ A page is cut off from the network and from storage:
 - A page cannot start a Worker: `new Worker`, a module Worker and
   `SharedWorker` all fail. Heavy work belongs in the background, which can
   start Workers and passes results to the page.
-- A page cannot make a frame of its own that escapes any of this.
+- A page has no frames, no `<link>` but a stylesheet and no
+  `<meta http-equiv>`: see "What a page's document may not hold".
 
 What a page should keep it asks its background to keep, with `hew.storage`.
 
@@ -1415,8 +1438,9 @@ Hew builds the page from the window's `html` file:
   woff woff2 ttf otf`) are inlined. A URL inside a stylesheet is relative
   to that stylesheet.
 - `<meta>`, `<base>`, `<iframe>`, `<object>`, `<embed>`, `<frame>` and
-  every `<link>` that is not a stylesheet are removed. Inline `on...=`
-  attributes do not run; use `addEventListener`.
+  every `<link>` that is not a stylesheet are removed, from the content of
+  a `<template>` too. Inline `on...=` attributes do not run; use
+  `addEventListener`.
 - `document.readyState` is already `complete` when the first script runs,
   and no `DOMContentLoaded` or `load` is fired for it.
 - `hew`, the theme tokens and the UI kit exist before the first script.
@@ -1430,12 +1454,113 @@ writes one line to the plugin's log. A missing image is dropped.
 context menu do nothing. A click on a link never navigates the page: a
 `#fragment` link scrolls to its target, an `http` or `https` link asks the
 person through "Opening a link", and any other link does nothing. A page
-that navigates itself from script is closed (`window_closed`, reason
-`host`). A file dropped on a plugin window is handled by Hew, as a drop
-anywhere else is.
+that navigates itself from script does not get the document it asked for.
+Where the engine shows an error page for the refused load (Chromium), Hew
+closes the window (`window_closed`, reason `host`); where the engine leaves
+the page as it was (Firefox), the window stays. A file dropped on a plugin
+window is handled by Hew, as a drop anywhere else is.
 
 In developer mode Library > Plugins checks each window's page and lists
 references that point outside the package.
+
+### What a page's document may not hold
+
+Three things reach the network, or a document without Hew's boot script,
+without asking the frame's policy first: a `<link>` that is not a stylesheet
+(`preconnect`, `dns-prefetch`, `modulepreload` and the like), a frame
+(`iframe`, `frame`, `frameset`, `object`, `embed`), and a
+`<meta http-equiv>`. A page can put none of them in its document from script
+either. Each thing Hew removes or refuses writes one line to the page's
+console, and the script goes on:
+
+- `document.createElement('iframe')` and the other frame names give an inert
+  `<hew-removed>` element. `customElements.define` with `extends` a frame
+  element throws.
+- A `<link>` takes no `rel` but exactly `stylesheet`, by any call, and a
+  `<meta>` takes no `http-equiv`. The call does nothing, and an element
+  already in the document leaves it.
+- `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`,
+  `createContextualFragment` and `DOMParser` work, without those elements in
+  the result. `shadowrootmode` is taken off a `<template>`, so markup makes no
+  shadow root: call `attachShadow`. A root made there is never `clonable`.
+- A call that inserts a node (`appendChild`, `append`, `replaceWith`,
+  `Range.insertNode`, `table.caption = ...` and so on) does nothing at all
+  when what it is given holds one of them, or a `<link>` with no `rel` yet.
+  Set `rel` before you insert a stylesheet link.
+- `document.write`, `writeln` and `open` do nothing. Once a page has loaded
+  they would replace the document; build the page with the DOM instead.
+- Pasted markup that holds one of them comes in as plain text. A `<meta
+  charset>` or `<meta http-equiv="content-type">`, which many programs put on
+  the clipboard, does not count: that paste keeps its formatting.
+
+These are absent, so calling one throws a `TypeError`: `setHTML`,
+`Document.parseHTML`, `Document.parseHTMLUnsafe`, `XSLTProcessor`, and
+wherever the engine has them `appendHTML`, `prependHTML`, `beforeHTML`,
+`afterHTML`, `replaceWithHTML` and every `stream...HTML` form. The
+`...HTMLUnsafe` calls that stay take no options.
+
+Where the engine has Trusted Types the frame requires them, and Hew's boot
+script owns the one `default` policy: a page passes plain strings as usual,
+and `trustedTypes.createPolicy` throws. A library that makes a policy of its
+own must do without one when that fails.
+
+The known limits:
+
+- The guard runs in the same page as the plugin's code. It is written to
+  leave no way around it, but it is not a barrier the engine keeps. On the
+  Linux desktop the shell also turns link preconnect off, which is one.
+- `select[i] = option` and `select.options[i] = option` are handled by the
+  engine with no call Hew could stand in front of. An `<option>` that held a
+  forbidden element would go in that way. No call makes such an option.
+- Behind all of it Hew watches the document and every shadow root. If a
+  forbidden element is found there it is removed and the window is closed
+  (`window_closed`, reason `host`), with a line in the plugin's log: "the
+  window main closed: its page held a <link> that a plugin window may not
+  have". By then a link hint may already have connected.
+- Name lookups have not been observed on any engine in a run whose
+  control proved a lookup would have been seen. In one Chromium run with the
+  machine's resolver replaced, a script-made preconnect, `dns-prefetch`,
+  `prerender`, a frame and a remote self-navigation each caused a
+  lookup, before the guard existed. It has not been repeated with the
+  guard.
+- macOS and Windows: no route above has been measured in the desktop
+  app, and neither engine documents a switch for link hints.
+
+### What a window can still reach
+
+**On the web app in Chromium, a window's script can still open connections to
+a host of its choosing.** `location.href = 'https://<any name>/'`, `assign`
+and `replace` are refused by the policy of Hew's own page, but Chromium
+connects to the host before it refuses. No request is sent: no path, query or
+body leaves. What does leave is the host name, in the name lookup and, for an
+`https` address, in the TLS hello, and the port. A script can put data of its
+own, the model included, into that name.
+
+It is not small. A name holds up to 253 characters, and in the measured run
+one window connected to 500 addresses from a single loop before Hew closed
+it. `hew.ui.open` needs no click, so the background can open the window
+again; 40 openings in 20 seconds all connected. The person sees the window
+close (or flash) and a line in the plugin's log, "the window main closed: it
+left its page". Hew does not stop the plugin.
+
+Nothing in the page can prevent it: `location` cannot be replaced, the
+`navigation` object's `navigate` event does not fire in a window, and
+tightening the host page's `frame-src` (measured with `'none'` and `'self'`)
+does not stop the connection. Firefox, measured in the web app, and WebKit and
+the Linux desktop, measured in the probe with a single navigation, connect to
+nothing. macOS, Windows and Safari have not been measured.
+
+**On a Linux desktop with a WebKitGTK older than 2.42, a window's page can
+open a connection with link preconnect.** A `<link rel="preconnect">` that
+gets past the window's guard connects to a host and port of the page's
+choosing, sending nothing else, and Hew cannot turn the feature off there.
+The window still opens, with the warning described above.
+
+What the host page's policy does stop is every such document and request: it
+allows no frame but Hew's own origin, so a window cannot turn into a `data:`,
+`blob:` or remote document, which would run with no guard. No Hew page policy
+may admit a frame from anywhere else. On the web build a window can also send
+one request to Hew's own origin, with a query it chose.
 
 ### Talking to the background
 
@@ -1533,8 +1658,34 @@ keyboard from such a click or Tab. For a page, that means:
 - **While the person is typing in Hew, the window waits.** With the
   keyboard in one of Hew's own text fields or dialogs, a plugin window
   takes no input at all. The person's next press on the window gives it the
-  keyboard, and that one press does not reach the page; the press after it
-  does. Nothing else costs a second click.
+  keyboard, and that one press does not reach the page: no `mousedown`, no
+  `click`. The press after it does.
+- **That press still puts the keyboard in a text field under it.** Hew
+  focuses the field and the page gets the `focus` event and nothing else,
+  so one click and then typing works. A text field here is a `textarea`,
+  an editable region (the whole region is focused, not the element inside
+  it), or an `input` that takes text. A press on the text of a field's
+  `label` counts as a press on the field, unless it lands on a button, a
+  link or another control inside the label. Checkboxes, radio buttons,
+  sliders, color and file inputs, buttons and `select` are not focused:
+  they act on the press after. So does a custom widget that focuses a
+  field from its own handler, since no handler runs. An `input` or
+  `textarea` gets its caret back where it was (measured on Chromium and
+  WebKitGTK); for an editable region nothing is promised. A click places
+  the caret as usual once the window has the keyboard.
+- **When Hew takes the keyboard, the caret leaves the window.** A caret
+  left in a field would take the next key as well as Hew, which WebKit
+  does. So when a window stops being in use, Hew removes the caret and
+  any selection in an `input` or `textarea` that is not focused; those
+  fields keep their own copy. A range selected in an editable region is
+  kept, because nothing could restore it. A range selected over ordinary
+  text is never touched. After the person comes back with a press that
+  focuses no field, keys go to Hew and edit nothing in the window until
+  they click in a field. While a kept range waits like that, Tab still
+  moves through the window's controls and a focused control gets its own
+  keys; only keys that would write or delete are held off the range. On
+  macOS that includes the Ctrl keys, which edit text there (Ctrl+D, Ctrl+H,
+  Ctrl+K); they still reach Hew.
 - **A page that takes the keyboard anyway is stopped.** If a page gets the
   focus by some other route while the person is typing in Hew, Hew puts the
   focus back at once and writes a line to the plugin's log. The third time
@@ -1545,15 +1696,81 @@ keyboard from such a click or Tab. For a page, that means:
 With the keyboard in the viewport and not in a text field, a page that
 gets the focus by another route without the person's click has it put back
 within about 150 ms, with the same log line.
+
+**A key Hew takes writes nothing in the page.** With no text field of the
+window focused, a single character that Hew takes as its own reaches the
+page as `keydown` with `defaultPrevented` already true, and no `keypress`
+or `beforeinput` follows. The modifier does not matter: Shift and Alt
+characters are covered, and on macOS so are the Ctrl keys, which are text
+bindings there. Command chords were already prevented outside the macOS
+app, where the native menu has them. Space is prevented only when a
+selection sits in a field that is not focused, so it still scrolls a page.
+Enter, Tab, the arrows and the digits stay the page's and are not
+prevented.
+
+Backspace, Delete and Cut are decided later, so that a page can keep
+them (see "Keyboard"). With nothing focused they reach the page's
+handlers with `defaultPrevented` false. Hew takes the key only if no
+handler prevented or stopped it, and then prevents its default itself;
+either way the key edits nothing in the page. The exception is a range
+kept in an editable region: until the person clicks in the page, these
+keys arrive already prevented like the others, and a page keeps one by
+calling `preventDefault()` on it again.
+
+For authors: listen for `keydown`, not `keypress`. Do not skip a key
+because `defaultPrevented` is set if the window has its own use for it.
+Handle Delete on the document, not only on a focused row or button, and
+call `preventDefault()` when the page acts on it: on macOS a click does
+not focus a button or a checkbox, so there the key arrives with nothing
+focused and Hew takes it unless the page says otherwise.
+
+Measured, and the limits that remain:
+
+- From the press to the field having the keyboard took 2 to 11 ms
+  (median 3) over 30 presses on the Linux desktop, and 7 to 48 ms
+  (median 12) in a run on a busier machine. A key pressed in that same
+  instant goes to Hew. macOS, Windows and the browsers are not measured.
+- A closed shadow root is not entered. In WebKit, a selected range (not
+  a caret) in an `input` or `textarea` inside one can still take the
+  first key after Hew hands the keyboard back, if the page keeps that
+  key; so can a Space typed with a caret in an editable region inside
+  one. An engine without `Selection.getComposedRanges` has the first
+  limit for open roots too.
+- In WebKit, with a button focused and a caret still in an editable
+  region, a digit or an arrow edits or moves in that region. The engine
+  does that in any page, and Hew leaves it alone.
+- While a range is kept in an editable region, a page that keeps
+  Backspace, Delete or Cut by returning `false` from `window.onkeydown`
+  is not heard; it must call `preventDefault()`.
+- If the person has rebound Delete or Cut to another key, Hew takes that
+  key without waiting for the page's handlers. A focused control still
+  keeps it.
+
 When a sheet Hew showed for the window closes, the focus goes back into
 the window it came from.
 
 Hew finds the focused field inside shadow roots, closed ones included,
-only when the root was made with `attachShadow`. Markup that would make a
-closed root by the parser (`<template shadowrootmode="closed">` given to
-`setHTMLUnsafe`, `Document.parseHTMLUnsafe`, `setHTML` or
-`Document.parseHTML`) is refused with a `NotSupportedError`; open ones are
-made as usual.
+only when the root was made with `attachShadow`, which is the only way to
+make one in a plugin window (see "What a page's document may not hold").
+
+A press that arrives with no pointer position before it, which only a test
+driver makes, lands on Hew's shield and opens the window; the next press
+reaches the page. A text field under that press gets the keyboard, as above. A window that opens, moves, resizes or comes to the front
+under a pointer that is resting is hovered without a move, so the first press
+on it reaches the page.
+
+**The first touch is a known limit for 1.6.0.** On a touchscreen, the first
+tap into a plugin window that is not in use gives the page `mousedown`,
+`mouseup` and `click`, and no pointer or touch events. The tap opens the
+window, and the second tap is a whole press, with `pointerdown` as well. A
+touch is hit-tested once, at `touchstart`, and nothing under a resting finger
+opens the window first, so the shield takes it. The limit comes back each
+time the person returns to the window from the model. Plugin windows do not
+open in Shop Mode. Measured on Chromium only.
+
+For authors: act on `click`. A control that acts on `pointerdown` or
+`touchstart` alone does nothing on that first tap. The UI kit's
+`<hew-button>` and the example windows act on `click`.
 
 ### Asking the person
 
@@ -1634,24 +1851,55 @@ do.
 |---|---|
 | Tool keys and navigation: the standard views, View Home, Zoom Extents, orbit | reach Hew |
 | Undo, Redo, next and previous Scene | reach Hew only when the plugin holds `model.write` |
-| Save, Delete, Cut, New, Open, Close, Print, Export, show or hide axes, fly mode | never reach Hew |
+| Delete, Backspace, Cut | reach Hew when nothing in the window has the focus and the page does not handle the key; no permission is needed |
+| Save, New, Open, Close, Print, Export, show or hide axes, fly mode | never reach Hew |
 | Escape | returns keyboard focus to the viewport |
 | Enter, Tab, arrows, digits | stay in the page |
-| Space on a button, a link or a `<summary>` | stays in the page |
+| Page Up, Page Down, Home, End on a slider, a radio button or a `<select>` | stay in the page |
+| Space on a button, a link, a `<summary>`, a checkbox, a radio button or another `input` that is not a text field | stays in the page |
+| A letter or other single character on a `<select>` | stays in the page, where it picks an option |
+
+Delete, Backspace and Cut act on the model's selection after the person
+clicks an empty part of a window, because that is what they are looking
+at. With one of the page's controls focused they stay in the page, and
+Hew does not act. A control here is a `button`, a link, a `summary`, a
+`select`, an `input` that is not a text field, a `hew-button`, an
+element with a widget `role` (`button`, `link`, `checkbox`, `radio`,
+`switch`, `slider`, `spinbutton`, `combobox`, `listbox`, `option`,
+`menu`, `menubar`, a `menuitem` role, `tab`, `tablist`, `tree`,
+`treeitem`, `grid`, `gridcell`, `row`), or an element with a `tabindex`
+of 0 or more. A panel that takes the focus through `tabindex="-1"` is
+not a control, so a click on it does not hold the keys back. A page that
+handles one of these keys itself, anywhere in its document, keeps it by
+calling `preventDefault()` or `stopPropagation()` on the `keydown`: Hew
+decides after the page's handlers have run. Text selected in the window
+does not change this: Copy takes that text, and Delete and Cut never
+edit a region that is not focused.
 
 A command is classed by what it does, not by its key, so a key the person
 rebound follows the same table. Digits stay in the page because a digit
 that reached Hew would start typing a measurement; the tool keys `1` to `6`
 therefore do not work from a plugin window. A chord with Ctrl (Cmd on a
 Mac) that is not passed on is still stopped, so Ctrl+S in a plugin window
-never opens the browser's own Save. At most 30 keys a second are passed on.
+never opens the browser's own Save. The one exception is Copy: with text
+selected in the window, Ctrl+C copies it and is neither stopped nor passed
+on. At most 30 keys a second are passed on.
 The usual guards apply: nothing is passed on while an input method is
 composing, while a Hew dialog has the keyboard, or while a tool is taking a
 typed measurement.
 
-With focus in a text field (an `input`, `textarea`, `select`, an editable
-element, or a UI kit field) every key but Escape stays in the page, and
-nothing reaches Hew. Copy, paste, select-all and undo are the field's own.
+With focus in a text field (a `textarea`, an editable element, a UI kit
+field, or an `input` that takes text) every key but Escape stays in the
+page, and nothing reaches Hew. Copy, paste, select-all and undo are the
+field's own.
+
+A checkbox, a radio button, a slider, a color or file input and a
+`<select>` are not text fields. With one of them focused the table above
+applies as it does for a button: tool keys, Undo, Redo and the other
+passed-on chords reach Hew, and Enter, Tab, the arrows and the digits
+stay with the control. A slider, a radio button and a `<select>` also keep
+Page Up, Page Down, Home and End, and a `<select>` single characters. Delete,
+Backspace and Cut stay with any of them, as with every control.
 
 The page is never told which keys Hew binds, and Hew never sends it a key.
 Key events a page makes itself are ignored.
@@ -1662,7 +1910,12 @@ the table above:
 
 - With focus outside a text field, Cmd+Z, Cmd+Shift+Z and Cmd+S act on the
   model whatever the plugin's permissions, because they are the person's
-  own menu commands. Cut, Copy, Paste, Select All and Delete do nothing.
+  own menu commands. Copy copies whatever text is selected in the window,
+  a range kept in an editable region included, and does nothing when
+  nothing is selected; it never copies from the model. Delete and Cut
+  act on the model's selection when nothing in the window has the focus;
+  with one of the page's controls focused the two menu items are grayed.
+  Paste and Select All do nothing.
 - With focus in a text field of the window, Cut, Copy, Paste, Select All,
   Delete, Undo and Redo are passed to the field and leave the model alone.
   This routing is built but has not been run on a Mac yet; a command WebKit
@@ -2706,9 +2959,12 @@ installed records:
 | `current` | installed and nothing higher can be installed | nothing, or "Version <v> needs a newer Hew." |
 | `unlisted` | installed from the list, and no longer on it | "No longer on the Hew plugin list." |
 | `unreadable` | the installed copy does not read | Install disabled; remove it first |
+| `folder` | the id is on the list and its installed copy is a developer folder | "Installed from a developer folder", no button |
 
-A developer-folder plugin gets no offer, and on the web neither does a
-copy installed from a folder. The list never installs a
+A developer-folder plugin gets no update offer, and on the web neither does a
+copy installed from a folder. When the list names the same id, the Hew plugin list view keeps its
+row with the `folder` offer, counts it as installed, and leaves it out of
+the Not installed chip; the host adds no `installed` entry for it. The list never installs a
 version lower than the installed one, except to replace a blocked one;
 a file install still can.
 
@@ -3152,6 +3408,9 @@ the plugin's lines newest first (`plugin_console_read` and the
 `plugins-console` hint on the desktop; the host's last 500 on the web),
 each cleaned, cut to 1,000 characters and shown as wrapped text in its own
 block, with "Clear view", which only empties what the page shows. Activity
+says how many of the plugin's commands have failed, when any have (in this
+page on the web; on the desktop summed over the windows open now, read with
+`plugin_failures_read`), and
 lists the plugin's changes of state newest first in plain words
 (`plugin_activity_read`; on the web the changes the page saw while
 Library > Plugins was open). This data is read through `app/src/plugins/paneData.ts`.
@@ -3178,7 +3437,9 @@ hew-cli events --live --filter plugin_state
   `detail` of the `plugin_state` event (`{plugin, state: "crashed",
   detail}`), which `hew-cli events` prints as it happens. The `reason:
   "crashed"` a caller sees on a command that was in flight is something
-  else: it says the plugin stopped while handling the call, not why.
+  else: it says the plugin could not finish the call, not why. A command
+  that throws, rejects, or returns what cannot be sent answers it and fails
+  alone: the plugin keeps running, and the reason is on its console.
   `hew-cli plugin list` and `hew.plugin.list` say whether a plugin is
   installed and turned on, not whether it is running, so use the
   activity list for that.
@@ -3343,6 +3604,15 @@ reported, or `null`), so Library > Plugins can show a crashed plugin as stopped.
 `plugin_activity_read {id}` answers the entries, newest first. On the
 web Library > Plugins reads the host's state directly.
 
+**Failed commands.** A host counts, in memory, the commands each plugin has
+answered as failed (an uncaught error, a result that cannot be sent or is
+too large); a refusal, a timeout and a stop are not counted, and no count
+stops a plugin. On the desktop it sends the count with
+`plugin_report_failures {id, count}`, at most once a second per plugin. The
+shell keeps the last count of each window until the window closes or its
+page starts again, tells every window `plugins-state` when one changes, and
+`plugin_failures_read {id}` answers their sum.
+
 **Console.** Each window's host sends a plugin's console lines to the
 shell about once a second with `plugin_console_append {id, lines:
 [{level, text, at}]}`: at most 64 lines a call (`too_many_lines`),
@@ -3431,19 +3701,65 @@ Installing a package over an installed id is an update. The installed
 copy moves to `previous/` (the copy before that is dropped), the new
 record keeps `enabled`, `data_version`, unknown fields, and the optional
 grants the new manifest still declares, and the sheet shows what is new
-since the accepted grant. "Roll back to <version>" appears when
-`previous/` exists and swaps the two, so a second rollback goes forward
-again. Roll back is disabled, with "The Hew plugin list blocked version
-<v>.", while the list blocks the previous version. The version coming
+since the accepted grant. "Roll back to <version>" appears when the
+version in `previous/` is earlier than the installed one (semver
+precedence), and swaps the two. Only one other version is kept, so
+after a rollback, or after an older version is installed over a plugin,
+what `previous/` holds is newer and there is no Roll back. The row then
+carries `kept_newer_version`, and the card shows "Update to <version>"
+for the kept copy unless the plugin list already gives the card an
+Update or Install button, which wins. Pressing it asks first, worded as
+an update ("Update this plugin?" on the desktop), with everything that
+version will be able to do, and makes the same swap by the same call as
+Roll back; the desktop shell words its dialog by comparing the two
+records, never from what the page says. The same version installed again
+fills neither field. A folder row over a newer kept package has the
+button, and its dialog says the folder is left as it is. A package row
+over a newer kept folder record has it only while developer mode is on,
+and its dialog names the folder. The plugin list's update mark and
+update notice do not count a kept copy. Both buttons are disabled, with
+"The Hew plugin list blocked version <v>.", while the list blocks the
+version in `previous/`. The version coming
 back follows the install rules, checked
 against what is installed now before anything moves (on the desktop
 before the person is asked): its `hew` range (`hew_version_unsupported`),
 what it requires (`dependency_missing`, `dependency_cycle`), and no
 command name another installed plugin has (`command_name_taken`). Turning a plugin off also turns off every enabled plugin that
-requires it, and Library > Plugins names them. Uninstall asks first, is refused
-while an enabled plugin requires the one being removed, and removes
+requires it, and Library > Plugins names them. A plugin whose required
+plugin is missing, off or at a version outside the range it asks for
+cannot be turned on: its switch is disabled and names what it needs. Uninstall
+asks first, names every enabled plugin that requires the one being removed,
+directly or through another, turns those off, and removes
 `plugin-data/<id>/` first, then the folder (its saved data included), any
 staging entry, and the plugin's `hew.plugin.<id>/` settings keys.
+
+**An update while the plugin's commands run.** Replacing an installed
+package (an update, a reinstall, a roll back) does not fail a call that
+meets it. A call that has not yet been handed to the old version is
+served by the new one, if the new manifest declares the command with the
+same class and the call's params pass the new schema; otherwise it is
+answered `plugin_unavailable`. A call already running in the old version
+finishes there before the old version is stopped, within its own
+timeout, and the calls its handler makes stay with the old version. No
+call runs twice. The exceptions and limits:
+
+- A developer-folder reload and `hew.plugin.reload` do not wait: a
+  running call ends `plugin_unavailable`, as the developer asked.
+- An update that takes a permission back does not wait either. The old
+  version stops at once.
+- If a running call outlives its timeout, the old version is stopped as
+  for a reload, not as a crash. A command the person clicked shows
+  "<name> was updated before this finished. Try it again."
+- A mutating call from the socket (`hew-cli`, MCP, another app) takes
+  the document before the host sees it. If the old version's running
+  command is read-only and then needs the document, the two wait on each
+  other until the old command's timeout ends it. The socket call is then
+  served by the new version. The busy notice shows meanwhile, with
+  Cancel. A call that arrives through the app does not have this limit:
+  it waits for the old version holding nothing.
+- While the old version finishes, a file it reads from its package is
+  the new package's file. A call that breaks on it fails as any failed
+  call does.
 
 On the desktop each of these that widens what a plugin may do, or
 removes it, is confirmed in a native dialog the shell builds from what
@@ -4010,8 +4326,9 @@ that need those are skipped or recorded as not exercised there.
 - Linux WebKitGTK, ipc-surface and ipc-background: the engine's raw message channel (`window.webkit.messageHandlers.ipc`) exists inside a sandboxed realm frame and accepts a message. The frame has none of the shell's bridge (`__TAURI_INTERNALS__`, the invoke key) and cannot read the host page, and the shell dropped an invoke-shaped message that lacked its key. What keeps a realm frame from the shell's commands on this engine is therefore the key alone, so every desktop command a plugin feature adds checks the calling window's label and the plugin id on the host side, and consent is confirmed outside the webview. A realm Worker has no channel at all. On macOS WKWebView a realm frame has no bridge either, and a keyless post to the raw channel is ignored.
 - Windows WebView2, ipc-surface and ipc-background: the shell's bridge (`__TAURI_INTERNALS__`, `window.ipc`, `chrome.webview`) is injected into every frame, sandboxed plugin frames included, and five of its names cannot be removed. The invoke key is not what protects the shell's commands there: reading the source, a frame could capture it. What stands between a frame and a command, by the same reading, is that a sandboxed frame's requests carry no usable origin, that only local pages are allowed any command, and that WebView2 delivers a frame's messages to a channel nothing listens on. No command has been run from a frame. Hew adds two guards on every platform: its boot script, and a script the shell runs first in every frame, make the names the bridge depends on inert before any plugin code runs, in frames a plugin creates itself too. Both are built and pass on Chromium and on the Linux desktop. The Windows measurement has not been run yet; until it passes, Windows desktop refuses to open plugin windows.
 - Chromium, a plugin window's page: the frame policy's `webrtc 'block'` is ignored, and before Hew's lock a page could send text of its choosing to any address in WebRTC's connection checks. With `RTCPeerConnection`, `webkitRTCPeerConnection`, `RTCDataChannel`, `RTCSessionDescription` and `RTCIceCandidate` locked by the boot script, a listener received nothing, from the page, from a frame the page made, or from a Worker. The lock is the only barrier on this engine. WebKitGTK exposes no WebRTC to the page.
-- Linux WebKitGTK, a plugin window's page: a Worker started by the page had a working Cache API that was shared between plugins and outlived an uninstall, so a page starts no Workers on any engine (`worker-src 'none'` in the window's frame policy). A `<link rel="preconnect">` added by script opened a connection to a host of the page's choosing, sending nothing; the desktop app turns link preconnect off in its webviews, and refuses plugin windows where it cannot (WebKitGTK older than 2.42).
+- Linux WebKitGTK, a plugin window's page: a Worker started by the page had a working Cache API that was shared between plugins and outlived an uninstall, so a page starts no Workers on any engine (`worker-src 'none'` in the window's frame policy). A `<link rel="preconnect">` added by script opened a connection to a host of the page's choosing, sending nothing; the desktop app turns link preconnect off in its webviews. Where it cannot (WebKitGTK older than 2.42) this route is open: plugin windows still open, with a warning.
 - Chromium and Linux WebKitGTK, keyboard focus: `inert` on a frame does not stop the page's own `focus()`. Hew's boot script makes the focus calls do nothing while the window is not in use, returns any focus a page still takes, and stops the plugin the third time it takes it from the person's typing. Typing 30 characters into a Hew field against a page taking the focus every 20 ms: on the Linux desktop none reached the page in any run and 1 to 4 were lost to both; on Chromium at most 1 reached the page in 110 runs. The limit Hew holds to is 3 keys before the plugin is stopped.
+- A plugin window's script-made navigation to a remote address: Chromium (web) opens a TCP connection, with a TLS hello for `https`, and sends no request. Firefox (web), WebKit and the Linux desktop (probe) open none. A link hint, a frame and a `<meta http-equiv>` added by script, which before the window's guard reached the network (preconnect on Chromium, Firefox, WebKit and unguarded WebKitGTK; `prerender`, `<iframe>`, `<frame>` and meta refresh on Chromium), no longer do in the runs recorded. See "What a window can still reach" under "Windows".
 - macOS WKWebView: the three checks above (WebRTC, Workers and storage, keyboard focus) have not been run, so the macOS desktop app refuses to open plugin windows.
 - Cross-origin isolation is not used on any engine: the host sends no COOP/COEP, `hew.supports("wasm.threads")` is false everywhere, and a Worker is required on every engine (no `background.worker` fallback).
 

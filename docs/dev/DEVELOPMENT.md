@@ -54,14 +54,19 @@ flavor for the command (`app/scripts/build-wasm.mjs`). The dev server is a
 preview build unless `HEW_PREVIEW=0` is set, so it gets the preview kernel;
 see [Preview features](#preview-features). The first build compiles the
 kernel crates and takes several minutes. The same two commands build the
-model viewer's read-only kernel (`crates/wasm-viewer`) into
-`app/src/wasm/pkg-viewer`; it has one build, with no preview flavor.
+model viewer's read-only kernel (`crates/wasm-viewer`) twice: the plain
+module into `app/src/wasm/pkg-viewer`, and the module with the SketchUp
+importer (the crate's `skp` feature) into `app/src/wasm/pkg-viewer-skp`.
+Neither has a preview flavor.
 `cargo build --workspace` builds every crate natively and is not needed to
 run the app.
 
 While you work, run the tests for what you touched. One lane of
 `scripts/verify.sh` (`rust`, `web`, `tauri`, `wasm`, `gate`, `wall`)
-counts as such a test.
+counts as such a test. The `rust` lane takes a part as a second argument
+(`workspace`, `skp`, `kernel`, `preview`, `plugin-host`) and then runs
+only that part; the pipeline runs the five as separate jobs. The `skp`
+part holds the SketchUp export tests and the viewer's SketchUp loader.
 
 Before a change merges, run the quick check once, on the change's branch:
 
@@ -75,17 +80,21 @@ finds nothing to check.
 
 The pipeline is the full gate. It runs the checks in `scripts/verify.sh`,
 the replay corpus, the whole browser suite and the cross-platform
-determinism checks, in about half an hour. `scripts/verify.sh` with no
-lane and `scripts/verify-full.sh` run most of that locally in one
-sitting; `verify-full.sh` runs a smoke set of browser specs unless given
-`--full-e2e`. Nothing requires either. Run one when you want the whole
+determinism checks. Each job runs on its own runner, so a run takes as
+long as its longest chain of jobs: the kernel build, then one shard of the
+browser suite. `scripts/verify.sh` with no lane and
+`scripts/verify-full.sh` run most of that locally in one sitting;
+`verify-full.sh` runs a smoke set of browser specs unless given
+`--full-e2e`. `scripts/ci-local.sh` runs the pipeline's own Linux jobs in
+containers on a Linux machine (see "The pipeline on a Linux machine"
+below). Nothing requires any of the three. Run one when you want the whole
 answer before the pipeline gives it.
 
 If a check fails, find out why before running it again. Rerun the one
 failing test once to tell a flake from a defect, and report a flake by
 name. Do not rerun the whole check hoping for green.
 
-With no lane, `scripts/verify.sh` covers Rust formatting and Clippy (with warnings denied), the whole Rust test suite, a WASM build of the kernel (without `wasm-opt`; CI builds the size-optimized module that ships), the app's type-check/test/build steps, and the Tauri host crate's fmt/clippy. It also builds the model viewer's bundle for other websites and checks which files it holds, without judging their sizes: the kernel in that build is unoptimized. CI's `wasm-release` job and the release workflow run `pnpm --dir app build:viewer` on the optimized module, and that command fails when `hew-viewer.wasm` passes 900 KB gzipped or `hew-viewer.js` passes 450 KB. It is deliberately dependency-light and fast, so it does **not** run the browser- and runner-heavy CI lanes — the replay gate and the Playwright E2E suite. A green `verify.sh` is therefore necessary but not sufficient for a green CI run.
+With no lane, `scripts/verify.sh` covers Rust formatting and Clippy (with warnings denied), the whole Rust test suite, a WASM build of the kernel (without `wasm-opt`; CI builds the size-optimized module that ships), the app's type-check/test/build steps, and the Tauri host crate's fmt/clippy. It also builds the model viewer's bundle for other websites and checks which files it holds, without judging their sizes: the kernel in that build is unoptimized. CI's `wasm-release` job and the release workflow run `pnpm --dir app build:viewer` on the optimized module, and that command fails when `hew-viewer.wasm` passes 900 KB gzipped, `hew-viewer.js` passes 450 KB, `hew-viewer-skp.wasm` passes 1700 KB or `hew-viewer-skp.js` passes 60 KB. A workspace run uses default features, so the Rust lane also runs Clippy and the tests of `-p wasm-viewer --features skp`; nothing else compiles the viewer's SketchUp loader. It is deliberately dependency-light and fast, so it does **not** run the browser- and runner-heavy CI lanes — the replay gate and the Playwright E2E suite. A green `verify.sh` is therefore necessary but not sufficient for a green CI run.
 
 `scripts/verify.sh --changed` (or `scripts/verify-changed.sh [base]`) compares the working tree with the merge base on `main` (or the branch you name) and runs the checks for what differs: Clippy and tests for the changed crates and the crates that depend on them, the app's type-check, lint and the unit tests related to the changed files, a handful of smoke specs plus any spec you edited (the visual goldens aside), and so on. An edit to one small crate or one app file takes a minute or two; a kernel edit still rebuilds and tests every crate downstream of it. It skips whatever the change does not touch; the pipeline runs the rest. The header of `scripts/verify-changed.sh` lists what each kind of change runs and what is left to the gate.
 
@@ -101,7 +110,7 @@ builds: the specs listed in `scripts/e2e-smoke-specs.txt`, the Preview wall
 spec, and every spec file the branch changed.
 
 The whole chromium suite is CI's job. It is serial by design and takes well
-over an hour on one machine; CI spreads it over eight runners and blocks the
+over an hour on one machine; CI spreads it over thirteen runners and blocks the
 merge on it. The maintainer may run it locally when they want the whole
 answer before the pipeline gives it, which is worth the wait for a wide
 change (the input pipeline, the tool state machines, the test harness, a
@@ -120,6 +129,61 @@ three.js or Playwright — CI has the last word. The gate also skips the
 non-blocking webkit run (nightly in CI) and the Desktop E2E workflow
 (tauri-driver cannot drive the macOS WKWebView). The header of
 `scripts/verify-full.sh` carries the full rationale.
+
+### The pipeline on a Linux machine
+
+`scripts/ci-local.sh` runs the pipeline's Linux jobs for one commit and
+says whether that commit would land:
+
+```sh
+scripts/ci-local.sh            # HEAD
+scripts/ci-local.sh 3b870bd5   # any commit
+```
+
+It tests a shallow clone of the commit, never the working tree. Each job
+runs in its own container from the image in `scripts/ci/Containerfile`,
+and calls the same script the workflow calls, `scripts/ci/jobs/<job>.sh`.
+`scripts/ci/jobs.tsv` lists the jobs, what each needs and how many CPUs it
+gets; `scripts/ci/check-workflows.py` fails when that file and the
+workflows disagree. The run covers every Linux gate job, the visual
+goldens included, and the advisory jobs (the audits and Desktop E2E),
+which never change the verdict. It needs podman, bash 5, git, `flock` and
+python3 with PyYAML.
+
+The output is one line per job instance (`pass`, `fail`, or `not run` with
+the reason), the tests that passed only on a retry, the image, gate and
+total times, the load at the start and the end, and one verdict line:
+`would land`, `would land, unverified: ...` or `would not land: ...`. Logs
+and reports go under `~/.local/state/hew/ci-local/`.
+
+The macOS half of the determinism check runs on a Mac over ssh when
+`HEW_CI_MAC` names one, in the environment or in
+`~/.config/hew/ci-local.env`. Without it that instance is `not run` and
+the verdict lists it as unverified. The Windows half always prints
+`not run (no Windows machine)`.
+
+A default run takes every thread of the machine. Jobs start when their
+CPUs fit in a budget equal to the thread count, in the order of the
+manifest. On a 24-thread machine with nothing else building and warm
+build caches, a run took about 75 minutes for the gate jobs and 86
+minutes in total. A run from empty caches has not been measured. On a
+machine that is building other things it takes much longer, and the run
+says so at the start. An
+instance that runs for 120 minutes is stopped and reported
+`fail (timeout)`: that is a limit on hangs, and on a busy machine it does
+not mean a check failed.
+
+| Option | Effect |
+|---|---|
+| `--job <id>` | Run one job or one instance, such as `rust` or `'e2e-chromium-preview[3]'`, and what it needs. Repeatable. Prints no verdict. |
+| `--list` | Print every instance with its class, platform and CPUs. |
+| `--budget N` | Use N CPUs in place of the thread count. |
+| `--like-runner` | Imitate the hosted runners: four instances at once, 4 CPUs each. `--jobs N` changes four to 1 through 6. |
+| `--no-mac`, `--no-advisory` | Skip the Mac instance, or the advisory jobs. |
+| `--prune` | Delete the build-cache volumes and kept workspaces. |
+
+Only the maintainer starts a run; agents run it when asked. A failed
+instance keeps its workspace, and its path is printed.
 
 ## 2. Repository layout
 
@@ -149,7 +213,8 @@ crates/wasm-viewer/   the model viewer's wasm-bindgen surface: a second,
                       read-only build of the kernel that loads a .hew
                       file, tessellates, picks and reports part sizes,
                       for the Library's View in 3D and the <hew-viewer>
-                      bundle
+                      bundle; its `skp` feature builds the module that
+                      also loads SketchUp files (hew-viewer-skp.wasm)
 crates/hew-relay/     self-hostable "Open on Phone" relay binary (axum;
                       speaks workers/share-relay's contract)
 crates/library/       the Hew Library's on-disk layout (folder resolution,
@@ -181,6 +246,9 @@ docs/                 architecture, file format spec, roadmap, this guide
 scripts/              verify.sh (the pipeline's checks, runnable locally),
                       verify-changed.sh (the check to run before a change
                       merges), verify-full.sh (the fullest local run),
+                      ci-local.sh (the pipeline's Linux jobs in containers),
+                      ci/ (the job scripts, the job manifest and its
+                      checker, the runner image),
                       check-catalogs.sh (message catalogs in sync),
                       relay-contract.sh (relay conformance, both servers)
 brand/                logo, mark, and icon assets
@@ -289,8 +357,9 @@ is on `ready`, so a list filtered to `main` does not show it.
 `hew-app-beta`, separate from the release app at app.hew3d.com. The
 `deploy-beta` job in `.github/workflows/ci.yml` deploys it on a direct push
 to `main`, and on a push to `ready` once `land` has moved `main`, after the
-twelve gate jobs (`wasm`, `rust`, `release-gate`, `web`, `tauri`, `replay`,
-`e2e-chromium`, `e2e-wall`, `e2e-visual`, `relay-contract`,
+fourteen gate jobs (`wasm`, `future-fixtures`, `rust`, `release-gate`,
+`web`, `tauri`, `replay`, `e2e-chromium-preview`,
+`e2e-chromium-production`, `e2e-wall`, `e2e-visual`, `relay-contract`,
 `bug-intake-tests`, `wasm-release`) are green. Builds that deploy there set `HEW_BETA_SHA`, which switches on the in-app beta cues and
 the "Hew Beta" PWA name. Releases, local builds, E2E builds and the
 self-hosting tarball never set it. It does not change the version: the
@@ -620,7 +689,12 @@ and its public surface changes only with the discussion rule 8 requires.
 `wasm-viewer` is the model viewer's: a read-only `Scene` with the load,
 render, pick, structure and part-size methods the viewer calls, under the
 same names and shapes as `wasm-api`, plus `member_part_frame_json`. It has
-no recording, replay, sessions, undo, importers or exporters. A method
+no recording, replay, sessions, undo or exporters. Its `skp` feature, off
+by default, adds `skp-import` and a stepped SketchUp load
+(`load_skp_begin`, `load_skp_step`, `load_skp_cancel` in `src/skp.rs`);
+the module built with it ships in the `<hew-viewer>` bundle as
+`hew-viewer-skp.wasm`. Run its tests with `cargo test -p wasm-viewer
+--features skp`. A method
 body there converts types and nothing else; logic both crates need lives
 in `kernel`, `inference` or `tessellate`, and a parity test in
 `crates/wasm-viewer/tests/` compares the two `Scene`s over the fixture
@@ -764,9 +838,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 HEW_PREVIEW=1 cargo clippy / cargo test   (the crates the flag changes)
 scripts/wasm-flavors.sh build production web --no-opt; ... build preview web --no-opt
+cargo clippy / cargo test -p wasm-viewer --features skp
 scripts/wasm-flavors.sh build-viewer --no-opt
+scripts/wasm-flavors.sh build-viewer-skp --no-opt
 pnpm --dir app typecheck && pnpm --dir app test (both builds) && pnpm --dir app build
-vite build -c vite.viewer.config.ts && node app/scripts/check-viewer-bundle.mjs --no-budgets
+vite build -c vite.viewer.config.ts && vite build -c vite.viewer-skp.config.ts
+node app/scripts/check-viewer-bundle.mjs --no-budgets
 pnpm --dir site check && pnpm --dir site build
 ```
 
@@ -854,6 +931,9 @@ a production build:
 | `cliCommands` | `hew-cli` subcommands | `#[cfg(hew_preview)]` on the match arm, the usage text, the "did you mean" list and the module behind it, so `hew-cli <word> --help` is answered as for any unknown word |
 | `storage` | folders, databases and settings-key prefixes | touched only by code in the gated modules |
 | `markers` | strings that must not be in a production artifact | scanned for |
+
+A marker is never text a person reads. The catalogs are in every build, so
+a translated string marks nothing; the artifact check refuses one.
 
 `rootAllowed`, `paneAllowed` and `loaderEnabled` (`app/src/preview/`)
 answer false for an id no entry lists, the reverse of the rule for tools
@@ -1027,7 +1107,8 @@ browser smoke set narrows which specs run, never which builds). By hand:
 ```
 cargo test -p api                       # production
 HEW_PREVIEW=1 cargo test -p api         # preview
-scripts/wasm-flavors.sh build-viewer --no-opt   # one build; `use` needs it
+scripts/wasm-flavors.sh build-viewer --no-opt       # `use` needs both viewer builds
+scripts/wasm-flavors.sh build-viewer-skp --no-opt
 scripts/wasm-flavors.sh build preview web --no-opt
 scripts/wasm-flavors.sh use preview     # app/src/wasm/pkg is the preview module
 HEW_PREVIEW=1 pnpm --dir app dev
@@ -1128,6 +1209,41 @@ smallest turn counts, so a doubtful rail fails rather than passes. A rail
 with nothing to judge it by fails too: a soft rail, a facet with no strip
 facet in from it, or one that turns 60° or more to it. A rail more than
 60° off its tangent passes as an end.
+
+`check_edge_classes` takes the result, the solid as it was before the
+blend, and the radius the test asked for. The last two are optional, and
+a test passes the radius only when the blend is a round. They exist for
+two rails that are hard edges on a correct round and that the turn rule
+alone fails. Both readings find the strip's facets from the faces' blend
+tags and the soft marks on its edges. Neither reads the kernel's station
+record, its arcs or its build steps.
+
+A seam ride is a rail that lies along an edge of the solid before the
+blend: a round that uses up a whole wall facet lands on the seam at that
+facet's far side. The rail passes when both its ends are on the seam,
+within the seam's own ends, and the strip facet's normal lies between the
+normals of the seam's two faces, or outside them by no more than the
+strip's own turn from that facet to the next one in. A concave round may ride only a seam
+that is convex on the solid. A convex round may also ride a concave one.
+The checker reads which kind the round is from the edge of the earlier
+solid that the strip replaced. Without the earlier solid no rail reads as
+a ride.
+
+A bridge is where a convex round crosses a valley between two wall
+facets. The ball rests on both walls and on the face across the rounded
+edge at once. Its rail runs from the ball's contact on one wall to the
+point of the valley's seam nearest the ball's center, and on to its
+contact on the other wall, and the strip fills the gap between the ball
+and the seam. The checker works that ball out from the three planes of
+the earlier solid and the asked radius. A rail passes as a bridge when
+its ends are the seam point and a contact to 0.001 mm, the seam point is
+within the seam's ends and the contact inside its wall face, every other
+corner of the strip facet is on the ball to 0.001 mm, and the seam point
+is no farther past the ball than 0.165 of the radius (`BRIDGE_FILL_MAX`).
+A rail with a bridge's ends that fails one of the other conditions is
+wrong, whatever the turn rule says of it. A sound bridge that the turn
+rule already reads as a tangent joint keeps that reading. Without the
+radius no rail reads as a bridge.
 
 Which refusals name a cause is decided in one place, `class_of_refusal` in
 `crates/api/tests/curves_scoreboard.rs`. A refusal it does not list is
@@ -1279,8 +1395,9 @@ row to regenerate.
 
 ## 8. Dependencies & toolchains
 
-Everything Hew builds with is pinned to an exact version, and a bot proposes
-each change to those pins as its own pull request.
+Everything Hew builds with is pinned to an exact version. A bot proposes
+changes to those pins, and the maintainer lands them once a month as one
+commit. A security fix lands when it appears, as a commit of its own.
 
 The pinning is not fussiness. `rust-toolchain.toml` used to say
 `channel = "stable"`, which resolves to a different compiler depending on when
@@ -1327,54 +1444,83 @@ a new release may round one of them differently in the last bit, which moves
 geometry. The pinned bits in `kernel::trig`'s tests, the determinism golden
 and the replay fixtures are there to catch such a change. Take a bump only
 on purpose, and regenerate whichever of them it moves in the same change.
+Renovate does not propose `libm`, so a bump never arrives with the monthly
+updates.
 
-One dependency is deliberately held back rather than diverged: **`opentype.js`
-stays on the exact version `1.3.4`** — note the absent caret. Version 2 throws
-`substitutionType : 61 lookupType: 6 - substFormat: 1 is not yet supported`
-out of `font.getPaths()` on Space Mono, a font this repository ships, which
-takes out the whole 3D Text path. It also moves the `name` table under a
-platform key while DefinitelyTyped still publishes only v1 types, so
-`font.names.fontFamily` keeps typechecking clean and silently returns
-`undefined`. Revisit when upstream ships v2 typings and a `getPaths` fix.
+**How they get bumped.** [Renovate](https://docs.renovatebot.com) proposes
+updates and merges nothing. The maintainer lands them with the dependency
+catch-up, a procedure kept in `.claude/skills/deps-catchup/SKILL.md`.
+`.github/renovate.json5` holds the settings and is commented in full.
 
-**How they get bumped.** [Renovate](https://docs.renovatebot.com) is
-configured in `.github/renovate.json5`; the file is commented in full, so read
-it rather than this section for the specifics. The shape:
+Renovate works on the first Monday of each month. It prepares one branch per
+group: cargo patch and minor updates, npm patch and minor updates, GitHub
+Actions, each toolchain on its own, and each major on its own. Six sets of
+packages that have to move together, or that need a check of their own, get
+a branch each: three.js, Playwright, Tauri, WebdriverIO, `windows-sys` and
+vitest. A release has to be three days old before Renovate proposes it, and
+a major fourteen. No workflow runs on these branches, and none gets a pull
+request unless someone ticks its box on the Dependency Dashboard issue.
 
-- Patch and minor updates arrive weekly, grouped per ecosystem, and merge
-  themselves once CI is green: Renovate pushes the branch, CI and the audit
-  run on `renovate/**`, and a green branch goes straight to `main` with no
-  pull request. A failing one opens a pull request instead. Majors come one
-  at a time and wait for a person.
-- Security advisories ignore the schedule and open immediately.
-- Tauri is held below 2.13 (and its Rust and npm packages with it) until the
-  hand-pinned `gtk` and `webkit2gtk` can move together with it; the rules in
-  `.github/renovate.json5` say which packages and why. Tilde ranges in the
-  manifests carry the same hold, because lock file maintenance does not read
-  those rules.
-- pnpm is held on 11 until a Windows release-path build and a Cloudflare
-  Pages build of the site have both been seen to pass on pnpm 12; nothing
-  that runs on a pull request reaches either one.
-- opentype.js is held below 2, whose update throws on ordinary text in most
-  of the bundled fonts, until the upstream fix lands.
-- Two groups never automerge, because a green CI run is not evidence they are
-  good: **Tauri** and **WebdriverIO**. Only Desktop E2E exercises them, and
-  it runs on pushes to `ready` and `main`, never on a pull request. Run it by hand on the
-  update's branch before merging. A `windows-sys` minor also waits for a
-  person, since no check on its branch compiles its users for Windows.
-  Renovate does not propose the macOS `objc2` crates; like the other platform
-  bindings, their versions in the manifest move by hand.
-- **three.js and Playwright do automerge**, which they did not at first. They
-  were held back while the visual-goldens lane was advisory; now that the lane
-  blocks, a renderer regression fails the PR instead of slipping past it. A
-  Playwright bump can still move the goldens legitimately, by bringing a new
-  Chromium — that turns its PR red, and the answer is to run Regen Visual
-  Goldens against that branch and commit the PNGs, not to change any code.
+The catch-up turns those branches into one commit:
 
-That exclusion list is the honest limit of the automation, and it shrinks as
-the gate covers more: two of the four original exclusions existed only because
-a lane could not fail the build. Everything not on it is safe exactly to the
-degree the blocking gate is, which is the argument for keeping the gate honest.
+1. It takes each branch's changes to manifests, toolchain pins and workflow
+   files. It ignores the branch's lock files.
+2. It re-resolves the five lock files, so every package moves to the newest
+   version its manifest range allows. Transitive packages move here too. A
+   sixth, `crates/release-gate/Cargo.lock`, is refreshed only when a
+   requirement that crate's manifest mirrors has changed.
+   pnpm applies the same three-day cooldown, set in `pnpm-workspace.yaml`.
+   Cargo and the two workers' npm lock files have no cooldown.
+3. It builds, runs the tests for what changed, runs the audit, and drives a
+   draw and a push/pull in the web app. When anything under `shells/tauri/`
+   changed, it also builds the desktop shell and drives the same flow there.
+4. It commits the result as `chore(deps): dependency catch-up`, with the
+   maintainer as author.
+
+The maintainer merges that commit and pushes it to `ready`, where the
+pipeline proves it like any other change. Renovate removes a branch once it
+no longer proposes that update.
+
+**A security fix does not wait for the month.** Renovate opens a pull request
+for it at once, labeled `security`, and the pipeline runs on that pull
+request. Nobody merges it. The security form of the catch-up takes that one
+update, lands it as `fix(deps): security catch-up for <package>`, and Renovate
+closes the pull request afterwards. An npm fix less than three days old also
+needs an entry in `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, or
+pnpm refuses to install it. The catch-up adds the entry and removes it at a
+later run.
+
+**An update that breaks something is fixed or held.** It gets one diagnosis
+and one fix. It is held instead when that fix fails, when the fix would
+change a behavior contract (a refusal code, the file format, the wasm-api
+surface, a kernel result), or when it needs a design decision. No test is
+weakened to take an update. A major that needs more than the edits a compiler
+or linter error names, or that touches a kernel crate, waits for a person.
+
+**A hold is written in two places.** A rule in `.github/renovate.json5` stops
+Renovate from proposing the version, and its comment gives the reason and
+the condition for deleting it. A tilde or exact requirement in the manifest
+stops the re-resolution from reaching it, because re-resolving reads only the
+manifests. `.claude/skills/deps-catchup/ledger.md` lists every hold with the
+manifest line that carries its bound and the command that shows the resolved
+version. It also lists the majors that are waiting.
+
+**Desktop updates get a local check only.** Tauri, WebdriverIO and
+`windows-sys` updates ride in the catch-up commit. No blocking job launches
+the desktop shell or compiles it for Windows, so the catch-up's own desktop
+run is the one check before `main` moves. After the push, read Desktop E2E on
+the `ready` run and, when `windows-sys` moved, the next Windows nightly. A
+red result there means a revert or a fix forward.
+
+**A catch-up that changes a workflow file takes two pushes.** Push it to
+`ready` first. The run proves it, and `land` declines to move `main`, because
+the pipeline's own token cannot publish workflow changes. Then push the same
+commit to `main`. Any other catch-up takes the one push to `ready`.
+
+**A Playwright or three.js update can move the visual goldens.** The
+`e2e-visual` job then fails on `ready` and nothing lands. Regenerate the
+goldens on `ready` and land them as a follow-up commit;
+`app/e2e/visual/README.md` has the steps.
 
 **Whether a dependency is admissible at all** is a separate question from
 whether it is current, and `deny.toml` answers it: an advisory database check,

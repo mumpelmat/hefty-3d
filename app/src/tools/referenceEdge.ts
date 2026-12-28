@@ -25,6 +25,11 @@ import type { Snap } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
 
+/** Whether a line along the unit `dir` leaves a plane with `normal`. */
+export function leavesPlane(dir: V3, normal: V3): boolean {
+  return Math.abs(dotV3(dir, normal)) > PLANE_LEAVE_SIN
+}
+
 /** How long the cursor rests on an edge before it becomes the reference. */
 export const REFERENCE_EDGE_DWELL_MS = 1000
 
@@ -33,6 +38,14 @@ export const REFERENCE_EDGE_SNAP_PX = 8
 
 /** Rotate snaps parallel to the reference within this many degrees. */
 export const REFERENCE_EDGE_ANGLE_DEG = 3
+
+/** Below this squared sine between the pick ray and the parallel line the
+ *  line is seen end-on: a few pixels of pointer would move the snap any
+ *  distance along it, so it offers nothing. */
+const END_ON_SIN_SQ = 1e-3
+
+/** A line this far out of a plane, as the sine of the angle, leaves it. */
+const PLANE_LEAVE_SIN = 1e-9
 
 /** An edge shorter than this (metres) has no direction to offer. */
 const MIN_EDGE_LENGTH_M = 1e-9
@@ -49,6 +62,24 @@ export interface ReferenceEdgeGesture {
   /** The point the parallel line runs through (Move's base point). Absent
    *  when the tool snaps to the edge on its own (`setReferenceEdge`). */
   anchor?: V3
+  /** The plane the destination is held to, when it is: a parallel line that
+   *  would leave it is not offered. */
+  planeNormal?: V3
+}
+
+/** A tool's gesture as the tracker asks after it (`Tool` in types.ts). */
+export interface ReferenceEdgeUser {
+  referenceEdgeGesture?(): ReferenceEdgeGesture | null
+  canSnapToEdge?(dir: V3): boolean
+}
+
+/** Whether `tool`'s gesture, as it stands, can ever snap to an edge running
+ *  along `dir`: an edge it cannot is neither caught nor shown. */
+export function gestureCanUse(tool: ReferenceEdgeUser, dir: V3): boolean {
+  const gesture = tool.referenceEdgeGesture?.() ?? null
+  if (gesture === null) return false
+  if (gesture.planeNormal !== undefined && leavesPlane(dir, gesture.planeNormal)) return false
+  return tool.canSnapToEdge?.(dir) !== false
 }
 
 /** The scene reads that turn a snap's edge into its two world ends. */
@@ -132,14 +163,22 @@ export class ReferenceEdgeTracker {
     return this.ref
   }
 
+  /** The reference `tool`'s gesture has any use for: the one to draw and to
+   *  name in the status hint. */
+  shown(tool: ReferenceEdgeUser): ReferenceEdge | null {
+    return this.ref !== null && gestureCanUse(tool, this.ref.dir) ? this.ref : null
+  }
+
   /** One resolved snap of the gesture. */
-  observe(snap: Snap | null, scene: ReferenceEdgeScene): void {
+  observe(snap: Snap | null, scene: ReferenceEdgeScene, usable?: (dir: V3) => boolean): void {
     const key = edgeKey(snap)
-    if (key !== null && (key === this.pending?.key || key === this.refKey)) return
-    this.cancelPending()
-    if (key === null || snap === null) return
+    if (key !== null && key === this.pending?.key) return
+    this.cancelDwell()
+    if (key === null || snap === null || key === this.refKey) return
     const seg = edgeSegment(scene, snap)
     if (seg === null) return
+    const run = referenceFrom(seg[0], seg[1])
+    if (run === null || usable?.(run.dir) === false) return
     const timer = this.clock.setTimeout(() => {
       if (this.pending?.key !== key) return
       this.pending = null
@@ -154,14 +193,15 @@ export class ReferenceEdgeTracker {
 
   /** The gesture ended: forget the reference and any dwell in progress. */
   clear(): void {
-    this.cancelPending()
+    this.cancelDwell()
     if (this.ref === null) return
     this.ref = null
     this.refKey = null
     this.onChange(null)
   }
 
-  private cancelPending(): void {
+  /** Forget a dwell in progress, keeping the reference already caught. */
+  cancelDwell(): void {
     if (this.pending === null) return
     this.clock.clearTimeout(this.pending.timer)
     this.pending = null
@@ -181,9 +221,11 @@ export function parallelSnap(
   ray: Ray,
   snap: Snap | null,
   tolerance: (at: V3) => number,
+  planeNormal?: V3,
 ): Snap | null {
   if (snap !== null && !FROM_POINT_WEAK_SNAP_KINDS.has(snap.kind)) return null
   const d = ref.dir
+  if (planeNormal !== undefined && leavesPlane(d, planeNormal)) return null
   const r = ray.direction
   const w: V3 = [anchor[0] - ray.origin[0], anchor[1] - ray.origin[1], anchor[2] - ray.origin[2]]
   const a = dotV3(d, d)
@@ -192,7 +234,7 @@ export function parallelSnap(
   const dd = dotV3(d, w)
   const e = dotV3(r, w)
   const denom = a * c - b * b
-  if (Math.abs(denom) < 1e-12) return null
+  if (!(denom > END_ON_SIN_SQ * a * c)) return null
   const t = (b * e - c * dd) / denom
   const s = (a * e - b * dd) / denom
   if (s <= 0) return null

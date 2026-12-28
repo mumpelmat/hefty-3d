@@ -275,11 +275,12 @@ changed here (edited_here), or both; hew.library.update (through
 hew_transact, {"all": true} or {"definitions": [...]}) replaces those
 definitions' contents with the Library's as one undo entry, leaving
 every copy where it stands.
-hew_transact also serves hew.component.import_definition: send a file's
-bytes (bytes_base64) with its format (hew, skp, glb, gltf, stl, dae) and
-get one unplaced component definition back; send the same bytes again and
-you get that definition ("reused": true), not a copy. Place it with
-hew.component.place.
+hew_transact also serves hew.component.import_definition: name a file
+(path) or send its bytes (bytes_base64) with its format (hew, skp, glb,
+gltf, stl, dae) and get one unplaced component definition back; send the
+same file again and you get that definition ("reused": true), not a copy.
+Place it with hew.component.place, in the same transaction if you like:
+{"$ref": "imp#/definition"}.
 
 IF YOU ARE NOT SURE HOW TO MODEL SOMETHING
 Plan it the way you would in SketchUp, then translate. Hew deliberately
@@ -554,20 +555,7 @@ impl McpServer {
     }
 
     fn handle_initialize(&self) -> Value {
-        // `instructions` is what a client shows the model before its
-        // first tool call. Hew is new enough that nothing in a model's
-        // training describes it, so this is the difference between an
-        // agent that starts modeling and one that guesses.
-        let mut instructions = INSTRUCTIONS.to_string();
-        if matches!(self.backend, Backend::Live(_)) {
-            instructions.push_str(LIVE_ADDENDUM);
-        }
-        json!({
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": { "tools": {} },
-            "serverInfo": { "name": "hew-cli", "version": crate::VERSION },
-            "instructions": instructions,
-        })
+        initialize_result(matches!(self.backend, Backend::Live(_)))
     }
 
     fn handle_tools_call(&mut self, params: &Value) -> Result<Value, JsonRpcErr> {
@@ -939,6 +927,12 @@ pub fn generate_tools(registry: &Registry, grant: &Grant) -> Vec<Value> {
                 "properties": {
                     "view": { "type": "string", "enum": ["iso", "front", "back", "left", "right", "top", "bottom"] },
                     "camera": { "type": "object" },
+                    "selection": { "type": "array", "minItems": 1, "description": "draw only these: node ids, occurrence locators {path}, or a definition's cmp_ id; not with scene" },
+                    "scope": { "type": "string", "enum": ["own", "all"], "description": "with selection: own takes a container's direct objects and its groups' objects, never a nested instance's (default all)" },
+                    "scene": { "type": "string", "description": "a Scene's id: its camera and hidden sets; not with camera or view" },
+                    "background": { "type": "string", "description": "\"transparent\", #rrggbb, or #rrggbbaa" },
+                    "transparency": { "type": "boolean", "description": "draw materials whose alpha is below 255 see-through (default false); the id, depth and normals passes still report them" },
+                    "orient": { "type": "string", "enum": ["world", "part"], "description": "part takes the view in the part frame of the one selection entry" },
                     "width": { "type": "integer", "minimum": 16, "maximum": 2048 },
                     "height": { "type": "integer", "minimum": 16, "maximum": 2048 },
                     "include_ids": { "type": "boolean" },
@@ -1000,9 +994,13 @@ pub fn generate_tools(registry: &Registry, grant: &Grant) -> Vec<Value> {
                 "properties": {
                     "view": { "type": "string", "enum": ["iso", "front", "back", "left", "right", "top", "bottom"] },
                     "camera": { "type": "object" },
+                    "selection": { "type": "array", "minItems": 1, "description": "draw only these: node ids, occurrence locators {path}, or a definition's cmp_ id; not with scene" },
+                    "scope": { "type": "string", "enum": ["own", "all"], "description": "with selection: own takes a container's direct objects and its groups' objects, never a nested instance's (default all)" },
+                    "scene": { "type": "string", "description": "a Scene's id: its camera and hidden sets; not with camera or view" },
                     "format": { "type": "string", "enum": ["svg", "segments"] },
                     "scale": { "type": "number" },
                     "include_hidden": { "type": "boolean" },
+                    "include_soft": { "type": "boolean" },
                     "path": { "type": "string" },
                 },
                 "additionalProperties": false,
@@ -1028,6 +1026,61 @@ fn encode_frame(value: &Value) -> String {
     serde_json::to_string(value).expect("Value serializes")
 }
 
+/// The `initialize` result. `instructions` is what a client shows the
+/// model before its first tool call. Hew is new enough that nothing in a
+/// model's training describes it, so this is the difference between an
+/// agent that starts modeling and one that guesses.
+fn initialize_result(live: bool) -> Value {
+    let mut instructions = INSTRUCTIONS.to_string();
+    if live {
+        instructions.push_str(LIVE_ADDENDUM);
+    }
+    // A live server answers `tools/list` before its session is built and
+    // says so with `notifications/tools/list_changed` once the full
+    // catalog is ready, so it declares that capability.
+    let tools = if live {
+        json!({ "listChanged": true })
+    } else {
+        json!({})
+    };
+    json!({
+        "protocolVersion": PROTOCOL_VERSION,
+        "capabilities": { "tools": tools },
+        "serverInfo": { "name": "hew-cli", "version": crate::VERSION },
+        "instructions": instructions,
+    })
+}
+
+/// How long a live server's `initialize` waits for the app before it
+/// answers anyway. A connection that is dead fails well inside it, and
+/// then ends the process with the reason; one that is only slow must not
+/// hold the client's handshake.
+const HANDSHAKE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What a live server answers before its session is built: the handshake
+/// and the catalog (protocol 1, the live grant) are the client's own
+/// business and need nothing from the app. `None` for anything that does.
+fn early_reply(line: &str) -> Option<Option<String>> {
+    let value: Value = serde_json::from_str(line.trim()).ok()?;
+    if value.get("method").and_then(Value::as_str) == Some("notifications/initialized") {
+        return Some(None);
+    }
+    let method = value.get("method").and_then(Value::as_str)?;
+    let Some(id) = value.get("id").cloned() else {
+        // A notification form of an early request gets no reply at all,
+        // and must not wait for the session either.
+        return matches!(method, "initialize" | "tools/list").then_some(None);
+    };
+    let result = match method {
+        "initialize" => initialize_result(true),
+        "tools/list" => json!({ "tools": generate_tools(&Registry::protocol_1(), &Grant::app()) }),
+        _ => return None,
+    };
+    Some(Some(encode_frame(
+        &json!({ "jsonrpc": "2.0", "id": id, "result": result }),
+    )))
+}
+
 /// Reads newline-delimited JSON-RPC from stdin and writes replies to
 /// stdout until EOF. The process boundary `src/main.rs` calls into; the
 /// state machine it drives is [`McpServer::handle_line`]. `live`, if
@@ -1037,28 +1090,98 @@ fn encode_frame(value: &Value) -> String {
 pub fn run_stdio(live: Option<&LiveOptions>) -> i32 {
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
+    // Live, the session is built off to the side: the handshake and the
+    // catalog are answered without it ([`early_reply`]); anything else
+    // waits for it.
+    let mut pending = None;
+    let listed_early = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut server = match live {
-        None => McpServer::new(),
-        Some(opts) => match McpServer::new_live(opts) {
-            Ok(server) => server,
-            Err(e) => {
-                eprintln!("hew-cli mcp --live: {e}");
-                return 1;
-            }
-        },
+        None => Some(McpServer::new()),
+        Some(opts) => {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let opts = opts.clone();
+            let thread_listed = std::sync::Arc::clone(&listed_early);
+            std::thread::spawn(move || {
+                let built = McpServer::new_live(&opts);
+                let ok = built.is_ok();
+                let _ = tx.send(built);
+                // A client that listed the tools while this ran has the
+                // protocol-1 catalog; tell it the full one is ready. The
+                // flag is set before the main thread decides whether the
+                // session is built, so a list answered early is never
+                // missed (a spurious notice is harmless).
+                if ok && thread_listed.load(std::sync::atomic::Ordering::SeqCst) {
+                    let note = json!({ "jsonrpc": "2.0",
+                        "method": "notifications/tools/list_changed" });
+                    stream_to(&mut std::io::stdout(), format_args!("{note}\n"));
+                }
+            });
+            pending = Some(rx);
+            None
+        }
     };
+    let mut graced = false;
     let mut line = String::new();
     loop {
         line.clear();
         match stdin.lock().read_line(&mut line) {
-            Ok(0) => break, // EOF
+            Ok(0) => {
+                // EOF. A session that died while the client was being
+                // answered early still ends the process with its reason.
+                if let Some(rx) = &pending
+                    && let Ok(Err(e)) = rx.try_recv().or_else(|_| rx.recv_timeout(HANDSHAKE_GRACE))
+                {
+                    eprintln!("hew-cli mcp --live: {e}");
+                    return 1;
+                }
+                break;
+            }
             Ok(_) => {}
             Err(e) => {
                 eprintln!("hew-cli mcp: stdin read error: {e}");
                 return 1;
             }
         }
-        if let Some(response) = server.handle_line(&line) {
+        if server.is_none() {
+            let Some(rx) = &pending else { return 1 };
+            let early = early_reply(&line);
+            if matches!(&early, Some(Some(_)))
+                && serde_json::from_str::<Value>(line.trim())
+                    .is_ok_and(|v| v["method"] == "tools/list")
+            {
+                listed_early.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+            let built = match (&early, rx.try_recv()) {
+                (_, Ok(built)) => Some(built),
+                (Some(Some(_)), Err(_)) if !graced => {
+                    graced = true;
+                    rx.recv_timeout(HANDSHAKE_GRACE).ok()
+                }
+                (Some(_), Err(_)) => None,
+                (None, Err(_)) => rx.recv().ok(),
+            };
+            match built {
+                Some(Ok(built)) => {
+                    server = Some(built);
+                    pending = None;
+                }
+                Some(Err(e)) => {
+                    eprintln!("hew-cli mcp --live: {e}");
+                    return 1;
+                }
+                None if early.is_none() => {
+                    eprintln!("hew-cli mcp --live: the session ended during startup");
+                    return 1;
+                }
+                None => {
+                    if let Some(Some(response)) = early {
+                        stream_to(&mut stdout, format_args!("{response}\n"));
+                    }
+                    continue;
+                }
+            }
+        }
+        if let Some(response) = server.as_mut().and_then(|s| s.handle_line(&line)) {
             stream_to(&mut stdout, format_args!("{response}\n"));
         }
     }
@@ -1695,6 +1818,27 @@ mod tests {
             snapshot["inputSchema"]["properties"]["path"]["type"],
             "string"
         );
+    }
+
+    /// A tool that stands for one command offers every parameter the
+    /// command takes; `additionalProperties: false` blocks the rest.
+    #[test]
+    fn render_tool_schemas_expose_every_command_parameter() {
+        let registry = Registry::protocol_1();
+        let tools = generate_tools(&registry, &Grant::core());
+        for (tool, command) in [
+            ("hew_snapshot", "hew.view.snapshot"),
+            ("hew_line_drawing", "hew.view.line_drawing"),
+        ] {
+            let tool = tools.iter().find(|t| t["name"] == tool).unwrap();
+            let params = &registry.get(command).unwrap().params_schema;
+            for name in params["properties"].as_object().unwrap().keys() {
+                assert!(
+                    tool["inputSchema"]["properties"].get(name).is_some(),
+                    "{command} takes {name}"
+                );
+            }
+        }
     }
 
     #[test]

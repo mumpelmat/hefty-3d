@@ -158,12 +158,14 @@ pub fn run(
                     refusal,
                 })?;
             let mut face_tokens = FaceTokens::new();
+            let mut imported_bytes = 0;
             let mut ctx = Ctx {
                 doc,
                 host,
                 face_tokens: &mut face_tokens,
                 current_label: cmd.label.clone(),
                 grant,
+                imported_bytes: &mut imported_bytes,
             };
             let label = parsed.label.clone().unwrap_or_else(|| cmd.method.clone());
             return match handler(&mut ctx, &params) {
@@ -345,6 +347,7 @@ fn execute(
     parsed: &TxParams,
 ) -> Result<Vec<serde_json::Value>, TxError> {
     let mut face_tokens: FaceTokens = FaceTokens::new();
+    let mut imported_bytes = 0;
     let mut results: Vec<serde_json::Value> = Vec::new();
     let mut result_of: std::collections::BTreeMap<String, usize> = Default::default();
 
@@ -372,6 +375,7 @@ fn execute(
             face_tokens: &mut face_tokens,
             current_label: cmd.label.clone(),
             grant,
+            imported_bytes: &mut imported_bytes,
         };
         match handler(&mut ctx, &params) {
             Ok(result) => {
@@ -588,7 +592,32 @@ fn substitute_refs(
                 {
                     let (label, pointer) = reference.split_once('#').expect("checked statically");
                     let index = result_of[label]; // label existence checked statically
-                    return results[index].pointer(pointer).cloned().ok_or_else(|| {
+                    let result = &results[index];
+                    return result.pointer(pointer).cloned().ok_or_else(|| {
+                        // A draw that made several regions has no single
+                        // `region_id`; say how many it made and where the ids are.
+                        if pointer == "/region_id"
+                            && let Some(ids) = result
+                                .get("region_ids")
+                                .and_then(serde_json::Value::as_array)
+                        {
+                            let n = ids.len();
+                            let text = if n == 0 {
+                                format!(
+                                    "'{reference}' does not resolve: the command labeled '{label}' made 0 regions, so region_ids is empty: it closed no loop that was not already there. Only a command that closes a new loop makes a region to reference."
+                                )
+                            } else {
+                                let noun = if n == 1 { "region" } else { "regions" };
+                                format!(
+                                    "'{reference}' does not resolve: the command labeled '{label}' made {n} {noun}, listed in region_ids. Reference one of those ids instead, for example '{label}#/region_ids/0'."
+                                )
+                            };
+                            return Refusal::api("ref_resolution_failed", &text)
+                            .with_detail(serde_json::json!({
+                                "reference": reference,
+                                "region_count": n,
+                            }));
+                        }
                         Refusal::api(
                             "ref_resolution_failed",
                             &format!(

@@ -50,10 +50,16 @@ export interface ToolContext {
   refreshGuides(): void
   /** Tell the app the document changed (dirty flag, panels). */
   documentChanged(): void
+  /** A commit changed a shape through one copy's placement (the linked-copy
+   *  notice for a shape edit with nothing entered). */
+  sharedShapeEdited?(instance: bigint): void
   /** Ask for a frame (a preview that moves outside any pointer event). */
   scheduleRender(): void
   /** Re-poll the status-bar hint for the active tool. */
   reportToolHint(): void
+  /** The tool's words beside the cursor (`Tool.hoverHint`) may have changed
+   *  outside a pointer event: show them at the held pointer. */
+  reportHoverHint(): void
 
   /** Show a toast; `code` is a kernel error code for log capture. */
   toast(message: string, code?: string): void
@@ -81,6 +87,8 @@ export interface ToolContext {
   selectClickAt(xPx: number, yPx: number): SelItem | null
   /** One sample of an Eraser stroke at canvas pixel (`xPx`, `yPx`). */
   strokeSampleAt(xPx: number, yPx: number): StrokeSample
+  /** The snap a pointer at canvas pixel (`xPx`, `yPx`) would get. */
+  snapAtPixel(xPx: number, yPx: number): { snap: Snap | null; ray: Ray } | null
   /** Add `item` to the selection, leaving the rest of it as it is. */
   addToSelection(item: SelItem): void
   /** Drop the whole selection: nodes, guides, and annotations. */

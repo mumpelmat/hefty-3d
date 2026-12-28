@@ -245,7 +245,7 @@ fn pair(s: &mut Session, first: (Point3, Point3), second: (Point3, Point3)) -> O
     if after.watertight() != WatertightState::Watertight {
         return Some("not watertight".into());
     }
-    check_edge_classes(after, Some(&before))
+    check_edge_classes(after, Some(&before), None)
 }
 
 #[test]
@@ -314,6 +314,7 @@ fn on_every_corpus_model_a_click_offers_exactly_the_picked_chain() {
                         },
                     ] {
                         let like = BlendSpec {
+                            pick: None,
                             edges: Vec::new(),
                             profile,
                             primary: None,

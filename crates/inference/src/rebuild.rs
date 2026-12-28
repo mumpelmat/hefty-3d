@@ -134,7 +134,14 @@ impl InferenceScene {
             return;
         };
         let shown = doc.expanded_def_placements_shown(def);
+        // The occurrence counts every entry of a member, hidden ones too,
+        // before the shown check: it is the index `Document::member_placements`
+        // gives, so a hidden leg never renumbers the others.
+        let mut seen: std::collections::BTreeMap<ObjectId, u32> = std::collections::BTreeMap::new();
         for ((m, local), shown) in doc.expanded_def_placements(def).into_iter().zip(shown) {
+            let counter = seen.entry(m).or_insert(0);
+            let occurrence = *counter;
+            *counter += 1;
             if !shown {
                 continue;
             }
@@ -144,7 +151,7 @@ impl InferenceScene {
                 };
                 self.set_def_member_deferred(m, object);
             }
-            self.add_placement(instance, m, &local.then(&pose));
+            self.add_placement_at(instance, m, &local.then(&pose), occurrence);
         }
     }
 
@@ -192,7 +199,8 @@ impl InferenceScene {
 
     /// Registers sketch `id`'s edges, vertices, curve rims, polygon centers
     /// and region faces, replacing what it registered before. An unknown or
-    /// gone sketch is only removed.
+    /// gone sketch, or one that is not shown ([`Document::sketch_shown`]:
+    /// hidden by its tags or by a holding group), is only removed.
     ///
     /// Returns `true` for a definition's sketch, which is also only removed:
     /// it has no world position of its own, and registering its
@@ -203,6 +211,9 @@ impl InferenceScene {
         if doc.sketch_owner_component(id).is_some() {
             return true;
         }
+        if !doc.sketch_shown(id) {
+            return false;
+        }
         if let Some(segments) = live_sketch_segments(doc, id) {
             self.add_sketch_edges(id, &segments);
         }
@@ -210,6 +221,7 @@ impl InferenceScene {
             self.add_sketch_vertices(id, &vertices);
         }
         if let Some(s) = doc.sketch(id) {
+            self.set_sketch_detached(id, s.detached());
             // Curve rims: a drawn circle or arc's exact center, quadrants
             // and tangents snap before any extrusion.
             self.add_sketch_curves(id, &s.curve_rims());
@@ -230,5 +242,16 @@ impl InferenceScene {
         for sid in doc.visible_sketch_ids() {
             self.register_sketch(doc, sid);
         }
+    }
+
+    /// Drops every sketch candidate and registers the visible sketches
+    /// again ([`InferenceScene::register_sketches`]). Run after anything
+    /// that changes which sketches are shown outside a `DocChange` (a node
+    /// hidden or shown, a tag toggled, a Scene applied). A caller that
+    /// registers a definition's sketches posed through an instance
+    /// registers those again itself.
+    pub fn reregister_sketches(&mut self, doc: &Document) {
+        self.clear_sketches();
+        self.register_sketches(doc);
     }
 }

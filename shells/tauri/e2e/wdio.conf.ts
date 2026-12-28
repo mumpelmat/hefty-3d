@@ -153,6 +153,14 @@ export const config: WebdriverIO.Config = {
     })
     // `afterSession` does not run when the session never opened.
     process.once('exit', endSessionProcesses)
+    // A detached group no longer gets the terminal's Ctrl-C, and a signal
+    // death runs no 'exit' listener.
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      process.once(signal, () => {
+        endSessionProcesses()
+        if (process.listenerCount(signal) === 0) process.kill(process.pid, signal)
+      })
+    }
     // Don't open the session until the driver is actually listening.
     await waitForPort('127.0.0.1', 4444)
   },

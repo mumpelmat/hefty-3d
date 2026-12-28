@@ -804,7 +804,14 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
     }
   }, [nodeInfo?.segments, segSyncKey])
 
+  // Escape blurs the field, and blur commits: this tells the two apart.
+  const segmentsCancelledRef = useRef(false)
+
   const commitSegments = useCallback(() => {
+    if (segmentsCancelledRef.current) {
+      segmentsCancelledRef.current = false
+      return
+    }
     if (busy) {
       // Busy began mid-edit: drop the typed number rather than leave it
       // looking like a pending change.
@@ -821,7 +828,9 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
     }
     const ctx = nodeInfo.ctx
     const curveKey = nodeInfo.curveKey
-    const parsed = Number.parseInt(localSegments.trim(), 10)
+    // Capped at what the kernel call can carry, so a huge count gets the
+    // too-large answer rather than wrapping around to a small one.
+    const parsed = Math.min(Number.parseInt(localSegments.trim(), 10), 0xffff_ffff)
     if (!Number.isFinite(parsed)) {
       setLocalSegments(String(nodeInfo.segments))
       return
@@ -922,6 +931,8 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
 
   // What the selection is: the add-tag field starts over when it changes.
   const selectedKeyForReset = nodeInfo !== null ? nodeKey(nodeInfo.node) : selectedIds.map(nodeKey).join('|')
+  // The thickness dialog belongs to the surface it was opened on.
+  useEffect(() => setThickenOpen(false), [selectedKeyForReset])
 
   // ---- Multi-selection tags ------------------------------------------
   // Every taggable node in the selection (objects/groups/instances; sketch
@@ -1505,6 +1516,7 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
                 // propagation here doesn't change the revert contract itself.
                 e.stopPropagation()
                 setLocalSegments(String(nodeInfo.segments))
+                segmentsCancelledRef.current = true
                 e.currentTarget.blur()
               }
             }}

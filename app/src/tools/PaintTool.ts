@@ -41,7 +41,9 @@
  * one by one as above. Alt on a placement samples the material the clicked
  * member inherits (the nearest painted placement on its path, the same
  * nearest-wins rule the renderer draws with) when there is one, else the
- * face's own or base material. Shift replace is unchanged.
+ * face's own or base material. Shift replace sweeps placement materials
+ * across the document; Ctrl/Cmd+Shift repaints the clicked placement when
+ * the clicked face takes its color from it.
  */
 
 import { t } from '@lingui/core/macro'
@@ -54,6 +56,8 @@ import { inHistoryBracket } from './transformSelection'
 import { isLinkedSet, isWrapperPlacement } from '../linkedCopies'
 import { lockHintForPick, type LockHint } from '../lock/lockModel'
 import { leaveBehind } from '../lock/lockGate'
+import { canPaintAlone, paintLook, paintedCopies, type LinkedPaint } from '../linkedNoticeReach'
+import { linkedCopyNoticeAvailable } from '../settings/linkedCopyNotices'
 
 export type OnPaintCommit = (objectId: bigint) => void
 export type OnToast = (message: string, code?: string) => void
@@ -205,6 +209,31 @@ export class PaintTool implements Tool {
     this.onHoverInstance = onHoverInstance
   }
 
+  private onLinkedPaint: ((paint: LinkedPaint) => void) | null = null
+
+  /** Hear of each paint that changed what linked copies show. */
+  setOnLinkedPaint(cb: (paint: LinkedPaint) => void): void {
+    this.onLinkedPaint = cb
+  }
+
+  /** Call before a write to `objects` and `instances`; run what it returns
+   *  once the write has landed. A paint that changes nothing on screen, or
+   *  reaches one thing only, reports nothing. */
+  private _watchLinked(
+    objects: readonly bigint[],
+    instances: readonly bigint[] = [],
+    alone: LinkedPaint['alone'] = null,
+  ): () => void {
+    // With no notice to follow, the meshes are not read at all.
+    const listening = this.onLinkedPaint !== null && linkedCopyNoticeAvailable('paint')
+    const copies = listening ? paintedCopies(this.wasmScene, objects, instances) : 0
+    if (copies < 2) return () => {}
+    const before = paintLook(this.wasmScene, objects, instances)
+    return () => {
+      if (paintLook(this.wasmScene, objects, instances) !== before) this.onLinkedPaint?.({ copies, alone })
+    }
+  }
+
   /** The placement a pick paints, or undefined: the pick's instance, unless
    *  it is the frame being edited (or one enclosing it) — inside its own
    *  editing context a placement's faces are painted one by one. */
@@ -272,6 +301,8 @@ export class PaintTool implements Tool {
   /** The hovered thing's lock hint while idle (Tool.hoverHint): a locked
    *  thing cannot be painted, and the line beside the cursor says so. */
   private _hoverLock: LockHint | null = null
+  /** The ray of the last hover, to look again after an undo or redo. */
+  private _hoverRay: Ray | null = null
 
   hoverHint(): string | null {
     return this.eyedropper ? null : (this._hoverLock?.message ?? null)
@@ -279,10 +310,12 @@ export class PaintTool implements Tool {
 
   onPointerLeave(): void {
     this._hoverLock = null
+    this._hoverRay = null
   }
 
   onPointerMove(snap: Snap | null, ray: Ray): void {
     this.lastSnap = snap
+    this._hoverRay = ray
 
     // Ray-cast for the nearest face to drive the hover highlight.
     const pick = this.wasmScene.pick_face(
@@ -352,15 +385,18 @@ export class PaintTool implements Tool {
           this._sample(objectHandle, faceHandle)
         }
       } else if (replaceScope !== null) {
-        this._commitReplace(objectHandle, faceHandle, replaceScope, pick.instance())
+        this._commitReplace(objectHandle, faceHandle, replaceScope, pick.instance(), instance)
       } else if (selectionPlan !== null) {
-        this._fill(selectionPlan.objects, selectionPlan.message, selectionPlan.instances ?? [])
+        this._fill(selectionPlan.objects, selectionPlan.message, selectionPlan.instances ?? [], {
+          object: objectHandle,
+          face: faceHandle,
+        })
       } else if (instance !== undefined) {
         // ⌘/Ctrl-click, or a plain click off the selection: just this
         // placement (it has one knob).
         this._commitInstance(instance)
       } else if (wholeObject) {
-        this._fill([objectHandle], null)
+        this._fill([objectHandle], null, [], { object: objectHandle, face: faceHandle })
       } else {
         this._commit(objectHandle, faceHandle)
       }
@@ -379,7 +415,14 @@ export class PaintTool implements Tool {
     this.hoveredObject = null
     this.hoveredFace = null
     this.lastSnap = null
+    this._hoverLock = null
+    this._hoverRay = null
     this._setHoveredInstance(null)
+  }
+
+  /** An undo or redo can lock, unlock or remove what is under the pointer. */
+  onHistoryChanged(): void {
+    if (this._hoverRay !== null) this.onPointerMove(this.lastSnap, this._hoverRay)
   }
 
   /** Paint one placement (its own material), explaining the first time per
@@ -394,9 +437,12 @@ export class PaintTool implements Tool {
       // with one copy reads as a plain Object: it says nothing.
       const wrapper = isWrapperPlacement(this.wasmScene, instance)
       const linked = isLinkedSet(this.wasmScene, instance)
+      // Reaches other copies only when the placement is inside one that is open.
+      const landed = this._watchLinked([], [instance])
       const touched = this.wasmScene.set_instance_material(instance, this.currentMaterialId)
       const def = wrapper ? this.wasmScene.instance_def(instance) : undefined
       this.onInstanceCommit(touched.length > 0 ? [...touched] : [instance], def !== undefined ? [def] : [])
+      landed()
       if (wrapper && !linked) {
         // Nothing to explain.
       } else if (linked) {
@@ -419,8 +465,10 @@ export class PaintTool implements Tool {
 
   private _commit(objectHandle: bigint, faceHandle: bigint): void {
     try {
+      const landed = this._watchLinked([objectHandle])
       this.wasmScene.paint_logical_face(objectHandle, faceHandle, this.currentMaterialId)
       this.onCommit(objectHandle)
+      landed()
     } catch (err) {
       this._handleError(err)
     }
@@ -430,7 +478,12 @@ export class PaintTool implements Tool {
    *  supersedes it), then the base material is set, all in one undo step.
    *  The clears are `replace_material` sweeps over each material the object
    *  carries, so no per-face wasm call is needed. */
-  private _fill(objects: bigint[], message: string | null, instances: bigint[] = []): void {
+  private _fill(
+    objects: bigint[],
+    message: string | null,
+    instances: bigint[] = [],
+    known?: { object: bigint; face: bigint },
+  ): void {
     // Painting a selection leaves locked items behind (OW-1).
     const asked = objects.length + instances.length
     const go = leaveBehind(
@@ -445,9 +498,13 @@ export class PaintTool implements Tool {
     objects = go.filter((n) => n.kind === 'object').map((n) => n.id)
     instances = go.filter((n) => n.kind === 'instance').map((n) => n.id)
     if (go.length < asked) message = null
+    // A solid already filled with this material is left out: clearing and
+    // setting it again would record an undo step for no visible change.
+    objects = objects.filter((id) => !this._isFilled(id, known))
     try {
       const touchedInstances: bigint[] = []
       const linkedDefs = new Set<bigint>()
+      const landed = this._watchLinked(objects, instances)
       inHistoryBracket(this.wasmScene, t`Paint`, () => {
         for (const instance of instances) {
           const linked = this.wasmScene.is_linked(instance)
@@ -466,9 +523,33 @@ export class PaintTool implements Tool {
       if (touchedInstances.length > 0) this.onInstanceCommit(touchedInstances, [...linkedDefs])
       if (objects.length === 1) this.onCommit(objects[0])
       else if (objects.length > 1) this.onFill(objects)
+      landed()
       if (message !== null) this.onToast(message)
     } catch (err) {
       this._handleError(err)
+    }
+  }
+
+  /** Whether `object`'s base is the current material and it carries no other.
+   *  The base is only readable through one of the object's faces: the clicked
+   *  one (`known`), else a face beside a sharp edge. With neither (a smooth
+   *  solid elsewhere in the selection) the answer is no. */
+  private _isFilled(object: bigint, known?: { object: bigint; face: bigint }): boolean {
+    const current = this.currentMaterialId
+    const carried = Array.from(this.wasmScene.object_materials(object))
+    if (current === MATERIAL_SENTINEL ? carried.length !== 0 : carried.length !== 1 || carried[0] !== current) return false
+    let face = known?.object === object ? known.face : undefined
+    if (face === undefined) {
+      const edge = this.wasmScene.object_sharp_edges(object)[0]
+      if (edge !== undefined) face = this.wasmScene.edge_faces(object, edge)[0]
+    }
+    if (face === undefined) return false
+    const info = this.wasmScene.face_material(object, face)
+    if (info === undefined) return false
+    try {
+      return info.object_default() === current
+    } finally {
+      info.free()
     }
   }
 
@@ -493,12 +574,15 @@ export class PaintTool implements Tool {
    *  the clicked face's effective material with the current material, in
    *  one atomic kernel op. Through a placement (`instance`), a face with no
    *  paint and no base shows the material its placements give it, so that
-   *  is the `from` (a linked copy's color lives on its placement). */
+   *  is the `from` (a linked copy's color lives on its placement). Within
+   *  the object, where that color comes from `placement`'s own material, the
+   *  placement is repainted too, in the same undo step. */
   private _commitReplace(
     objectHandle: bigint,
     faceHandle: bigint,
     scope: 'document' | 'object',
     instance: bigint | undefined,
+    placement: bigint | undefined,
   ): void {
     const info = this.wasmScene.face_material(objectHandle, faceHandle)
     if (info === undefined) return
@@ -508,10 +592,39 @@ export class PaintTool implements Tool {
     } finally {
       info.free()
     }
-    if (from === MATERIAL_SENTINEL && instance !== undefined) from = this._inheritedAt(instance, objectHandle)
+    let inherited = false
+    if (from === MATERIAL_SENTINEL && instance !== undefined) {
+      from = this._inheritedAt(instance, objectHandle)
+      inherited = from !== MATERIAL_SENTINEL
+    }
+    const to = this.currentMaterialId
     try {
-      this.wasmScene.replace_material(scope === 'document', objectHandle, from, this.currentMaterialId)
+      // A document-wide replace already sweeps placement materials.
+      const restamp =
+        scope === 'object' && inherited && from !== to && placement !== undefined &&
+        this.wasmScene.instance_material(placement) === from
+          ? placement
+          : undefined
+      const alone = canPaintAlone(this.wasmScene, objectHandle, instance, from)
+        ? { instance: instance as bigint, material: to }
+        : null
+      if (restamp === undefined) {
+        // "Everywhere" is what was asked: no notice for a document-wide replace.
+        const landed = scope === 'document' ? () => {} : this._watchLinked([objectHandle], [], alone)
+        this.wasmScene.replace_material(scope === 'document', objectHandle, from, to)
+        this.onReplace(scope, objectHandle)
+        landed()
+        return
+      }
+      const def = this.wasmScene.is_linked(restamp) ? this.wasmScene.instance_def(restamp) : undefined
+      const landed = this._watchLinked([objectHandle], [restamp], alone)
+      const touched = inHistoryBracket(this.wasmScene, t`Paint`, () => {
+        this.wasmScene.replace_material(false, objectHandle, from, to)
+        return this.wasmScene.set_instance_material(restamp, to)
+      })
       this.onReplace(scope, objectHandle)
+      this.onInstanceCommit(touched.length > 0 ? [...touched] : [restamp], def !== undefined ? [def] : [])
+      landed()
     } catch (err) {
       this._handleError(err)
     }

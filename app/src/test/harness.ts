@@ -27,6 +27,7 @@
  */
 
 import type { Scene } from '../wasm/loader'
+import type { SkipCode } from '../io/fileHost'
 import type { PrintHost, PrintSetup } from '../print/printHost'
 import type { PrintPageModel } from '../print/PrintDocument'
 import type { PrintPlan } from '../print/printJob'
@@ -180,7 +181,7 @@ export interface StlImportReportJs {
   objects_created: number
   watertight: number
   leaky: number
-  skipped: { name: string; reason: string }[]
+  skipped: { name: string; reason: string; code?: SkipCode }[]
   textures_missing: string[]
   warnings: string[]
 }
@@ -3196,7 +3197,13 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     worldToScreen: (world) => {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')
-      return api.worldToScreen(world)
+      const p = api.worldToScreen(world)
+      // A point that projects to a whole pixel (the camera's target, say)
+      // comes out a hair above or below it. Specs click at these coordinates
+      // and WebKit drops the fraction of a mouse position, so the hair below
+      // lands the click one pixel away.
+      const settle = (v: number): number => Math.round(v * 1e6) / 1e6
+      return { x: settle(p.x), y: settle(p.y), behind: p.behind }
     },
 
     getDrawPlaneCue: () => {

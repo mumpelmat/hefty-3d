@@ -247,7 +247,16 @@ export class PickStage {
   }
 
   typeIntoCollected(key: string): void {
+    // Only the frame a commit goes through counts: the first pick's of each
+    // object (`buildSolidTarget`).
+    const blocked = this.c.placementBlock(
+      this.c.collected.filter((p, i, all) => all.findIndex((q) => q.object === p.object) === i),
+    )
     if (key === 'Enter') {
+      if (blocked !== null) {
+        this.c.showBlocked(typedReadout(this.c.retypeTyped), blocked)
+        return
+      }
       const token = this.c.size.parseTyped(this.c.retypeTyped)
       this.c.retypeTyped = ''
       this.c.measure('')
@@ -270,7 +279,7 @@ export class PickStage {
     }
     if (!isCurveInputKey(key)) return
     this.c.retypeTyped = editCurveBuffer(this.c.retypeTyped, key)
-    this.c.measure(this.c.retypeTyped === '' ? '' : typedReadout(this.c.retypeTyped))
+    this.c.measure(this.c.retypeTyped === '' ? '' : typedReadout(this.c.retypeTyped), blocked ?? undefined)
   }
 
   /** The smooth run an edge picked with propagation off is only part of. */
@@ -287,6 +296,8 @@ export class PickStage {
       frame: h.frame,
       chain: h.chain,
       seeds: seedsOfHover(this.c.wasmScene, h, this.c.ctrlHeld),
+      exact: h.kind === 'edge' && this.c.ctrlHeld,
+      face: h.kind === 'face',
       hitFace: h.kind === 'edge' ? h.hitFace : h.face,
       point: h.point,
     }
@@ -330,7 +341,7 @@ export class PickStage {
         }
       }
       const t = this.buildSolidTarget(
-        chains.map((chain) => ({ object, frame, chain, seeds: [], hitFace: null, point: [0, 0, 0] as V3 })),
+        chains.map((chain) => ({ object, frame, chain, seeds: [], exact: false, face: false, hitFace: null, point: [0, 0, 0] as V3 })),
       )
       if (t !== null) targets.push(t)
     }

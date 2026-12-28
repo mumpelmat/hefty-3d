@@ -472,7 +472,9 @@ export function TextDialog({ onPlace, onCancel }: TextDialogProps) {
   const depthMeters = parseLengthField(depthText)
   const canPlace =
     text.trim() !== '' &&
+    // Not the previous pick's font while the new one is still loading.
     selectedFont !== null &&
+    selectedFont.id === selectedId &&
     heightMeters !== null &&
     heightMeters > 0 &&
     depthMeters !== null &&

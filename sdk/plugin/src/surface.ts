@@ -38,18 +38,25 @@
  * every link click whoever made the event, and reports where focus is
  * (editable or not) whoever moved it. To see that focus inside every shadow
  * root, closed ones too, it puts a wrapper in `Element.prototype.attachShadow`
- * that records each root and listens in it. A closed root made by a parser
- * instead (a `<template shadowrootmode="closed">` given to `setHTMLUnsafe`,
- * `parseHTMLUnsafe`, `setHTML` or `parseHTML`) could not be seen at all, so
- * those calls refuse such markup with a `NotSupportedError`; an open one is
- * read through `shadowRoot` like any other. The window's own HTML file is
- * parsed by `DOMParser`, which makes no shadow roots.
+ * that records each root and listens in it. No root is made any other way: a
+ * parser makes none here (`domGuard.ts` takes `shadowrootmode` off a
+ * `<template>`), and a clone brings none along (the wrapper takes `clonable`
+ * off).
+ *
+ * At run time the page cannot bring into the document a link that is not a
+ * stylesheet, a frame, or a `<meta http-equiv>` (`domGuard.ts`). Should one
+ * get in all the same, the host is told (`forbidden`) and closes the window.
  *
  * Nothing here turns text into code but a `blob:` script element.
  */
 
+import { guardDom } from './domGuard'
 import type { FocusGate } from './focusGate'
+import { leftCaret } from './leftCaret'
+import { copyChordKey, cutChordKey, editCommand, forwardedWrites } from './pageEdits'
 import { pressCount } from './pressCount'
+import { CONTROL_ATTRIBUTES, focusStates } from './control'
+import { pressFocus, textTaker } from './pressFocus'
 import { defineKit } from './kit'
 import { HewRefusal } from './refusal'
 import { createSurfaceRuntime, type SurfaceRuntime } from './surfaceRuntime'
@@ -80,7 +87,11 @@ const KEY_CHARS = 32
 /** Keys never forwarded: modifiers alone, and the keys a page moves and
  *  confirms with. */
 const KEPT_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Enter', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+/** Kept too while a control that moves with them has the focus. */
+const PAGING_KEYS = ['PageUp', 'PageDown', 'Home', 'End']
 const RTL = ['ar', 'fa', 'he', 'ur']
+/** What a page may ask of a shadow root: `clonable` is left out. */
+const SHADOW_OPTIONS = ['mode', 'delegatesFocus', 'slotAssignment', 'serializable', 'customElementRegistry', 'referenceTarget']
 
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -130,7 +141,11 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   const startPort = method(MessagePort.prototype, 'start')
   const listen = method(EventTarget.prototype, 'addEventListener')
   const unlisten = method(EventTarget.prototype, 'removeEventListener')
+  const defaultPrevented = getter(Event.prototype, 'defaultPrevented')
+  const cancelBubble = getter(Event.prototype, 'cancelBubble')
+  const define = O.defineProperty
   const preventDefault = method(Event.prototype, 'preventDefault')
+  const stopImmediate = method(Event.prototype, 'stopImmediatePropagation')
   const composedPath = method(Event.prototype, 'composedPath')
   const messageData = getter(MessageEvent.prototype, 'data')
   const messagePorts = getter(MessageEvent.prototype, 'ports')
@@ -162,6 +177,7 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   const setAttribute = method(Element.prototype, 'setAttribute')
   const scrollIntoView = method(Element.prototype, 'scrollIntoView')
   const shadowRoot = getter(Element.prototype, 'shadowRoot')
+  const inputType = getter(HTMLInputElement.prototype, 'type')
   const isContentEditable = getter(HTMLElement.prototype, 'isContentEditable')
   const createElement = method(Document.prototype, 'createElement')
   const getElementById = method(Document.prototype, 'getElementById')
@@ -184,25 +200,19 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   const attachShadow = method(Element.prototype, 'attachShadow')
   const rootsGet = method(WeakMap.prototype, 'get')
   const rootsSet = method(WeakMap.prototype, 'set')
-  const templateContent = getter(HTMLTemplateElement.prototype, 'content')
-  const setInnerHTML = (() => {
-    const d = O.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')
-    if (d === undefined || d.set === undefined) throw new Error('no innerHTML')
-    return uncurry(d.set as Fn)
-  })()
-  const fragmentQuery = method(DocumentFragment.prototype, 'querySelectorAll')
-  const listLength = getter(NodeList.prototype, 'length')
-  const NotSupported = DOMException
   const Observer = MutationObserver
   const observe = method(MutationObserver.prototype, 'observe')
   const scrollTo = uncurry(W.scrollTo as Fn)
   const BlobOf = Blob
   const createObjectURL = FP.bind.call(URL.createObjectURL, URL) as (b: Blob) => string
-  const revokeObjectURL = FP.bind.call(URL.revokeObjectURL, URL) as (u: string) => void
   const now = Date.now
   const later = FP.bind.call(W.setTimeout, W) as (fn: () => void, ms: number) => number
   const decode = decodeURIComponent
   const parent = W.parent
+  // No link but a stylesheet, no frame and no `http-equiv` reaches the
+  // document at run time (domGuard.ts). After what is taken above, so none
+  // of it goes through the guard.
+  const guard = guardDom(W, (name) => send({ t: 'forbidden', name }))
 
   // ---------------------------------------------------------------- state
   let port: MessagePort | null = null
@@ -216,6 +226,7 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   let haveUnits = false
   let haveTheme = false
   let lastFocus = false
+  let lastControl = false
   /** From `surface_start` (R12): command chords go through a native menu,
    *  and which modifier is the command key. */
   let nativeMenuChords = false
@@ -246,7 +257,7 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   }
 
   /** An `input`, `textarea` or `select`, or an element whose content is
-   *  editable. */
+   *  editable. A text field is less than that: `takesText`. */
   const editable = (node: unknown): boolean => {
     const el = element(node)
     if (el === null) return false
@@ -274,6 +285,38 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     }
   }
 
+  /** Where every key but Escape is the page's: a text field (R56). */
+  const takesText = textTaker(W, editable)
+
+  const isSelect = (el: Element | null): boolean => el !== null && namespaceURI(el) === HTML_NS && localName(el) === 'select'
+
+  /** Whose Space stays in the page: a button, a `select`, or an `input` that
+   *  is no text field. */
+  const keepsSpace = (node: unknown): boolean => {
+    if (buttonLike(node)) return true
+    const el = element(node)
+    return el !== null && namespaceURI(el) === HTML_NS && (localName(el) === 'input' || localName(el) === 'select') && !takesText(el)
+  }
+
+  /** The same, but for a slider: it does nothing with Space, and WebKit types
+   *  that at a range kept in rich text. */
+  const answersSpace = (node: unknown): boolean => {
+    if (!keepsSpace(node)) return false
+    const el = node as Element
+    return !(namespaceURI(el) === HTML_NS && localName(el) === 'input' && inputType(el) === 'range')
+  }
+
+  /** What Page Up, Page Down, Home and End move: a `select`, a slider or a
+   *  radio button. */
+  const answersPaging = (el: Element | null): boolean => {
+    if (isSelect(el)) return true
+    if (el === null || namespaceURI(el) !== HTML_NS || localName(el) !== 'input') return false
+    const type = inputType(el)
+    return type === 'range' || type === 'radio'
+  }
+
+  const focusPressed = pressFocus(W, focusGate, editable, buttonLike)
+
   /** Every shadow root made through `attachShadow`, by its host: a closed
    *  one's `shadowRoot` reads as null, and the focus inside it is still the
    *  person's field. */
@@ -289,8 +332,8 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   }
 
   /** The element that has focus, inside shadow roots too: open ones, and
-   *  closed ones made through `attachShadow` (the only closed ones a page
-   *  here can make; see `closedMarkup`). */
+   *  closed ones made through `attachShadow` (the only way a page here can
+   *  make one). */
   const focused = (): Element | null => {
     let el = element(activeElement(D))
     for (let i = 0; el !== null && i < 32; i++) {
@@ -302,10 +345,17 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     return el
   }
 
-  const reportFocus = (value: boolean): void => {
-    if (value === lastFocus) return
+  const leftover = leftCaret(W, takesText, focused, answersSpace)
+
+  /** Whether the focused element is a text field, or a control, which keeps
+   *  Delete, Backspace and Cut from Hew (R55). */
+  const stateOf = focusStates(W, editable)
+
+  const reportFocus = (value: boolean, control: boolean): void => {
+    if (value === lastFocus && control === lastControl) return
     lastFocus = value
-    send({ t: 'focus', editable: value })
+    lastControl = control
+    send(control ? { t: 'focus', editable: value, control: true } : { t: 'focus', editable: value })
   }
 
   /**
@@ -318,15 +368,21 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
    */
   const refreshFocus = (): void => {
     let value = false
+    let control = false
     try {
-      value = hasFocus(D) === true && editable(focused())
+      if (hasFocus(D) === true) {
+        const state = stateOf(focused())
+        value = state.editable
+        control = state.control
+      }
     } catch {
       value = false
+      control = false
     }
-    reportFocus(value)
+    reportFocus(value, control)
   }
 
-  const watching: MutationObserverInit = { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable'] }
+  const watching: MutationObserverInit = { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable', ...CONTROL_ATTRIBUTES] }
   const watch = (node: Node): void => {
     try {
       observe(new Observer(refreshFocus), node, watching)
@@ -442,7 +498,41 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   }
 
   const capture = { capture: true }
+
+  // Delete, Backspace and Cut with no control focused are the model's, unless
+  // the page handles them: decided after the page's handlers have run, at the
+  // last listener of the event's way up (R55).
+  let pending: { ev: Event; run: () => void } | null = null
+  /** While such a key is down, or one that a control kept from Hew: nothing
+   *  in the page is edited by it, however far the page let it travel. */
+  let swallow = false
+  const decide = (ev: Event): void => {
+    const held = pending
+    if (held === null || held.ev !== ev) return
+    pending = null
+    if (cancelBubble(ev) !== true) held.run()
+  }
+  /** Hears the page prevent a key whose default is prevented already. */
+  const watchPrevent = (ev: Event): (() => boolean) => {
+    let called = false
+    try {
+      define(ev, 'preventDefault', { __proto__: null, value: () => { called = true } } as PropertyDescriptor)
+      define(ev, 'returnValue', { __proto__: null, get: () => false, set: (v: unknown) => { if (!v) called = true } } as PropertyDescriptor)
+    } catch {
+      /* not heard: the key goes to Hew */
+    }
+    return () => called
+  }
+  listen(W, 'beforeinput', (ev: Event) => {
+    if (swallow && ev.isTrusted) preventDefault(ev)
+  }, capture)
+  // A press and the focus leaving end it too: with Cmd held, macOS sends no
+  // `keyup` for the key itself.
+  for (const type of ['keyup', 'mousedown', 'blur']) listen(W, type, (ev: Event) => {
+    if (ev.isTrusted && (type !== 'blur' || firstOnPath(ev) === W)) swallow = false
+  }, capture)
   const watchRoot = (root: ShadowRoot): void => {
+    guard.watch(root)
     listen(root, 'focusin', refreshFocus, capture)
     listen(root, 'focusout', refreshFocus, capture)
     watch(root)
@@ -450,9 +540,21 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   // Every shadow root the kit or the page makes is known here, its focus
   // events heard inside it. The page can call only this, never the
   // original, through `Element.prototype`.
+  /** Fails where the stack is too short for what follows an `attachShadow`:
+   *  a root is never made and then left unwatched. */
+  const headroom = (n: number): number => (n === 0 ? 0 : 1 + headroom(n - 1))
   const shadowWrapper = {
     attachShadow(this: Element, init: ShadowRootInit): ShadowRoot {
-      const root = attachShadow(this, init) as ShadowRoot
+      headroom(200)
+      // A clone of a `clonable` root would be made past this wrapper.
+      const wanted: Record<string, unknown> = { __proto__: null, clonable: false }
+      if (init !== null && init !== undefined) {
+        for (let i = 0; i < SHADOW_OPTIONS.length; i++) {
+          const value = (init as unknown as Record<string, unknown>)[SHADOW_OPTIONS[i]]
+          if (value !== undefined) wanted[SHADOW_OPTIONS[i]] = value
+        }
+      }
+      const root = attachShadow(this, wanted) as ShadowRoot
       rootsSet(roots, this, root)
       watchRoot(root)
       return root
@@ -461,68 +563,8 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   try {
     O.defineProperty(Element.prototype, 'attachShadow', { value: shadowWrapper, writable: true, enumerable: true, configurable: true })
   } catch {
-    /* an engine that will not: open roots are still read through */
+    guard.failed.push('attachShadow')
   }
-
-  /**
-   * Whether `text`, parsed, holds a `<template shadowrootmode="closed">` at
-   * any depth: a closed root the parser would make out of sight of the
-   * wrapper above. Read by parsing it into an inert template, where the
-   * parser makes no shadow roots and runs nothing; only for text that names
-   * the attribute at all (attribute names are never escaped).
-   */
-  const closedMarkup = (text: string): boolean => {
-    if ((strIndexOf(strLower(text), 'shadowrootmode') as number) < 0) return false
-    const probe = createElement(D, 'template') as Element
-    setInnerHTML(probe, text)
-    return closedIn(templateContent(probe) as DocumentFragment, 0)
-  }
-  /** `closedMarkup`'s walk, into each template's own content: by recursion,
-   *  not an array, since the page may have put setters on its prototype.
-   *  Deeper than any parser nests counts as closed. */
-  const closedIn = (fragment: DocumentFragment, depth: number): boolean => {
-    if (depth > 512) return true
-    const found = fragmentQuery(fragment, 'template') as NodeListOf<Element>
-    const count = listLength(found) as number
-    for (let i = 0; i < count; i++) {
-      // The selector matches an SVG element named `template` too: it makes
-      // no root and has no content of its own.
-      if (namespaceURI(found[i]) !== HTML_NS) continue
-      const mode = getAttribute(found[i], 'shadowrootmode') as string | null
-      if (mode !== null && strLower(mode) === 'closed') return true
-      if (closedIn(templateContent(found[i]) as DocumentFragment, depth + 1)) return true
-    }
-    return false
-  }
-  /** Puts a check of `closedMarkup` in front of the parser call `name` of
-   *  `owner`, where the engine has it; the page reaches only the wrapper. */
-  const guardMarkup = (owner: object, name: string): void => {
-    const d = O.getOwnPropertyDescriptor(owner, name)
-    if (d === undefined || typeof d.value !== 'function') return
-    const original = uncurry(d.value as Fn)
-    const wrapper = {
-      [name](this: unknown, html: unknown, options?: unknown): unknown {
-        // Read once: a value whose text changes from one read to the next
-        // is checked as what is parsed.
-        const text = toText(html)
-        if (closedMarkup(text)) {
-          throw new NotSupported('a closed shadow root made from markup is not available in a Hew window; use attachShadow({ mode: "closed" })', 'NotSupportedError')
-        }
-        return original(this, text, options)
-      },
-    }[name]
-    try {
-      O.defineProperty(owner, name, { value: wrapper, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable })
-    } catch {
-      /* an engine that will not */
-    }
-  }
-  guardMarkup(Element.prototype, 'setHTMLUnsafe')
-  guardMarkup(ShadowRoot.prototype, 'setHTMLUnsafe')
-  guardMarkup(Document, 'parseHTMLUnsafe')
-  guardMarkup(Element.prototype, 'setHTML')
-  guardMarkup(ShadowRoot.prototype, 'setHTML')
-  guardMarkup(Document, 'parseHTML')
   watch(D)
   // Each press counts once, whether it comes as a pointerdown, a mousedown
   // alone (WebKitGTK), or both (`pressCount.ts`).
@@ -544,6 +586,8 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
   }, capture)
   listen(W, 'keydown', (ev: Event) => {
     if (!ev.isTrusted) return
+    pending = null
+    swallow = false
     const key = keyOf(ev) as string
     const code = codeOf(ev) as string
     const repeat = repeatOf(ev) === true
@@ -559,27 +603,49 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     const target = firstOnPath(ev)
     // The field itself where the path stops at a closed shadow root's host.
     const inner = focused()
-    // 3. A text field's keys are its own, prevented by nobody here.
-    if (editable(target) || editable(inner)) return
-    // 4. Keys the page keeps: modifiers alone, Enter, Tab, the arrows and
-    //    the digits.
-    for (let i = 0; i < KEPT_KEYS.length; i++) if (KEPT_KEYS[i] === key) return
-    if (key.length === 1 && key >= '0' && key <= '9') return
-    if (strSlice(code, 0, 5) === 'Digit' || strSlice(code, 0, 6) === 'Numpad') return
-    // 5. Space presses a focused button.
-    if (key === ' ' && (buttonLike(target) || buttonLike(inner))) return
-    // 6. A command chord: the native menu's where there is one; else kept
-    //    from the browser and forwarded.
     const ctrl = ctrlOf(ev) === true
     const meta = metaOf(ev) === true
-    if (commandKey === 'meta' ? meta : ctrl) {
-      if (nativeMenuChords) return
-      preventDefault(ev)
+    const chord = commandKey === 'meta' ? meta : ctrl
+    // Delete, Backspace and Cut: the model's only with no control focused.
+    const removes = key === 'Delete' || key === 'Backspace' || (chord && cutChordKey(key, altOf(ev) === true, shiftOf(ev) === true))
+    // 3. A text field's keys are its own, prevented by nobody here. A
+    //    checkbox, a slider or a `select` is not one: it goes on below, as
+    //    a button does (R56).
+    if (takesText(target) || takesText(inner)) return
+    // A caret left in a field the person is not in must not take this key.
+    leftover.atKey(ev, commandKey)
+    // 4. Keys the page keeps: modifiers alone, Enter, Tab, the arrows and
+    //    the digits, and the paging keys at a control that moves with them.
+    for (let i = 0; i < KEPT_KEYS.length; i++) if (KEPT_KEYS[i] === key) return
+    for (let i = 0; i < PAGING_KEYS.length; i++) if (PAGING_KEYS[i] === key && answersPaging(inner)) return
+    if (key.length === 1 && key >= '0' && key <= '9') return
+    if (!removes && (strSlice(code, 0, 5) === 'Digit' || strSlice(code, 0, 6) === 'Numpad')) return
+    // 5. Space is the focused button's, checkbox's or `select`'s, and any
+    //    character without Ctrl or Meta picks an option of a `select`.
+    if (key === ' ' && (keepsSpace(target) || keepsSpace(inner))) return
+    if (key.length === 1 && !ctrl && !meta && isSelect(inner)) return
+    // 6. A command chord: the native menu's where there is one; else kept
+    //    from the browser and forwarded.
+    if (chord) {
+      if (nativeMenuChords) {
+        // Not prevented: the menu's Cut fires only if the page lets the key
+        // go. What the engine itself would edit with it is stopped (R53).
+        swallow = removes
+        return
+      }
+      // Copy of a range is the engine's: neither prevented nor forwarded (R54).
+      if (copyChordKey(key, altOf(ev) === true) && leftover.inRange()) return
+      if (!removes) preventDefault(ev)
     }
     // 7. To Hew, as the fields the person's key had; the host judges it.
     if (key.length < 1 || key.length > KEY_CHARS || code.length > KEY_CHARS) return
+    // A key Hew takes writes and deletes nothing in the page: WebKit can
+    // keep a caret in rich text while a button has the focus, inside a
+    // closed shadow root too, where nothing can see it. Space scrolls, so it
+    // loses its default only with such a caret in sight.
+    const writes = chord || forwardedWrites(key, { ctrl, meta, alt: altOf(ev) === true }, leftover.inUnfocusedField, commandKey)
     const keyCode = keyCodeOf(ev) as number
-    send({
+    const message = {
       t: 'key_forward',
       key,
       code,
@@ -590,7 +656,33 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
       shift: shiftOf(ev) === true,
       repeat,
       isComposing: composing,
-    })
+    }
+    if (!removes) {
+      // A chord's default went at step 6.
+      if (!chord && writes) preventDefault(ev)
+      send(message)
+      return
+    }
+    swallow = true
+    if (stateOf(inner).control) {
+      // A control has the focus: the key is the page's, and Hew does not act.
+      if (writes) preventDefault(ev)
+      return
+    }
+    // Prevented already only by the backstop above, for a range it keeps.
+    const held = defaultPrevented(ev) === true
+    const handled = held ? watchPrevent(ev) : () => defaultPrevented(ev) === true
+    pending = {
+      ev,
+      run: () => {
+        if (handled()) return
+        if (!held && writes) preventDefault(ev)
+        send(message)
+      },
+    }
+    // Added at each key, so it is after every listener the page has by now.
+    unlisten(W, 'keydown', decide)
+    listen(W, 'keydown', decide)
   }, capture)
   listen(W, 'focusin', refreshFocus, capture)
   listen(W, 'focusout', (ev: Event) => {
@@ -604,7 +696,7 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     if (next === null) refreshFocus()
   }, capture)
   listen(W, 'blur', (ev: Event) => {
-    if (firstOnPath(ev) === W) reportFocus(false)
+    if (firstOnPath(ev) === W) reportFocus(false, false)
   }, capture)
   listen(W, 'focus', (ev: Event) => {
     if (firstOnPath(ev) === W) refreshFocus()
@@ -687,30 +779,33 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     setAttribute(documentElement(D), 'data-hew-theme', theme)
   }
 
-  const EDIT_COMMANDS: Record<string, string> = {
-    cut: 'cut',
-    copy: 'copy',
-    select_all: 'selectAll',
-    delete: 'delete',
-    undo: 'undo',
-    redo: 'redo',
-  }
-
   /** A field of a host message that is its own: one it lacks is not read
    *  from `Object.prototype`, where the page may have put anything. */
   const field = (m: object, key: string): unknown => (hasOwn(m, key) === true ? (m as Record<string, unknown>)[key] : undefined)
 
-  const applyEdit = (m: { command?: unknown; text?: unknown }): void => {
-    if (!editable(focused())) return
-    const name = field(m, 'command')
-    if (name === 'paste') {
-      const text = field(m, 'text')
-      if (typeof text === 'string') execCommand(D, 'insertText', false, text)
-      return
-    }
-    const command = typeof name === 'string' && hasOwn(EDIT_COMMANDS, name) === true ? EDIT_COMMANDS[name] : undefined
-    if (command !== undefined) execCommand(D, command, false)
-  }
+  const runEdit = editCommand(
+    (command, value) => execCommand(D, command, false, value),
+    () => takesText(focused()),
+    leftover.inUnfocusedField,
+    leftover.inRange,
+  )
+  const applyEdit = (m: { command?: unknown; text?: unknown }): void => runEdit(field(m, 'command'), () => field(m, 'text'))
+
+  // The host's copy and cut come to the frame's window, not over the port:
+  // WebKit allows them only under a user gesture, which `window.postMessage`
+  // carries and a `MessagePort` message loses. Only the parent's own message
+  // counts: one the page posts or dispatches has another source or is not
+  // trusted. Registered in the capture phase before any page code, so the
+  // page never hears it.
+  listen(W, 'message', (ev: Event) => {
+    if (!ev.isTrusted || messageSource(ev) !== parent) return
+    const data = messageData(ev) as object | null
+    if (data === null || typeof data !== 'object' || field(data, 't') !== 'edit') return
+    const command = field(data, 'command')
+    if (command !== 'copy' && command !== 'cut') return
+    stopImmediate(ev)
+    applyEdit(data)
+  }, { capture: true })
 
   const onHost = (ev: MessageEvent): void => {
     const data = messageData(ev) as object | null
@@ -736,6 +831,8 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
       entries: field(data, 'entries'),
       missing: field(data, 'missing'),
       open: field(data, 'open'),
+      x: field(data, 'x'),
+      y: field(data, 'y'),
     }
     switch (m.t) {
       case 'ping':
@@ -744,6 +841,12 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
       case 'input':
         // R50: whether the person is using the window now.
         focusGate?.set(m.open === true)
+        // Hew has the keyboard: the caret leaves the window's field.
+        if (m.open !== true) leftover.atClose()
+        return
+      case 'press_at':
+        // Where the person's press on Hew's shield was.
+        focusPressed(m.x, m.y)
         return
       case 'surface_start': {
         if (started || !(m.html instanceof ArrayBuffer) || typeof m.path !== 'string') return
@@ -755,6 +858,10 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
         // The frame's lock did not take (boot.ts step 0): no page script runs.
         if (refused !== null) {
           fail(refused)
+          return
+        }
+        if (guard.failed.length > 0) {
+          fail(`the plugin frame could not be guarded (${guard.failed.join(', ')}), so the plugin did not start`)
           return
         }
         const text = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -940,11 +1047,13 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
       fail(`${pagePath} is not UTF-8 text`)
       return
     }
-    const page = new DOMParser().parseFromString(text, 'text/html')
+    // The parser as it was: the lines below choose what stays, a stylesheet
+    // link named among other rels too.
+    const page = guard.parsePage(text)
     const dir = dirOf(pagePath)
     const all = (selector: string): Element[] => Array.from(page.querySelectorAll(selector))
 
-    for (const el of all('meta, base, iframe, object, embed, frame, frameset')) el.remove()
+    for (const el of all('meta, base, iframe, object, embed, frame, frameset, fencedframe, portal')) el.remove()
 
     const required = new Set<string>()
     const optional = new Set<string>()
@@ -963,6 +1072,9 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
       sheets.push({ style, path })
       required.add(path)
     }
+    // And whatever is left, in the content of templates too: a script may
+    // clone that in.
+    guard.scrub(page)
 
     const scripts: PageScript[] = []
     for (const el of all('script')) {
@@ -1090,12 +1202,14 @@ export function bootSurface(nonce: string, refused: string | null = null, focusG
     const s = scripts[i]
     const el = createElement(D, 'script') as HTMLScriptElement
     if (s.module) setAttribute(el, 'type', 'module')
+    // The URL lives as long as the page does, and goes with it: WebKit
+    // reports an error thrown later by code from a revoked blob: script as
+    // a bare "Script error.", with no message and no stack.
     const url = createObjectURL(new BlobOf([s.text], { type: 'text/javascript' }))
     let done = false
     const next = (): void => {
       if (done) return
       done = true
-      revokeObjectURL(url)
       runScripts(scripts, i + 1)
     }
     listen(el, 'load', next)

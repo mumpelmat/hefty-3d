@@ -112,6 +112,13 @@ export class EditStageOps {
       this.refreshEditMarkers()
       return
     }
+    const blocked = this.c.placementBlock([s])
+    if (blocked !== null) {
+      this.c.preview.clearPreviewDrawing()
+      this.refreshEditMarkers()
+      this.c.showBlocked(s.typed === '' ? formatLength(size) : typedReadout(s.typed), blocked)
+      return
+    }
     const k = 1 / s.frame.scale
     const key = editLimitKey()
     const limit = s.limit !== null && s.limit.key === key ? s.limit : null
@@ -198,18 +205,22 @@ export class EditStageOps {
    *  current size (`8s` on a band: eight facets, nothing else changed). The
    *  note stays up through the commit so the status bar says what happened. */
   refacetEdited(s: EditStage): void {
+    if (this.c.placementBlock([s]) !== null) {
+      this.drawEditPreview()
+      return
+    }
     const json = editProfileJson(s, s.size0, 1)
     if (json === null) {
       this.drawEditPreview()
       return
     }
-    let effects = effectsOf(undefined, undefined, null)
+    let effects = effectsOf(undefined, undefined, undefined, null)
     try {
       const report =
         s.frame.instance === null
           ? this.c.wasmScene.resize_blend(s.object, s.blendId, json)
           : this.c.wasmScene.resize_blend_in_component(s.frame.instance, s.object, s.blendId, json)
-      effects = effectsOf(report.removed_blends(), report.converted_blends(), s.blendId)
+      effects = effectsOf(report.removed_blends(), report.converted_blends(), report.extended_blends(), s.blendId)
       report.free()
     } catch (err) {
       this.c.hooks.onToast(this.c.preview.refusalText(err, s.frame.scale), parseKernelErrorCode(err) ?? undefined)
@@ -234,6 +245,10 @@ export class EditStageOps {
       this.c.commit.clearAfterCommit()
       return
     }
+    if (this.c.placementBlock([s]) !== null) {
+      this.drawEditPreview()
+      return
+    }
     if (!(asked > MIN_FILLET_SIZE)) {
       this.c.hooks.onToast('Type a size larger than zero.')
       return
@@ -253,7 +268,7 @@ export class EditStageOps {
       }
       size = fit.max
     }
-    let effects = effectsOf(undefined, undefined, null)
+    let effects = effectsOf(undefined, undefined, undefined, null)
     // The second try is for a limit that is off in its last bits.
     for (let tries = 2; ; tries--) {
       // The resize takes world lengths, through an instance too.
@@ -267,7 +282,7 @@ export class EditStageOps {
           s.frame.instance === null
             ? this.c.wasmScene.resize_blend(s.object, s.blendId, json)
             : this.c.wasmScene.resize_blend_in_component(s.frame.instance, s.object, s.blendId, json)
-        effects = effectsOf(report.removed_blends(), report.converted_blends(), s.blendId)
+        effects = effectsOf(report.removed_blends(), report.converted_blends(), report.extended_blends(), s.blendId)
         report.free()
         break
       } catch (err) {
@@ -314,13 +329,18 @@ export class EditStageOps {
   }
 
   removeBlend(object: bigint, frame: Frame, blendId: number): void {
-    let effects = effectsOf(undefined, undefined, null)
+    const blocked = this.c.placementBlock([{ object, frame }])
+    if (blocked !== null) {
+      this.c.showBlocked('', blocked)
+      return
+    }
+    let effects = effectsOf(undefined, undefined, undefined, null)
     try {
       const done =
         frame.instance === null
           ? this.c.wasmScene.remove_blend(object, blendId)
           : this.c.wasmScene.remove_blend_in_component(frame.instance, object, blendId)
-      effects = effectsOf(done.removed_blends(), done.converted_blends(), blendId)
+      effects = effectsOf(done.removed_blends(), done.converted_blends(), done.extended_blends(), blendId)
       done.free()
     } catch (err) {
       const code = parseKernelErrorCode(err)
@@ -372,8 +392,13 @@ export class EditStageOps {
   /** Alt on a blend being edited: resize to the other kind at the same size. */
   switchEditedKind(s: EditStage): void {
     const size = editSize(s) ?? s.size0
+    const blocked = this.c.placementBlock([s])
+    if (blocked !== null) {
+      this.c.showBlocked(formatLength(size), blocked)
+      return
+    }
     const toChamfer = s.kindOfBlend !== 'chamfer'
-    let effects = effectsOf(undefined, undefined, null)
+    let effects = effectsOf(undefined, undefined, undefined, null)
     // World meters, as the resize takes them through an instance too.
     const json = toChamfer
       ? JSON.stringify({ kind: 'chamfer', setback_a: size, setback_b: size })
@@ -387,7 +412,7 @@ export class EditStageOps {
         s.frame.instance === null
           ? this.c.wasmScene.resize_blend(s.object, s.blendId, json)
           : this.c.wasmScene.resize_blend_in_component(s.frame.instance, s.object, s.blendId, json)
-      effects = effectsOf(report.removed_blends(), report.converted_blends(), s.blendId)
+      effects = effectsOf(report.removed_blends(), report.converted_blends(), report.extended_blends(), s.blendId)
       report.free()
     } catch (err) {
       this.c.hooks.onToast(this.c.preview.refusalText(err, s.frame.scale), parseKernelErrorCode(err) ?? undefined)

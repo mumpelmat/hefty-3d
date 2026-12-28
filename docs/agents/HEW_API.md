@@ -308,7 +308,7 @@ The desktop host's window commands, in the `app` profile only except
 - `hew.doc.open {path, focus?, label?}` — a `.hew` file in a new window,
   or, if some window already has that file open, an attach to that window
   (`already_open: true`) — two windows are never two writers of one file.
-  Result `{document, already_open?}`.
+  Result `{document, already_open?, load_notes}`.
 - `hew.doc.close {document?, discard?}` — close a window. A document with
   unsaved changes refuses `unsaved_changes` unless `discard` is true; the
   last open document refuses `last_document` (a live connection needs
@@ -367,7 +367,18 @@ Three classes, distinguished by JSON-RPC error code:
   inventory. `refusal` is a stable machine name drawn from the kernel's
   typed error
   inventory; `explanation` is the same plain-language text the UI shows
-  (already exhaustively maintained — ROADMAP.md in this directory, Reliability). New refusal
+  (already exhaustively maintained — ROADMAP.md in this directory, Reliability),
+  with one exception. Where the UI's sentence names a mouse or screen
+  action (click, drag, hover, the cursor, a highlighted face, Escape),
+  the API answers with its own sentence for that refusal, worded as
+  something a request can do. A script has no highlighted face. The
+  override table is in `crates/api`, keyed like the generated copy
+  table, and is read after the preview build's production copy and
+  before the UI copy. It applies to every refusal the API returns and
+  to the published reference; the app's own messages do not change, so
+  the API and the app differ for an overridden refusal. A test walks
+  every refusal's explanation with the overrides applied and fails on
+  any of those words, so new UI copy cannot bring one back. New refusal
   names may appear in any release; clients must treat an unrecognized
   refusal as "refused, document untouched" and read the explanation.
 - **Internal faults** — code `-32003`. A kernel invariant failed (the
@@ -605,6 +616,14 @@ edge on its own, the longest of the chain and the chain cut before such
 an end (on either side of the edge, or both) that fits the size asked.
 Where none fits, the refusal names the largest size the shortest takes.
 
+The blend records the located edges as its pick, together with
+`propagate`. A later command that rebuilds the blend (a blend made
+beside it, a neighbor resized or removed, its own resize) starts again
+from those edges, and follows tangent edges again only when `propagate`
+was `"tangent"`. A blend made with `"propagate": "none"` can still be
+grown onto a further edge where a rebuilt corner leaves it no place to
+end; the command that did it lists the blend in `extended_blends`.
+
 Additional predicate locators (e.g. "the face with normal +Z of greatest
 area") are *Reserved*: the shapes above are sufficient for the first
 release, and predicates can be added additively.
@@ -785,7 +804,14 @@ history.
 
 A model-mutating method (§6.4) sent as a plain request outside
 `transact` is exactly equivalent to a one-command transaction (its label
-defaults from the command). Transactions do not nest, and there are
+defaults from the command), and its reply has the transaction shape,
+`{results: [result], label}`. One command is answered differently:
+a plain `hew.component.import_definition` is bracketed and undone as a
+one-command transaction but answers its own result, `{definition,
+reused, report}`, with no `results` or `label` around it. It was a
+solitary command before it became model-mutating, and clients read that
+reply. Inside `hew.doc.transact` its result sits in `results` like any
+other. No other command has this exception. Transactions do not nest, and there are
 deliberately **no
 open-ended transactions across envelopes**: a held-open transaction would
 either block the user's live editing or interleave into it, and both are
@@ -832,6 +858,14 @@ against the result it names (the command legitimately produced no
 only at execution time: it aborts the transaction atomically, document
 untouched, reported in the canonical §4.4 shape with the failing
 command's index and the machine name `ref_resolution_failed`.
+
+A draw answers `region_id` only when it made exactly one region. When
+the unresolved pointer is `/region_id` and the labeled result has
+`region_ids`, the explanation says how many regions the draw made and
+names `region_ids`, and `detail` carries `region_count`, the length of
+that list. A count of 0 means the draw closed no loop; 2 or more means
+it made several (a loop that crosses itself makes two), and the caller
+picks one with `/region_ids/<n>`.
 
 ### 6.3 Editing context
 
@@ -950,6 +984,16 @@ The registry classes every command, and the class governs placement:
   is view state, not a modeled edit. Their registry entries note this in
   their summaries. `hew.library.insert` of a `material` item is the same
   kind of write — it only adds palette entries — and also records none.
+
+  `hew.tag.assign` with a tag path the document has not seen registers
+  the tag, visible, as `hew.tag.create` would. The assignment is an
+  ordinary undoable edit; the registration is registry-state. Undoing
+  the assignment takes the tag off the node and leaves it in
+  `hew.query.scene`'s `tags`, where `hew.tag.delete` removes it. A tag
+  that is already registered keeps its hidden flag. A call that refuses
+  registers nothing. The `tags` parameter of the ten commands that make
+  a solid (§7, "Name, material and tags at creation") assigns through
+  the same routine and registers the same way.
 
   `hew.tag.rename` is an ordinary undoable edit: it moves a tag path — and
   every tag nested under it — to a new path while keeping the tag's
@@ -1108,14 +1152,14 @@ for, not shipped.
 | `hew.doc` | `attach` (to a named document, §4.2), `transact`, `new`, `open` (the desktop app opens each into a new background window), `close`, `focus` (desktop app windows; `app` profile), `save`, `export` (STL/3MF/glTF/USDZ), `import` (foreign formats), `purge_unused` (delete every unused palette material and component definition, one undo entry), `health` (every open object with its verdict, open rims and seam family) | Required (`import`, `purge_unused`, `health`, `close`, `focus` Standard) |
 | `hew.query` | `scene` (tree + per-entity summaries), `entity`, `faces` (planes, areas, centroids, boundary loops), `raycast`, `measure`, `resolve` (§5.3), `context` (the open frame stack as `stack`, the app's in-context entries as `fallback`, whether a tool gesture is armed as `armed`; headless: `fallback: []`, `armed: false`), `changes_since` (what changed since a history generation, §4.5), `occurrences`, `part_frame`, `signature` (same part or mirrored twin), `mesh`, `topology` (§7.4) | Required (`changes_since`, `occurrences`, `part_frame`, `signature`, `mesh`, `topology` Standard) |
 | `hew.sketch` | `draw_line`, `draw_rect`, `draw_circle`, `draw_arc`, `draw_polygon`, `offset` (a sketch region, or a face/plane region by unit key), `units` (list a plane's drawing as units), `move`, `rotate`, `scale`, `copy`, `delete` (edit units on a plane) | Required (`units`, `move`, `rotate`, `scale`, `copy`, `delete` Standard) |
-| `hew.solid` | `extrude` (region → new Object; also a plane region by unit key), `push_pull` (face of a solid), `union`, `subtract`, `intersect`, `slice` (`subtract`, `slice`, and `push_pull` also on a definition member through a path, below), `follow_me`, `imprints` (list an object's drawn shapes), `move_imprint`, `rotate_imprint`, `scale_imprint`, `delete_imprint` (edit or remove one; kept for compatibility, implemented over plane units, with `hew.sketch.units`/`move`/... as the general form), `cap`, `delete_faces`, `mark_surface`, `thicken` (repair open objects, see below), `shell` (hollow to a wall, chosen faces open), `project` (drape a sketch's shape onto faces, then engrave or emboss it straight or following the surface), `bake` (replace a smoothed object's cage with its Smooth surface), `fillet` (round, cove, bullnose or profile edges, or round a 2D corner), `chamfer` (bevel edges or a 2D corner), `resize_blend` (resize or switch a fillet or chamfer by naming one of its faces), `remove_blend` (restore the sharp edges), `remove_degenerate_faces` (a Model Health repair), `soften` (soften edges bending less than an angle), `from_faces` (Make Solid on drawn faces) | Required (`follow_me`, `imprints`, `move_imprint`, `rotate_imprint`, `scale_imprint`, `delete_imprint`, the repair commands, `from_faces`, `shell`, `project`, `bake`, `fillet`, `chamfer`, `resize_blend`, `remove_blend` and `soften` Standard) |
+| `hew.solid` | `extrude` (region → new Object; also a plane region by unit key, or an outline given in the call), `push_pull` (face of a solid), `union`, `subtract`, `intersect`, `slice` (`subtract`, `slice`, and `push_pull` also on a definition member through a path, below), `follow_me`, `imprints` (list an object's drawn shapes), `move_imprint`, `rotate_imprint`, `scale_imprint`, `delete_imprint` (edit or remove one; kept for compatibility, implemented over plane units, with `hew.sketch.units`/`move`/... as the general form), `cap`, `delete_faces`, `mark_surface`, `thicken` (repair open objects, see below), `shell` (hollow to a wall, chosen faces open), `project` (drape a sketch's shape onto faces, then engrave or emboss it straight or following the surface), `bake` (replace a smoothed object's cage with its Smooth surface), `fillet` (round, cove, bullnose or profile edges, or round a 2D corner), `chamfer` (bevel edges or a 2D corner), `resize_blend` (resize or switch a fillet or chamfer by naming one of its faces), `remove_blend` (restore the sharp edges), `remove_degenerate_faces` (a Model Health repair), `soften` (soften edges bending less than an angle), `from_faces` (Make Solid on drawn faces) | Required (`follow_me`, `imprints`, `move_imprint`, `rotate_imprint`, `scale_imprint`, `delete_imprint`, the repair commands, `from_faces`, `shell`, `project`, `bake`, `fillet`, `chamfer`, `resize_blend`, `remove_blend` and `soften` Standard) |
 | `hew.compute` | `boolean`, `slice`, `shells`, `measure`, `outline`, `offset`: pure computations on transient solids that never change the document (§7.6); `project` and `stretch` are declared and refuse `unimplemented` until the flat-drawing projection and section stretch land | Standard |
 | `hew.object` | `smooth` (set the Smooth level, 0–3), `crease` (keep edges sharp under Smooth) | Standard |
 | `hew.entity` | `rename` (objects, groups, instances, component definitions, materials), `delete` (also materials and component definitions — a definition dies with every instance that places it), `move` (with copy, array, and grid forms), `rotate`, `scale`, `flip` (mirror across a plane, with an optional mirrored copy) (each also on members of one definition through a path, below), `set_frame` (a part's frame override, §7.4) | Required (`flip`, `set_frame` Standard) |
 | `hew.array` | `path` (copy nodes along a sketch curve or face loop with an optional scale ramp; params `nodes`, `path`, `count` (total instances, 2 to 1000), `scale` `{from,to}`, `align`; result `node_ids`; one undo entry) | Standard |
 | `hew.context` | `enter`, `exit` | Required |
 | `hew.group` | `create`, `explode`, `reparent` | Required (`reparent` Standard) |
-| `hew.component` | `create`, `place`, `make_unique` (one placement, through a path at any depth), `promote` (a linked set becomes a named component), `explode`, `rebase` (new definition axes, nothing moves), `flip_instance` (mirror one placement) (§7.4) | Standard |
+| `hew.component` | `create` (with `place: false`, the definition alone), `place`, `import_definition` (a file becomes an unplaced definition), `make_unique` (one placement, through a path at any depth), `promote` (a linked set becomes a named component), `explode`, `rebase` (new definition axes, nothing moves), `flip_instance` (mirror one placement) (§7.4) | Standard |
 | `hew.material` | `create` (color or texture), `paint`, `set_default`, `set_opacity`, `set_pbr` (metallic and roughness, 0 to 1; maps are kept), `position_texture`, `replace` | Standard |
 | `hew.tag` | `create`, `assign`, `set_visible`, `delete`, `rename` | Standard |
 | `hew.geo` | `get`, `set` (the document's geo-reference / coordinate reference system; `set` is one undo step) | Standard |
@@ -1201,8 +1245,9 @@ Semantics notes, normative:
   solid (it gets a new id and keeps the old one's name and tags), and a
   detached shape is a solid of its own. This applies to API drawing as to
   pointer drawing: `draw_line`, `draw_rect`, `draw_polygon`,
-  `draw_circle`, `draw_arc`, and the unit edits `move`, `rotate`, `scale`
-  and `copy` add two optional result fields — `faces_closed`, the
+  `draw_circle`, `draw_arc`, the unit edits `move`, `rotate`, `scale`
+  and `copy`, and the unit-key form of `offset` add two optional result
+  fields — `faces_closed`, the
   sketches that now hold a face the edit closed on another plane (a face
   a solid consumed in the same step is not listed), and `solid:
   {object_id, grew}`, the first solid the edit made. A rectangle and four
@@ -1255,6 +1300,25 @@ Semantics notes, normative:
   `units` a unit edit answers, and `hew.query.scene` marks such a sketch
   `"detached": true`. A detached shape cannot be joined to a face later;
   delete it and draw again without `detached`.
+- **Expecting one region.** `draw_line`, `draw_rect`, `draw_circle`,
+  `draw_arc` and `draw_polygon` take an optional `expect`, whose only
+  value is `"one_region"`. With it, a draw whose result would not list
+  exactly one region in `region_ids` refuses `unexpected_region_count`
+  with `detail: {expected: 1, region_count: n}`, and nothing is drawn.
+  A bowtie drawn as one closed `draw_line` lists two regions and
+  refuses, and so does a rectangle drawn into a sketch that already
+  holds a line across it; an open line lists none and refuses. The count
+  is taken from the result the draw would give, so it covers a draw
+  into an existing sketch, a detached draw, and a draw whose region the
+  same step closes into a solid. `expect` is `-32602` on a draw that
+  imprints a face, because that result is `{object_id, units}` and
+  lists no regions. A face plane spec with `detached: true` lists
+  regions and is counted, and so is a draw on a face of a locked
+  Object, which is drawn detached (§7.4). The same face plane spec is
+  therefore valid with `expect` when its Object is locked and invalid
+  when it is not. Any other value of `expect` is `-32602`; `null` is
+  the same as leaving it out. The app's drawing tools never send
+  `expect`.
 - **Unit verbs.** `hew.sketch.units {plane}` (read-only) lists a plane's
   drawing: `units` — islands `{key: "isl_<hex16>", edges: [{key, a, b,
   store, object_id?, sketch_id?, curve?}]}` (`curve` is `{key:
@@ -1294,6 +1358,30 @@ Semantics notes, normative:
   touches one of its holes at a point (a circle inside a rectangle with
   its rim on a side) refuses `region_touches_hole` — the shape inside it
   extrudes on its own.
+- **Outlines.** `hew.solid.extrude` accepts `outline` in place of
+  `region`: `{outline: {plane: {origin, normal}, loops: [[[x,y,z], ...],
+  ...]}, distance}`, the shape `hew.compute` takes inside a `prism`
+  (§7.6). The points are world coordinates, the first loop is the outer
+  boundary, later loops are holes, and every segment is straight, so a
+  curved outline makes faceted walls; true curves go through a sketch.
+  Either winding is accepted. `distance` runs along the plane's
+  `normal`. No sketch is created, and undo leaves nothing behind. The
+  result is always one new Object, `{object_id}`, with the face tokens
+  of a region extrude (§5.4), `base` being the face in the outline's
+  plane: an outline never push/pulls a face it lies on and never joins a
+  solid it touches or overlaps. It is a world node; in an open group or
+  component session it joins the open group or definition when the
+  session closes, as a region extrude does. Exactly one of `region` and
+  `outline`: both, neither, or the top-level `plane` beside `outline` is
+  `-32602`. So is a bad outline, in the words `hew.compute` uses for a
+  prism's loops: a loop under three points, two consecutive points that
+  coincide, loops that cross or touch, a hole outside the outer loop, a
+  point off the plane, or more than 20,000 points in all loops together
+  (a region extrude has no such limit). A point within 0.01 mm of the
+  plane is on it and is moved onto it. The distance refusals are the
+  region extrude's. A `hew.solid.loft` profile may be `{outline: {plane,
+  loops}}` under the same rules with exactly one loop; a hole there is
+  `-32602`.
 - `hew.sketch.draw_arc` takes a `close`: `"open"` (default, a bare arc),
   `"pie"` (closed wedge — two radii to the center), or `"segment"`
   (closed circular segment — the chord) — the API counterpart of the UI
@@ -1317,6 +1405,19 @@ Semantics notes, normative:
   creates or opens documents and clients `attach`; whether a live host
   additionally honors `new`/`open` (opening a fresh window, say) is
   host-defined and advertised via capabilities.
+- The result of `hew.doc.open` carries `load_notes`
+  `{groups_untangled, items_in_two_groups}`, always, both 0 for a clean
+  file: what the load changed to open the file (`HEW_FILE_FORMAT.md`
+  §4.4). They are the counts from the load of the open document: an
+  attach to a window that already has the file (`already_open`) reports
+  that window's original load, even after it has saved since.
+  `groups_untangled` counts the group member entries removed
+  because groups were nested inside themselves (each such group moves to
+  the top level); `items_in_two_groups` counts the items (objects, groups,
+  instances) the file listed in two groups at once, or twice in one, that
+  were kept in one group only. Nothing is deleted, and a save writes the
+  repaired tree, so the same file saved and reopened reports zeros. The
+  app reads the same object from the document after a load.
 - `hew.doc.open` takes a `.hew` or a SketchUp `.skp` (any SketchUp version, 3 to 8 or 2013 to 2027;
   read by content, chosen by the `.skp` extension). Opening a `.skp` is not an edit: it
   leaves no undo step. A headless host keeps the opened file as the
@@ -1390,6 +1491,12 @@ Semantics notes, normative:
   importer crates and shared healing pipeline the UI uses — it is not
   `open`, which makes the file the working document. A `.skp` import's
   report carries the reader's `warnings` (damaged records it skipped).
+  The report's `faces_split` counts faces that were not flat and were
+  split into flat pieces along their own corners. Each `skipped` entry
+  names the part and gives the kernel's `reason`; when the cause is one
+  of three, it also has a `code`: `non_manifold_edge` (the faces do not
+  close into a solid), `split_too_complex` (a face was too complex to
+  split into flat pieces) or `non_planar_face` (a face is not flat).
   Import options mirror the UI's
   import-time questions as explicit parameters; notably STL, which
   carries no units, refuses typed unless `units` is given — there is no
@@ -1405,32 +1512,123 @@ Semantics notes, normative:
   `[1,0,0]`, `v` `[0,1,0]`, 1 m wide. The bytes are kept as they are; a
   picture over 64 megapixels, or one whose size cannot be read, refuses
   `load_failed`. The report adds `picture: {width, height}`.
-- `hew.component.import_definition` `{bytes_base64, format, name?,
-  units?, images?}` turns a file's bytes into one **unplaced** component
+- `hew.component.import_definition` `{bytes_base64 | path, format,
+  name?, units?, images?}` turns a file into one **unplaced** component
   definition and answers `{definition, reused, report: {objects,
   members}}`. `format` is `hew`, `skp`, `glb`, `gltf`, `stl`, or `dae`
   (a picture format refuses `unsupported_for_definition`); `units` and
-  `images` mean what they do for `hew.doc.import`. There is no `path`
-  member: the call carries the bytes, so a plugin needs no file
-  permission, and it requires `model.write`, not `documents.save`. A
-  `.hew` file is read directly; the other formats go through the host's
-  importers into a scratch document, so nothing lands in the world and
-  the import report is not kept. The whole world content of the file
-  becomes the definition's members in the definition's own frame
-  (nested definitions come along). The definition is stamped with the
-  SHA-256 of the format, the `units`, the bytes, and the `images` (each
-  image's uri, format, and bytes; `hew.library` provenance, a fixed
-  definition marker): a later import of the same bytes in the same
-  format with the same units and images answers the same `definition`
-  with `reused: true`, adds no undo entry, and keeps the first import's
-  name. A different `units` or `images` is a different definition. A new definition is
-  one undo entry. Place it with `hew.component.place`. The file plus all
-  its images over 64 MiB refuse `import_too_large` (checked on the
-  encoded length, before anything is decoded); a name is at most 128 bytes with no control
-  characters (default `"Imported"`); an empty file refuses `empty_group`,
-  and it refuses `explode_session_scope` while an editing session is
-  open. The live app records the whole frame for replay, so the file
-  bytes ride the recording. It cannot be rehearsed in a dry run.
+  `images` mean what they do for `hew.doc.import`. Give exactly one of
+  `bytes_base64` and `path`; both or neither is `-32602`.
+  - **By bytes.** The call carries the file, so a plugin needs no file
+    permission. `images` goes only with `bytes_base64`.
+  - **By path.** A host with a file system reads the file, and for a
+    `.dae` the pictures in its folder and its texture folders, as
+    `hew.doc.import` resolves them. `images` beside `path` is `-32602`.
+    A file that cannot be read refuses `load_failed`. `hew-cli` reads
+    the file itself in `--live` and sends the bytes (§12.2); a host with
+    no file system refuses `host_capability_missing`. A restricted
+    grant may not set `path` (`path_not_granted`, §10.1), so a plugin
+    still sends bytes.
+  - **In a transaction.** The command is model-mutating: it may sit in
+    a `hew.doc.transact` with other commands, and a later command
+    reaches its result with `{"$ref": "<label>#/definition"}`. It
+    requires `model.write`, not `documents.save`. A new definition is
+    one undo entry, or part of its transaction's. Sent as a plain
+    request it answers its own result with no transaction wrapper
+    (§6.1), and its undo entry is labeled as a one-command transaction.
+    It adds a definition and changes no node, so no lock refuses it.
+    It cannot be rehearsed: under `dry_run` it
+    refuses `dry_run_host_command` (§6.6).
+  - **What it makes.** A `.hew` file is read directly; the other
+    formats go through the host's importers into a scratch document, so
+    nothing lands in the world and the import report is not kept. The
+    whole world content of the file becomes the definition's members in
+    the definition's own frame (nested definitions come along). Place
+    it with `hew.component.place`.
+  - **Reuse.** The definition is stamped with the SHA-256 of the
+    format, the `units`, the bytes, and the images (each image's uri,
+    format, and bytes; `hew.library` provenance, a fixed definition
+    marker). A later import of the same bytes in the same format with
+    the same units and images answers the same `definition` with
+    `reused: true`, changes nothing, and keeps the first import's name.
+    A different `units` or `images` is a different definition. By
+    `path`, the images are every picture read beside the `.dae`,
+    whether the file refers to it or not, so adding or changing any
+    picture in those folders makes a different definition.
+  - **Size.** All the definition imports of one request, a transaction
+    or a plain one, share one limit of 64 MiB over their files and
+    images together. The command that crosses it refuses
+    `import_too_large`, and so does a single file over the limit, by
+    bytes or by path. The limit is on decoded bytes, worked out from
+    the encoded lengths before anything is decoded. A picture read
+    beside a `.dae` is held under two keys, its bare name and its
+    folder-relative name, and counts twice, so about 32 MiB of such
+    pictures reaches the limit.
+  - **Other limits.** A name is at most 128 bytes with no control
+    characters (default `"Imported"`); an empty file refuses
+    `empty_group`; and the command refuses `explode_session_scope`
+    while an editing session is open. The live app records the whole
+    frame for replay, so the file bytes ride the recording.
+- **Name, material and tags at creation.** Ten commands take optional
+  `name`, `material` and `tags`: `hew.solid.extrude`, `push_pull`,
+  `revolve`, `loft`, `follow_me`, `from_faces`, `union`, `subtract`,
+  `intersect` and `slice`. They are applied in the command's own undo
+  step to every node the result names (`object_id`, `object_ids`,
+  `result`, `positive`, `negative`), with the effect `hew.entity.rename`,
+  `hew.material.paint` and `hew.tag.assign` would have if called next.
+  - `name` is a string, set on each node. `null` is `-32602`.
+  - `material` is a material id, or `null` to unpaint. It sets an
+    Object's default material, so faces painted one by one keep their
+    own. A group result (a boolean that left several pieces) takes the
+    name and the tags, and each Object in it is painted. An id that
+    names no material refuses `unknown_material` before anything is
+    made. (`hew.material.paint` itself answers `unknown_entity` for
+    such an id.)
+  - `tags` is a list of tag paths, each as `hew.tag.assign` takes
+    `path`: `[["Walls"], ["Floor 1", "Trim"]]`. A tag the document has
+    not seen is registered, and stays registered after undo (§6.4).
+    `[]` adds nothing; `null` is `-32602`.
+
+  A command that reshapes an existing Object (a `push_pull` on a face,
+  an `extrude` of a region over a solid's face, a `from_faces` that
+  grew a solid) applies them to that Object, replacing its name.
+  `hew.solid.from_faces` names only the first solid in its result and
+  applies the three to every solid it made or grew. The fields need no
+  permission beyond the command's own.
+- **Target names.** A command that acts on entities accepts its target
+  under `id` or `ids`, whatever name it had before, and the old names
+  keep working:
+  - a command whose target is `object` or `instance` also accepts
+    `id`, with the same value and the same result. It still takes one:
+    `ids` there is `-32602`;
+  - `targets` (`hew.entity.lock`, `unlock`), `nodes`
+    (`hew.array.path`) and `objects` (`hew.doc.health`) also accept
+    `ids`;
+  - a command that takes a list under any of those names also accepts
+    `id` for one;
+  - six commands whose target is `id` and whose result is `{}` also
+    accept `ids`: `hew.entity.delete`, `hew.entity.rename`,
+    `hew.tag.assign`, `hew.material.paint` (the `id` form, not
+    `face`), `hew.material.set_default` and `hew.group.explode`. The
+    command acts on each id in order, all or nothing, as one undo
+    entry, and still answers `{}`. Duplicate ids are collapsed. An
+    empty list is `-32602`. For `delete` and `explode`, an id that an
+    earlier id in the same list already removed (a group, then its
+    child) is skipped.
+
+  Two spellings in one call is `-32602`. Because either spelling
+  serves, the registry schema lists both and marks neither required.
+  `target` on `hew.attr.*` is unchanged (it also names the document, a
+  tag or a face), and so are `face`, `region`, `profile`, `a` and `b`.
+- `hew.component.create {members, place?}` folds the members into a new
+  definition and puts one instance where they stood; the result is
+  `{component, instance}`. With `place: false` no instance stands in
+  for them: the members leave the world, the result is `{component}`,
+  and `hew.component.place` puts copies where they are wanted. It is
+  one undo entry either way. A single member's tags stay on the member
+  inside the definition; with no instance there is nothing to copy
+  them to. When the members were every child of a group, the group
+  stays, empty, as it does after `hew.entity.delete` of every child.
 - `hew.solid.extrude` consumes a region exactly as the push/pull tool
   does: the profile becomes the new solid's base face and leaves the
   sketch. `hew.solid.push_pull` on an existing solid's face carries the
@@ -1550,7 +1748,13 @@ Semantics notes, normative:
   put back (if that later blend cannot be put back after the change, the
   call refuses `dependent_blend`); a blend whose own region was edited
   since (a face pushed through it, a boolean across it) refuses
-  `blend_modified`.
+  `blend_modified`. The results of `fillet`, `chamfer`, `resize_blend`
+  and `remove_blend` carry three lists of blend ids, each empty when
+  nothing happened: `removed_blends` (other blends the command took
+  off), `converted_blends` (blends it left as plain geometry) and
+  `extended_blends` (blends picked with `"propagate": "none"` that it
+  grew onto an edge they did not have before, the resized blend
+  included). A blend the command itself makes is in none of them.
 - `hew.solid.deform` mirrors the Deform tool on a world object: `twist`,
   `bend` and `taper` work about the object's world bounding box — `end`
   names the moving face, the opposite face stays fixed, and `toward`
@@ -1571,8 +1775,9 @@ Semantics notes, normative:
   itself refuses `solid_move_self_intersects`. Surface claims on the
   object drop (its faces are rebuilt), as Deform drops them; curve
   claims stay on edges neither end of which moved.
-- `hew.solid.loft` mirrors the Loft tool: `profiles` are closed regions
-  or world faces without holes, in order (a line or curve refuses
+- `hew.solid.loft` mirrors the Loft tool: `profiles` are closed regions,
+  world faces without holes, or outlines (`{outline: {plane, loops}}`,
+  one loop, "Outlines" above), mixed freely and in order (a line or curve refuses
   `open_profile`); an optional `apex` ends the loft in a point, up to two
   `rails` (a sketch curve or a face's boundary loop) guide it, and
   `start_offsets` move each profile's correspondence start by whole start
@@ -1580,7 +1785,20 @@ Semantics notes, normative:
   (they then loft corner to corner), else vertices. An arc drawn as a
   single edge turns the short way unless a straight side tangent to it
   says otherwise, so split one over a half turn into two or more edges.
-  The profiles are not consumed; the result is a new object.
+  The result is a new object, `{object_id}`, and the profiles stay
+  unless `consume` is true. With `consume: true` each region profile's
+  edges leave their sketch in the loft's own undo step, and a sketch
+  left empty goes away; undo restores every one. Three kinds of edge
+  stay: one shared with a region that is not a profile, one that is
+  part of a rail, and every edge of a profile whose sketch is locked
+  (owned by a locked Object, or by one holding data from a newer Hew).
+  The loft never refuses for a locked sketch. With `consume: true` the
+  result always carries `kept`, the indexes into `profiles` of the
+  regions left whole because their sketch is locked, `[]` when there
+  are none; a profile that keeps edges for a neighbor or a rail is not
+  in `kept`. Face and outline profiles have nothing to use up. Without
+  `consume` there is no `kept`. A region whose sketch is gone refuses
+  `unknown_sketch`.
 - `hew.solid.shell {object, open?, thickness}` hollows a solid to a wall
   of `thickness` meters, leaving the faces named by `open` (face
   locators, none for a closed hollow body) open. A negative thickness
@@ -1690,6 +1908,47 @@ Semantics notes, normative:
   `non_planar_input` and `degenerate_input` `{at}`; and, from the drawing
   commands, `endpoint_near_miss` `{gap, nearest}`. Every `at` and
   `nearest` is a world point `[x, y, z]` in meters.
+- More refusal details. Each field is present only when the command can
+  supply it, lengths are meters and points are world points. These
+  shapes are not declared in the registry; this list is their only
+  listing.
+  - `point_off_plane` and `point_not_on_face` from a draw command:
+    `{param, index, distance}`. `param` names the parameter that holds
+    the point: `points` for `draw_line`, `corner_a` or `corner_b` for
+    `draw_rect`, `center` for a circle, an arc or a polygon. `index` is
+    the point's place in that parameter, counted from 0, and is present
+    only when the parameter is a list. `distance` is how far the point
+    is from the plane, never negative. `hew.sketch.offset` and
+    `hew.sketch.units` take no points and send an empty `detail`. The detail is worked out after the kernel has
+    refused. No check runs before the draw, so a point the kernel snaps
+    to an existing vertex is still accepted.
+  - `profile_crosses_axis` from `hew.solid.revolve` and
+    `hew.solid.follow_me`: `{points}`, two points of the drawn profile,
+    the one farthest from the axis on each side of it. Neither side is the wrong one, so both are given. A revolve
+    that fails while splitting a circle sends an empty `detail`.
+  - `shape_degenerate` from `hew.solid.loft`: `{reason}`, with
+    `profiles` when the cause belongs to particular profiles.
+    `profiles` holds indexes into the command's `profiles` list, from
+    0. A cause outside the table sends an empty `detail`.
+
+    | `reason` | `profiles` | Cause |
+    | --- | --- | --- |
+    | `apex_on_profile_plane` | the last profile | The `apex` lies on the last profile's plane. |
+    | `arc_direction_ambiguous` | the one profile | An arc drawn as a single edge sits between two tangent lines that ask for opposite directions, or consecutive chords of one circle zigzag. |
+    | `coplanar_profiles` | the two profiles | Two consecutive profiles lie on one plane and a face between them has no area, as when one region is given twice. |
+    | `profiles_share_edge` | the two profiles | Two consecutive profiles share a straight side, or part of one, so the face between them has no area. |
+    | `rails_share_column` | absent | Both rails touch the same column of the loft. |
+    | `rails_meet` | absent | The two rails touch at one point in space between profiles. |
+    | `columns_collapse` | absent | A ring between profiles shrinks to a point, as a twist from `start_offsets` with several `stations` can make it. |
+
+  - `self_intersecting` from `hew.solid.loft`: `{near}`, a vertex of
+    one of the two faces that pass through each other, beside `limit`
+    when it is known. Two consecutive profiles on one plane refuse
+    with one of the two codes: `shape_degenerate` when a face between
+    them has no area, and this code otherwise, which is the usual
+    answer for profiles that are apart or that overlap. Do not rely on
+    which. Other commands that refuse `self_intersecting` send no
+    `near`.
 - `hew.sketch.draw_line` and `hew.sketch.draw_arc` on an existing sketch
   refuse `endpoint_near_miss` when a point misses an open end (a vertex
   with a single edge) of that sketch by more than `1e-9` m and no more
@@ -1838,10 +2097,14 @@ Semantics notes, normative:
   ends stand for, so absolute depth is `depth_far - (v - 1) / (max - 1) *
   (depth_far - depth_near)`; and `include_normals: true` a camera-space
   normals image, `(n * 0.5 + 0.5) * 255` per axis with x right, y up, z
-  toward the viewer, background `(128, 128, 255)`. These are the
+  toward the viewer, background `(128, 128, 255)`. Each normal is
+  turned to face the eye along its own view ray, so under perspective a
+  face seen at a grazing angle can have a z byte just under 128. These are the
   conditioning images depth- and normal-aware image models take, so a
   render pipeline needs no external depth estimator. Under perspective,
-  geometry is cut at a near plane 1 cm in front of the eye — a long
+  geometry is cut at a near plane 1 cm in front of the eye (nearer only
+  when everything rendered is under 2 m across and the camera is close
+  to its target) — a long
   ceiling sheet that reaches behind a close camera is clipped to it, not
   dropped — in every pass; a render that draws nothing returns an
   all-background depth image over a zero range.
@@ -1899,6 +2162,28 @@ Semantics notes, normative:
   event follows that save's `will_save`; a subscriber must not wait for
   one. `copy: true` makes no such check, because a copy never touches
   the saved mark.
+- A glTF or GLB export carries a `NORMAL` per vertex, from the same
+  tessellation the app draws: one normal across a soft edge, two across
+  a hard one, so a softened shape opens smooth in a glTF viewer and a
+  box keeps its edges. A subdivided Smooth object carries the normals
+  of its Smooth surface. A node that comes from a component instance
+  carries `extras.hew_component`, the name of its definition (the
+  innermost one for a nested instance), and an instance with no name of
+  its own takes the definition's name as its node name. A node that
+  comes from no instance has no such key. The file is still a flat
+  list of nodes with every copy written in full.
+- `hew.view.snapshot` shades from the same normals, interpolated per
+  pixel: a cylinder's side is smooth and its rim is crisp.
+- `hew.view.snapshot` draws every surface opaque unless `transparency`
+  is true (default `false`). With it, a surface whose material has
+  alpha below 255 is blended over what lies behind it: the opaque
+  surfaces and every edge are drawn first, then the see-through
+  surfaces back to front, so a box behind a glass pane shows through
+  the pane, edges included. Alpha is the material's (`color`'s fourth
+  number, or `hew.material.set_opacity`); a texture's own alpha is not
+  sampled. The id, depth and normals passes do not change: they report
+  the nearest surface, glass included. Every host renders the option
+  the same way, and the MCP `hew_snapshot` tool takes it.
 - `hew.doc.export` returns the exported bytes base64 by default; a
   client may instead pass `path`, honored by hosts with filesystem
   access (`hew-cli`, the desktop shell) and refused typed elsewhere.
@@ -3481,7 +3766,8 @@ protocol_1()` declarations:
 - The published API reference (`docs/API_REFERENCE.gen.md`) — one
   section per namespace, one entry per command: schemas, tier, class,
   served-by, and its refusal inventory with explanations drawn from the
-  UI's own copy table wherever one exists.
+  UI's own copy table wherever one exists, or from the API's override
+  where the UI's sentence names a mouse or screen action (§4.4).
 
 The latter two are committed generated files (`crates/api/src/
 codegen.rs`); `crates/api/tests/generate_artifacts.rs` is their
@@ -3606,8 +3892,9 @@ holds `documents.save`.
 
 **Path parameters.** A restricted connection may not set a parameter
 that names a file on the host's disk: `path` on `hew.doc.open`, `save`,
-`export`, `import`, `hew.view.snapshot`, `hew.view.line_drawing`, and
-`hew.print.pdf`, and `texture.path` on `hew.material.create`. Setting
+`export`, `import`, `hew.view.snapshot`, `hew.view.line_drawing`,
+`hew.print.pdf`, and `hew.component.import_definition`, and
+`texture.path` on `hew.material.create`. Setting
 one, even to `null` or through a transaction `$ref`, is `-32001` with
 data `{refusal: "path_not_granted", method, pointer}` for a plain
 request, or `{refusal: "path_not_granted", index, pointer}` inside a
@@ -3656,7 +3943,7 @@ into the response. A forward completes once.
 | a result that does not match | `-32003` `plugin returned a result that does not match its declared schema`, data `{refusal: "plugin_bad_result", plugin, method, why, raw}` |
 | a refusal `{name, explanation, detail}` | `-32000` `refused`, the canonical five fields with the refusal named `<plugin-id>.<name>` |
 | no answer in time | `-32003` `the plugin did not answer in time`, data `{plugin, method, reason: "timeout"}` |
-| the plugin stopped | `-32003` `the plugin stopped while handling this command`, data `{plugin, method, reason: "crashed"}` |
+| the command failed, or the plugin stopped | `-32003` `the plugin could not finish this command`, data `{plugin, method, reason: "crashed"}` |
 | the user cancelled | `-32000` `refused`, `plugin_command_cancelled` |
 | the plugin is not running | `-32000` `refused`, `plugin_unavailable`, detail `{plugin}` |
 | the plugin registers no handler | `-32601` `the plugin registers no handler for this command`, data `{plugin, method}` |
@@ -3946,7 +4233,7 @@ at parity or a stated, reasoned difference:
 | `hew.doc.save`, no path, never saved (or a `.skp` opened only in part) | refuses `path_required` | hands the bytes back (the app cannot ask where) |
 | `hew.doc.export` | writes the file | `hew-cli` writes it from the bytes the app returns |
 | `hew.doc.import` | reads the file (and a COLLADA file's textures) | the same: `hew-cli` reads them and sends `bytes_base64`/`images`; the app merges additively, one undo entry, and records it for replay |
-| `hew.component.import_definition` | decodes the bytes it is sent | the same; the definition is reused by content hash on both hosts, and the app records the whole frame for replay |
+| `hew.component.import_definition` | decodes the bytes it is sent, or reads `path` (and the pictures beside a `.dae`) | the same: for `path`, `hew-cli` reads the file and sends `bytes_base64` (and `images`) in its place, for each such command in a transaction, holding all of one request's imports to the 64 MiB limit; the definition is reused by content hash on both hosts, and the app records the whole frame for replay. A raw socket client that sends `path` gets `host_capability_missing` |
 | `hew.material.create {texture: {path}}` | the host reads the image | the same: `hew-cli` reads it and sends `texture.bytes_base64` in place of `path` |
 | `hew.view.snapshot`, `line_drawing` with `path` | writes the file | `hew-cli` sends the request without `path` and writes the bytes the app returns, once, answering the headless result (`path`, and the `.ids.bin`, `.depth.png`, `.normals.png` files for those passes); a raw socket client that sends `path` gets `host_capability_missing` |
 | `hew.view.snapshot`, `line_drawing`, `hew.print.pdf` | software renderer | the app renders snapshot and line drawing; `hew.print.pdf`, and either of those on an older app that cannot render, `hew-cli` renders a copy of the document's saved bytes with the same renderer, from the camera the request names or the one the user is looking at |

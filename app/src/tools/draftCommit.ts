@@ -17,8 +17,9 @@
 
 import { t } from '@lingui/core/macro'
 import type { DrawPlane } from './drawPlane'
-import { applyAffine3x4 } from '../viewport/geoHelpers'
+import { applyAffine3x4, transformNormalThroughPose } from '../viewport/geoHelpers'
 import type { SketchTarget } from './sketchGesture'
+import type { RetypeTouched } from './retypeWindow'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { frozenCause } from '../lock/lockModel'
 
@@ -137,13 +138,16 @@ function openDraft(wasmScene: WasmScene, target: DraftTarget, label: string): bi
       // opens as its plane (mapped to world through the pose) in the instance.
       const sp = wasmScene.sketch_plane(target.handle)
       const pose = wasmScene.instance_pose(target.instance)
-      if (sp === undefined || pose === undefined) {
+      // The normal maps as `planeFromSketch` maps it, so the draft opens on
+      // the plane the preview drew on under an uneven scale too.
+      const normal = sp === undefined || pose === undefined
+        ? null
+        : transformNormalThroughPose(pose, [sp[3], sp[4], sp[5]])
+      if (sp === undefined || pose === undefined || normal === null) {
         throw new Error('UnknownSketch: the hovered sketch is no longer there')
       }
       const [px, py, pz] = applyAffine3x4(pose, [sp[0], sp[1], sp[2]])
-      const nx = pose[0] * sp[3] + pose[1] * sp[4] + pose[2] * sp[5]
-      const ny = pose[4] * sp[3] + pose[5] * sp[4] + pose[6] * sp[5]
-      const nz = pose[8] * sp[3] + pose[9] * sp[4] + pose[10] * sp[5]
+      const [nx, ny, nz] = normal
       return wasmScene.draft_begin_plane_in_instance(target.instance, px, py, pz, nx, ny, nz, label)
     }
   }
@@ -171,6 +175,13 @@ export function parseDraftReport(json: string): DraftReport {
   }
 }
 
+/** Options for `runDraft`. */
+export interface RunDraftOptions {
+  /** Keep a shape that exactly repeats drawing already on the plane as a
+   *  separate twin, rather than merging it (duplicate-draw-twin design D5). */
+  twinIfUnchanged?: boolean
+}
+
 /**
  * Open a draft on `target`, run `body(draft)`, end it as ONE undo step, and
  * return both the body's result and the parsed report. Cancels the draft and
@@ -181,9 +192,13 @@ export function runDraft<T>(
   target: DraftTarget,
   label: string,
   body: (d: bigint) => T,
+  opts: RunDraftOptions = {},
 ): { result: T; report: DraftReport } {
   const d = openDraft(wasmScene, target, label)
   try {
+    // Duplicate-draw twin (duplicate-draw-twin design D5): flagged before the
+    // body, so a shape identical to drawing already there is kept as a twin.
+    if (opts.twinIfUnchanged === true) wasmScene.draft_twin_if_unchanged(d)
     const result = body(d)
     const report = parseDraftReport(wasmScene.draft_end(d))
     return { result, report }
@@ -320,6 +335,19 @@ export function refreshAfterDraft(
   if (message !== null) hooks.onToast?.(message)
   const formed = solidToSelect(report)
   if (formed !== null) solidSelector?.(formed)
+}
+
+/**
+ * Redraw what a retype's own undo touched (`RetypeWindow`'s `onUndone`),
+ * through the same hooks as `refreshAfterDraft`. Sketches redraw for an
+ * object change too: their fills depend on the solids standing on them.
+ */
+export function refreshAfterUndone(
+  touched: RetypeTouched,
+  hooks: { onObject: (object: bigint) => void; onSketch: (sketch: bigint) => void },
+): void {
+  for (const object of touched.objects) hooks.onObject(object)
+  hooks.onSketch(touched.sketches[0] ?? 0n)
 }
 
 /**

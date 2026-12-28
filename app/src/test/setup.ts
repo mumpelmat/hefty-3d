@@ -13,6 +13,7 @@
  *     shared one instead of `undefined`.
  *  3. Auto-unmounts React trees after each test (jsdom only) so component suites
  *     don't leak DOM into one another.
+ *  4. Activates the English message catalog and wraps each `render` in it.
  *  5. When a file ends (jsdom only), lets React finish the work it has queued
  *     and drops the timers still pending, as a browser does when a page closes.
  */
@@ -96,7 +97,9 @@ if (typeof document !== 'undefined') {
 //    and restore them.
 if (typeof document !== 'undefined') {
   type Callback = (...args: unknown[]) => void
-  const { setTimeout: startTimeout, setInterval: startInterval, setImmediate: nextTurn, clearTimeout: stop } = globalThis
+  const { setTimeout: startTimeout, setInterval: startInterval, clearTimeout: stop } = globalThis
+  // Node's, which the app's types (a browser's) do not declare.
+  const { setImmediate: nextTurn } = globalThis as unknown as { setImmediate: (done: () => void) => void }
   const pending = new Set<ReturnType<typeof setTimeout>>()
   globalThis.setTimeout = Object.assign((fn: Callback, ms?: number, ...args: unknown[]) => {
     const timer = startTimeout(() => {

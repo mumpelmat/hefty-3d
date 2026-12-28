@@ -399,7 +399,8 @@ export class WorldBatches {
       const e = this.entries.get(id)
       if (e === undefined) continue
       changed.push(e)
-      for (const { chunk, slot } of e.slots) if (chunk.lead === slot) leaderless.add(chunk)
+      // A chunk with no lead was all hidden and is not drawn at all.
+      for (const { chunk, slot } of e.slots) if (chunk.lead === slot || chunk.lead === null) leaderless.add(chunk)
     }
     for (const c of leaderless) {
       // Whoever rests here untouched still has the chunk's look.

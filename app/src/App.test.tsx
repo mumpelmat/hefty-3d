@@ -225,6 +225,24 @@ const tauriCore = vi.hoisted(() => ({
   invoke: vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => undefined),
 }))
 
+// The site handoff: the protocol itself is covered by io/siteHandoff.test.ts.
+// Here the module is a switch (is a handoff tab) and a spy (the file it hands
+// over), so App's wiring is what is under test.
+const handoff = vi.hoisted(() => ({
+  requested: false,
+  strip: vi.fn(),
+  receive: vi.fn(async (): Promise<unknown> => null),
+}))
+vi.mock('./io/siteHandoff', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./io/siteHandoff')>()
+  return {
+    ...actual,
+    siteHandoffRequested: () => handoff.requested,
+    stripSiteHandoffParam: () => handoff.strip(),
+    receiveSiteHandoffFile: () => handoff.receive(),
+  }
+})
+
 // The live bridge is a no-op outside Tauri; the spy keeps the operation
 // runner App hands it, so a test can drive a live `revert` the way the shell does.
 const liveBridge = vi.hoisted(() => ({
@@ -352,6 +370,8 @@ const recoveryState = vi.hoisted(() => ({
   claim: vi.fn(async (_slot: string): Promise<unknown> => null),
   adopt: vi.fn(async (_slot: string) => {}),
   made: 0,
+  // When set, list() resolves only after this promise does (a slow store).
+  listGate: null as Promise<void> | null,
 }))
 vi.mock('./io/recoveryStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./io/recoveryStore')>()
@@ -360,7 +380,10 @@ vi.mock('./io/recoveryStore', async (importOriginal) => {
     makeRecoveryStore: () => ({
       made: ++recoveryState.made,
       write: recoveryState.write,
-      list: async () => recoveryState.listings,
+      list: async () => {
+        if (recoveryState.listGate !== null) await recoveryState.listGate
+        return recoveryState.listings
+      },
       claim: recoveryState.claim,
       adopt: recoveryState.adopt,
       clear: recoveryState.clear,
@@ -436,6 +459,12 @@ import { createPluginUi } from './plugins/pluginUi'
 import { hostToast } from './plugins/pluginToast'
 import { createWindowStore } from './plugins/windowStore'
 import { clearRecent } from './palette/recency'
+import * as THREE from 'three'
+import { LineTool } from './tools/LineTool'
+import { draftMock } from './tools/draftMock'
+import { DragCommitGate } from './viewport/dragCommit'
+import type { Snap } from './tools/types'
+import type { Ray } from './viewport/math'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -469,8 +498,9 @@ beforeEach(() => {
  */
 async function renderAndLoad() {
   render(<App />)
-  // The loading state says "Loading kernel…". Wait for it to clear.
-  await waitFor(() => screen.getByTitle('Rectangle (R)'), { timeout: 2000 })
+  // The loading state says "Loading kernel…". Wait for it to clear. The first
+  // render of the whole app is CPU work, so it gets the suite's default wait.
+  await waitFor(() => screen.getByTitle('Rectangle (R)'))
 }
 
 // ---------------------------------------------------------------------------
@@ -2231,6 +2261,97 @@ describe('App — unified Open dialog', () => {
     delete mock.newer_data_json
   })
 
+  describe('open notice (what Hew changed while opening)', () => {
+    const NOTICE = /nested inside themselves, so Hefty moved them to the top level/
+    const setNotes = (n: { groups_untangled: number; items_in_two_groups: number }) => {
+      ;(mockScene as Record<string, unknown>).load_notes_json = () => JSON.stringify(n)
+    }
+    const openFile = async (name: string) => {
+      vi.mocked(fakeFileHost.openAny).mockResolvedValue({ kind: 'hew', name, bytes: new Uint8Array([1]), handle: null })
+      triggerOpen()
+      await waitFor(() => expect(screen.getByText(name)).toBeInTheDocument())
+    }
+    afterEach(() => {
+      delete (mockScene as Record<string, unknown>).load_notes_json
+    })
+
+    it('shows the notice once after Open, keeps it through re-renders, and Dismiss removes it', async () => {
+      setNotes({ groups_untangled: 3, items_in_two_groups: 0 })
+      await renderAndLoad()
+      await openFile('tangled.hew')
+      expect(await screen.findAllByText(NOTICE)).toHaveLength(1)
+      expect(screen.getByRole('status', { name: /./ })).toBeInTheDocument()
+      // A re-render (a viewport change reaches App) neither duplicates nor drops it.
+      const calls = vi.mocked(Viewport).mock.calls
+      act(() => (calls[calls.length - 1][0] as unknown as { onDocumentChanged: () => void }).onDocumentChanged())
+      expect(screen.getAllByText(NOTICE)).toHaveLength(1)
+      fireEvent.click(screen.getByTestId('open-notice-dismiss'))
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+      // A change after dismissing does not bring it back.
+      act(() => (calls[calls.length - 1][0] as unknown as { onDocumentChanged: () => void }).onDocumentChanged())
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+    })
+
+    it('a clean open shows nothing, and the next open of a tangled file shows it again, once', async () => {
+      setNotes({ groups_untangled: 0, items_in_two_groups: 0 })
+      await renderAndLoad()
+      await openFile('clean.hew')
+      expect(screen.queryByTestId('open-notice-bar')).not.toBeInTheDocument()
+      setNotes({ groups_untangled: 3, items_in_two_groups: 0 })
+      await openFile('tangled-again.hew')
+      expect(await screen.findAllByText(NOTICE)).toHaveLength(1)
+      // Opening a clean file replaces the notice (it belongs to the file it came from).
+      setNotes({ groups_untangled: 0, items_in_two_groups: 0 })
+      await openFile('clean-again.hew')
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+    })
+
+    it('a file with newer-build data AND a load notice shows both bars, newer first, each dismissible alone', async () => {
+      setNotes({ groups_untangled: 3, items_in_two_groups: 0 })
+      ;(mockScene as Record<string, unknown>).newer_data_json = () =>
+        JSON.stringify({
+          features: [{ name: 'future-a', since: '1.6.0', rule: 'keep', approx: false, owners: 1 }],
+          leftovers: [],
+          touched: 0,
+          readonlyOwners: 0,
+        })
+      try {
+        await renderAndLoad()
+        await openFile('both-bars.hew')
+        const newer = await screen.findByTestId('newer-data-bar')
+        const notice = await screen.findByTestId('open-notice-bar')
+        expect(newer.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        // They cannot overlap: both sit in the one notice column, which
+        // stacks them, and neither positions itself. (jsdom has no layout;
+        // FileNoticeColumn.test.tsx checks the column itself.)
+        const column = screen.getByTestId('file-notice-column')
+        expect(newer.parentElement).toBe(column)
+        expect(notice.parentElement).toBe(column)
+        for (const bar of [newer, notice]) {
+          expect(bar.style.position).toBe('')
+          expect(bar.style.bottom).toBe('')
+        }
+        // Dismissing one leaves the other.
+        fireEvent.click(screen.getByTestId('newer-data-dismiss'))
+        expect(screen.queryByTestId('newer-data-bar')).not.toBeInTheDocument()
+        expect(screen.getByTestId('open-notice-bar')).toBeInTheDocument()
+        fireEvent.click(screen.getByTestId('open-notice-dismiss'))
+        expect(screen.queryByTestId('open-notice-bar')).not.toBeInTheDocument()
+      } finally {
+        delete (mockScene as Record<string, unknown>).newer_data_json
+      }
+    })
+
+    it('both counts: both sentences, untangle first', async () => {
+      setNotes({ groups_untangled: 3, items_in_two_groups: 4 })
+      await renderAndLoad()
+      await openFile('both.hew')
+      const text = (await screen.findByTestId('open-notice-bar')).textContent ?? ''
+      expect(text.indexOf('nested inside themselves')).toBeGreaterThanOrEqual(0)
+      expect(text.indexOf('listed more than once in the file’s groups')).toBeGreaterThan(text.indexOf('nested inside themselves'))
+    })
+  })
+
   it('a .hew that fails to load is kept for a bug report, and the next open that lands drops it', async () => {
     clearOpenAttempt()
     mockScene.load = vi.fn(() => {
@@ -2702,7 +2823,7 @@ describe('App — unified Open dialog', () => {
         if (props.apiRef !== undefined) props.apiRef.current = proxy
         return null
       }) as never)
-      return api as { getCameraState: ReturnType<typeof vi.fn>; applyCameraState: ReturnType<typeof vi.fn>; zoomExtents: ReturnType<typeof vi.fn>; setRenderMode: ReturnType<typeof vi.fn> }
+      return api as { getCameraState: ReturnType<typeof vi.fn>; applyCameraState: ReturnType<typeof vi.fn>; zoomExtents: ReturnType<typeof vi.fn>; setRenderMode: ReturnType<typeof vi.fn>; setAxesVisible: ReturnType<typeof vi.fn> }
     }
     const confirmRevert = async () => {
       clickRevert()
@@ -2783,6 +2904,44 @@ describe('App — unified Open dialog', () => {
         } finally {
           consoleError.mockRestore()
           mockScene.tag_meta_paths = priorPaths
+          delete scene.save_skp
+        }
+      })
+
+      it('a Save pressed the moment the title names the opened file writes that file', async () => {
+        const first = { getFile: vi.fn(async () => new File([], 'first.skp')) }
+        const second = { getFile: vi.fn(async () => new File([], 'second.skp')) }
+        vi.mocked(fakeFileHost.openAny)
+          .mockResolvedValueOnce({ kind: 'skp', name: 'first.skp', bytes: new Uint8Array([8, 8]), handle: first })
+          .mockResolvedValueOnce({ kind: 'skp', name: 'second.skp', bytes: new Uint8Array([8, 9]), handle: second })
+        scene.save_skp = vi.fn(() => ({ bytes: new Uint8Array([1]), simplified: [], writer_notes: [] }))
+        vi.mocked(fakeFileHost.save).mockImplementation(async (_bytes, ref) => ref)
+        try {
+          await renderAndLoad()
+          triggerOpen()
+          const opened = await screen.findByRole('dialog', { name: 'Open report' })
+          fireEvent.click(within(opened).getByRole('button', { name: /close|ok|done|continue/i }))
+          await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Open report' })).not.toBeInTheDocument())
+          expect(await screen.findByText('first.skp')).toBeInTheDocument()
+
+          // Pressed from a mutation observer: after React has put the new name
+          // on screen and before anything it left for a later task.
+          let observer: MutationObserver | undefined
+          const pressed = new Promise<void>((resolve) => {
+            observer = new MutationObserver(() => {
+              if (screen.queryByText('second.skp') === null) return
+              observer?.disconnect()
+              fireEvent.keyDown(window, { key: 's', code: 'KeyS', ctrlKey: true })
+              resolve()
+            })
+            observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+          })
+          triggerOpen()
+          await pressed
+          await waitFor(() => expect(fakeFileHost.save).toHaveBeenCalled())
+          const ref = vi.mocked(fakeFileHost.save).mock.calls.at(-1)?.[1] as { handle: unknown } | null
+          expect(ref?.handle).toBe(second)
+        } finally {
           delete scene.save_skp
         }
       })
@@ -3179,6 +3338,13 @@ describe('App — unified Open dialog', () => {
             vi.useRealTimers()
             await land()
           }
+          // The revert's recovery clears run after its toast. Let them finish before arming the
+          // fake clock: a clear that starts after the next change cancels that change's tick.
+          for (let stable = 0; stable < 2; ) {
+            const seen = recoveryState.clear.mock.calls.length
+            await settleAWhile()
+            stable = recoveryState.clear.mock.calls.length === seen ? stable + 1 : 0
+          }
           // The same change, once the open has landed, is autosaved.
           vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
           dirtyIt()
@@ -3342,6 +3508,19 @@ describe('App — unified Open dialog', () => {
         await waitFor(() => expect(api.setRenderMode).toHaveBeenLastCalledWith('shaded'))
         expect(checked('X-ray')).toBe(false)
         expect(checked('Wireframe')).toBe(false)
+      })
+
+      it('File ▸ New shows the axes again after View ▸ Axes was turned off', async () => {
+        const api = cameraViewport()
+        await renderAndLoad()
+        toggle('Axes')
+        await waitFor(() => expect(api.setAxesVisible).toHaveBeenLastCalledWith(false))
+        fireEvent.click(screen.getByRole('button', { name: /^file$/i }))
+        fireEvent.mouseDown(menubar().getByText('New'))
+        const discard = screen.queryByRole('dialog', { name: /unsaved changes/i })
+        if (discard !== null) fireEvent.click(within(discard).getByRole('button', { name: /don.t save/i }))
+        await waitFor(() => expect(api.setAxesVisible).toHaveBeenLastCalledWith(true))
+        expect(checked('Axes')).toBe(true)
       })
 
       it('Revert to Saved keeps the render mode the window is in', async () => {
@@ -4164,6 +4343,210 @@ describe('App — enterNode entry convergence (adversarial-review finding 1)', (
   })
 })
 
+describe('App — a dragged held Line chain settles before a context change (duplicate-draw-twin)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  const rayAt = (x: number, y: number): Ray => ({ origin: [x, y, 5], direction: [0, 0, -1] })
+  const groundSnap = (x: number, y: number): Snap => ({ x, y, z: 0, kind: 'ground' })
+  const px = (x: number, y: number): [number, number] => [100 + x * 100, 100 + y * 100]
+
+  function latestViewportProps(): {
+    onSessionChange?: (frames: { node: { kind: string; id: bigint }; label: string }[]) => void
+    apiRef?: { current: Record<string, unknown> | null }
+  } {
+    const calls = vi.mocked(Viewport).mock.calls
+    return calls[calls.length - 1][0] as never
+  }
+
+  /** A real LineTool over a draft mock whose history generation moves on every
+   *  draft_end that records something (a flagged twin moves it; a held draw does not). */
+  function makeLine(onTwin: () => void) {
+    const dm = draftMock()
+    let gen = 1n
+    let twin = false
+    const scene = {
+      axes: vi.fn(() => new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1])),
+      pick_face: vi.fn(() => undefined),
+      pick_sketch: vi.fn(() => undefined),
+      sketch_plane: vi.fn(() => new Float64Array([0, 0, 0, 0, 0, 1])),
+      node_parent: vi.fn(() => undefined),
+      ...dm.members,
+      history_generation: vi.fn(() => gen),
+      draft_twin_if_unchanged: vi.fn((d: bigint) => { twin = true; onTwin(); dm.members.draft_twin_if_unchanged(d) }),
+      draft_end: vi.fn((d: bigint) => {
+        const r = dm.members.draft_end(d)
+        if (twin) gen += 1n // every other draw retraces an existing edge: nothing recorded
+        twin = false
+        return r
+      }),
+      scene_undo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
+      scene_redo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
+      clear_transient_segments: vi.fn(),
+      add_transient_segment: vi.fn(),
+    }
+    const tool = new LineTool(scene as never, new THREE.Group(), vi.fn(), vi.fn(), vi.fn(), vi.fn())
+    return { tool, scene, log: dm.log }
+  }
+
+  const moveTo = (gate: DragCommitGate, tool: LineTool, x: number, y: number) => {
+    tool.onPointerMove(groundSnap(x, y), rayAt(x, y))
+    const [sx, sy] = px(x, y)
+    tool.onPointerScreenMove(sx, sy)
+    gate.move(1, sx, sy)
+  }
+
+  /** Press at a, drag through the midpoint, release at b: the draw retraces an
+   *  existing edge, so the chain is held. The pointer then stays where it is. */
+  function dragHeldLine(tool: LineTool, a: [number, number], b: [number, number]) {
+    const gate = new DragCommitGate()
+    moveTo(gate, tool, a[0], a[1])
+    const [ax, ay] = px(a[0], a[1])
+    gate.press(tool, 1, ax, ay, () => tool.onPointerDown(groundSnap(a[0], a[1]), rayAt(a[0], a[1])))
+    moveTo(gate, tool, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    moveTo(gate, tool, b[0], b[1])
+    const [bx, by] = px(b[0], b[1])
+    gate.release(tool, 1, bx, by, () => tool.onPointerDown(groundSnap(b[0], b[1]), rayAt(b[0], b[1])))
+    return gate
+  }
+
+  /** Install a viewport api whose gesture methods are the real tool's. The
+   *  settle method (`settleForContextChange`) is optional on the Tool contract
+   *  and absent today, so nothing is settled and every flush assertion fails. */
+  function installApi(tool: LineTool, sessionStack: { kind: string; id: bigint }[], runClose: () => boolean) {
+    const { apiRef, onSessionChange } = latestViewportProps()
+    const settle = (tool as unknown as { settleForContextChange?: () => boolean }).settleForContextChange
+    act(() => {
+      if (apiRef !== undefined) {
+        apiRef.current = {
+          sessionStack: () => sessionStack,
+          sessionMembers: () => [{ kind: 'object', id: 1n }],
+          hasArmedGesture: () => tool.hasArmedGesture(),
+          settleForContextChange: () => settle?.call(tool) ?? false,
+          runCloseInnermostSession: runClose,
+          runOpenGroupSession: vi.fn(() => ({ ok: true })),
+          runOpenExplodeSessionOrFallback: vi.fn(),
+        }
+      }
+      onSessionChange?.(sessionStack.map((n, i) => ({ node: n, label: sessionStack.length === 1 ? 'Group 1' : i === 0 ? 'Outer Group' : 'Inner Group' })))
+    })
+  }
+
+  const modelCrumb = () =>
+    screen.getAllByRole('button', { name: 'Model' }).find((b) => b.dataset.testid !== 'selection-path-crumb') as HTMLElement
+
+  function setup(frames: number) {
+    const probe = { closeCalls: 0, selectionAtTwin: null as unknown, closesAtTwin: -1, twinCalls: 0 }
+    const { tool } = makeLine(() => {
+      probe.twinCalls += 1
+      probe.closesAtTwin = probe.closeCalls
+      probe.selectionAtTwin = window.__hew_test!.getSelection()
+    })
+    const runClose = vi.fn(() => { probe.closeCalls += 1; return true })
+    const stack = frames === 2 ? [{ kind: 'group', id: 50n }, { kind: 'group', id: 60n }] : [{ kind: 'group', id: 50n }]
+    return { tool, probe, runClose, stack }
+  }
+
+  it('a breadcrumb click flushes the twin first, in the open context, then closes it', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(2)
+    installApi(tool, stack, runClose)
+    dragHeldLine(tool, [0, 0], [1, 0])
+    expect(tool.hasArmedGesture()).toBe(true) // the held, dragged chain reads as armed
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outer Group' }))
+
+    expect(probe.twinCalls).toBe(1)
+    expect(probe.closesAtTwin).toBe(0) // no frame had closed when the twin was flagged
+    expect(runClose).toHaveBeenCalled() // and the context change then happened
+    expect(tool.hasArmedGesture()).toBe(false)
+  })
+
+  it('exit to Model flushes the twin first, in the open context, then closes it', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(1)
+    installApi(tool, stack, runClose)
+    dragHeldLine(tool, [0, 0], [1, 0])
+    expect(tool.hasArmedGesture()).toBe(true)
+
+    fireEvent.click(modelCrumb())
+
+    expect(probe.twinCalls).toBe(1)
+    expect(probe.closesAtTwin).toBe(0)
+    expect(runClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('enterNode on another node flushes the twin first, then enters', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(1)
+    installApi(tool, stack, runClose)
+    dragHeldLine(tool, [0, 0], [1, 0])
+    expect(tool.hasArmedGesture()).toBe(true)
+
+    fireEvent.doubleClick(screen.getByText('Object 1'))
+
+    expect(probe.twinCalls).toBe(1)
+    expect(probe.selectionAtTwin).toEqual([]) // the entry had not happened yet
+    expect(window.__hew_test!.getSelection()).toEqual([{ kind: 'object', id: '1' }])
+  })
+
+  it('an anchored click-click chain is not settled: all three entries still stop', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(2)
+    installApi(tool, stack, runClose)
+    tool.onPointerMove(groundSnap(0, 0), rayAt(0, 0))
+    tool.onPointerDown(groundSnap(0, 0), rayAt(0, 0)) // anchored, mid-chain
+    expect(tool.hasArmedGesture()).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outer Group' }))
+    fireEvent.click(modelCrumb())
+    fireEvent.doubleClick(screen.getByText('Object 1'))
+
+    expect(runClose).not.toHaveBeenCalled()
+    expect(probe.twinCalls).toBe(0)
+    expect(window.__hew_test!.getSelection()).toEqual([])
+    expect(tool.hasArmedGesture()).toBe(true)
+  })
+
+  it('with an idle plane lock, a breadcrumb click settles the held chain once, the context stays, and a later move adds no twin', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(2)
+    installApi(tool, stack, runClose)
+    tool.onKey({ key: 'ArrowUp' } as KeyboardEvent) // an idle plane lock, set before the drag
+    const gate = dragHeldLine(tool, [0, 0], [1, 0])
+    expect(tool.hasArmedGesture()).toBe(true) // the held chain and the lock both read as armed
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outer Group' }))
+
+    expect(probe.twinCalls).toBe(1) // the held chain was flagged, once, in the open context
+    expect(runClose).not.toHaveBeenCalled() // the lock still refuses the context change
+    expect(tool.hasArmedGesture()).toBe(true) // the lock keeps the tool armed
+
+    moveTo(gate, tool, 2, 0)
+    expect(probe.twinCalls).toBe(1) // a later pointer move adds no second twin
+  })
+
+  it('a no-op crumb click on the current context does nothing; the next pointer move still ends the chain with its twin', async () => {
+    await renderAndLoad()
+    const { tool, probe, runClose, stack } = setup(2)
+    installApi(tool, stack, runClose)
+    dragHeldLine(tool, [0, 0], [1, 0])
+    expect(tool.hasArmedGesture()).toBe(true)
+    const selectionBefore = window.__hew_test!.getSelection()
+
+    // The innermost frame's own crumb: frameClickAction reads it as a no-op.
+    fireEvent.click(screen.getAllByTestId('selection-path-crumb').find((c) => c.title === 'Inner Group') as HTMLElement)
+
+    // A no-op click is a no-op: it does not settle the chain.
+    expect(probe.twinCalls).toBe(0)
+    expect(runClose).not.toHaveBeenCalled() // no session closed
+    expect(tool.hasArmedGesture()).toBe(true)
+    expect(window.__hew_test!.getSelection()).toEqual(selectionBefore)
+  })
+})
+
 describe('sameSessionStackIdentity (adversarial-review finding 5 helper)', () => {
   it('true for two empty stacks', () => {
     expect(sameSessionStackIdentity([], [])).toBe(true)
@@ -4560,6 +4943,260 @@ describe('App — View > Reset Axes command (tool-parity §4, finding 1)', () =>
   })
 })
 
+describe('App — site handoff (?handoff=1)', () => {
+  const skpReport = {
+    container: 'skp2023',
+    objects_created: 0,
+    lines_added: 0,
+    watertight: 0,
+    leaky: 0,
+    health: { objects: 0, solids: 0, flat_sheets: 0, bent_sheets: 0, cappable: 0, holes: 0, mixed: 0, non_manifold: 0, seam_families: 0 },
+    skipped: [],
+    textures_missing: [],
+    warnings: [],
+  }
+  const scene = mockScene as unknown as Record<string, unknown>
+  const offer = (name: string, size = 2048) => {
+    const reply = vi.fn()
+    handoff.receive.mockResolvedValueOnce({ host: 'site.example:8443', name, bytes: new Uint8Array(size), reply })
+    return reply
+  }
+  const asHandoffTab = () => {
+    handoff.requested = true
+    window.history.replaceState(null, '', '/?handoff=1&keep=1')
+  }
+  const dialog = () => screen.findByRole('dialog', { name: /open this file\?/i })
+
+  beforeEach(() => {
+    handoff.requested = false
+    handoff.strip.mockReset()
+    handoff.receive.mockReset().mockResolvedValue(null)
+    scene.open_skp_begin = vi.fn(() => ({ phase: 'done', done: 0, total: 0, report: skpReport }))
+    scene.open_skp_step = vi.fn(() => ({ phase: 'done', done: 0, total: 0, report: skpReport }))
+  })
+  afterEach(() => {
+    handoff.requested = false
+    window.history.replaceState(null, '', '/')
+    delete scene.open_skp_begin
+    delete scene.open_skp_step
+    mockScene.load = vi.fn()
+  })
+
+  it('a handoff tab skips the recovery offer and the welcome screen', async () => {
+    asHandoffTab()
+    // The site has sent nothing yet: the wait is still open.
+    handoff.receive.mockReturnValue(new Promise(() => {}))
+    setShowWelcome(true)
+    recoveryState.listings = [{ slot: 'web', meta: { version: 1, savedAt: Date.now(), name: 'Crashed Doc', path: null } }]
+    await renderAndLoad()
+    await waitFor(() => expect(handoff.receive).toHaveBeenCalledTimes(1))
+    // Give the recovery check time to have run (it awaits the store).
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.queryByRole('dialog', { name: /recover unsaved document/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
+  })
+
+  it('listens before it strips the parameter (the listener needs it), and strips once', async () => {
+    asHandoffTab()
+    await renderAndLoad()
+    await waitFor(() => expect(handoff.strip).toHaveBeenCalledTimes(1))
+    expect(handoff.receive).toHaveBeenCalledTimes(1)
+    expect(handoff.receive.mock.invocationCallOrder[0]).toBeLessThan(handoff.strip.mock.invocationCallOrder[0])
+  })
+
+  it('with the parameter but no usable handoff, it strips it and boots normally (welcome shows)', async () => {
+    window.history.replaceState(null, '', '/?handoff=1')
+    setShowWelcome(true)
+    await renderAndLoad()
+    await screen.findByRole('dialog', { name: /welcome to hefty/i })
+    expect(handoff.strip).toHaveBeenCalledTimes(1)
+    expect(handoff.receive).not.toHaveBeenCalled()
+  })
+
+  it('without the parameter it touches nothing', async () => {
+    await renderAndLoad()
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(handoff.strip).not.toHaveBeenCalled()
+    expect(handoff.receive).not.toHaveBeenCalled()
+  })
+
+  it('a timed-out wait leaves an empty editor and no dialog', async () => {
+    asHandoffTab()
+    await renderAndLoad()
+    await waitFor(() => expect(handoff.receive).toHaveBeenCalled())
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.queryByRole('dialog', { name: /open this file\?/i })).not.toBeInTheDocument()
+  })
+
+  it('asks "Open this file?" naming the sender, the file and its size, with Open focused', async () => {
+    asHandoffTab()
+    offer('house.skp', 2048)
+    await renderAndLoad()
+    const d = await dialog()
+    expect(within(d).getByText('site.example:8443 wants to open house.skp (2.0 KB) in Hefty.')).toBeInTheDocument()
+    const open = within(d).getByRole('button', { name: 'Open' })
+    expect(open).toHaveFocus()
+    expect(within(d).getByRole('button', { name: /^cancel$/i })).toBeInTheDocument()
+  })
+
+  it('shows at most 120 characters of the name, as text', async () => {
+    asHandoffTab()
+    const long = `<b>${'a'.repeat(200)}</b>.skp`
+    offer(long)
+    await renderAndLoad()
+    const d = await dialog()
+    expect(d.querySelector('b')).toBeNull()
+    expect(d.textContent).toContain(`${long.slice(0, 120)}…`)
+    expect(d.textContent).not.toContain(long.slice(0, 121))
+  })
+
+  it('Cancel replies declined and closes the dialog; nothing opens', async () => {
+    asHandoffTab()
+    const reply = offer('house.skp')
+    await renderAndLoad()
+    const d = await dialog()
+    fireEvent.click(within(d).getByRole('button', { name: /^cancel$/i }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /open this file\?/i })).not.toBeInTheDocument())
+    expect(reply).toHaveBeenCalledTimes(1)
+    expect(reply).toHaveBeenCalledWith('declined')
+    expect(scene.open_skp_begin).not.toHaveBeenCalled()
+  })
+
+  it('Escape replies declined', async () => {
+    asHandoffTab()
+    const reply = offer('house.skp')
+    await renderAndLoad()
+    await dialog()
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('declined'))
+    expect(screen.queryByRole('dialog', { name: /open this file\?/i })).not.toBeInTheDocument()
+  })
+
+  it('a kind a drop would import (.stl) toasts the existing refusal, replies unsupported, shows no dialog', async () => {
+    asHandoffTab()
+    const reply = offer('part.stl')
+    await renderAndLoad()
+    expect(await screen.findByText('Hefty cannot open this kind of file.')).toBeInTheDocument()
+    expect(reply).toHaveBeenCalledWith('unsupported')
+    expect(screen.queryByRole('dialog', { name: /open this file\?/i })).not.toBeInTheDocument()
+  })
+
+  // Diagnosis DG1 (playtest line 22): the welcome/recovery effect reads
+  // siteHandoffBootingRef AFTER awaiting recoveryStore.list(); a handoff that
+  // ends before that await resolves has already cleared the ref.
+  describe('a handoff that ends before the slow recovery lookup resolves', () => {
+    let release: () => void
+    beforeEach(() => {
+      recoveryState.listGate = new Promise<void>((r) => { release = r })
+    })
+    afterEach(() => {
+      release()
+      recoveryState.listGate = null
+    })
+
+    it('an unsupported kind (.stl) never opens the welcome screen', async () => {
+      asHandoffTab()
+      setShowWelcome(true)
+      const reply = offer('model.stl')
+      await renderAndLoad()
+      await waitFor(() => expect(reply).toHaveBeenCalledWith('unsupported'))
+      release()
+      await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+      expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
+    })
+
+    it('an unsupported kind never opens the recovery offer', async () => {
+      asHandoffTab()
+      recoveryState.listings = [{ slot: 'web', meta: { version: 1, savedAt: Date.now(), name: 'Crashed Doc', path: null } }]
+      const reply = offer('model.stl')
+      await renderAndLoad()
+      await waitFor(() => expect(reply).toHaveBeenCalledWith('unsupported'))
+      release()
+      await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+      expect(screen.queryByRole('dialog', { name: /recover unsaved document/i })).not.toBeInTheDocument()
+    })
+
+    it('a declined handoff (Cancel) never opens the welcome screen', async () => {
+      asHandoffTab()
+      setShowWelcome(true)
+      const reply = offer('house.skp')
+      await renderAndLoad()
+      const d = await dialog()
+      fireEvent.click(within(d).getByRole('button', { name: /^cancel$/i }))
+      await waitFor(() => expect(reply).toHaveBeenCalledWith('declined'))
+      release()
+      await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+      expect(screen.queryByRole('dialog', { name: /welcome to hefty/i })).not.toBeInTheDocument()
+    })
+  })
+
+  it('Open on a .skp opens it as the document and replies opened', async () => {
+    asHandoffTab()
+    const reply = offer('house.skp')
+    await renderAndLoad()
+    const d = await dialog()
+    fireEvent.click(within(d).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('opened'))
+    expect(scene.open_skp_begin).toHaveBeenCalledTimes(1)
+    expect(reply).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: /open this file\?/i })).not.toBeInTheDocument()
+    expect(await screen.findByText('house.skp')).toBeInTheDocument()
+  })
+
+  it('Open on a .hew loads it and replies opened', async () => {
+    asHandoffTab()
+    const reply = offer('plan.hew')
+    await renderAndLoad()
+    const d = await dialog()
+    fireEvent.click(within(d).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('opened'))
+    expect(mockScene.load).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('plan.hew')).toBeInTheDocument()
+  })
+
+  it('an open that fails shows "Open failed" (not "Drop open failed") and replies failed', async () => {
+    asHandoffTab()
+    scene.open_skp_begin = vi.fn(() => {
+      throw new Error('damaged file')
+    })
+    const reply = offer('house.skp')
+    await renderAndLoad()
+    const d = await dialog()
+    fireEvent.click(within(d).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('failed'))
+    expect(await screen.findByText(/Open failed: /)).toBeInTheDocument()
+    expect(screen.queryByText(/Drop open failed/)).not.toBeInTheDocument()
+    expect(reply).toHaveBeenCalledTimes(1)
+  })
+
+  it('a .hew the kernel will not load shows the kernel\'s reason, as a drop does, and replies failed', async () => {
+    asHandoffTab()
+    mockScene.load = vi.fn(() => {
+      throw new Error('bad hew')
+    })
+    const reply = offer('plan.hew')
+    await renderAndLoad()
+    const d = await dialog()
+    fireEvent.click(within(d).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('failed'))
+    expect(await screen.findByText(/bad hew/)).toBeInTheDocument()
+  })
+
+  it('over unsaved work, Open asks first; Cancel there replies declined and opens nothing', async () => {
+    asHandoffTab()
+    const reply = offer('house.skp')
+    await renderAndLoad()
+    const d = await dialog()
+    const harness = (window as unknown as { __hew_test: { addNodeTag: (k: string, i: string, p: string[]) => void } }).__hew_test
+    act(() => harness.addNodeTag('object', '1', ['tag']))
+    fireEvent.click(within(d).getByRole('button', { name: 'Open' }))
+    const unsaved = await screen.findByRole('dialog', { name: /unsaved changes/i })
+    fireEvent.click(within(unsaved).getByRole('button', { name: /^cancel$/i }))
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('declined'))
+    expect(scene.open_skp_begin).not.toHaveBeenCalled()
+  })
+})
+
 describe('App — welcome screen', () => {
   it('opens on a bare launch and closes into the blank document', async () => {
     setShowWelcome(true)
@@ -4661,10 +5298,6 @@ describe('App — welcome screen', () => {
     ]
     await renderAndLoad()
     await screen.findByRole('dialog', { name: /recover unsaved document/i })
-    // The dialog's Escape listener is attached in a passive effect, which can
-    // flush after the DOM node is already findable. Drain pending effects so
-    // the key press cannot land in that gap.
-    await act(async () => {})
     fireEvent.keyDown(document, { key: 'Escape' })
     await screen.findByRole('dialog', { name: /welcome to hefty/i })
   })

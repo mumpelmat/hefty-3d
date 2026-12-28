@@ -192,6 +192,12 @@ pub enum RecordedCall {
         end_scale: Option<f64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         stations: Option<u32>,
+        /// Which placement of the leaf the person picked (index among all
+        /// of the member's placements, hidden ones counted); absent for the
+        /// unique-leaf call, so existing records stay byte-identical and
+        /// replay as `None`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        occurrence: Option<u32>,
     },
     /// `follow_me_merged_around_face(...)` — the merged molding gesture
     /// (design §3b). Additive variant, same posture as
@@ -1505,6 +1511,8 @@ pub enum RecordedCall {
     DraftEndCurve { draft: u64 },
     /// `draft_begin_curve(draft)`.
     DraftBeginCurve { draft: u64 },
+    /// `draft_twin_if_unchanged(draft)`.
+    DraftTwinIfUnchanged { draft: u64 },
     /// `history_bracket_open()`.
     HistoryBracketOpen,
     /// `history_bracket_commit(label)`.
@@ -1519,8 +1527,7 @@ pub enum RecordedCall {
         keys: Vec<u64>,
         affine: [f64; 12],
     },
-    /// `draft_stretch_edges(draft, keys, affine)`. Additive variant: old
-    /// recordings replay unchanged.
+    /// `draft_stretch_edges(draft, keys, affine)`.
     DraftStretchEdges {
         draft: u64,
         keys: Vec<u64>,
@@ -1534,6 +1541,12 @@ pub enum RecordedCall {
     },
     /// `draft_move_vertex(draft, at, to)`.
     DraftMoveVertex {
+        draft: u64,
+        at: [f64; 3],
+        to: [f64; 3],
+    },
+    /// `draft_stretch_vertex(draft, at, to)`.
+    DraftStretchVertex {
         draft: u64,
         at: [f64; 3],
         to: [f64; 3],

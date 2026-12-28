@@ -88,6 +88,7 @@
 
 use kernel::{
     Document, FaceId, MaterialId, MaterialPalette, Object, Point3, RenderRoot, Rgba8, Transform,
+    Vec3,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Cursor;
@@ -264,14 +265,28 @@ fn world_roots(doc: &Document) -> Vec<RenderRoot> {
 
 /// What one root exports: its leaf objects, each with the pose that maps it
 /// to world space (`None` for a world object, whose geometry already is),
-/// and the instance-style display name its parts take, if any.
-struct RootLeaves {
-    /// Each leaf with its pose and the material it inherits from the
-    /// placements above it (`Document::inherited_material`).
-    leaves: Vec<(kernel::ObjectId, Option<Transform>, Option<MaterialId>)>,
-    /// `Some` for an instance or definition root: parts are named after it
-    /// the way an instance's members always were.
-    instance_name: Option<Option<String>>,
+/// and the instance-style display name its part takes, if any.
+struct Leaf {
+    object: kernel::ObjectId,
+    pose: Option<Transform>,
+    /// The material the leaf inherits from the placements above it
+    /// (`Document::inherited_material`).
+    inherited: Option<MaterialId>,
+    /// `Some` for a leaf of an instance or definition: the part is named
+    /// after it the way an instance's members always were.
+    placement: Option<PlacementLabel>,
+}
+
+/// The instance or definition a leaf's part is named after.
+#[derive(Clone)]
+struct PlacementLabel {
+    name: Option<String>,
+    /// The name of the placed definition, which stands in for a missing
+    /// instance name in GLB.
+    definition: Option<String>,
+    /// Whether it exports more than one leaf, so each part's name has to
+    /// say which member it is.
+    multi_member: bool,
 }
 
 /// Identifies one leaf placement across roots: the definition a
@@ -288,16 +303,29 @@ type LeafKey = (
 /// root is skipped; without it (the whole document, whose roots never
 /// overlap), a world object exports as stored and an instance takes the
 /// render walk's own expansion, exactly as the whole-document export
-/// always has.
+/// always has. A selected group names each instance's parts after that
+/// instance, as the whole-document export does by taking grouped instances
+/// as roots of their own.
 fn root_leaves(
     doc: &Document,
     root: &RenderRoot,
     seen: Option<&mut BTreeSet<LeafKey>>,
-) -> Result<RootLeaves, ExportError> {
-    let instance_name = match root {
-        RenderRoot::Definition(def) => Some(doc.component_name(*def).map(str::to_string)),
+) -> Result<Vec<Leaf>, ExportError> {
+    let definition_name = |i: kernel::InstanceId| {
+        doc.instance_def(i)
+            .and_then(|d| doc.component_name(d))
+            .map(str::to_string)
+    };
+    // The root's instance or definition name, and its definition's.
+    let root_name = match root {
+        RenderRoot::Definition(def) => {
+            let name = doc.component_name(*def).map(str::to_string);
+            Some((name.clone(), name))
+        }
         RenderRoot::Occurrence(occ) => match occ.node {
-            kernel::NodeId::Instance(i) => Some(doc.instance_name(i).map(str::to_string)),
+            kernel::NodeId::Instance(i) => {
+                Some((doc.instance_name(i).map(str::to_string), definition_name(i)))
+            }
             _ => None,
         },
     };
@@ -306,7 +334,7 @@ fn root_leaves(
             RenderRoot::Definition(def) => Some(*def),
             RenderRoot::Occurrence(_) => None,
         };
-        let leaves = doc
+        let kept: Vec<_> = doc
             .render_root_leaves(root, true)
             .map_err(|e| match e {
                 kernel::DocumentError::TooManyOccurrences => ExportError::TooManyOccurrences,
@@ -314,14 +342,43 @@ fn root_leaves(
             })?
             .into_iter()
             .filter(|(o, _, path)| seen.insert((marker, path.clone(), *o)))
-            .map(|(o, t, path)| (o, Some(t), doc.inherited_material(&path)))
             .collect();
-        return Ok(RootLeaves {
-            leaves,
-            instance_name,
-        });
+        // The instance directly under a group root that each leaf is in.
+        let grouped = |path: &[kernel::InstanceId]| match root {
+            RenderRoot::Occurrence(occ) if matches!(occ.node, kernel::NodeId::Group(_)) => {
+                path.get(occ.path.len()).copied()
+            }
+            _ => None,
+        };
+        let mut members: BTreeMap<kernel::InstanceId, usize> = BTreeMap::new();
+        for (_, _, path) in &kept {
+            if let Some(i) = grouped(path) {
+                *members.entry(i).or_default() += 1;
+            }
+        }
+        let multi_member = kept.len() > 1;
+        return Ok(kept
+            .into_iter()
+            .map(|(object, pose, path)| Leaf {
+                object,
+                pose: Some(pose),
+                inherited: doc.inherited_material(&path),
+                placement: match grouped(&path) {
+                    Some(i) => Some(PlacementLabel {
+                        name: doc.instance_name(i).map(str::to_string),
+                        definition: definition_name(i),
+                        multi_member: members[&i] > 1,
+                    }),
+                    None => root_name.clone().map(|(name, definition)| PlacementLabel {
+                        name,
+                        definition,
+                        multi_member,
+                    }),
+                },
+            })
+            .collect());
     }
-    let leaves = match root {
+    let leaves: Vec<(kernel::ObjectId, Option<Transform>, Option<MaterialId>)> = match root {
         RenderRoot::Definition(def) => doc
             .expanded_def_placements(*def)
             .into_iter()
@@ -342,45 +399,71 @@ fn root_leaves(
             kernel::NodeId::Group(_) => Vec::new(),
         },
     };
-    Ok(RootLeaves {
-        leaves,
-        instance_name,
-    })
+    let placement = root_name.map(|(name, definition)| PlacementLabel {
+        name,
+        definition,
+        multi_member: leaves.len() > 1,
+    });
+    Ok(leaves
+        .into_iter()
+        .map(|(object, pose, inherited)| Leaf {
+            object,
+            pose,
+            inherited,
+            placement: placement.clone(),
+        })
+        .collect())
 }
 
 // -------------------------------------------------------- shared collection
 
+/// Triangles, the source face of each, and a normal per corner.
+type ObjectTriangles = (Vec<f64>, Vec<FaceId>, Vec<f64>);
+
 /// One object's export triangles (9 `f64`s each, object-local, CCW from
-/// outside) with the source face of each: its Smooth surface when it has
-/// a Smooth level and `cages` is off (each subdivided quad split along its
+/// outside) with the source face of each and a normal per corner: its
+/// Smooth surface when it has a Smooth level and `cages` is off (each subdivided quad split along its
 /// 0–2 diagonal, closed by construction), else its own faces at
-/// `segments_per_turn`.
+/// `segments_per_turn`. The normals are left empty unless `with_normals`.
 fn object_triangles(
     doc: &Document,
     id: kernel::ObjectId,
     obj: &Object,
     segments_per_turn: u32,
     cages: bool,
-) -> Result<(Vec<f64>, Vec<FaceId>), ExportError> {
+    with_normals: bool,
+) -> Result<ObjectTriangles, ExportError> {
     let level = doc.smooth_level(id);
     if level == 0 || cages {
-        return tessellate::export_triangles_with_faces(obj, segments_per_turn)
-            .map_err(ExportError::Failed);
+        return if with_normals {
+            tessellate::export_triangles_with_normals(obj, segments_per_turn)
+        } else {
+            tessellate::export_triangles_with_faces(obj, segments_per_turn)
+                .map(|(tris, faces)| (tris, faces, Vec::new()))
+        }
+        .map_err(ExportError::Failed);
     }
     let m = kernel::subdiv::subdivide(obj, level)
         .map_err(|e| ExportError::Failed(tessellate::TessellateError::Subdivide(e)))?;
+    // The normals `tessellate_smoothed` draws.
+    let corner = with_normals.then(|| kernel::subdiv::corner_normals(&m));
     let mut tris = Vec::with_capacity(m.faces.len() * 18);
     let mut faces = Vec::with_capacity(m.faces.len() * 2);
-    for (f, &src) in m.faces.iter().zip(&m.source) {
+    let mut normals = Vec::new();
+    for (face, (f, &src)) in m.faces.iter().zip(&m.source).enumerate() {
         for k in 1..f.len() - 1 {
-            for i in [f[0], f[k], f[k + 1]] {
-                let p = m.points[i as usize];
+            for i in [0, k, k + 1] {
+                let p = m.points[f[i] as usize];
                 tris.extend([p.x, p.y, p.z]);
+                if let Some(corner) = &corner {
+                    let n = corner[face][i];
+                    normals.extend([n.x, n.y, n.z]);
+                }
             }
             faces.push(src);
         }
     }
-    Ok((tris, faces))
+    Ok((tris, faces, normals))
 }
 
 /// One exported solid: a display name plus its world-space triangle soup
@@ -392,10 +475,20 @@ fn object_triangles(
 /// `triangles`).
 pub(crate) struct ExportSolid {
     pub name: String,
+    /// The GLB node's name where it differs from `name`: an unnamed
+    /// instance goes by its definition. 3MF and USDZ read `name` only.
+    pub glb_name: Option<String>,
+    /// The innermost definition the object belongs to, for GLB's `extras`.
+    pub component: Option<String>,
+    /// A unit normal per vertex of `triangles`, world space. GLB only.
+    pub normals: Vec<f64>,
     pub triangles: Vec<f64>,
     pub colors: Vec<Rgba8>,
     pub materials: Vec<Option<MaterialId>>,
     pub uvs: Vec<[f32; 2]>,
+    /// Whether the source object is a solid. An open one is drawn from both
+    /// sides in Hew, so the formats that cull back faces say so for it.
+    pub watertight: bool,
 }
 
 /// A face's effective material: its own, else its object's default
@@ -511,13 +604,15 @@ pub(crate) fn collect_export_solids(
     let mut seen = BTreeSet::new();
 
     for root in roots {
-        let RootLeaves {
-            leaves,
-            instance_name,
-        } = root_leaves(doc, root, (!whole).then_some(&mut seen))?;
-        let multi_member = leaves.len() > 1;
-        for (member, pose, inherited) in leaves {
-            if solids_only && !doc.object_solid(member) {
+        for leaf in root_leaves(doc, root, (!whole).then_some(&mut seen))? {
+            let Leaf {
+                object: member,
+                pose,
+                inherited,
+                placement,
+            } = leaf;
+            let watertight = doc.object_solid(member);
+            if solids_only && !watertight {
                 continue;
             }
             let Some(obj) = doc.object(member) else {
@@ -525,12 +620,27 @@ pub(crate) fn collect_export_solids(
             };
             let flip = pose.is_some_and(|p| p.determinant() < 0.0);
             let vertex_order: [usize; 3] = if flip { [0, 2, 1] } else { [0, 1, 2] };
-            let (raw, face_ids) = object_triangles(doc, member, obj, segments_per_turn, cages)?;
+            let (raw, face_ids, local_normals) =
+                object_triangles(doc, member, obj, segments_per_turn, cages, true)?;
             if raw.is_empty() {
                 continue;
             }
             let (colors, materials, uvs) =
                 resolve_triangle_materials(obj, palette, &raw, &face_ids, vertex_order, inherited);
+            let mut normals = local_normals;
+            if let Some(pose) = pose {
+                normals = normals
+                    .chunks(9)
+                    .flat_map(|tri| {
+                        vertex_order.map(|i| {
+                            let n = Vec3::new(tri[i * 3], tri[i * 3 + 1], tri[i * 3 + 2]);
+                            let n = pose.apply_normal(n);
+                            n.normalized().unwrap_or(n)
+                        })
+                    })
+                    .flat_map(|n| [n.x, n.y, n.z])
+                    .collect();
+            }
             let triangles = match pose {
                 None => raw,
                 Some(pose) => {
@@ -557,19 +667,34 @@ pub(crate) fn collect_export_solids(
             // multi-member one qualifies with the member's own name (or a
             // stable ordinal if the member itself is unnamed). Anything else
             // is named after the object itself.
-            let name = match (&instance_name, &member_name) {
-                (Some(Some(inst)), _) if !multi_member => inst.clone(),
-                (Some(Some(inst)), Some(member_n)) => format!("{inst} · {member_n}"),
-                (Some(Some(inst)), None) => format!("{inst} · Object {}", solids.len() + 1),
+            let ordinal = solids.len() + 1;
+            let part_name = |instance: Option<(&str, bool)>| match (instance, &member_name) {
+                (Some((inst, false)), _) => inst.to_string(),
+                (Some((inst, true)), Some(member_n)) => format!("{inst} · {member_n}"),
+                (Some((inst, true)), None) => format!("{inst} · Object {ordinal}"),
                 (_, Some(member_n)) => member_n.clone(),
-                (_, None) => format!("Object {}", solids.len() + 1),
+                (_, None) => format!("Object {ordinal}"),
             };
+            let label = placement.as_ref();
+            let instance = label.and_then(|p| Some((p.name.as_deref()?, p.multi_member)));
+            let name = part_name(instance);
+            let glb_name = label
+                .filter(|p| p.name.is_none())
+                .and_then(|p| Some(part_name(Some((p.definition.as_deref()?, p.multi_member)))));
+            let component = doc
+                .object_owner_component(member)
+                .and_then(|d| doc.component_name(d))
+                .map(str::to_string);
             solids.push(ExportSolid {
                 name,
+                glb_name,
+                component,
+                normals,
                 triangles,
                 colors,
                 materials,
                 uvs,
+                watertight,
             });
         }
     }
@@ -632,14 +757,16 @@ fn stl_from_roots(
     let mut any_solid = false;
     let mut seen = BTreeSet::new();
     for root in roots {
-        for (member, pose, _) in root_leaves(doc, root, (!whole).then_some(&mut seen))?.leaves {
+        for leaf in root_leaves(doc, root, (!whole).then_some(&mut seen))? {
+            let (member, pose) = (leaf.object, leaf.pose);
             if solids_only && !doc.object_solid(member) {
                 continue;
             }
             let Some(obj) = doc.object(member) else {
                 continue;
             };
-            let (triangles, _) = object_triangles(doc, member, obj, segments_per_turn, cages)?;
+            let (triangles, _, _) =
+                object_triangles(doc, member, obj, segments_per_turn, cages, false)?;
             any_solid = true;
             let start = soup.len() / 9;
             if let Some(pose) = pose {
@@ -992,11 +1119,33 @@ fn format_coord(n: f64) -> String {
     format!("{n}")
 }
 
+/// `c`, or U+FFFD when it is a character XML 1.0 cannot hold in any form
+/// (its `Char` production: most control characters, U+FFFE, U+FFFF).
+fn text_char(c: char) -> char {
+    match c {
+        '\t' | '\n' | '\r' | ' '..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'.. => c,
+        _ => char::REPLACEMENT_CHARACTER,
+    }
+}
+
+/// Escapes `s` for a double-quoted XML attribute or element text. Tab, LF
+/// and CR go out as character references, since a reader turns the raw ones
+/// in an attribute into spaces.
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match text_char(c) {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\t' => out.push_str("&#9;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// A resolved color as the `#RRGGBB`/`#RRGGBBAA` hex string 3MF's
@@ -1250,8 +1399,11 @@ fn write_3mf(solids: &[ExportSolid]) -> Option<Vec<u8>> {
 /// face shares one `"Default"` material (the same neutral gray the
 /// viewport falls back to). A reflective material writes its own metallic
 /// and roughness factors, a plain one `0.0` and `0.8`, and any material
-/// that is not fully opaque writes `alphaMode: "BLEND"`. Positions (and, for a textured primitive, UVs)
-/// are welded per primitive the same way 3MF's vertices are.
+/// that is not fully opaque writes `alphaMode: "BLEND"`. Every vertex carries
+/// the NORMAL the render mesh draws there. Vertices are welded per primitive
+/// on bit-identical position, normal and, for a textured primitive, UV. A
+/// node from a component carries `extras.hew_component`, and an unnamed
+/// instance's node takes its definition's name.
 ///
 /// Hew's world frame is +Z up (docs/agents/HEW_API.md §4.3); glTF's convention —
 /// and `crates/gltf-import`'s own assumption on the way back in
@@ -1306,15 +1458,35 @@ fn reflective_factors(
 }
 
 /// One glTF material: a resolved tint plus an optional embedded texture
-/// (authored bytes + MIME, straight from `kernel::Texture`). Index 0 is
-/// always the shared `"Default"` material for unpainted faces.
-struct GlbMaterialDef {
+/// (the palette's own, with the id that says which materials share it).
+/// Index 0 is always the shared `"Default"` material for unpainted faces of
+/// solids. In glTF the material says whether back faces are drawn, so a
+/// palette material used on both a solid and an open surface is written
+/// twice, one of them `double_sided`.
+struct GlbMaterialDef<'a> {
     name: String,
     color: Rgba8,
-    texture: Option<(Vec<u8>, &'static str)>,
+    texture: Option<(MaterialId, &'a kernel::Texture)>,
+    double_sided: bool,
     /// [`reflective_factors`].
     factors: Option<(f32, f32)>,
 }
+
+/// The material `extras` key holding a texture's tile size in meters
+/// (`kernel::Texture::world_size`). glTF has no such property: the size is
+/// baked into the texture coordinates. `crates/gltf-import` reads this back.
+const TEXTURE_SIZE_EXTRA: &str = "hewTextureSize";
+
+/// The node `extras` key naming the component definition a node's geometry
+/// comes from.
+const COMPONENT_EXTRA: &str = "hew_component";
+
+/// Follows the version in every GLB's `asset.generator`. Earlier releases
+/// wrote `Hew <version>` alone and measured texture `v` up from the image's
+/// bottom edge; this writer measures it down from the top, as glTF has it.
+/// `crates/gltf-import` (`VOrigin`) tells the two apart by the text after the
+/// version, so there must always be some.
+const GLB_UV_NOTE: &str = "(texture v from top)";
 
 /// One primitive: a single material's triangles from one solid, welded
 /// independently of every other primitive (glTF primitives own their own
@@ -1326,9 +1498,12 @@ struct GlbPrimitive {
     material: usize,
     /// f32 xyz per vertex, already Y-up-converted.
     positions: Vec<f32>,
-    /// f32 uv per vertex; empty unless the primitive's material has a
-    /// texture.
+    /// f32 uv per vertex, v already measured down from the image's top edge
+    /// as glTF has it (Hew's v goes up from the bottom); empty unless the
+    /// primitive's material has a texture.
     uvs: Vec<f32>,
+    /// f32 unit normal per vertex, Y-up like `positions`.
+    normals: Vec<f32>,
     indices: Vec<u32>,
     min: [f32; 3],
     max: [f32; 3],
@@ -1336,6 +1511,7 @@ struct GlbPrimitive {
 
 struct GlbMesh {
     name: String,
+    component: Option<String>,
     primitives: Vec<GlbPrimitive>,
 }
 
@@ -1378,17 +1554,21 @@ fn base_color_factor(c: Rgba8) -> [f32; 4] {
 /// the document-wide material list they reference. A cylinder band's
 /// representative-face material (module doc, "Materials") applies to every
 /// triangle the band contributed, same as its resolved color.
-fn build_glb_meshes(
+fn build_glb_meshes<'a>(
     solids: &[ExportSolid],
-    palette: &MaterialPalette,
-) -> (Vec<GlbMesh>, Vec<GlbMaterialDef>) {
-    let mut materials: Vec<GlbMaterialDef> = vec![GlbMaterialDef {
+    palette: &'a MaterialPalette,
+) -> (Vec<GlbMesh>, Vec<GlbMaterialDef<'a>>) {
+    let default_material = |double_sided| GlbMaterialDef {
         name: "Default".to_string(),
         color: tessellate::DEFAULT_MATERIAL_RGBA,
         texture: None,
+        double_sided,
         factors: None,
-    }];
-    let mut material_index: BTreeMap<MaterialId, usize> = BTreeMap::new();
+    };
+    let mut materials = vec![default_material(false)];
+    // Keyed by palette material (`None` for unpainted) and double-sidedness.
+    let mut material_index: BTreeMap<(Option<MaterialId>, bool), usize> =
+        BTreeMap::from([((None, false), 0)]);
     let mut meshes = Vec::new();
 
     for solid in solids {
@@ -1403,23 +1583,27 @@ fn build_glb_meshes(
         let mut bucket_of_material: BTreeMap<usize, usize> = BTreeMap::new();
         let mut bucket_tris: Vec<Vec<usize>> = Vec::new();
         for t in 0..tri_count {
-            let material_idx = match solid.materials[t] {
-                None => 0,
-                Some(id) => *material_index.entry(id).or_insert_with(|| {
-                    let mat = palette.get(id);
-                    materials.push(GlbMaterialDef {
-                        name: mat
-                            .map(|m| m.name.clone())
-                            .unwrap_or_else(|| "Material".to_string()),
-                        color: solid.colors[t],
-                        texture: mat
-                            .and_then(|m| m.texture.as_ref())
-                            .map(|tex| (tex.image.clone(), tex.format.mime())),
-                        factors: reflective_factors(Some(id), palette),
+            let double_sided = !solid.watertight;
+            let material_idx = *material_index
+                .entry((solid.materials[t], double_sided))
+                .or_insert_with(|| {
+                    materials.push(match solid.materials[t] {
+                        None => default_material(double_sided),
+                        Some(id) => {
+                            let mat = palette.get(id);
+                            GlbMaterialDef {
+                                name: mat
+                                    .map(|m| m.name.clone())
+                                    .unwrap_or_else(|| "Material".to_string()),
+                                color: solid.colors[t],
+                                texture: mat.and_then(|m| m.texture.as_ref()).map(|tex| (id, tex)),
+                                double_sided,
+                                factors: reflective_factors(Some(id), palette),
+                            }
+                        }
                     });
                     materials.len() - 1
-                }),
-            };
+                });
             let bi = *bucket_of_material.entry(material_idx).or_insert_with(|| {
                 bucket_order.push(material_idx);
                 bucket_tris.push(Vec::new());
@@ -1431,7 +1615,8 @@ fn build_glb_meshes(
         let mut primitives = Vec::new();
         for (bi, &material_idx) in bucket_order.iter().enumerate() {
             let has_texture = materials[material_idx].texture.is_some();
-            let mut vertex_index: BTreeMap<(u32, u32, u32, u32, u32), u32> = BTreeMap::new();
+            let mut vertex_index: BTreeMap<[u32; 8], u32> = BTreeMap::new();
+            let mut normals: Vec<f32> = Vec::new();
             let mut positions: Vec<f32> = Vec::new();
             let mut uvs: Vec<f32> = Vec::new();
             let mut indices: Vec<u32> = Vec::new();
@@ -1451,22 +1636,33 @@ fn build_glb_meshes(
                 // Only a textured primitive's UV participates in welding
                 // (and is stored at all) — an untextured primitive dedupes
                 // on position alone, unchanged from before materials.
-                let (wu, wv) = if has_texture { (uu, vv) } else { (0.0, 0.0) };
-                let key = (
+                // glTF's v runs down from the image's top edge.
+                let (wu, wv) = if has_texture {
+                    (uu, 1.0 - vv)
+                } else {
+                    (0.0, 0.0)
+                };
+                let [nx, ny, nz] = [0, 1, 2].map(|i| solid.normals[o + i] as f32);
+                let n = [norm_zero(nx), norm_zero(nz), norm_zero(-ny)];
+                let key = [
                     gx.to_bits(),
                     gy.to_bits(),
                     gz.to_bits(),
+                    n[0].to_bits(),
+                    n[1].to_bits(),
+                    n[2].to_bits(),
                     wu.to_bits(),
                     wv.to_bits(),
-                );
+                ];
                 if let Some(&i) = vertex_index.get(&key) {
                     return i;
                 }
                 let i = (positions.len() / 3) as u32;
                 vertex_index.insert(key, i);
                 positions.extend([gx, gy, gz]);
+                normals.extend(n);
                 if has_texture {
-                    uvs.extend([uu, vv]);
+                    uvs.extend([wu, wv]);
                 }
                 min[0] = min[0].min(gx);
                 min[1] = min[1].min(gy);
@@ -1503,6 +1699,7 @@ fn build_glb_meshes(
                 material: material_idx,
                 positions,
                 uvs,
+                normals,
                 indices,
                 min,
                 max,
@@ -1513,7 +1710,8 @@ fn build_glb_meshes(
             continue;
         }
         meshes.push(GlbMesh {
-            name: solid.name.clone(),
+            name: solid.glb_name.as_ref().unwrap_or(&solid.name).clone(),
+            component: solid.component.clone(),
             primitives,
         });
     }
@@ -1566,7 +1764,31 @@ fn write_glb(solids: &[ExportSolid], palette: &MaterialPalette) -> Option<Vec<u8
                 "max": prim.max,
             }));
 
-            let mut attributes = serde_json::json!({ "POSITION": pos_accessor });
+            let normal_offset = bin.len();
+            for f in &prim.normals {
+                bin.extend_from_slice(&f.to_le_bytes());
+            }
+            let normal_len = bin.len() - normal_offset;
+            let normal_bufferview = buffer_views.len();
+            buffer_views.push(serde_json::json!({
+                "buffer": 0,
+                "byteOffset": normal_offset,
+                "byteLength": normal_len,
+                "target": TARGET_ARRAY_BUFFER,
+            }));
+            let normal_accessor = accessors.len();
+            accessors.push(serde_json::json!({
+                "bufferView": normal_bufferview,
+                "byteOffset": 0,
+                "componentType": COMPONENT_TYPE_FLOAT,
+                "count": prim.normals.len() / 3,
+                "type": "VEC3",
+            }));
+
+            let mut attributes = serde_json::json!({
+                "POSITION": pos_accessor,
+                "NORMAL": normal_accessor,
+            });
             if !prim.uvs.is_empty() {
                 let uv_offset = bin.len();
                 for f in &prim.uvs {
@@ -1624,46 +1846,54 @@ fn write_glb(solids: &[ExportSolid], palette: &MaterialPalette) -> Option<Vec<u8
             "name": mesh.name,
             "primitives": primitives,
         }));
-        nodes.push(serde_json::json!({
+        let mut node = serde_json::json!({
             "name": mesh.name,
             "mesh": mesh_index,
-        }));
+        });
+        if let Some(component) = &mesh.component {
+            node["extras"] = serde_json::json!({ COMPONENT_EXTRA: component });
+        }
+        nodes.push(node);
     }
 
     // Embed each material's texture (if any) as an image in the same BIN
     // chunk — one bufferView + `images[]` entry + `textures[]` entry per
-    // texture, glTF 2.0 spec §3.9 ("Images/Textures"). A single sampler is
+    // palette material, glTF 2.0 spec §3.9 ("Images/Textures"), shared by its
+    // single- and double-sided materials. A single sampler is
     // shared by every textured material (repeat wrap, auto filtering).
     let any_textured = materials.iter().any(|m| m.texture.is_some());
     let mut gltf_materials: Vec<serde_json::Value> = Vec::new();
     let mut images: Vec<serde_json::Value> = Vec::new();
     let mut textures: Vec<serde_json::Value> = Vec::new();
+    let mut texture_of: BTreeMap<MaterialId, usize> = BTreeMap::new();
     for mat in &materials {
         let mut pbr = serde_json::json!({
             "baseColorFactor": base_color_factor(mat.color),
             "metallicFactor": 0.0,
             "roughnessFactor": 0.8,
         });
-        if let Some((image, mime)) = &mat.texture {
-            let img_offset = bin.len();
-            bin.extend_from_slice(image);
-            let img_len = bin.len() - img_offset;
-            while !bin.len().is_multiple_of(4) {
-                bin.push(0);
-            }
-            let bufferview_idx = buffer_views.len();
-            buffer_views.push(serde_json::json!({
-                "buffer": 0,
-                "byteOffset": img_offset,
-                "byteLength": img_len,
-            }));
-            let image_idx = images.len();
-            images.push(serde_json::json!({
-                "bufferView": bufferview_idx,
-                "mimeType": mime,
-            }));
-            let texture_idx = textures.len();
-            textures.push(serde_json::json!({ "source": image_idx, "sampler": 0 }));
+        if let Some((id, texture)) = mat.texture {
+            let texture_idx = *texture_of.entry(id).or_insert_with(|| {
+                let img_offset = bin.len();
+                bin.extend_from_slice(&texture.image);
+                let img_len = bin.len() - img_offset;
+                while !bin.len().is_multiple_of(4) {
+                    bin.push(0);
+                }
+                let bufferview_idx = buffer_views.len();
+                buffer_views.push(serde_json::json!({
+                    "buffer": 0,
+                    "byteOffset": img_offset,
+                    "byteLength": img_len,
+                }));
+                let image_idx = images.len();
+                images.push(serde_json::json!({
+                    "bufferView": bufferview_idx,
+                    "mimeType": texture.format.mime(),
+                }));
+                textures.push(serde_json::json!({ "source": image_idx, "sampler": 0 }));
+                textures.len() - 1
+            });
             pbr["baseColorTexture"] = serde_json::json!({ "index": texture_idx });
         }
         if let Some((metallic, roughness)) = mat.factors {
@@ -1679,11 +1909,17 @@ fn write_glb(solids: &[ExportSolid], palette: &MaterialPalette) -> Option<Vec<u8
         if mat.color.a != 255 {
             material["alphaMode"] = serde_json::json!("BLEND");
         }
+        if mat.double_sided {
+            material["doubleSided"] = serde_json::json!(true);
+        }
+        if let Some((_, texture)) = mat.texture {
+            material["extras"] = serde_json::json!({ TEXTURE_SIZE_EXTRA: texture.world_size });
+        }
         gltf_materials.push(material);
     }
 
     let mut document = serde_json::json!({
-        "asset": { "version": "2.0", "generator": format!("Hew {version}") },
+        "asset": { "version": "2.0", "generator": format!("Hew {version} {GLB_UV_NOTE}") },
         "scene": 0,
         "scenes": [{ "nodes": (0..nodes.len()).collect::<Vec<_>>() }],
         "nodes": nodes,
@@ -1788,6 +2024,8 @@ struct UsdPart {
     points: Vec<[f32; 3]>,
     face_vertex_indices: Vec<u32>,
     face_materials: Vec<u32>,
+    /// Set for an open surface, which Hew draws from both sides.
+    double_sided: bool,
 }
 
 /// One `Material` prim: its identifier and what its shader is written from.
@@ -1854,8 +2092,9 @@ impl UniqueNamer {
 /// alphanumeric/underscore only (everything else, including any non-ASCII
 /// character, becomes `_`), never starting with a digit (prefixed with an
 /// extra `_` instead), never empty (falls back to `"Part"`). The original
-/// name is never lost — it survives verbatim as the prim's `displayName`
-/// metadata.
+/// name is kept as the prim's `displayName` metadata, except that each
+/// character no text format here can hold, such as most control characters,
+/// becomes U+FFFD there ([`usda_escape_string`]).
 fn sanitize_usd_identifier(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     for c in name.chars() {
@@ -1875,7 +2114,8 @@ fn sanitize_usd_identifier(name: &str) -> String {
 }
 
 /// Escapes a Rust string for embedding as a double-quoted `usda` string
-/// literal (backslash, double-quote, and the common control characters).
+/// literal (backslash, double-quote, tab, LF and CR). The other control
+/// characters are replaced, as in 3MF ([`text_char`]).
 fn usda_escape_string(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
@@ -1885,7 +2125,7 @@ fn usda_escape_string(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            _ => out.push(c),
+            _ => out.push(text_char(c)),
         }
     }
     out
@@ -2001,6 +2241,7 @@ fn build_usdz_parts(
             points,
             face_vertex_indices,
             face_materials,
+            double_sided: !solid.watertight,
         });
     }
 
@@ -2056,7 +2297,10 @@ fn render_usda(parts: &[UsdPart], palette: &UsdPalette, version: &str) -> String
             lines.push(format!("        def Mesh \"{}_Mesh\"", part.xform_name));
         }
         lines.push("        {".to_string());
-        lines.push("            uniform bool doubleSided = false".to_string());
+        lines.push(format!(
+            "            uniform bool doubleSided = {}",
+            part.double_sided
+        ));
         lines.push("            uniform token subdivisionScheme = \"none\"".to_string());
 
         let face_count = part.face_vertex_indices.len() / 3;
@@ -3007,10 +3251,14 @@ mod tests {
         ];
         let solid = ExportSolid {
             name: "Part".to_string(),
+            glb_name: None,
+            component: None,
+            normals: Vec::new(),
             triangles,
             colors: vec![Rgba8::rgb(0x00, 0x00, 0xff), Rgba8::rgb(0xff, 0x00, 0x00)],
             materials: vec![None, None],
             uvs: vec![[0.0; 2]; 6],
+            watertight: true,
         };
         let (objects, palette) = build_3mf_objects(&[solid]);
         assert_eq!(objects.len(), 1);
@@ -3032,10 +3280,14 @@ mod tests {
     fn render_3mf_model_escapes_xml_metacharacters_in_names() {
         let solid = ExportSolid {
             name: "A<B & \"C\"".to_string(),
+            glb_name: None,
+            component: None,
+            normals: Vec::new(),
             triangles: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
             colors: vec![Rgba8::rgb(0xff, 0x00, 0x00)],
             materials: vec![None],
             uvs: vec![[0.0; 2]; 3],
+            watertight: true,
         };
         let (objects, palette) = build_3mf_objects(&[solid]);
         let model = render_3mf_model(&objects, &palette, "1.2.3");
@@ -3097,8 +3349,8 @@ mod tests {
         (json, bin_bytes)
     }
 
-    /// A box exports as one GLB node/mesh: 8 welded vertices, 12 triangles
-    /// (36 indices) — parses the container headers and the JSON chunk by
+    /// A box exports as one GLB node/mesh: 24 welded vertices (each
+    /// corner split by its three face normals), 12 triangles (36 indices) — parses the container headers and the JSON chunk by
     /// hand rather than trusting a glTF library.
     #[test]
     fn export_glb_produces_a_well_formed_container_with_one_mesh() {
@@ -3112,24 +3364,39 @@ mod tests {
         assert_eq!(json["materials"].as_array().unwrap().len(), 1);
 
         let accessors = json["accessors"].as_array().unwrap();
-        assert_eq!(accessors.len(), 2, "one POSITION + one indices accessor");
+        assert_eq!(accessors.len(), 3, "POSITION, NORMAL and indices accessors");
+        let attributes = &json["meshes"][0]["primitives"][0]["attributes"];
+        assert_eq!(attributes["POSITION"], 0);
+        assert_eq!(attributes["NORMAL"], 1);
+        assert_eq!(json["meshes"][0]["primitives"][0]["indices"], 2);
         let pos_accessor = &accessors[0];
         assert_eq!(pos_accessor["type"], "VEC3");
         assert_eq!(pos_accessor["componentType"], 5126);
-        assert_eq!(pos_accessor["count"], 8, "8 welded box vertices");
+        assert_eq!(pos_accessor["count"], 24, "24 welded box vertices");
         assert!(pos_accessor["min"].is_array(), "min is required by spec");
         assert!(pos_accessor["max"].is_array(), "max is required by spec");
 
-        let idx_accessor = &accessors[1];
+        let normal_accessor = &accessors[1];
+        assert_eq!(normal_accessor["type"], "VEC3");
+        assert_eq!(normal_accessor["componentType"], 5126);
+        assert_eq!(normal_accessor["count"], 24, "one normal per vertex");
+
+        let idx_accessor = &accessors[2];
         assert_eq!(idx_accessor["type"], "SCALAR");
         assert_eq!(idx_accessor["componentType"], 5125);
         assert_eq!(idx_accessor["count"], 36, "12 triangles * 3 indices");
 
         let buffer_views = json["bufferViews"].as_array().unwrap();
-        assert_eq!(buffer_views.len(), 2);
+        assert_eq!(buffer_views.len(), 3);
         let pos_bv = &buffer_views[0];
-        assert_eq!(pos_bv["byteLength"], 8 * 3 * 4, "8 vertices * vec3 * f32");
-        let idx_bv = &buffer_views[1];
+        assert_eq!(pos_bv["byteLength"], 24 * 3 * 4, "24 vertices * vec3 * f32");
+        let normal_bv = &buffer_views[1];
+        assert_eq!(
+            normal_bv["byteLength"],
+            24 * 3 * 4,
+            "24 normals * vec3 * f32"
+        );
+        let idx_bv = &buffer_views[2];
         assert_eq!(idx_bv["byteLength"], 36 * 4, "36 indices * u32");
 
         let declared_buffer_len = json["buffers"][0]["byteLength"].as_u64().unwrap() as usize;

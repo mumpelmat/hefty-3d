@@ -10,7 +10,7 @@ edition = "2021"
 license = "AGPL-3.0-only"
 
 [build-dependencies]
-tauri-build = { version = "2.6.2", features = [] }
+tauri-build = { version = "~2.7.6", features = [] }
 build-version = { path = "../../../crates/build-version" }
 
 [dependencies]
@@ -35,7 +35,7 @@ plugin-manifest = { path = "../../../crates/plugin-manifest" }
 # The plugin list's source references and file URLs (preview only, like
 # plugin-host).
 sources = { path = "../../../crates/sources" }
-tauri = { version = "2.11.2", features = [] }
+tauri = { version = "~2.12.7", features = [] }
 tauri-plugin-dialog = "~2.8.4"
 tauri-plugin-clipboard-manager = "~2.5.0"
 # The clipboard plugin reads text only; a copy of Hefty's is in the HTML. The
@@ -101,8 +101,9 @@ qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 # this crate. Shell-crate-only, like fontdb/qrcode above.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "NSObject", "NSURL", "NSDictionary", "NSValue", "NSArray"] }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSPrintInfo", "NSPrintOperation", "NSWindow", "NSView", "NSResponder", "NSApplication", "NSMenu", "NSMenuItem", "NSScreen", "NSGraphics", "NSCursor", "NSSavePanel", "NSPanel", "NSPopUpButton", "NSButton", "NSControl", "NSTextField", "NSGridView", "NSCell", "NSLayoutConstraint"] }
+block2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "NSObject", "NSURL", "NSDictionary", "NSValue", "NSArray", "NSNotification", "block2"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSPrintInfo", "NSPrintOperation", "NSWindow", "NSView", "NSResponder", "NSApplication", "NSMenu", "NSMenuItem", "NSScreen", "NSGraphics", "NSCursor", "NSSavePanel", "NSPanel", "NSPopUpButton", "NSButton", "NSControl", "NSTextField", "NSGridView", "NSCell", "NSLayoutConstraint", "NSEvent", "block2"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-app-kit", "WKWebView"] }
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
@@ -138,7 +139,13 @@ windows-sys = { version = "0.101", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# Runs on the main thread, which AppKit requires (tests/panel_edit_menu.rs).
+[[test]]
+name = "panel_edit_menu"
+harness = false
+
 [dev-dependencies]
+tauri = { version = "~2.12.7", features = ["test"] }
 # Test-only: mints the throwaway CA and the 30-day loopback leaf for the
 # https tests in src/remote_fetch.rs, so no openssl binary is needed. `ring`
 # is the provider rustls already uses here; never a runtime dependency.

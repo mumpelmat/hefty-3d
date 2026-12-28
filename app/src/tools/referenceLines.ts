@@ -47,6 +47,7 @@ import { isNamedPointSnap } from './drawPlane'
 import { dotV3, fromPointCandidate, segmentLength, type V3 } from './lineInput'
 import type { Snap } from './types'
 import type { Ray } from '../viewport/math'
+import { sketchPickRadius } from './pickPolicy'
 
 /** Screen-pixel radius within which a reference line takes over the cursor. */
 export const FROM_POINT_SNAP_PX = 8
@@ -224,6 +225,10 @@ export interface ResolveInput {
    *  anchor then offers a line along the edge's run in the plane and one
    *  square to it. */
   edge?: V3 | null
+  /** Which of those two directions a tool cannot use on a plane: a
+   *  rectangle's far corner on a line along one of its sides would leave it
+   *  no width. */
+  edgeUnusable?: (dir: V3, normal: V3) => boolean
 }
 
 /** The anchor's two lines for the reference edge `edge` on `plane`: along
@@ -240,6 +245,37 @@ export function edgeLines(edge: V3 | null | undefined, anchor: V3 | null, plane:
     { foot: anchor, dir: along, kind: 'parallel' },
     { foot: anchor, dir: norm(cross(n, along)), kind: 'perpendicular' },
   ]
+}
+
+/** Whether an edge running along `dir` gives a gesture on `plane` any line
+ *  to snap to. */
+export function edgeUsableOn(
+  dir: V3,
+  plane: ReferencePlane | null,
+  edgeUnusable?: (dir: V3, normal: V3) => boolean,
+): boolean {
+  return plane !== null && edgeLines(dir, plane.origin, plane).some((l) => edgeUnusable?.(l.dir, plane.normal) !== true)
+}
+
+/** The reference edge's two lines through `anchor` on a face, for a cursor
+ *  already held to that face's plane (a face gesture takes no other
+ *  reference lines). A point moved onto the face (`projected`) is not the
+ *  engine's to rank, so the lines then answer the plain cursor. */
+export function faceEdgeSnap(
+  refs: Pick<ReferenceLines, 'edge' | 'edgeUnusable' | 'tolerance'>,
+  input: { snap: Snap | null; cursor: V3; plane: ReferencePlane | null; anchor: V3; projected: boolean; frame: () => DrawingAxes },
+): ReferenceResolution | null {
+  const { snap, cursor, plane, anchor, projected, frame } = input
+  if (refs.edge === null || plane === null) return null
+  return resolveReferenceSnap({
+    snap: projected ? null : snap,
+    cursor, plane, anchor, frame,
+    lockDir: null,
+    points: [],
+    tolerance: refs.tolerance,
+    edge: refs.edge,
+    edgeUnusable: refs.edgeUnusable,
+  })
 }
 
 /** One accepted candidate, before it becomes a `Snap`. */
@@ -266,6 +302,7 @@ export function resolveReferenceSnap(input: ResolveInput): ReferenceResolution |
   const { snap, cursor, plane, anchor, lockDir, frame, points, tolerance } = input
   if (snap !== null && !FROM_POINT_WEAK_SNAP_KINDS.has(snap.kind)) return null
   const edge = edgeLines(input.edge, anchor, plane)
+    .filter((l) => input.edgeUnusable?.(l.dir, plane.normal) !== true)
   if (points.length === 0 && edge.length === 0) return null
 
   const dirs = planeDirections(plane, frame())
@@ -375,10 +412,11 @@ function pickedCorner(scene: unknown, snap: Snap, ray: Ray): { sketch: bigint; v
   if (typeof pick !== 'function') return null
   let hit: SketchVertexPick | undefined
   try {
-    hit = (pick as (...a: number[]) => SketchVertexPick | undefined).call(
+    hit = (pick as (...a: (number | undefined)[]) => SketchVertexPick | undefined).call(
       scene,
       ray.origin[0], ray.origin[1], ray.origin[2],
       ray.direction[0], ray.direction[1], ray.direction[2],
+      sketchPickRadius(),
     )
   } catch {
     return null
@@ -440,11 +478,19 @@ export class ReferenceLines {
   /** The reference edge's direction for the gesture under way
    *  (`Tool.setReferenceEdge`), or null. */
   edge: V3 | null = null
+  /** `ResolveInput.edgeUnusable`, set by the tool that needs it. */
+  edgeUnusable?: (dir: V3, normal: V3) => boolean
 
   /** Live pixel-scale feed (`Tool.updateDiskScale`). */
   updateScale(camera: { position: { x: number; y: number; z: number } }, worldPerPixel: (dist: number) => number): void {
     this.worldPerPixelFn = worldPerPixel
     this.cameraPos = [camera.position.x, camera.position.y, camera.position.z]
+  }
+
+  /** Whether a live pixel scale has arrived (`updateScale`): until then
+   *  `tolerance` is the fixed fallback, not a screen distance. */
+  get scaleKnown(): boolean {
+    return this.worldPerPixelFn !== null && this.cameraPos !== null
   }
 
   /** World-space acquire radius at `at` (`FROM_POINT_SNAP_PX` on screen). */
@@ -511,7 +557,7 @@ export class ReferenceLines {
    */
   resolve(input: Omit<ResolveInput, 'points' | 'tolerance'> & { gesture: readonly V3[] }): ReferenceResolution | null {
     const { gesture, ...rest } = input
-    return resolveReferenceSnap({ ...rest, points: this.points(gesture), tolerance: this.tolerance, edge: this.edge })
+    return resolveReferenceSnap({ ...rest, points: this.points(gesture), tolerance: this.tolerance, edge: this.edge, edgeUnusable: this.edgeUnusable })
   }
 }
 

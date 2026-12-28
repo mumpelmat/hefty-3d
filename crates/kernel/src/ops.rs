@@ -51,7 +51,8 @@ use crate::sketch::Profile;
 use crate::surface::kept_claim;
 use crate::tol;
 use crate::topo::{
-    AttrSlot, Edge, Face, HalfEdge, Loop, LoopKind, Object, SurfaceRef, Vertex, WatertightState,
+    AttrSlot, BlendId, Edge, Face, HalfEdge, Loop, LoopKind, Object, SurfaceRef, Vertex,
+    WatertightState,
 };
 use crate::transform::{Transform, TransformError};
 use crate::trig;
@@ -299,7 +300,7 @@ pub enum ExtrudeError {
 /// ([`Object::from_follow_me`]) and the document-level path resolution that
 /// feeds it ([`Document::follow_me`](crate::Document::follow_me)). Every
 /// variant leaves the document untouched (the follow-me design §5).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FollowMeError {
     /// No path edges were given, or the path has no usable segments (fewer
     /// than 2 points open / 3 points closed).
@@ -372,7 +373,11 @@ pub enum FollowMeError {
     /// An asymmetric silhouette would silently drop the geometry drawn on the
     /// discarded side; a multi-lobe crossing would sever into disjoint shells.
     /// Refused rather than split — revolve a one-sided profile instead.
-    ProfileCrossesAxis,
+    ProfileCrossesAxis {
+        /// The profile points farthest from the axis, one on each side of
+        /// it. `None` where the failure is in splitting a circle.
+        points: Option<[Point3; 2]>,
+    },
     /// A partial sweep (a stop length) was asked of a pole-closing lathe —
     /// a profile touching its revolution axis. The poles exist only in the
     /// closed revolution; cutting it open would leave an uncloseable rim
@@ -392,6 +397,8 @@ pub enum FollowMeError {
     /// loop cannot close its seam (true-curves.md §5.2).
     TwistNeedsOpenPath,
 }
+
+impl Eq for FollowMeError {}
 
 /// Twist and end scale for Follow Me (true-curves.md §5.2, decision I-18).
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -472,6 +479,14 @@ pub enum PushPullError {
     /// translate, stretch, or pivot with the move, but never cease to be
     /// planar.
     WallNeighborNonPlanar,
+    /// The verdict of [`crate::Document::push_pull_check`], never returned
+    /// by a push itself: a push all the way through the solid whose
+    /// boolean has no manifold result because the new tunnel's wall would
+    /// meet an existing wall along a line (one edge shared by four faces,
+    /// which the half-edge model cannot hold). The real push refuses the
+    /// same distance with [`PushPullError::NonManifoldResult`]; a shallower
+    /// push or a pull of the same face is not affected.
+    TouchingHolesThrough,
 }
 
 /// How an operation treats its best-effort obstruction heuristics
@@ -486,6 +501,31 @@ pub(crate) enum GuardMode {
     /// the result against that state's recorded fingerprint instead.
     /// Structural checks and validation are NOT affected by this mode.
     Replay,
+}
+
+/// The parts of [`Object::push_pull_overshoots`] for one face and one
+/// sign of the distance that do not depend on the distance
+/// ([`Object::overshoot_prep`]). Valid only for the object state it was
+/// taken from.
+#[derive(Debug, Clone)]
+pub(crate) struct OvershootPrep {
+    /// An attributed cylinder wall: never overshoots.
+    cylinder: bool,
+    /// A ring vertex pinned by a face sharing no edge: always overshoots.
+    pinned: bool,
+    /// [`Object::flat_translation_prep`].
+    flat: Option<FlatTranslationPrep>,
+    /// The nearer of the opposing and co-facing walls on this side.
+    depth: Option<f64>,
+}
+
+/// [`Object::flat_translation_prep`]'s answer.
+#[derive(Debug, Clone)]
+struct FlatTranslationPrep {
+    boundary_loops: Vec<LoopId>,
+    edge_kinds: std::collections::BTreeMap<HalfEdgeId, BoundaryEdgeKind>,
+    moved: std::collections::BTreeSet<VertexId>,
+    reshaped: Vec<FaceId>,
 }
 
 /// How a moved face's boundary half-edge relates to its neighbor.
@@ -884,7 +924,7 @@ impl std::fmt::Display for FollowMeError {
                 "a corner profile inside the loop reaches half a side it runs along; \
                  the sweep would fold into itself"
             }
-            FollowMeError::ProfileCrossesAxis => {
+            FollowMeError::ProfileCrossesAxis { .. } => {
                 "profile crosses the lathe axis and cannot be revolved into one solid; \
                  revolve a one-sided profile instead"
             }
@@ -916,6 +956,9 @@ impl std::fmt::Display for PushPullError {
             }
             PushPullError::WallNeighborNonPlanar => {
                 "the move would bend a face touching the moved face off its plane"
+            }
+            PushPullError::TouchingHolesThrough => {
+                "a push through here would make two holes touch along a line"
             }
         };
         write!(f, "{msg}")
@@ -1228,7 +1271,8 @@ impl Object {
         transform: &Transform,
         reopen_check: bool,
     ) -> Result<Vec<Plane>, TransformError> {
-        // `inverse()` fails iff the linear part is singular. A negative
+        // `inverse()` fails when the linear part is singular or any entry of
+        // the pose or its inverse is not finite. A negative
         // determinant is accepted: `apply_transform` turns the faces over.
         transform.inverse()?;
         let reflects = transform.determinant() < 0.0;
@@ -1441,9 +1485,14 @@ impl Object {
     }
 
     /// Forgets material `id` wherever a blend record carries it (the face
-    /// comes back unpainted): how many record faces changed.
-    pub(crate) fn clear_blend_record_material(&mut self, id: MaterialId) -> usize {
-        let mut n = 0;
+    /// comes back unpainted): the slots cleared, as (blend, index into the
+    /// record's consumed faces, back paint), so a replay can put them back
+    /// with [`Object::set_blend_record_material`].
+    pub(crate) fn clear_blend_record_material(
+        &mut self,
+        id: MaterialId,
+    ) -> Vec<(BlendId, usize, bool)> {
+        let mut cleared = Vec::new();
         // The record table is copy-on-write: write it only when some record
         // carries `id`.
         let carries = self.blend_records.values().any(|r| {
@@ -1452,21 +1501,50 @@ impl Object {
                 .any(|f| f.attrs.material == Some(id) || f.attrs.back_material == Some(id))
         });
         if !carries {
-            return 0;
+            return cleared;
         }
-        for rec in self.blend_records.values_mut() {
-            for face in &mut rec.consumed {
+        for (&blend, rec) in self.blend_records.iter_mut() {
+            for (i, face) in rec.consumed.iter_mut().enumerate() {
                 if face.attrs.material == Some(id) {
                     face.attrs.material = None;
-                    n += 1;
+                    cleared.push((blend, i, false));
                 }
                 if face.attrs.back_material == Some(id) {
                     face.attrs.back_material = None;
-                    n += 1;
+                    cleared.push((blend, i, true));
                 }
             }
         }
-        n
+        cleared
+    }
+
+    /// Sets the paint of one blend-record slot (the replay of
+    /// [`Object::clear_blend_record_material`]); a slot that no longer
+    /// exists is skipped.
+    pub(crate) fn set_blend_record_material(
+        &mut self,
+        slot: (BlendId, usize, bool),
+        material: Option<MaterialId>,
+    ) {
+        let (blend, i, back) = slot;
+        if !self
+            .blend_records
+            .get(&blend)
+            .is_some_and(|r| i < r.consumed.len())
+        {
+            return;
+        }
+        if let Some(face) = self
+            .blend_records
+            .get_mut(&blend)
+            .and_then(|r| r.consumed.get_mut(i))
+        {
+            if back {
+                face.attrs.back_material = material;
+            } else {
+                face.attrs.material = material;
+            }
+        }
     }
 
     /// The birth of every solid: sweeps a closed [`Profile`] by `distance`
@@ -1882,7 +1960,8 @@ impl Object {
     /// §10a) — an open path has one direction from its seam and refuses,
     /// and a corner seam closes in one direction only and refuses through
     /// the anchor ladder. A stop of nothing at all
-    /// (`<= POINT_MERGE`) is [`FollowMeError::EmptyPath`]. A pole-closing
+    /// (`<= POINT_MERGE`) is [`FollowMeError::EmptyPath`], and a NaN stop
+    /// is [`FollowMeError::SweepDegenerate`]. A pole-closing
     /// lathe (a profile touching its revolution axis) cannot be cut open
     /// — the poles exist only in the closed revolution — and refuses
     /// [`FollowMeError::PartialSweepOnPole`].
@@ -1995,11 +2074,40 @@ impl Object {
             // surfaces if every rung refuses.
             let mut first_err = None;
             for skip in 0..64usize {
+                // A partial sweep checks only the walk up to its stop, so a
+                // farther crossing can pass that check while the profile's
+                // ring sits on the far side of a corner the walk never
+                // reaches. Past the first rung, a partial sweep is taken only
+                // where the same rung's whole sweep also clears the fold
+                // checks; otherwise the rung refuses like a folding one.
+                if skip > 0
+                    && stop_len.is_some()
+                    && let Err(
+                        e @ (FollowMeError::PathTooTight
+                        | FollowMeError::ProfileTooWideForCorner
+                        | FollowMeError::PathReverses),
+                    ) = Self::from_follow_me_impl(
+                        profile,
+                        path,
+                        closed,
+                        path_curves,
+                        None,
+                        stop_len,
+                        skip,
+                        opts,
+                    )
+                {
+                    if first_err.is_none() {
+                        first_err = Some(e);
+                    }
+                    continue;
+                }
                 match Self::from_follow_me_impl(
                     profile,
                     path,
                     closed,
                     path_curves,
+                    stop_len,
                     stop_len,
                     skip,
                     opts,
@@ -2027,18 +2135,39 @@ impl Object {
                 else {
                     return Err(FollowMeError::ProfileNotPerpendicular);
                 };
-                ladder(&oriented)
+                ladder(&oriented).map_err(|e| name_drawn_points(e, &oriented, profile))
+            }
+            // A whole closed sweep does not depend on where its seam sits.
+            // A profile on a tangent joint whose ring straddles the joint
+            // plane folds at either corner seam there; carried along the
+            // adjacent straight to the straight's midpoint, the same section
+            // seams mid-run and sweeps the same solid.
+            Err(
+                e @ (FollowMeError::PathTooTight
+                | FollowMeError::ProfileTooWideForCorner
+                | FollowMeError::PathReverses),
+            ) if closed && stop_len.is_none() => {
+                match carry_off_tangent_joint(profile, path, path_curves) {
+                    Some(carried) => ladder(&carried).map_err(|_| e),
+                    None => Err(e),
+                }
             }
             r => r,
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn from_follow_me_impl(
         profile: &Profile,
         path: &[Point3],
         closed: bool,
         path_curves: &[Option<crate::sketch::CurveGeom>],
         stop_len: Option<f64>,
+        // The stop the closed-seam ranking reads (see the tangent-joint
+        // preference below). Equal to `stop_len` except for the ladder's
+        // whole-sweep check of a partial sweep's rung, which must rank the
+        // candidates exactly as the partial sweep itself does.
+        rank_stop: Option<f64>,
         skip_anchors: usize,
         opts: &SweepOptions,
     ) -> Result<Object, FollowMeError> {
@@ -2056,6 +2185,12 @@ impl Object {
             {
                 return Err(FollowMeError::SweepDegenerate);
             }
+        }
+        // A NaN stop is no length at all: every comparison the truncation
+        // makes is false for it, so it is refused here, like a non-finite
+        // twist or scale. Infinite stops keep their documented meaning.
+        if stop_len.is_some_and(f64::is_nan) {
+            return Err(FollowMeError::SweepDegenerate);
         }
         // A NEGATIVE stop (design §10a) sweeps |stop| the OTHER way from
         // the seam — the closed-loop drag direction. An open path has one
@@ -2135,6 +2270,7 @@ impl Object {
         let (pts, band_curves): (Vec<Point3>, Vec<Option<crate::sketch::CurveGeom>>) = if closed {
             let m = path.len();
             /// Where the seam sits on the rotated path.
+            #[derive(Clone, Copy)]
             enum Anchor {
                 /// Split segment `k` at this crossing point: the seam sits
                 /// mid-run and the two collinear halves share the profile
@@ -2184,8 +2320,25 @@ impl Object {
             // Every perpendicular/strictly-crossed candidate and its seam
             // point, gathered in path order — the nearest to the profile is
             // chosen after the scan, not the first one found.
-            let mut candidates: Vec<(Anchor, Point3)> = Vec::new();
+            // The flag marks the curve-side corner of a TANGENT joint (an arc
+            // meeting a straight square to the profile plane): the straight
+            // offers the same seam point from its own scan, so the arc's
+            // corner is kept only as a fallback the ladder reaches when the
+            // straight's corner folds.
+            let mut candidates: Vec<(Anchor, Point3, bool)> = Vec::new();
             let mut any_perp = false;
+            // Whether path segment `j` is a straight (no curve attribution)
+            // square to the profile plane: such a segment offers its own
+            // corner seam at either end.
+            let square_straight = |j: usize| -> Result<bool, FollowMeError> {
+                if seg_curve(j).is_some() {
+                    return Ok(false);
+                }
+                let d = (path[(j + 1) % m] - path[j])
+                    .normalized()
+                    .map_err(|_| FollowMeError::PathSegmentTooShort)?;
+                Ok(n.dot(d).abs() >= 1.0 - tol::NORMAL_DIRECTION)
+            };
             for k in 0..m {
                 let a = path[k];
                 let b = path[(k + 1) % m];
@@ -2212,6 +2365,12 @@ impl Object {
                         continue;
                     }
                     any_perp = true;
+                    let on_this_curve = |j: usize| {
+                        seg_curve(j).is_some_and(|gj| {
+                            gj.center.approx_eq(g.center, tol::POINT_MERGE)
+                                && (gj.radius - g.radius).abs() <= tol::POINT_MERGE
+                        })
+                    };
                     if sd_a.abs() <= tol::POINT_MERGE {
                         // The plane passes through this facet's start
                         // vertex. When the incoming facet belongs to the
@@ -2222,21 +2381,56 @@ impl Object {
                         // identically. This is the natural lathe seam (the
                         // profile snapped onto a drawn rim vertex).
                         let prev = (k + m - 1) % m;
-                        let same_curve = seg_curve(prev).is_some_and(|gp| {
-                            gp.center.approx_eq(g.center, tol::POINT_MERGE)
-                                && (gp.radius - g.radius).abs() <= tol::POINT_MERGE
-                        });
-                        if same_curve {
+                        let same_curve = on_this_curve(prev);
+                        if !same_curve {
+                            // The curve ends here at a genuine corner, and
+                            // the profile is square to the curve's tangent:
+                            // a corner seam, as for a straight flank. At a
+                            // tangent joint (the incoming straight is itself
+                            // square to the profile plane and offers this
+                            // same seam point from its own scan) it is the
+                            // fallback.
+                            let tangent = square_straight(prev)?;
+                            candidates.push((
+                                Anchor::Corner {
+                                    vertex: k,
+                                    forward: true,
+                                },
+                                a,
+                                tangent,
+                            ));
+                        } else {
                             let d_prev = (a - path[prev])
                                 .normalized()
                                 .map_err(|_| FollowMeError::PathSegmentTooShort)?;
                             if let Ok(bisector) = (d_prev + dir).normalized()
                                 && n.dot(bisector).abs() >= 1.0 - tol::NORMAL_DIRECTION
                             {
-                                candidates.push((Anchor::Vertex(k), a));
+                                candidates.push((Anchor::Vertex(k), a, false));
                             }
                         }
-                    } else if sd_b.abs() > tol::POINT_MERGE && sd_a * sd_b < 0.0 {
+                    } else if sd_b.abs() <= tol::POINT_MERGE {
+                        // The plane passes through this facet's end vertex.
+                        // Where the curve continues, the next facet's own
+                        // start-vertex case above owns the seam; where the
+                        // curve ends at a corner, it is a corner seam left
+                        // against path order. An outgoing straight square
+                        // to the plane makes the joint tangent; that
+                        // straight offers the seam itself and this corner
+                        // is the fallback.
+                        let next = (k + 1) % m;
+                        if !on_this_curve(next) {
+                            let tangent = square_straight(next)?;
+                            candidates.push((
+                                Anchor::Corner {
+                                    vertex: (k + 1) % m,
+                                    forward: false,
+                                },
+                                b,
+                                tangent,
+                            ));
+                        }
+                    } else if sd_a * sd_b < 0.0 {
                         // A radial plane crossing the facet mid-run: split
                         // there. Station 0 tilts from the chord by up to
                         // half a facet angle — sound, because the wrap
@@ -2244,7 +2438,7 @@ impl Object {
                         // still composes to the identity (design §1).
                         let t = sd_a / (sd_a - sd_b);
                         let q = a + (b - a) * t;
-                        candidates.push((Anchor::Split(k, q), q));
+                        candidates.push((Anchor::Split(k, q), q, false));
                     }
                     continue;
                 }
@@ -2265,6 +2459,7 @@ impl Object {
                             forward: true,
                         },
                         a,
+                        false,
                     ));
                     continue;
                 }
@@ -2275,6 +2470,7 @@ impl Object {
                             forward: false,
                         },
                         b,
+                        false,
                     ));
                     continue;
                 }
@@ -2283,7 +2479,7 @@ impl Object {
                 }
                 let t = sd_a / (sd_a - sd_b);
                 let q = a + (b - a) * t;
-                candidates.push((Anchor::Split(k, q), q));
+                candidates.push((Anchor::Split(k, q), q, false));
             }
             // Seam at the candidate NEAREST the profile. A radial profile
             // plane through a full circle's center is perpendicular to the
@@ -2299,20 +2495,70 @@ impl Object {
             // centered on the axis — which the advance check refuses anyway)
             // break to the lowest path index, keeping the choice
             // deterministic (bit-for-bit reproducibility, §7).
-            let mut ranked = candidates;
-            ranked.sort_by(|(anchor_a, pt_a), (anchor_b, pt_b)| {
+            //
+            // A tangent joint offers two corners at one point, one leaving
+            // along the straight and one into the arc. Which comes first is
+            // the kind priority between distance and index: a whole sweep
+            // takes the straight's corner and keeps the arc's as the
+            // fallback; a partial sweep takes the one that leaves the way
+            // its stop walks (a positive stop along +n, a negative one
+            // against it), the way the drag preview walks.
+            let leave_sign = |anchor: &Anchor| -> f64 {
+                match *anchor {
+                    Anchor::Corner { vertex, forward } => {
+                        let next = if forward {
+                            path[(vertex + 1) % m]
+                        } else {
+                            path[(vertex + m - 1) % m]
+                        };
+                        n.dot(next - path[vertex]).signum()
+                    }
+                    _ => 0.0,
+                }
+            };
+            let paired = |anchor: &Anchor| -> bool {
+                match *anchor {
+                    Anchor::Corner { vertex, .. } => candidates.iter().any(|(c, _, fallback)| {
+                        *fallback && matches!(c, Anchor::Corner { vertex: v, .. } if *v == vertex)
+                    }),
+                    _ => false,
+                }
+            };
+            let priority = |anchor: &Anchor, fallback: bool| -> u8 {
+                match rank_stop {
+                    Some(s) if paired(anchor) => {
+                        let want = if s < 0.0 { -1.0 } else { 1.0 };
+                        u8::from(leave_sign(anchor) != want)
+                    }
+                    _ => u8::from(fallback),
+                }
+            };
+            let mut ranked: Vec<(Anchor, Point3, bool, bool)> = candidates
+                .iter()
+                .map(|&(anchor, pt, fallback)| {
+                    let pair = paired(&anchor);
+                    (anchor, pt, fallback, pair)
+                })
+                .collect();
+            let keyed: Vec<u8> = ranked.iter().map(|(a, _, f, _)| priority(a, *f)).collect();
+            let mut order: Vec<usize> = (0..ranked.len()).collect();
+            order.sort_by(|&i, &j| {
+                let (anchor_a, pt_a, ..) = &ranked[i];
+                let (anchor_b, pt_b, ..) = &ranked[j];
                 let da = (*pt_a - profile_centroid).length_squared();
                 let db = (*pt_b - profile_centroid).length_squared();
                 da.partial_cmp(&db)
                     .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| keyed[i].cmp(&keyed[j]))
                     .then_with(|| anchor_a.index().cmp(&anchor_b.index()))
             });
+            ranked = order.into_iter().map(|i| ranked[i]).collect();
             // The (skip_anchors)-nth nearest candidate: the retry ladder
             // (design §2d) walks past a candidate whose transport folds —
             // a straddled corner beside the profile must not shadow a
             // clean crossing farther along. Selection stays deterministic:
             // distance, then path index.
-            let Some((anchor, _)) = ranked.into_iter().nth(skip_anchors) else {
+            let Some((anchor, _, _, anchor_paired)) = ranked.into_iter().nth(skip_anchors) else {
                 return Err(if skip_anchors > 0 {
                     // Exhausted the ladder: reported to the retry loop,
                     // which surfaces the FIRST candidate's own error.
@@ -2394,7 +2640,9 @@ impl Object {
                         // cannot use this anchor — refuse as the fold it
                         // would be and let the ladder try the next
                         // candidate (design §10a).
-                        if reverse {
+                        // One of a tangent joint's pair that leaves against
+                        // +n IS the reversed walk: it is walked as listed.
+                        if reverse && !(anchor_paired && leave_sign(&anchor) < 0.0) {
                             return Err(FollowMeError::PathTooTight);
                         }
                         // The corner appears at BOTH ends of the working path:
@@ -2474,9 +2722,26 @@ impl Object {
                 }
                 b
             };
-            if leave_first.is_some() && sd_first.abs() <= tol::PLANE_DIST {
+            // When both ends qualify equally (both on the plane, or both
+            // detached at the same plane distance), the sweep starts at the
+            // end nearer the profile, as the closed-path anchor ranking
+            // does, so the path's listing order cannot decide it. An exact
+            // distance tie still breaks to the path's first end.
+            let first_nearer = {
+                let outer = profile.outer();
+                let mut acc = Vec3::ZERO;
+                for p in outer {
+                    acc = acc + p.to_vec();
+                }
+                let centroid = Point3::ORIGIN + acc / outer.len() as f64;
+                (path[0] - centroid).length_squared()
+                    <= (path[path.len() - 1] - centroid).length_squared()
+            };
+            let on_first = leave_first.is_some() && sd_first.abs() <= tol::PLANE_DIST;
+            let on_last = leave_last.is_some() && sd_last.abs() <= tol::PLANE_DIST;
+            if on_first && (!on_last || first_nearer) {
                 (path.to_vec(), fwd_bands(false))
-            } else if leave_last.is_some() && sd_last.abs() <= tol::PLANE_DIST {
+            } else if on_last {
                 (path.iter().rev().copied().collect(), fwd_bands(true))
             } else if let Some((dir, sd, use_first)) = match (leave_first, leave_last) {
                 // Perpendicular but detached: the sweep starts where the
@@ -2486,13 +2751,21 @@ impl Object {
                 // on the profile plane; lateral offset needs no correction
                 // at all, because station planes are infinite and the ring
                 // sweeps wherever the profile sits. The nearer
-                // perpendicular end anchors the carry (a tie breaks to the
-                // path's first end), keeping the choice deterministic.
-                (Some(df), Some(dl)) => Some(if sd_first.abs() <= sd_last.abs() {
-                    (df, sd_first, true)
-                } else {
-                    (dl, sd_last, false)
-                }),
+                // perpendicular end anchors the carry (a tie goes to the end
+                // nearer the profile), keeping the choice deterministic.
+                (Some(df), Some(dl)) => Some(
+                    if (sd_first.abs() - sd_last.abs()).abs() <= tol::PLANE_DIST {
+                        if first_nearer {
+                            (df, sd_first, true)
+                        } else {
+                            (dl, sd_last, false)
+                        }
+                    } else if sd_first.abs() < sd_last.abs() {
+                        (df, sd_first, true)
+                    } else {
+                        (dl, sd_last, false)
+                    },
+                ),
                 (Some(df), None) => Some((df, sd_first, true)),
                 (None, Some(dl)) => Some((dl, sd_last, false)),
                 (None, None) => None,
@@ -2572,6 +2845,40 @@ impl Object {
                                 b
                             } else {
                                 a + (b - a) * (remain / len)
+                            };
+                            // A stop inside the miter span of the corner it
+                            // just passed would leave the square end cap
+                            // behind part of the carried ring, which reads
+                            // as a fold. The sweep ends at the corner
+                            // instead, which builds. The span gets the
+                            // making slack: a stop a rounding hair past it
+                            // (a typed stop at exactly the span) would
+                            // otherwise leave the ring's farthest vertex
+                            // unadvanced and refuse over a sub-0.01 mm
+                            // difference.
+                            //
+                            // The span is the ring as the sweep builds it at
+                            // the corner: turned and scaled by the twist and
+                            // end scale at the corner's arc fraction of the
+                            // truncated path (the cut at `q` is its end).
+                            let turn = generated.then(|| {
+                                let f = acc / (acc + (q - a).length());
+                                (
+                                    opts.twist * f,
+                                    1.0 + (opts.end_scale - 1.0) * f,
+                                    crate::station::area_centroid(profile.outer(), n)
+                                        .unwrap_or(profile.outer()[0]),
+                                )
+                            });
+                            let q = if i >= 1
+                                && !q.approx_eq(a, tol::POINT_MERGE)
+                                && !q.approx_eq(b, tol::POINT_MERGE)
+                                && (q - a).length()
+                                    <= miter_span_at(&pts, i, profile, turn) + tol::MAKING
+                            {
+                                a
+                            } else {
+                                q
                             };
                             cut = Some((i, q));
                             break;
@@ -2684,12 +2991,99 @@ impl Object {
             {
                 return Err(FollowMeError::SweepDegenerate);
             }
+            // Miter spans: a joint's station plane is tilted from a segment's
+            // square section, so near the joint it reaches back along the
+            // segment by up to (ring offset) × tan(tilt). An inserted station
+            // inside that span would put the next plane behind part of its
+            // ring, which the advance check reads as a fold. No station is
+            // inserted there: the band from the last kept station to the
+            // joint is the same planar mitered band an uninserted segment
+            // has. Conservative offset: the ring's largest distance from the
+            // path start, where it was drawn (or carried onto a miter).
+            let seg_dirs: Vec<Option<Vec3>> = (0..segs)
+                .map(|i| (pts[i + 1] - pts[i]).normalized().ok())
+                .collect();
+            let reach = profile
+                .outer()
+                .iter()
+                .chain(profile.holes().iter().flatten())
+                .map(|&v| (v - pts[0]).length())
+                .fold(0.0f64, f64::max);
+            // A growing sweep places a larger ring than it was drawn: each
+            // station turns and scales about its carried centroid, up to the
+            // end scale, so the offset is bounded by the centroid's own plus
+            // the scaled radius about it.
+            let reach = if opts.end_scale > 1.0 {
+                let c =
+                    crate::station::area_centroid(profile.outer(), n).unwrap_or(profile.outer()[0]);
+                let radius = profile
+                    .outer()
+                    .iter()
+                    .chain(profile.holes().iter().flatten())
+                    .map(|&v| (v - c).length())
+                    .fold(0.0f64, f64::max);
+                reach.max((c - pts[0]).length() + opts.end_scale * radius)
+            } else {
+                reach
+            };
+            let tilt_tan = |d: Vec3, n: Option<Vec3>| -> f64 {
+                match n {
+                    Some(n) => {
+                        let c = d.dot(n).abs();
+                        if c <= tol::NORMALIZE_MIN_LENGTH {
+                            f64::INFINITY
+                        } else {
+                            d.cross(n).length() / c
+                        }
+                    }
+                    None => 0.0,
+                }
+            };
+            let bisect =
+                |a: Option<Vec3>, b: Option<Vec3>| -> Option<Vec3> { (a? + b?).normalized().ok() };
+            // The station-plane normal at joint j (0..=segs), as the station
+            // planes below will build it: the seam plane at 0, a bisector
+            // inside, and at the far end the wrap bisector (closed), the
+            // arc's radial plane (open, on a drawn arc) or the square end.
+            let joint_normal = |j: usize| -> Option<Vec3> {
+                if j == 0 {
+                    Some(seam_plane.normal())
+                } else if j < segs {
+                    bisect(seg_dirs[j - 1], seg_dirs[j])
+                } else if closed {
+                    let wrap = if corner_seam {
+                        seg_dirs[0]
+                    } else {
+                        (pts[0] - pts[segs]).normalized().ok().or(seg_dirs[0])
+                    };
+                    bisect(seg_dirs[segs - 1], wrap)
+                } else if let Some(g) = band_curves.get(segs - 1).copied().flatten() {
+                    let d = seg_dirs[segs - 1]?;
+                    let axis = (pts[segs - 1] - g.center).cross(d).normalized().ok()?;
+                    axis.cross(pts[segs] - g.center).normalized().ok()
+                } else {
+                    seg_dirs[segs - 1]
+                }
+            };
             let mut out = vec![pts[0]];
             let mut bands = Vec::new();
             let mut inserted = vec![false];
             for i in 0..segs {
                 let k = per_segment[i];
+                let (span_a, span_b) = match seg_dirs[i] {
+                    Some(d) => (
+                        reach * tilt_tan(d, joint_normal(i)) + tol::POINT_MERGE,
+                        reach * tilt_tan(d, joint_normal(i + 1)) + tol::POINT_MERGE,
+                    ),
+                    None => (0.0, 0.0),
+                };
                 for t in 1..=k {
+                    if t < k {
+                        let at = lens[i] * (t as f64 / k as f64);
+                        if at <= span_a || lens[i] - at <= span_b {
+                            continue;
+                        }
+                    }
                     out.push(if t == k {
                         pts[i + 1]
                     } else {
@@ -3123,10 +3517,26 @@ impl Object {
             // it to a triangle fanning to the pole, two collapse it away (the
             // profile's axis boundary — interior to the solid). No caps: a
             // closed path never carries them.
+            //
+            // Each on-axis vertex is classed by how many of its two profile
+            // edges lie on the axis. One: a true pole, its single off-axis
+            // wall fanning around it. Two: a vertex splitting the axis
+            // boundary, which no surviving wall references, so it gets no
+            // position. None: both neighboring walls fan around the same
+            // point (a pinch); it is built as a pole with one shared
+            // position, as before this classing existed. The pinch is a
+            // known held defect (audit held items G3 / F21).
+            let mut on_axis_edges = vec![0usize; ring_size];
+            for we in &wall_edges {
+                if on_axis[we.a] && on_axis[we.b] {
+                    on_axis_edges[we.a] += 1;
+                    on_axis_edges[we.b] += 1;
+                }
+            }
             let mut positions: Vec<Point3> = Vec::new();
             let mut pole_gid: Vec<Option<usize>> = vec![None; ring_size];
             for j in 0..ring_size {
-                if on_axis[j] {
+                if on_axis[j] && on_axis_edges[j] < 2 {
                     pole_gid[j] = Some(positions.len());
                     positions.push(stations[0][j]);
                 }
@@ -3142,7 +3552,7 @@ impl Object {
             }
             let gidx = |s: usize, j: usize| -> usize {
                 if on_axis[j] {
-                    pole_gid[j].expect("every on-axis vertex has a pole index")
+                    pole_gid[j].expect("every on-axis vertex a wall references is a pole")
                 } else {
                     off_gid[s % m][j].expect("every off-axis vertex has a station index")
                 }
@@ -3151,6 +3561,9 @@ impl Object {
             for s in 0..seg_count {
                 let s_next = (s + 1) % m;
                 for (wei, we) in wall_edges.iter().enumerate() {
+                    if on_axis[we.a] && on_axis[we.b] {
+                        continue; // fully on-axis wall: interior, suppressed.
+                    }
                     let quad = [
                         gidx(s, we.a),
                         gidx(s, we.b),
@@ -3158,8 +3571,7 @@ impl Object {
                         gidx(s_next, we.a),
                     ];
                     // Drop corners a collapsed pole duplicated (consecutive and
-                    // wrap-around), leaving a quad, a pole-fan triangle, or —
-                    // for a fully on-axis wall — fewer than three vertices.
+                    // wrap-around), leaving a quad or a pole-fan triangle.
                     let mut ring: Vec<usize> = Vec::with_capacity(4);
                     for &g in &quad {
                         if ring.last() != Some(&g) {
@@ -3170,7 +3582,7 @@ impl Object {
                         ring.pop();
                     }
                     if ring.len() < 3 {
-                        continue; // fully on-axis wall: interior, suppressed.
+                        continue;
                     }
                     let ring_pts: Vec<Point3> = ring.iter().map(|&g| positions[g]).collect();
                     let wall_plane =
@@ -3454,8 +3866,10 @@ impl Object {
         // walls could, if an up-front check ever missed a case, sever a pole
         // solid into disconnected shells packed into one Object. Refuse that
         // typed rather than emit it (rule 4), independent of the faithful-split
-        // gate above.
-        if has_poles && obj.face_components().len() != 1 {
+        // gate above. Shells are counted as solids, so a cavity nested in
+        // the solid (a slot enclosed against the axis) is one solid and
+        // builds.
+        if has_poles && obj.split_solids().len() != 1 {
             return Err(FollowMeError::SweepDegenerate);
         }
 
@@ -3543,11 +3957,30 @@ impl Object {
             let c = stations[s][pivot];
             let angle = opts.twist * f;
             let scale = 1.0 + (opts.end_scale - 1.0) * f;
+            let along = along.normalized().unwrap_or(axis);
+            // A station plane tilted from the path (a corner's miter) holds
+            // the profile stretched along the tilt. The turn happens in the
+            // section square to the incoming path, and the turned ring is
+            // carried back onto the station plane along the path, so the
+            // corner ring stays the turned profile, mitered. Only a joint
+            // between two path segments is a miter: an end station's plane
+            // is the path's own section there (on a curve, square to the
+            // analytic tangent rather than to the last chord), and the
+            // ring turns within that plane, so the cap stays congruent to
+            // the profile.
+            let interior = s > 0 && s + 1 < m;
+            let tilted = interior && axis.dot(along) < 1.0 - 1e-12;
             let moved: Vec<Point3> = stations[s][..ring_size]
                 .iter()
                 .map(|&p| {
-                    let r = crate::station::rotate_about(p, c, axis, angle);
-                    c + (r - c) * scale
+                    if !tilted {
+                        let r = crate::station::rotate_about(p, c, axis, angle);
+                        return c + (r - c) * scale;
+                    }
+                    let square = p - along * (p - c).dot(along);
+                    let r = crate::station::rotate_about(square, c, along, angle);
+                    let r = c + (r - c) * scale;
+                    r - along * ((r - c).dot(axis) / along.dot(axis))
                 })
                 .collect();
             let mut loops = Vec::with_capacity(lens.len());
@@ -4217,6 +4650,115 @@ impl Object {
         })
     }
 
+    /// The logical wall of `surface` and the vertices a radial offset of
+    /// it moves: every face claiming the same cylinder (slot order,
+    /// deterministic), and every vertex on any of them. Disconnected
+    /// claimants (stacked bands of one drilled cylinder, boolean fragments)
+    /// move together: they all assert the same surface, and moving only
+    /// some would leave the rest claiming a radius their neighbors no longer
+    /// share.
+    fn cylinder_wall_vertices(
+        &self,
+        surface: &crate::topo::SurfaceRef,
+    ) -> (Vec<FaceId>, std::collections::BTreeSet<VertexId>) {
+        let wall_faces: Vec<FaceId> = self
+            .faces
+            .iter()
+            .filter(|(_, f)| f.surface.as_ref().is_some_and(|s| s.same_surface(surface)))
+            .map(|(fid, _)| fid)
+            .collect();
+        let moved_vertices = wall_faces
+            .iter()
+            .flat_map(|&fid| {
+                let f = &self.faces[fid];
+                std::iter::once(f.outer_loop)
+                    .chain(f.inner_loops.iter().copied())
+                    .collect::<Vec<_>>()
+            })
+            .flat_map(|loop_id| self.loop_half_edges(loop_id))
+            .map(|h| self.half_edges[h].origin)
+            .collect();
+        (wall_faces, moved_vertices)
+    }
+
+    /// The part of the dry run of a cylinder wall offset's loop-contact
+    /// check ([`Object::wall_offset_meets_prepared`]) that does not depend
+    /// on the distance: the wall's cylinder and which side of the facet its
+    /// axis lies, and the loops of every face the offset reshapes (a face
+    /// with a vertex the offset moves), each vertex where it is now and
+    /// whether it moves. One scan of the object.
+    pub(crate) fn wall_touch_prep(&self, face: FaceId) -> WallTouchPrep {
+        let none = WallTouchPrep {
+            wall: None,
+            faces: Vec::new(),
+        };
+        let Some(
+            surface @ crate::topo::SurfaceRef::Cylinder {
+                axis_point,
+                axis,
+                radius,
+            },
+        ) = self.faces.get(face).and_then(|f| f.surface)
+        else {
+            return none;
+        };
+        let axis_side = self.faces[face].plane.signed_distance(axis_point);
+        if axis_side.abs() <= tol::POINT_MERGE {
+            return none;
+        }
+        let sign = if axis_side < 0.0 { 1.0 } else { -1.0 };
+        let (_, moved) = self.cylinder_wall_vertices(&surface);
+        let faces = self
+            .faces
+            .keys()
+            .map(|fid| face_loop_rings(self, fid, &moved, |v| self.vertices[v].position))
+            .filter(|rings| rings.iter().flatten().any(|x| x.2))
+            .collect();
+        WallTouchPrep {
+            wall: Some((axis_point, axis, radius, sign)),
+            faces,
+        }
+    }
+
+    /// Whether offsetting the cylinder wall `prep` was made for by
+    /// `distance` would bring two loops of a reshaped face into contact at
+    /// a point they do not share ([`rings_touch_apart`]), the refusal
+    /// [`Object::push_pull`] answers `NonManifoldResult` for. A read-only
+    /// dry run of that one check, for
+    /// [`Document::push_pull_check`](crate::Document::push_pull_check): it
+    /// moves no vertex, and computes each moved position exactly as the
+    /// offset does. `false` for a face that is not a cylinder wall, and for
+    /// an offset the push refuses earlier for another reason (a facet
+    /// through the axis, a vanishing radius).
+    pub(crate) fn wall_offset_meets_prepared(&self, distance: f64, prep: &WallTouchPrep) -> bool {
+        let Some((axis_point, axis, radius, sign)) = prep.wall else {
+            return false;
+        };
+        let new_radius = radius + sign * distance;
+        if !new_radius.is_finite() || new_radius <= tol::POINT_MERGE {
+            return false;
+        }
+        let scale = new_radius / radius;
+        prep.faces.iter().any(|rings| {
+            let at: Vec<LoopRing> = rings
+                .iter()
+                .map(|ring| {
+                    ring.iter()
+                        .map(|&(v, p, m)| {
+                            let p = if m {
+                                radial_offset(p, axis_point, axis, scale)
+                            } else {
+                                p
+                            };
+                            (v, p, m)
+                        })
+                        .collect()
+                })
+                .collect();
+            rings_touch_apart(&at)
+        })
+    }
+
     /// The whole-wall half of [`Object::push_pull`]
     /// (the true-curves design §4.6): radially offsets the logical
     /// cylinder wall `face` belongs to, changing its radius by `distance`
@@ -4290,39 +4832,14 @@ impl Object {
             return Err(PushPullError::RadiusVanishes);
         }
 
-        // The logical wall: every face claiming the same cylinder (slot
-        // order — deterministic). Disconnected claimants (stacked bands of
-        // one drilled cylinder, boolean fragments) move together: they all
-        // assert the same surface, and moving only some would leave the rest
-        // claiming a radius their neighbors no longer share.
-        let wall_faces: Vec<FaceId> = self
-            .faces
-            .iter()
-            .filter(|(_, f)| f.surface.as_ref().is_some_and(|s| s.same_surface(&surface)))
-            .map(|(fid, _)| fid)
-            .collect();
-
-        // Every vertex on any wall face moves.
-        let moved_vertices: std::collections::BTreeSet<VertexId> = wall_faces
-            .iter()
-            .flat_map(|&fid| {
-                let f = &self.faces[fid];
-                std::iter::once(f.outer_loop)
-                    .chain(f.inner_loops.iter().copied())
-                    .collect::<Vec<_>>()
-            })
-            .flat_map(|loop_id| self.loop_half_edges(loop_id))
-            .map(|h| self.half_edges[h].origin)
-            .collect();
+        let (wall_faces, moved_vertices) = self.cylinder_wall_vertices(&surface);
 
         // Clone-mutate-validate-swap (strong guarantee).
         let mut obj = self.clone();
         let scale = new_radius / radius;
         for &vid in &moved_vertices {
             let p = obj.vertices[vid].position;
-            let axial = axis * (p - axis_point).dot(axis);
-            let foot = axis_point + axial;
-            obj.vertices[vid].position = foot + (p - foot) * scale;
+            obj.vertices[vid].position = radial_offset(p, axis_point, axis, scale);
         }
 
         // Every face touching a moved vertex is reshaped: re-fit its plane
@@ -4403,26 +4920,24 @@ impl Object {
         // Hole loops of a reshaped face must also stay clear of EACH OTHER —
         // growing one tunnel until it swallows a neighboring tunnel keeps
         // every loop simple and inside the outer boundary, which is all
-        // `refit_face_plane` checks.
+        // `refit_face_plane` checks. Held to the validator's rule (no two
+        // holes' interiors overlap, `first_overlapping_holes`) and the loop
+        // rule (holes touch only at vertices both hold): two holes drawn
+        // touching at one shared vertex are a valid pair, and an offset
+        // elsewhere on the face leaves them so.
         for &fid in &affected {
             let holes: Vec<Vec<Point3>> = obj.faces[fid]
                 .inner_loops
                 .iter()
                 .map(|&il| obj.loop_positions(il).collect())
                 .collect();
-            for i in 0..holes.len() {
-                for j in (i + 1)..holes.len() {
-                    if boundaries_contact(&holes[i], &holes[j])
-                        || holes[j].iter().any(|&p| {
-                            point_inside_polygon(p, &holes[i], obj.faces[fid].plane.normal())
-                        })
-                        || holes[i].iter().any(|&p| {
-                            point_inside_polygon(p, &holes[j], obj.faces[fid].plane.normal())
-                        })
-                    {
-                        return Err(PushPullError::NonManifoldResult);
-                    }
-                }
+            let normal = obj.faces[fid].plane.normal();
+            let touching = (0..holes.len()).any(|i| {
+                ((i + 1)..holes.len())
+                    .any(|j| boundaries_contact_away_from_shared(&holes[i], &holes[j]))
+            });
+            if touching || crate::geom2d::first_overlapping_holes(&holes, normal).is_some() {
+                return Err(PushPullError::NonManifoldResult);
             }
         }
 
@@ -4436,6 +4951,18 @@ impl Object {
         // reads a shape the forward pass already validated. The structural
         // checks above and the `validate()` backstop below still run.
         if guards == GuardMode::Enforced {
+            // Loops of a reshaped face that the offset brings into contact at
+            // a point they do not share (a rim vertex on another loop's
+            // vertex or edge, a rim edge through another loop's vertex) are
+            // refused (`loops_touch_apart`). A contact test like the sweep
+            // below, so replay skips it: the exact inverse of an offset that
+            // parted such a pair in a damaged file re-enters that file's
+            // state and must not be refused.
+            for &fid in &affected {
+                if loops_touch_apart(&obj, fid, &moved_vertices, |v| obj.vertices[v].position) {
+                    return Err(PushPullError::NonManifoldResult);
+                }
+            }
             // The radial map can move the wall a long way, and everything
             // above only re-validates faces sharing a moved vertex — a grown
             // wall passing straight through geometry it shares nothing with
@@ -7190,19 +7717,8 @@ impl Object {
 
         // Signed volume per component: positive = a solid's outer boundary,
         // negative = the walls of a cavity.
-        let component_volume = |faces: &[FaceId]| -> f64 {
-            let mut six_v = 0.0;
-            for &fid in faces {
-                let f = &self.faces[fid];
-                for lid in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
-                    let p: Vec<Vec3> = self.loop_positions(lid).map(|pt| pt.to_vec()).collect();
-                    for i in 1..p.len().saturating_sub(1) {
-                        six_v += p[0].dot(p[i].cross(p[i + 1]));
-                    }
-                }
-            }
-            six_v / 6.0
-        };
+        let component_volume =
+            |faces: &[FaceId]| -> f64 { self.signed_volume_of(faces.iter().copied()) };
         let volumes: Vec<f64> = components.iter().map(|f| component_volume(f)).collect();
         let positive: Vec<usize> = (0..components.len())
             .filter(|&i| volumes[i] > 0.0)
@@ -7573,37 +8089,87 @@ impl Object {
     /// the whole logical wall, the true-curves design §4.6, and deep pushes
     /// refuse there with a typed error).
     pub fn push_pull_overshoots(&self, face: FaceId, distance: f64) -> bool {
+        self.push_pull_overshoots_prepared(
+            face,
+            distance,
+            &self.overshoot_prep(face, distance >= 0.0),
+        )
+    }
+
+    /// The parts of [`Object::push_pull_overshoots`] that do not depend on
+    /// the distance, for `face` and one direction (`pull`: a distance of at
+    /// least zero): whether it is a cylinder wall, whether its ring is
+    /// pinned, what the in-place translation test needs, and the nearer of
+    /// the two walls on that side. Each is a scan of the object; with this
+    /// in hand a further distance of the same sign costs only the
+    /// translation test. Taken in the original order, so a cylinder wall
+    /// or a pinned ring skips the rest.
+    pub(crate) fn overshoot_prep(&self, face: FaceId, pull: bool) -> OvershootPrep {
         if self
             .faces
             .get(face)
             .is_some_and(|f| matches!(f.surface, Some(crate::topo::SurfaceRef::Cylinder { .. })))
         {
-            return false;
+            return OvershootPrep {
+                cylinder: true,
+                pinned: false,
+                flat: None,
+                depth: None,
+            };
         }
         if self.moved_ring_is_pinned(face) {
-            return true;
+            return OvershootPrep {
+                cylinder: false,
+                pinned: true,
+                flat: None,
+                depth: None,
+            };
         }
-        if self.flat_translation_folds(face, distance) {
-            return true;
-        }
-        let (opposing, blocking, reach) = if distance >= 0.0 {
+        let (opposing, blocking) = if pull {
             (
                 self.facing_wall_depth(face),
                 self.engulfing_wall_depth(face),
-                distance,
             )
         } else {
             (
                 self.opposing_wall_depth(face),
                 self.blocking_wall_depth(face),
-                -distance,
             )
         };
         let depth = match (opposing, blocking) {
-            (Some(a), Some(b)) => a.min(b),
-            (Some(a), None) | (None, Some(a)) => a,
-            (None, None) => return false,
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (Some(a), None) | (None, Some(a)) => Some(a),
+            (None, None) => None,
         };
+        OvershootPrep {
+            cylinder: false,
+            pinned: false,
+            flat: self.flat_translation_prep(face),
+            depth,
+        }
+    }
+
+    /// [`Object::push_pull_overshoots`] of `face` by `distance` from its
+    /// [`Object::overshoot_prep`] for the sign of `distance`.
+    pub(crate) fn push_pull_overshoots_prepared(
+        &self,
+        face: FaceId,
+        distance: f64,
+        prep: &OvershootPrep,
+    ) -> bool {
+        if prep.cylinder {
+            return false;
+        }
+        if prep.pinned {
+            return true;
+        }
+        if self.flat_translation_folds_prepared(face, distance, prep.flat.as_ref()) {
+            return true;
+        }
+        let Some(depth) = prep.depth else {
+            return false;
+        };
+        let reach = if distance >= 0.0 { distance } else { -distance };
         reach >= depth - tol::POINT_MERGE
     }
 
@@ -7638,40 +8204,32 @@ impl Object {
         Some(kinds)
     }
 
-    /// Whether [`Object::push_pull`] of `face` by `distance` would take the
-    /// pure-translate path (every boundary edge transverse, no step to
-    /// collapse) and that translation would fold a neighbor
+    /// What [`Object::push_pull_overshoots`] needs, independent of the
+    /// distance, to tell whether [`Object::push_pull`] of the face would
+    /// take the pure-translate path (every boundary edge transverse, no
+    /// step to collapse) and that translation would fold a neighbor
     /// ([`Object::translation_folds_a_neighbor`]) — the push its
-    /// obstruction guard refuses. `false` for anything the flat path would
-    /// not translate in place.
-    fn flat_translation_folds(&self, face: FaceId, distance: f64) -> bool {
-        if self.watertight != WatertightState::Watertight
-            || !distance.is_finite()
-            || distance.abs() < tol::POINT_MERGE
-        {
-            return false;
+    /// obstruction guard refuses. `None` when no distance takes that path
+    /// (not a solid, a stale or curved face, a boundary edge that is not
+    /// transverse), else the face's boundary, its edge kinds, its ring and
+    /// the faces a translation of the ring reshapes in their planes.
+    fn flat_translation_prep(&self, face: FaceId) -> Option<FlatTranslationPrep> {
+        if self.watertight != WatertightState::Watertight {
+            return None;
         }
-        let Some(f) = self.faces.get(face) else {
-            return false;
-        };
+        let f = self.faces.get(face)?;
         if f.surface.is_some() {
-            return false;
+            return None;
         }
         let boundary_loops: Vec<LoopId> = std::iter::once(f.outer_loop)
             .chain(f.inner_loops.iter().copied())
             .collect();
-        let Some(edge_kinds) = self.boundary_edge_kinds(face, &boundary_loops) else {
-            return false;
-        };
+        let edge_kinds = self.boundary_edge_kinds(face, &boundary_loops)?;
         if edge_kinds
             .values()
             .any(|k| !matches!(k, BoundaryEdgeKind::Transverse))
         {
-            return false;
-        }
-        let sweep = f.plane.normal() * distance;
-        if !find_collapse_plans(self, face, &boundary_loops, &edge_kinds, sweep).is_empty() {
-            return false;
+            return None;
         }
         let mut moved: std::collections::BTreeSet<VertexId> = std::collections::BTreeSet::new();
         for &loop_id in &boundary_loops {
@@ -7680,7 +8238,36 @@ impl Object {
             }
         }
         let reshaped = self.faces_reshaped_in_plane(face, &moved);
-        self.translation_folds_a_neighbor(&moved, sweep, &reshaped)
+        Some(FlatTranslationPrep {
+            boundary_loops,
+            edge_kinds,
+            moved,
+            reshaped,
+        })
+    }
+
+    /// Whether the push by `distance` folds a neighbor, from the face's
+    /// [`Object::flat_translation_prep`]: the distance-dependent part.
+    /// `false` for anything the flat path would not translate in place.
+    fn flat_translation_folds_prepared(
+        &self,
+        face: FaceId,
+        distance: f64,
+        prep: Option<&FlatTranslationPrep>,
+    ) -> bool {
+        if !distance.is_finite() || distance.abs() < tol::POINT_MERGE {
+            return false;
+        }
+        let Some(prep) = prep else {
+            return false;
+        };
+        let sweep = self.faces[face].plane.normal() * distance;
+        if !find_collapse_plans(self, face, &prep.boundary_loops, &prep.edge_kinds, sweep)
+            .is_empty()
+        {
+            return false;
+        }
+        self.translation_folds_a_neighbor(&prep.moved, sweep, &prep.reshaped)
     }
 
     /// The faces an in-place translation of `face`'s ring (`moved`, along
@@ -8170,20 +8757,35 @@ impl Object {
         distance: f64,
         tidy: &mut BooleanTidy,
     ) -> Result<Object, PushPullError> {
+        self.push_through_with_cause(face, distance, tidy)
+            .map_err(|(e, _)| e)
+    }
+
+    /// [`Object::push_through_reported`], keeping with a refusal the
+    /// boolean's own error when the boolean is what refused (`None` for a
+    /// gate, a profile or tool that could not be built, or the validation
+    /// backstop after a boolean that succeeded).
+    pub(crate) fn push_through_with_cause(
+        &self,
+        face: FaceId,
+        distance: f64,
+        tidy: &mut BooleanTidy,
+    ) -> Result<Object, (PushPullError, Option<BooleanError>)> {
+        let plain = |e: PushPullError| (e, None);
         if self.watertight != WatertightState::Watertight {
-            return Err(PushPullError::ObjectNotSolid);
+            return Err(plain(PushPullError::ObjectNotSolid));
         }
         if !self.faces.contains_key(face) {
-            return Err(PushPullError::UnknownFace);
+            return Err(plain(PushPullError::UnknownFace));
         }
         if !distance.is_finite() || distance.abs() < tol::POINT_MERGE {
-            return Err(PushPullError::DistanceTooSmall);
+            return Err(plain(PushPullError::DistanceTooSmall));
         }
         let profile = self
             .profile_from_face(face)
-            .ok_or(PushPullError::NonManifoldResult)?;
+            .ok_or(plain(PushPullError::NonManifoldResult))?;
         let tool = Object::from_extrusion(&profile, distance)
-            .map_err(|_| PushPullError::NonManifoldResult)?;
+            .map_err(|_| plain(PushPullError::NonManifoldResult))?;
         let op = if distance < 0.0 {
             BooleanOp::Subtract
         } else {
@@ -8210,17 +8812,141 @@ impl Object {
                 // Always-on backstop.
                 result
                     .validate()
-                    .map_err(|_| PushPullError::NonManifoldResult)?;
+                    .map_err(|_| plain(PushPullError::NonManifoldResult))?;
                 tidy.absorb(&merged, &Transform::IDENTITY);
                 Ok(result)
             }
-            Err(BooleanError::EmptyResult) => Err(PushPullError::WouldVanish),
+            Err(e @ BooleanError::EmptyResult) => Err((PushPullError::WouldVanish, Some(e))),
             // The tool is swept from a face of this solid, so it can remove
             // nothing only when the sweep had no depth: a vanishing distance,
             // not damaged geometry.
-            Err(BooleanError::NothingRemoved) => Err(PushPullError::DistanceTooSmall),
-            Err(_) => Err(PushPullError::NonManifoldResult),
+            Err(e @ BooleanError::NothingRemoved) => {
+                Err((PushPullError::DistanceTooSmall, Some(e)))
+            }
+            Err(e) => Err((PushPullError::NonManifoldResult, Some(e))),
         }
+    }
+
+    /// Whether a push of `face` by `distance` into the solid would lay one
+    /// of its new walls along an existing wall line: some edge of the object
+    /// runs straight along the direction of travel ON the sweep line of a
+    /// vertex of the face's boundary, inside the swept depth, and neither of
+    /// the two faces meeting at that edge shares an edge with `face`. That
+    /// is a wall of another hole (or an outside corner) the face touches at a
+    /// point, seen from the face itself or met further along (a pocket cut
+    /// from the far side): the new tunnel wall would share that line with
+    /// it, one edge between four faces. The faces beside `face` are left
+    /// out, so the ordinary corner edges of a prism are not a witness.
+    /// Read only; `false` for a pull, a stale face or no such edge.
+    /// [`Document::push_pull_check`](crate::Document::push_pull_check)
+    /// asks it through a memo of the scan; this uncached form is the
+    /// reference the specs call.
+    #[cfg(test)]
+    pub(crate) fn push_sweep_meets_wall_line(&self, face: FaceId, distance: f64) -> bool {
+        if distance.is_nan() || distance >= 0.0 {
+            return false;
+        }
+        Self::wall_line_within(self.push_sweep_wall_line_start(face), distance)
+    }
+
+    /// `Object::push_sweep_meets_wall_line` from a face's
+    /// [`Object::push_sweep_wall_line_start`]: the depth-dependent part of
+    /// the test, O(1). A witness `(edge, vertex)` overlaps the swept depth
+    /// `reach` when `min(hi, reach) - l > POINT_MERGE` with `l` its start
+    /// (its low end clamped to the face's plane); that is `hi - l` and
+    /// `reach - l` both over the tolerance, and the second only gets
+    /// easier as `l` falls, so the smallest start decides it exactly.
+    pub(crate) fn wall_line_within(start: Option<f64>, distance: f64) -> bool {
+        if distance.is_nan() || distance >= 0.0 {
+            return false;
+        }
+        let reach = -distance;
+        start.is_some_and(|l| reach - l > tol::POINT_MERGE)
+    }
+
+    /// The part of `Object::push_sweep_meets_wall_line` that does not
+    /// depend on how deep the push goes: over every witness (an edge along
+    /// the direction of travel, on the sweep line of a boundary vertex of
+    /// `face`, away from the faces beside it) whose span reaches more than
+    /// a point past the face's plane, the smallest depth at which that
+    /// span starts (its low end, clamped to the plane). `None` for a stale
+    /// face or no witness. A scan of every edge: what a drag remembers.
+    pub(crate) fn push_sweep_wall_line_start(&self, face: FaceId) -> Option<f64> {
+        let f = self.faces.get(face)?;
+        let travel = -f.plane.normal();
+        let loops: Vec<LoopId> = std::iter::once(f.outer_loop)
+            .chain(f.inner_loops.iter().copied())
+            .collect();
+        let mut ring: Vec<Point3> = Vec::new();
+        let mut beside: std::collections::BTreeSet<FaceId> = std::collections::BTreeSet::new();
+        beside.insert(face);
+        for &l in &loops {
+            for h in self.loop_half_edges(l) {
+                let he = &self.half_edges[h];
+                ring.push(self.vertices[he.origin].position);
+                if let Some(t) = he.twin {
+                    beside.insert(self.loops[self.half_edges[t].loop_id].face);
+                }
+            }
+        }
+        let lateral = |p: Point3, q: Point3| {
+            let d = q - p;
+            (d - travel * d.dot(travel)).length()
+        };
+        let mut start: Option<f64> = None;
+        for e in self.edges.values() {
+            let he = &self.half_edges[e.half_edge];
+            let near = self.loops[he.loop_id].face;
+            let far = e
+                .twin_half_edge
+                .map(|t| self.loops[self.half_edges[t].loop_id].face);
+            if beside.contains(&near) || far.is_some_and(|g| beside.contains(&g)) {
+                continue;
+            }
+            let a = self.vertices[he.origin].position;
+            let b = self.vertices[self.half_edges[he.next].origin].position;
+            let d = b - a;
+            let along = d.dot(travel).abs();
+            if along <= tol::POINT_MERGE || (d - travel * d.dot(travel)).length() > tol::POINT_MERGE
+            {
+                continue;
+            }
+            for &p in &ring {
+                if lateral(p, a) > tol::POINT_MERGE {
+                    continue;
+                }
+                // The edge's span along the sweep, from the face's plane:
+                // it counts when it reaches more than a point past the
+                // plane, from where it starts. (`min(hi, reach)` is
+                // `reach` for a NaN `hi`, so such a span counts from 0.)
+                let (sa, sb) = ((a - p).dot(travel), (b - p).dot(travel));
+                let (lo, hi) = (sa.min(sb), sa.max(sb));
+                let l = lo.max(0.0);
+                let spans = hi.is_nan() || hi - l > tol::POINT_MERGE;
+                if spans && start.is_none_or(|s| l < s) {
+                    start = Some(l);
+                }
+            }
+        }
+        start
+    }
+
+    /// How deep a push or pull of `face` by `distance` reaches through the
+    /// whole object: the farthest any vertex lies from the face's plane in
+    /// the direction of travel (inward for a push, outward for a pull), at
+    /// least zero. A sweep that goes at least this far leaves nothing of the
+    /// object beyond its end, so every such distance of the same sign has
+    /// the same outcome. `None` for a stale face.
+    pub fn push_pull_reach(&self, face: FaceId, distance: f64) -> Option<f64> {
+        let f = self.faces.get(face)?;
+        let n = f.plane.normal();
+        let travel = if distance < 0.0 { -n } else { n };
+        Some(
+            self.vertices
+                .values()
+                .map(|v| (f.plane.signed_distance(v.position) * n.dot(travel)).max(0.0))
+                .fold(0.0, f64::max),
+        )
     }
 
     /// [`Object::push_through_reported`]'s claim pass: an unclaimed face of
@@ -9601,6 +10327,94 @@ impl PoleAxis {
     }
 }
 
+/// How far past corner `pts[corner]` along its outgoing leg the joint's
+/// miter plane reaches: the largest component along the outgoing direction
+/// of the profile ring carried (as the sweep carries it, along each leg
+/// onto each joint's bisector plane) to that corner, measured from the
+/// corner. An end cap placed nearer the corner than this sits behind part
+/// of the ring. Zero when the corner is straight or the path is degenerate.
+///
+/// `turn` is a generated sweep's `(angle, scale, pivot)` at the corner: the
+/// corner ring is turned and scaled about the carried pivot exactly as
+/// `assemble_twisted_sweep` builds it (in the section square to the
+/// incoming leg, then carried back onto the miter plane along that leg),
+/// so the span is the reach of the ring the sweep really places there.
+/// The span is never less than the untransformed carried ring's reach,
+/// which is what the advance check reads: a stop either one would refuse
+/// ends at the corner.
+fn miter_span_at(
+    pts: &[Point3],
+    corner: usize,
+    profile: &Profile,
+    turn: Option<(f64, f64, Point3)>,
+) -> f64 {
+    let mut ring: Vec<Point3> = profile
+        .outer()
+        .iter()
+        .chain(profile.holes().iter().flatten())
+        .copied()
+        .collect();
+    // The pivot rides along as one more carrier (the last).
+    if let Some((_, _, pivot)) = turn {
+        ring.push(pivot);
+    }
+    // Legs in order, skipping zero-length ones (a corner seam's wedge wrap).
+    // Leg `j` runs `pts[j] → pts[j + 1]`, wrapping to `pts[0]` past the end:
+    // a closed path's last corner `pts[n - 1]` leaves on the wrap leg back
+    // to its seam, and without that leg its span would read as zero.
+    let n = pts.len();
+    let mut dirs: Vec<(usize, Vec3)> = Vec::new();
+    for j in 0..=corner.min(n - 1) {
+        if let Ok(d) = (pts[(j + 1) % n] - pts[j]).normalized() {
+            dirs.push((j, d));
+        }
+    }
+    let mut span = 0.0f64;
+    for w in dirs.windows(2) {
+        let ((_, d_in), (j, d_out)) = (w[0], w[1]);
+        let Ok(bis) = (d_in + d_out).normalized() else {
+            return 0.0;
+        };
+        let Ok(miter) = Plane::from_point_normal(pts[j], bis) else {
+            return 0.0;
+        };
+        let denom = d_in.dot(bis);
+        if denom.abs() <= tol::NORMALIZE_MIN_LENGTH {
+            return 0.0;
+        }
+        for v in ring.iter_mut() {
+            *v = *v + d_in * (-miter.signed_distance(*v) / denom);
+        }
+        if j == corner {
+            let placed: Vec<Point3> = match turn {
+                None => ring.clone(),
+                Some((angle, scale, _)) => {
+                    let c = ring.pop().unwrap_or(pts[j]);
+                    let axis = if bis.dot(d_in) < 0.0 { -bis } else { bis };
+                    ring.iter()
+                        .map(|&p| {
+                            let square = p - d_in * (p - c).dot(d_in);
+                            let r = crate::station::rotate_about(square, c, d_in, angle);
+                            let r = c + (r - c) * scale;
+                            r - d_in * ((r - c).dot(axis) / d_in.dot(axis))
+                        })
+                        .collect()
+                }
+            };
+            // The advance check reads the carried ring before any turn or
+            // scale, so a stop it would refuse snaps too: the span is the
+            // farther of the two reaches.
+            let ring_len = placed.len();
+            span = placed
+                .iter()
+                .chain(ring.iter().take(ring_len))
+                .map(|&v| (v - pts[j]).dot(d_out))
+                .fold(0.0f64, f64::max);
+        }
+    }
+    span
+}
+
 /// `path` without its STRAIGHT vertices: a vertex lying on the segment
 /// between its two neighbors (within [`tol::POINT_MERGE`]), where the path
 /// runs straight on, and whose two segments carry no curve attribution.
@@ -9846,6 +10660,70 @@ fn orient_profile_to_path(
     rebuild_profile(profile, target, move |p| rotate(p) + shift)
 }
 
+/// Restates the points a refusal names on a `moved` copy of a profile as the
+/// matching points of the profile as `drawn`. [`rebuild_profile`] keeps the
+/// vertex order, so the two correspond by index.
+fn name_drawn_points(error: FollowMeError, moved: &Profile, drawn: &Profile) -> FollowMeError {
+    match error {
+        FollowMeError::ProfileCrossesAxis { points } => {
+            let drawn_at = |p: Point3| {
+                let i = moved.outer().iter().position(|&q| q == p)?;
+                drawn.outer().get(i).copied()
+            };
+            FollowMeError::ProfileCrossesAxis {
+                points: points.and_then(|[a, b]| Some([drawn_at(a)?, drawn_at(b)?])),
+            }
+        }
+        other => other,
+    }
+}
+
+/// The profile carried along the straight of a tangent joint it sits on,
+/// to that straight's midpoint: a translation along the profile normal,
+/// since the straight is square to the profile plane. A tangent joint here
+/// is a path vertex on the profile plane between a straight square to the
+/// plane and a curve-attributed segment. The joint nearest the profile's
+/// centroid is used; `None` when the profile sits on no such joint.
+fn carry_off_tangent_joint(
+    profile: &Profile,
+    path: &[Point3],
+    path_curves: &[Option<crate::sketch::CurveGeom>],
+) -> Option<Profile> {
+    let plane = profile.plane();
+    let n = plane.normal();
+    let m = path.len();
+    let curve = |j: usize| path_curves.get(j).copied().flatten();
+    let outer = profile.outer();
+    let centroid = Point3::ORIGIN
+        + outer.iter().fold(Vec3::ZERO, |acc, p| acc + p.to_vec()) / outer.len() as f64;
+    let mut best: Option<(f64, Vec3)> = None;
+    for j in 0..m {
+        if curve(j).is_some() {
+            continue;
+        }
+        let (a, b) = (path[j], path[(j + 1) % m]);
+        let Ok(dir) = (b - a).normalized() else {
+            continue;
+        };
+        if n.dot(dir).abs() < 1.0 - tol::NORMAL_DIRECTION {
+            continue;
+        }
+        let mid = a + (b - a) * 0.5;
+        // (joint, the segment across it from this straight)
+        for (joint, across) in [(a, (j + m - 1) % m), (b, (j + 1) % m)] {
+            if plane.signed_distance(joint).abs() > tol::POINT_MERGE || curve(across).is_none() {
+                continue;
+            }
+            let d2 = (joint - centroid).length_squared();
+            if best.is_none_or(|(bd, _)| d2 < bd) {
+                best = Some((d2, n * n.dot(mid - joint)));
+            }
+        }
+    }
+    let (_, shift) = best?;
+    rebuild_profile(profile, n, |p| p + shift)
+}
+
 /// Rebuilds a [`Profile`] under a rigid point map with a known resulting
 /// plane `normal`, carrying every [`CurveGeom`] attribution through the
 /// same map. `None` when the rebuilt boundary fails [`Profile::new`]'s
@@ -10015,7 +10893,10 @@ fn split_profile_for_pole(
     // never split (a dropped lobe / disjoint shells are worse than a clean
     // refusal, rule 4).
     if !profile.holes().is_empty() || !outer_is_axis_centered_circle(profile, axis) {
-        return Err(FollowMeError::ProfileCrossesAxis);
+        let farthest = |value: f64| outer.iter().copied().find(|&p| radial_of(p) == value);
+        return Err(FollowMeError::ProfileCrossesAxis {
+            points: farthest(min_r).zip(farthest(max_r)).map(|(a, b)| [a, b]),
+        });
     }
     // Sutherland–Hodgman clip to the +radial half-plane, inserting the two
     // axis crossings as poles. A circle centered on the axis is symmetric, so
@@ -10043,7 +10924,7 @@ fn split_profile_for_pole(
         half.pop();
     }
     if half.len() < 3 {
-        return Err(FollowMeError::ProfileCrossesAxis);
+        return Err(FollowMeError::ProfileCrossesAxis { points: None });
     }
     // Orient CCW about the plane normal, then validate as a fresh profile; a
     // degenerate clip is refused typed, never a silently repaired region.
@@ -10055,8 +10936,8 @@ fn split_profile_for_pole(
     if twice_area.dot(n) < 0.0 {
         half.reverse();
     }
-    let mut split =
-        Profile::new(plane, half, vec![]).map_err(|_| FollowMeError::ProfileCrossesAxis)?;
+    let mut split = Profile::new(plane, half, vec![])
+        .map_err(|_| FollowMeError::ProfileCrossesAxis { points: None })?;
     // Carry the parent circle's identity onto the half-profile (design
     // §7c): the split's gate guarantees the outer ring IS one attributed
     // axis-centered circle, so every surviving edge — including the two
@@ -10227,6 +11108,153 @@ fn cylinder_claim_holds(quad: &[Point3], plane: &Plane, surface: &crate::topo::S
     })
 }
 
+/// [`Object::wall_touch_prep`]: what the dry run of a cylinder wall
+/// offset's loop-contact check needs that does not depend on the distance.
+#[derive(Debug, Clone)]
+pub(crate) struct WallTouchPrep {
+    /// The wall's axis point, unit axis, radius, and the sign that turns a
+    /// push distance into a change of radius; `None` when the face is not
+    /// an offsettable cylinder wall.
+    wall: Option<(Point3, Vec3, f64, f64)>,
+    /// The loops of each face the offset reshapes, at the current
+    /// positions.
+    faces: Vec<Vec<LoopRing>>,
+}
+
+/// Where the radial offset of a cylinder wall (axis through `axis_point`
+/// along unit `axis`, radius scaled by `scale`) takes `p`: the same scale
+/// about its foot on the axis.
+fn radial_offset(p: Point3, axis_point: Point3, axis: Vec3, scale: f64) -> Point3 {
+    let axial = axis * (p - axis_point).dot(axis);
+    let foot = axis_point + axial;
+    foot + (p - foot) * scale
+}
+
+/// One loop of a face as its vertices in order, each with the position it
+/// is judged at and whether the wall offset moves it.
+pub(crate) type LoopRing = Vec<(VertexId, Point3, bool)>;
+
+/// The loops of face `fid` (outer first) as [`LoopRing`]s: each vertex at
+/// `pos`, and moved when it is in `moved`.
+pub(crate) fn face_loop_rings(
+    obj: &Object,
+    fid: FaceId,
+    moved: &std::collections::BTreeSet<VertexId>,
+    pos: impl Fn(VertexId) -> Point3,
+) -> Vec<LoopRing> {
+    let f = &obj.faces[fid];
+    std::iter::once(f.outer_loop)
+        .chain(f.inner_loops.iter().copied())
+        .map(|l| {
+            obj.loop_half_edges(l)
+                .map(|h| {
+                    let v = obj.half_edges[h].origin;
+                    (v, pos(v), moved.contains(&v))
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Whether loops of face `fid` touch at a point they do not share, with a
+/// moved element in the touch: [`rings_touch_apart`] of the face's loops,
+/// each vertex at `pos`, the vertices in `moved` moved.
+pub(crate) fn loops_touch_apart(
+    obj: &Object,
+    fid: FaceId,
+    moved: &std::collections::BTreeSet<VertexId>,
+    pos: impl Fn(VertexId) -> Point3,
+) -> bool {
+    rings_touch_apart(&face_loop_rings(obj, fid, moved, pos))
+}
+
+/// Whether two loops of one face touch at a point they do not share: a
+/// vertex of one within [`tol::POINT_MERGE`] of an edge of another, ends
+/// included, that does not end at that same vertex. Every contact between
+/// two loops is of that form: a vertex on a vertex, a vertex on the inside
+/// of an edge, or an edge passing through a vertex (the same thing seen
+/// from the other loop), and each pair of loops is tested both ways round.
+/// So a moved vertex landing on another loop's vertex or edge, and a moved
+/// edge passing through another loop's vertex, are both found.
+///
+/// The loop rule lets loops of one face touch only at vertices both hold.
+/// A touch at distinct vertices, or a vertex on an edge, passes the
+/// position-based checks and the validator, yet leaves a solid later
+/// operations (booleans) refuse.
+///
+/// Only a contact with a moved vertex or an edge with a moved end counts,
+/// so a touch already in the object between elements that stay where they
+/// are does not refuse an offset that leaves it as it was. A touch already
+/// in the object between elements that both move (two loops of one face
+/// on the same wall) is still a touch after the offset, since the radial
+/// map is affine, so it refuses every offset of that wall; only a damaged
+/// file holds one. Used by the wall offset and its dry run, never by
+/// `validate` or the loader, so files holding such a touch still open.
+pub(crate) fn rings_touch_apart(rings: &[LoopRing]) -> bool {
+    let eps = tol::POINT_MERGE;
+    let eps2 = eps * eps;
+    let boxes: Vec<(Point3, Point3)> = rings
+        .iter()
+        .map(|r| {
+            r.iter().fold(
+                (
+                    Point3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY),
+                    Point3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+                ),
+                |(lo, hi), &(_, p, _)| {
+                    (
+                        Point3::new(lo.x.min(p.x), lo.y.min(p.y), lo.z.min(p.z)),
+                        Point3::new(hi.x.max(p.x), hi.y.max(p.y), hi.z.max(p.z)),
+                    )
+                },
+            )
+        })
+        .collect();
+    let in_box = |p: Point3, (lo, hi): (Point3, Point3)| {
+        p.x >= lo.x - eps
+            && p.x <= hi.x + eps
+            && p.y >= lo.y - eps
+            && p.y <= hi.y + eps
+            && p.z >= lo.z - eps
+            && p.z <= hi.z + eps
+    };
+    let moves: Vec<bool> = rings.iter().map(|r| r.iter().any(|x| x.2)).collect();
+    let seg_dist2 = |p: Point3, a: Point3, b: Point3| {
+        let ab = b - a;
+        let len2 = ab.dot(ab);
+        let t = if len2 > 0.0 {
+            ((p - a).dot(ab) / len2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let d = p - (a + ab * t);
+        d.dot(d)
+    };
+    for (i, a) in rings.iter().enumerate() {
+        for (j, b) in rings.iter().enumerate() {
+            if i == j || !(moves[i] || moves[j]) || b.is_empty() {
+                continue;
+            }
+            for &(va, pa, ma) in a {
+                if !in_box(pa, boxes[j]) {
+                    continue;
+                }
+                for k in 0..b.len() {
+                    let (v0, p0, m0) = b[k];
+                    let (v1, p1, m1) = b[(k + 1) % b.len()];
+                    if va == v0 || va == v1 || !(ma || m0 || m1) {
+                        continue;
+                    }
+                    if seg_dist2(pa, p0, p1) <= eps2 {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Whether faces `a` and `b` of one Object make contact anywhere other than
 /// along the elements they legitimately share — their common vertices and
 /// their twinned (shared) edges. A boundary segment of one face crossing the
@@ -10234,11 +11262,23 @@ fn cylinder_claim_holds(quad: &[Point3], plane: &Plane, surface: &crate::topo::S
 /// is improper contact: interpenetrating geometry that stays planar and
 /// twin-consistent, which the structural validator cannot see.
 ///
-/// Exactness posture: crossing points are classified against the other
-/// face's *strict* interior, and contact within [`tol::POINT_MERGE`] of a
-/// shared vertex or shared edge is legitimate (that is exactly how adjacent
-/// faces of a manifold touch). Grazing contact between unrelated faces
-/// (tangencies) refuses conservatively — the kernel cannot prove it safe.
+/// Exactness posture: a crossing point is classified against the other
+/// face's strict interior, its boundary decided explicitly (within
+/// [`tol::POINT_MERGE`] of a loop) before any inside test, so the answer
+/// does not turn with the object. A crossing or a single coplanar contact
+/// on the boundary is a point touch (the solid pinched at a point) and is
+/// accepted, unless the line where the two planes meet runs on from it
+/// through both faces. For coplanar faces that means: a single point
+/// touch is accepted, but a coplanar boundary piece that runs on into the
+/// other face's interior is refused. A coplanar overlap of a boundary
+/// segment with the other face's boundary is refused only when an end of
+/// the overlap is not legitimate contact; an overlap between two shared
+/// vertices is accepted. Contact within [`tol::POINT_MERGE`] of a shared
+/// vertex or shared edge is legitimate (that is exactly how adjacent
+/// faces of a manifold touch), and so is contact on a tangent edge
+/// ([`on_tangent_edge`]). A single point touch between unrelated faces is
+/// accepted; contact along more than a point, or crossing into the other
+/// face, is refused.
 pub(crate) fn faces_improperly_contact(obj: &Object, a: FaceId, b: FaceId) -> bool {
     let verts_of = |f: FaceId| -> std::collections::BTreeSet<VertexId> {
         std::iter::once(obj.faces[f].outer_loop)
@@ -10293,8 +11333,19 @@ fn boundary_pokes_face(
         .iter()
         .map(|&il| obj.loop_positions(il).collect())
         .collect();
+    // A point within POINT_MERGE of one of y's loops is on y's boundary.
+    // The inside test answers such a point by the orientation of the edge
+    // it sits on, so the same contact would read inside or outside as the
+    // whole object is turned: boundary points are decided here first.
+    let on_y_boundary = |p: Point3| -> bool {
+        crate::geom2d::point_on_ring(p, &y_outer)
+            || y_holes.iter().any(|h| crate::geom2d::point_on_ring(p, h))
+    };
+    // Strictly inside y: inside the outer loop, outside every hole, and on
+    // none of the loops.
     let in_y_interior = |p: Point3| -> bool {
-        point_inside_polygon(p, &y_outer, y_normal)
+        !on_y_boundary(p)
+            && point_inside_polygon(p, &y_outer, y_normal)
             && !y_holes.iter().any(|h| point_inside_polygon(p, h, y_normal))
     };
     let is_shared_contact = |p: Point3| -> bool {
@@ -10332,11 +11383,13 @@ fn boundary_pokes_face(
                 // is a union of sub-intervals whose endpoints are contacts
                 // with y's boundary (or the segment's own ends), which
                 // makes the complete test two-part:
-                // (1) any boundary contact away from the shared
-                //     vertices/edges is improper on its own — exact 2D
-                //     segment/segment intersections against every boundary
-                //     segment of y (point sampling misses the off-center
-                //     plus-sign crossing);
+                // (1) exact 2D segment/segment contacts against every
+                //     boundary segment of y (point sampling misses the
+                //     off-center plus-sign crossing). A collinear overlap
+                //     with y's boundary away from the shared vertices/edges
+                //     is improper on its own (line contact); a single
+                //     contact point is a point touch, a pinch, judged by
+                //     the pieces beside it;
                 // (2) cut the segment at ALL boundary contacts, whitelisted
                 //     ones included, and probe each piece's midpoint for
                 //     non-shared strict interior containment. Every
@@ -10361,9 +11414,16 @@ fn boundary_pokes_face(
                         let r = obj.vertices[obj.half_edges[yh].origin].position;
                         let s =
                             obj.vertices[obj.half_edges[obj.half_edges[yh].next].origin].position;
-                        for c in coplanar_segment_contacts(p, q, r, s, y_normal, is_shared_contact)
-                        {
-                            if !is_legit_contact(c) {
+                        let contacts =
+                            coplanar_segment_contacts(p, q, r, s, y_normal, is_shared_contact);
+                        // Two distinct contacts are a collinear overlap with
+                        // y's boundary: line contact. A single contact is a
+                        // point touch, improper only when a piece next to it
+                        // runs into y's interior, which the probe below sees.
+                        let along_boundary = contacts.len() == 2
+                            && !contacts[0].approx_eq(contacts[1], tol::POINT_MERGE);
+                        for c in contacts {
+                            if along_boundary && !is_legit_contact(c) {
                                 return true;
                             }
                             cuts.push((c - p).dot(dir).clamp(0.0, len));
@@ -10406,13 +11466,106 @@ fn boundary_pokes_face(
                     // plane past that end, where the segment is not.
                     p + (q - p) * (sdp / (sdp - sdq)).clamp(0.0, 1.0)
                 };
+                // Only a crossing strictly inside y is improper. A crossing
+                // on y's boundary (a corner on a corner, a vertex on an
+                // edge, two edges crossing) is a point touch: the solid is
+                // pinched there, which every later operation handles, and
+                // it is judged the same way however the object is turned.
                 if in_y_interior(c) && !is_legit_contact(c) {
+                    return true;
+                }
+                // A crossing on y's boundary is a point touch only when the
+                // faces do not cut through each other from there: x's face
+                // meets y's plane along the line where the two planes meet,
+                // and that line must not run on from the crossing through
+                // both faces (a chord whose ends are all edge-on-edge
+                // crossings, as when two solids overlap in volume).
+                if on_y_boundary(c)
+                    && !is_legit_contact(c)
+                    && plane_chord_runs_into(obj, x, y, c, &in_y_interior, &is_legit_contact)
+                {
                     return true;
                 }
             }
         }
     }
     false
+}
+
+/// Whether the line where the planes of faces `x` and `y` meet runs from
+/// `c` (a point on both planes) through x's closed face and y's interior.
+/// The line is cut wherever an edge of either face crosses the other's
+/// plane; each face's boundary meets the line only at those cuts, so the
+/// midpoint of the piece on either side of `c` decides the whole piece.
+/// Planes too close to parallel give no line: no run.
+fn plane_chord_runs_into(
+    obj: &Object,
+    x: FaceId,
+    y: FaceId,
+    c: Point3,
+    in_y_interior: &dyn Fn(Point3) -> bool,
+    is_legit_contact: &dyn Fn(Point3) -> bool,
+) -> bool {
+    let (xn, yn) = (obj.faces[x].plane.normal(), obj.faces[y].plane.normal());
+    let Ok(dir) = xn.cross(yn).normalized() else {
+        return false;
+    };
+    let loops = |f: FaceId| -> Vec<Vec<Point3>> {
+        std::iter::once(obj.faces[f].outer_loop)
+            .chain(obj.faces[f].inner_loops.iter().copied())
+            .map(|l| obj.loop_positions(l).collect())
+            .collect()
+    };
+    let (x_loops, y_loops) = (loops(x), loops(y));
+    // Every point where an edge of `f` meets the other face's plane.
+    let mut cuts: Vec<f64> = vec![0.0];
+    let mut cut_edges = |rings: &[Vec<Point3>], plane: &Plane| {
+        for ring in rings {
+            for i in 0..ring.len() {
+                let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+                let (sp, sq) = (plane.signed_distance(p), plane.signed_distance(q));
+                if sp.abs() <= tol::PLANE_DIST {
+                    cuts.push((p - c).dot(dir));
+                }
+                if sq.abs() <= tol::PLANE_DIST {
+                    cuts.push((q - c).dot(dir));
+                }
+                if (sp > tol::PLANE_DIST && sq < -tol::PLANE_DIST)
+                    || (sp < -tol::PLANE_DIST && sq > tol::PLANE_DIST)
+                {
+                    let m = p + (q - p) * (sp / (sp - sq));
+                    cuts.push((m - c).dot(dir));
+                }
+            }
+        }
+    };
+    cut_edges(&x_loops, &obj.faces[y].plane);
+    cut_edges(&y_loops, &obj.faces[x].plane);
+    cuts.sort_by(f64::total_cmp);
+    cuts.dedup_by(|a, b| (*a - *b).abs() <= tol::POINT_MERGE);
+    // Closed face x: on a loop, or inside the outer loop and outside every
+    // hole.
+    let in_x_closed = |p: Point3| -> bool {
+        if x_loops.iter().any(|r| crate::geom2d::point_on_ring(p, r)) {
+            return true;
+        }
+        point_inside_polygon(p, &x_loops[0], xn)
+            && !x_loops[1..].iter().any(|h| point_inside_polygon(p, h, xn))
+    };
+    let Some(at) = cuts.iter().position(|t| t.abs() <= tol::POINT_MERGE) else {
+        return false;
+    };
+    let mut beside = Vec::new();
+    if at > 0 {
+        beside.push((cuts[at - 1] + cuts[at]) * 0.5);
+    }
+    if at + 1 < cuts.len() {
+        beside.push((cuts[at] + cuts[at + 1]) * 0.5);
+    }
+    beside.into_iter().any(|t| {
+        let m = c + dir * t;
+        in_x_closed(m) && in_y_interior(m) && !is_legit_contact(m)
+    })
 }
 
 /// Whether `c` lies on an edge of `obj` that touches face `y` along a
@@ -13833,6 +14986,529 @@ mod tests {
             // And back, as the close's undo bakes the inverse.
             obj.apply_session_pose(&pose.inverse().unwrap());
             obj.validate().unwrap();
+        }
+    }
+}
+
+#[cfg(test)]
+mod point_contact_orientation_specs {
+    use super::*;
+    use crate::transform::Transform;
+
+    fn cube(lo: [f64; 3], hi: [f64; 3]) -> (Vec<Point3>, Vec<Vec<usize>>) {
+        let p = |x: usize, y: usize, z: usize| {
+            Point3::new(
+                if x == 0 { lo[0] } else { hi[0] },
+                if y == 0 { lo[1] } else { hi[1] },
+                if z == 0 { lo[2] } else { hi[2] },
+            )
+        };
+        let pts = vec![
+            p(0, 0, 0),
+            p(1, 0, 0),
+            p(1, 1, 0),
+            p(0, 1, 0),
+            p(0, 0, 1),
+            p(1, 0, 1),
+            p(1, 1, 1),
+            p(0, 1, 1),
+        ];
+        let faces = vec![
+            vec![0, 3, 2, 1],
+            vec![4, 5, 6, 7],
+            vec![0, 1, 5, 4],
+            vec![1, 2, 6, 5],
+            vec![2, 3, 7, 6],
+            vec![3, 0, 4, 7],
+        ];
+        (pts, faces)
+    }
+
+    fn tetra(q: [Point3; 4]) -> (Vec<Point3>, Vec<Vec<usize>>) {
+        let c = Point3::new(
+            (q[0].x + q[1].x + q[2].x + q[3].x) / 4.0,
+            (q[0].y + q[1].y + q[2].y + q[3].y) / 4.0,
+            (q[0].z + q[1].z + q[2].z + q[3].z) / 4.0,
+        );
+        let mut faces = Vec::new();
+        for tri in [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]] {
+            let (a, b, d) = (q[tri[0]], q[tri[1]], q[tri[2]]);
+            let n = (b - a).cross(d - a);
+            if n.dot(a - c) > 0.0 {
+                faces.push(vec![tri[0], tri[1], tri[2]]);
+            } else {
+                faces.push(vec![tri[0], tri[2], tri[1]]);
+            }
+        }
+        (q.to_vec(), faces)
+    }
+
+    fn join(
+        a: (Vec<Point3>, Vec<Vec<usize>>),
+        b: (Vec<Point3>, Vec<Vec<usize>>),
+    ) -> (Vec<Point3>, Vec<Vec<usize>>) {
+        let n = a.0.len();
+        let mut pts = a.0;
+        pts.extend(b.0);
+        let mut faces = a.1;
+        faces.extend(
+            b.1.into_iter()
+                .map(|f| f.into_iter().map(|i| i + n).collect()),
+        );
+        (pts, faces)
+    }
+
+    fn p3(x: f64, y: f64, z: f64) -> Point3 {
+        Point3::new(x, y, z)
+    }
+
+    type Poly = (Vec<Point3>, Vec<Vec<usize>>);
+
+    fn configs() -> Vec<(&'static str, Poly)> {
+        let a = || cube([0.0; 3], [1.0; 3]);
+        vec![
+            ("corner-corner", join(a(), cube([1.0; 3], [2.0; 3]))),
+            (
+                "vertex-on-edge (from outside, diagonal)",
+                join(
+                    a(),
+                    tetra([
+                        p3(0.5, 0.0, 1.0),
+                        p3(0.2, -1.0, 2.0),
+                        p3(0.8, -1.0, 2.0),
+                        p3(0.5, -0.3, 2.5),
+                    ]),
+                ),
+            ),
+            (
+                "vertex-on-edge (from above)",
+                join(
+                    a(),
+                    tetra([
+                        p3(0.5, 0.0, 1.0),
+                        p3(0.2, -0.5, 2.0),
+                        p3(0.8, -0.5, 2.0),
+                        p3(0.5, 0.5, 2.0),
+                    ]),
+                ),
+            ),
+            (
+                "edge-cross-edge",
+                join(
+                    a(),
+                    tetra([
+                        p3(0.5, -0.5, 0.5),
+                        p3(0.5, 0.5, 1.5),
+                        p3(0.2, -1.0, 1.5),
+                        p3(0.8, -1.0, 1.5),
+                    ]),
+                ),
+            ),
+            (
+                "vertex-on-face (control)",
+                join(
+                    a(),
+                    tetra([
+                        p3(0.5, 0.5, 1.0),
+                        p3(0.2, 0.2, 2.0),
+                        p3(0.8, 0.2, 2.0),
+                        p3(0.5, 0.8, 2.0),
+                    ]),
+                ),
+            ),
+            (
+                "edge-in-face (control)",
+                join(
+                    a(),
+                    tetra([
+                        p3(0.3, 0.5, 1.0),
+                        p3(0.7, 0.5, 1.0),
+                        p3(0.5, 0.2, 2.0),
+                        p3(0.5, 0.8, 2.0),
+                    ]),
+                ),
+            ),
+            (
+                "vertex-on-vertex tetra",
+                join(
+                    a(),
+                    tetra([
+                        p3(1.0, 1.0, 1.0),
+                        p3(1.5, 1.2, 2.0),
+                        p3(1.2, 1.5, 2.0),
+                        p3(1.6, 1.6, 1.4),
+                    ]),
+                ),
+            ),
+            ("apart (control)", join(a(), cube([1.1; 3], [2.0; 3]))),
+        ]
+    }
+
+    /// Whether some face pair across the two solids of a configuration
+    /// contacts improperly, the same in every orientation. Two solids that
+    /// touch at a point on both faces' boundaries (a vertex on an edge, two
+    /// edges crossing, a vertex on a vertex) are a solid pinched at that
+    /// point, which is accepted. A touch inside a face (a vertex or an edge
+    /// resting on it) is contact. The answer once hung on a point-in-polygon
+    /// test of a point on the face's own boundary, which a turn of the whole
+    /// flips: edges crossing were refused unturned and accepted turned a
+    /// half turn about x, and a vertex on a vertex accepted only turned a
+    /// quarter turn about z. These specs were first written for the
+    /// opposite rule (every point touch refused); the maintainer ruled for
+    /// accepting the touch once its results were measured sound.
+    fn expected_contact(name: &str) -> bool {
+        matches!(name, "vertex-on-face (control)" | "edge-in-face (control)")
+    }
+
+    #[test]
+    fn faces_improperly_contact_accepts_point_touches_in_every_orientation() {
+        let orients: Vec<Transform> = vec![
+            Transform::IDENTITY,
+            Transform::rotation(Vec3::new(1.0, 0.0, 0.0), std::f64::consts::FRAC_PI_2).unwrap(),
+            Transform::rotation(Vec3::new(0.0, 1.0, 0.0), std::f64::consts::FRAC_PI_2).unwrap(),
+            Transform::rotation(Vec3::new(0.0, 0.0, 1.0), std::f64::consts::FRAC_PI_2).unwrap(),
+            Transform::rotation(Vec3::new(1.0, 0.0, 0.0), std::f64::consts::PI).unwrap(),
+            Transform::rotation(Vec3::new(0.0, 0.0, 1.0), -std::f64::consts::FRAC_PI_2).unwrap(),
+            Transform::rotation(Vec3::new(0.0, 1.0, 0.0), -std::f64::consts::FRAC_PI_2).unwrap(),
+            Transform::translation(Vec3::new(123.25, -7.5, 3.0)),
+        ];
+        let mut wrong = Vec::new();
+        for (name, (pts, faces)) in configs() {
+            let touches = expected_contact(name);
+            for (oi, t) in orients.iter().enumerate() {
+                let pts: Vec<Point3> = pts.iter().map(|&p| t.apply_point(p)).collect();
+                let obj = Object::from_polygons(&pts, &faces).expect("two solids");
+                let inv = t.inverse().unwrap();
+                let in_a = |p: Point3| {
+                    let q = inv.apply_point(p);
+                    [q.x, q.y, q.z]
+                        .iter()
+                        .all(|&c| (-1e-9..=1.0 + 1e-9).contains(&c))
+                };
+                let mut sides: [Vec<FaceId>; 2] = [Vec::new(), Vec::new()];
+                for (fid, f) in &obj.faces {
+                    let a = obj.loop_positions(f.outer_loop).all(in_a);
+                    sides[usize::from(!a)].push(fid);
+                }
+                let seen = sides[0].iter().any(|&fa| {
+                    sides[1]
+                        .iter()
+                        .any(|&fb| faces_improperly_contact(&obj, fa, fb))
+                });
+                if seen != touches {
+                    wrong.push(format!("{name} orientation {oi}: contact seen {seen}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// The points where each configuration's two solids touch, in the
+    /// unturned frame, by construction (both ends and the middle of a
+    /// touching edge). A face pair touches exactly when both closed faces
+    /// hold one of them.
+    fn contact_points(name: &str) -> Vec<Point3> {
+        match name {
+            "corner-corner" | "vertex-on-vertex tetra" => vec![p3(1.0, 1.0, 1.0)],
+            "vertex-on-face (control)" => vec![p3(0.5, 0.5, 1.0)],
+            "edge-in-face (control)" => {
+                vec![p3(0.3, 0.5, 1.0), p3(0.5, 0.5, 1.0), p3(0.7, 0.5, 1.0)]
+            }
+            "apart (control)" => Vec::new(),
+            _ => vec![p3(0.5, 0.0, 1.0)],
+        }
+    }
+
+    /// Whether `p` lies on one of face `f`'s loops.
+    fn on_face_boundary(obj: &Object, f: FaceId, p: Point3) -> bool {
+        let face = &obj.faces[f];
+        std::iter::once(face.outer_loop)
+            .chain(face.inner_loops.iter().copied())
+            .any(|l| {
+                let ring: Vec<Point3> = obj.loop_positions(l).collect();
+                crate::geom2d::point_on_ring(p, &ring)
+            })
+    }
+
+    /// Whether the closed face `f` (interior and boundary) holds `p`, decided
+    /// in the unturned frame where every contact point is exact.
+    fn closed_face_holds(obj: &Object, f: FaceId, p: Point3) -> bool {
+        let face = &obj.faces[f];
+        let outer: Vec<Point3> = obj.loop_positions(face.outer_loop).collect();
+        let holes: Vec<Vec<Point3>> = face
+            .inner_loops
+            .iter()
+            .map(|&l| obj.loop_positions(l).collect())
+            .collect();
+        face.plane.signed_distance(p).abs() <= 1e-12
+            && crate::geom2d::point_on_region(p, &outer, &holes, face.plane.normal())
+    }
+
+    /// A cube [-1,1]^3 and the octahedron |x|+|y|+|z| <= 2 in one Object.
+    /// Their volumes overlap and the octahedron's 12 edges cross the cube's
+    /// 12 edge midpoints, so many face pairs cross through each other's
+    /// interiors along a chord. Faces 0..6 are the cube's, 6..14 the
+    /// octahedron's.
+    fn cube_and_octahedron() -> Poly {
+        let (mut pts, mut faces) = cube([-1.0; 3], [1.0; 3]);
+        let o = pts.len();
+        pts.extend([
+            p3(2.0, 0.0, 0.0),
+            p3(-2.0, 0.0, 0.0),
+            p3(0.0, 2.0, 0.0),
+            p3(0.0, -2.0, 0.0),
+            p3(0.0, 0.0, 2.0),
+            p3(0.0, 0.0, -2.0),
+        ]);
+        // Outward-wound triangles, one per octant.
+        for (sx, sy, sz) in [
+            (1, 1, 1),
+            (-1, 1, 1),
+            (1, -1, 1),
+            (-1, -1, 1),
+            (1, 1, -1),
+            (-1, 1, -1),
+            (1, -1, -1),
+            (-1, -1, -1),
+        ] {
+            let x = o + if sx > 0 { 0 } else { 1 };
+            let y = o + if sy > 0 { 2 } else { 3 };
+            let z = o + if sz > 0 { 4 } else { 5 };
+            // The triangle x,y,z is counterclockwise seen from outside
+            // exactly when the octant has an even number of negative signs.
+            if (sx * sy * sz) > 0 {
+                faces.push(vec![x, y, z]);
+            } else {
+                faces.push(vec![x, z, y]);
+            }
+        }
+        (pts, faces)
+    }
+
+    /// Two faces cross through each other's interiors along a chord when
+    /// they are not coplanar, neither is a face of the shared solid, and the
+    /// segment where their planes meet passes through the interior of both
+    /// closed faces for a positive length. Decided in the unturned frame by
+    /// clipping the plane-plane line against each convex face.
+    fn chord_len(obj: &Object, fa: FaceId, fb: FaceId) -> f64 {
+        let (a, b) = (&obj.faces[fa], &obj.faces[fb]);
+        let (na, nb) = (a.plane.normal(), b.plane.normal());
+        let dir = na.cross(nb);
+        if dir.length() < 1e-9 {
+            return 0.0;
+        }
+        let dir = dir * (1.0 / dir.length());
+        // A point on both planes: solve with the third direction `dir`.
+        let da = -a.plane.signed_distance(Point3::new(0.0, 0.0, 0.0));
+        let db = -b.plane.signed_distance(Point3::new(0.0, 0.0, 0.0));
+        let denom = dir.dot(dir);
+        let o = (nb.cross(dir) * da + dir.cross(na) * db) * (1.0 / denom);
+        let o = Point3::new(o.x, o.y, o.z);
+        // Interval of the line (o + t dir) inside a convex polygon.
+        let interval = |f: FaceId| -> (f64, f64) {
+            let ring: Vec<Point3> = obj.loop_positions(obj.faces[f].outer_loop).collect();
+            let n = obj.faces[f].plane.normal();
+            let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
+            for i in 0..ring.len() {
+                let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+                // Inward normal of the edge within the face plane.
+                let inward = n.cross(q - p);
+                let s0 = inward.dot(o - p);
+                let s1 = inward.dot(dir);
+                if s1.abs() < 1e-12 {
+                    if s0 < 0.0 {
+                        return (1.0, 0.0);
+                    }
+                } else if s1 > 0.0 {
+                    lo = lo.max(-s0 / s1);
+                } else {
+                    hi = hi.min(-s0 / s1);
+                }
+            }
+            (lo, hi)
+        };
+        let ((l1, h1), (l2, h2)) = (interval(fa), interval(fb));
+        (h1.min(h2) - l1.max(l2)).max(0.0)
+    }
+
+    fn orientations() -> Vec<Transform> {
+        let r = |ax: [f64; 3], ang: f64| {
+            Transform::rotation(Vec3::new(ax[0], ax[1], ax[2]), ang).unwrap()
+        };
+        vec![
+            Transform::IDENTITY,
+            r([1.0, 0.0, 0.0], std::f64::consts::FRAC_PI_2),
+            r([0.0, 1.0, 0.0], std::f64::consts::FRAC_PI_2),
+            r([1.0, 2.0, 3.0], 0.7),
+            r([-2.0, 1.0, 0.5], 2.1),
+            r([0.3, -1.0, 0.9], -1.3),
+            r([1.0, 1.0, 1.0], 0.4),
+            r([0.0, 0.0, 1.0], 0.123),
+        ]
+    }
+
+    /// The pairs of the cube and octahedron's 14 faces that share no vertex
+    /// and whose interiors cross along a chord of positive length.
+    fn chord_pairs(flat: &Object) -> Vec<(usize, usize)> {
+        let ids: Vec<FaceId> = flat.faces.iter().map(|(f, _)| f).collect();
+        assert_eq!(ids.len(), 14);
+        let vs = |f: FaceId| -> Vec<VertexId> {
+            flat.loop_half_edges(flat.faces[f].outer_loop)
+                .map(|h| flat.half_edges[h].origin)
+                .collect()
+        };
+        let mut chords = Vec::new();
+        for i in 0..ids.len() {
+            for j in (i + 1)..ids.len() {
+                // Faces of one solid that meet at an edge or a corner are
+                // neighbors, not a crossing.
+                let (va, vb) = (vs(ids[i]), vs(ids[j]));
+                if va.iter().any(|v| vb.contains(v)) {
+                    continue;
+                }
+                if chord_len(flat, ids[i], ids[j]) > 1e-6 {
+                    chords.push((i, j));
+                }
+            }
+        }
+        chords
+    }
+
+    /// Interpenetrating solids stay refused. Every pair of the 14 faces whose
+    /// interiors cross along a chord of positive length is refused, in every
+    /// orientation; accepting a point touch must not accept these. This
+    /// includes the 12 pairs whose chord runs corner to corner through a
+    /// face's edge midpoints, which main answered differently in different
+    /// orientations.
+    #[test]
+    fn faces_improperly_contact_refuses_interpenetrating_chords_in_every_orientation() {
+        let (pts, faces) = cube_and_octahedron();
+        let flat = Object::from_polygons(&pts, &faces).expect("one object");
+        let chords = chord_pairs(&flat);
+        assert!(
+            chords.len() == 24,
+            "construction should give 24 chord crossings, got {}",
+            chords.len()
+        );
+        let mut missed = Vec::new();
+        for (oi, t) in orientations().iter().enumerate() {
+            let tp: Vec<Point3> = pts.iter().map(|&p| t.apply_point(p)).collect();
+            let obj = Object::from_polygons(&tp, &faces).expect("one object");
+            let tids: Vec<FaceId> = obj.faces.iter().map(|(f, _)| f).collect();
+            for &(i, j) in &chords {
+                if !faces_improperly_contact(&obj, tids[i], tids[j]) {
+                    missed.push(format!("orientation {oi}: faces {i} and {j} accepted"));
+                }
+            }
+        }
+        assert!(
+            missed.is_empty(),
+            "{} chord pairs accepted:\n{}",
+            missed.len(),
+            missed.join("\n")
+        );
+    }
+
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig::with_cases(96))]
+
+        /// Rotation invariance of the contact predicate: under a random
+        /// rotation and translation of the whole object, every face pair of
+        /// two touching solids answers exactly as the construction says
+        /// (both closed faces hold a contact point, inside at least one of
+        /// them; a point on both boundaries is a pinch), and the answer is
+        /// the one the unturned object gives.
+        #[test]
+        fn contact_answers_match_the_construction_under_random_turns(
+            ax in -1.0f64..1.0,
+            ay in -1.0f64..1.0,
+            az in -1.0f64..1.0,
+            angle in -std::f64::consts::PI..std::f64::consts::PI,
+            tx in -500.0f64..500.0,
+            ty in -500.0f64..500.0,
+            tz in -500.0f64..500.0,
+        ) {
+            let axis = Vec3::new(ax, ay, az);
+            proptest::prop_assume!(axis.length() > 0.1);
+            let turn = Transform::rotation(axis, angle)
+                .unwrap()
+                .then(&Transform::translation(Vec3::new(tx, ty, tz)));
+            for (name, (pts, faces)) in configs() {
+                let flat = Object::from_polygons(&pts, &faces).expect("two solids");
+                let ids: Vec<FaceId> = flat.faces.iter().map(|(f, _)| f).collect();
+                let turned_pts: Vec<Point3> = pts.iter().map(|&p| turn.apply_point(p)).collect();
+                let turned = Object::from_polygons(&turned_pts, &faces).expect("two solids");
+                let turned_ids: Vec<FaceId> = turned.faces.iter().map(|(f, _)| f).collect();
+                proptest::prop_assert_eq!(ids.len(), turned_ids.len());
+                let contacts = contact_points(name);
+                for i in 0..ids.len() {
+                    for j in (i + 1)..ids.len() {
+                        let expected = contacts.iter().any(|&c| {
+                            closed_face_holds(&flat, ids[i], c)
+                                && closed_face_holds(&flat, ids[j], c)
+                                && !(on_face_boundary(&flat, ids[i], c)
+                                    && on_face_boundary(&flat, ids[j], c))
+                        });
+                        // Faces of one solid share their contacts; only pairs
+                        // across the two solids are judged here.
+                        let shares_vertex = {
+                            let vs = |o: &Object, f: FaceId| -> Vec<VertexId> {
+                                o.loop_half_edges(o.faces[f].outer_loop)
+                                    .map(|h| o.half_edges[h].origin)
+                                    .collect()
+                            };
+                            let (a, b) = (vs(&flat, ids[i]), vs(&flat, ids[j]));
+                            a.iter().any(|v| b.contains(v))
+                        };
+                        let same_solid = (i < 6) == (j < 6);
+                        if same_solid || shares_vertex {
+                            continue;
+                        }
+                        let unturned = faces_improperly_contact(&flat, ids[i], ids[j]);
+                        let got = faces_improperly_contact(&turned, turned_ids[i], turned_ids[j]);
+                        proptest::prop_assert_eq!(
+                            unturned, expected,
+                            "{} faces {} and {} unturned", name, i, j
+                        );
+                        proptest::prop_assert_eq!(
+                            got, expected,
+                            "{} faces {} and {} turned {:?} by {}", name, i, j, axis, angle
+                        );
+                    }
+                }
+            }
+        }
+
+        /// Every chord crossing of the cube and octahedron stays refused
+        /// under a random rotation and translation of the whole object.
+        #[test]
+        fn chord_crossings_stay_refused_under_random_turns(
+            ax in -1.0f64..1.0,
+            ay in -1.0f64..1.0,
+            az in -1.0f64..1.0,
+            angle in -std::f64::consts::PI..std::f64::consts::PI,
+            tx in -500.0f64..500.0,
+            ty in -500.0f64..500.0,
+            tz in -500.0f64..500.0,
+        ) {
+            let axis = Vec3::new(ax, ay, az);
+            proptest::prop_assume!(axis.length() > 0.1);
+            let turn = Transform::rotation(axis, angle)
+                .unwrap()
+                .then(&Transform::translation(Vec3::new(tx, ty, tz)));
+            let (pts, faces) = cube_and_octahedron();
+            let flat = Object::from_polygons(&pts, &faces).expect("one object");
+            let chords = chord_pairs(&flat);
+            proptest::prop_assert_eq!(chords.len(), 24);
+            let turned_pts: Vec<Point3> = pts.iter().map(|&p| turn.apply_point(p)).collect();
+            let turned = Object::from_polygons(&turned_pts, &faces).expect("one object");
+            let ids: Vec<FaceId> = turned.faces.iter().map(|(f, _)| f).collect();
+            for &(i, j) in &chords {
+                proptest::prop_assert!(
+                    faces_improperly_contact(&turned, ids[i], ids[j]),
+                    "faces {} and {} accepted, turned {:?} by {}", i, j, axis, angle
+                );
+            }
         }
     }
 }

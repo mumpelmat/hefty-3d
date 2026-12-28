@@ -36,16 +36,17 @@
  *      way.
  *   4. Escape cancels the gesture (ghost cleared, back to idle).
  *
- * Ghost preview: only ONE vertex moves, so the whole-drawing translate clone
+ * Ghost preview (vertexDrag.ts): only ONE vertex moves, so the whole-drawing translate clone
  * would be wrong here. Instead this rebuilds just the INCIDENT edges: the
- * listing's edges with an endpoint ~= `base` (within `PICK_EPSILON`) give
+ * listing's edges with an endpoint ~= `base` (within `VERTEX_EPSILON`) give
  * their OTHER endpoint, and a line is drawn from each to the current cursor
  * position. A vertex with no incident edges draws only a crosshair.
  */
 
 import { t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { Tool, Snap, OnMeasurement, SnapConstraint } from './types'
+import type { Tool, Snap, EditContext, OnMeasurement, SnapConstraint } from './types'
+import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { parseKernelErrorCode, kernelErrorMessage } from '../kernelErrors'
@@ -65,10 +66,13 @@ import {
   buildVertexGhost,
   commitVertexMove,
   disposeVertexGhost,
-  grabDrawingVertex,
+  grabVertex,
+  pickDrawingVertex,
   sameVertex,
+  vertexLock,
   type VertexGrab,
 } from './vertexDrag'
+import type { LockHint } from '../lock/lockModel'
 
 export type OnVertexMoveCommit = () => void
 export type OnToast = (message: string, code?: string) => void
@@ -106,6 +110,10 @@ export class EditVertexTool implements Tool {
   private lockAxis: 0 | 1 | 2 | null = null
 
   private stage: Stage = { kind: 'idle' }
+  /** The ray of the last idle hover and the lock hint of the point under it. */
+  private _hoverRay: Ray | null = null
+  private _hoverLock: LockHint | null = null
+  private _editContext: EditContext = { kind: 'top' }
   private preview: THREE.Group
   private wasmScene: WasmScene
   private onCommit: OnVertexMoveCommit
@@ -150,8 +158,31 @@ export class EditVertexTool implements Tool {
     return { constraintPlane: this.stage.plane }
   }
 
-  onPointerMove(snap: Snap | null, _ray: Ray): void {
+  /** A locked point cannot be picked up; the line beside the cursor says so. */
+  hoverHint(): string | null {
+    return this.stage.kind === 'idle' ? (this._hoverLock?.message ?? null) : null
+  }
+
+  onPointerLeave(): void {
+    this._hoverRay = null
+    this._hoverLock = null
+    this.hoverSolid = null
+  }
+
+  /** A lock or unlock changes what the resting cursor is over. */
+  onDocumentChanged(): void {
+    if (this.stage.kind === 'idle' && this._hoverRay !== null) this._hover(this._hoverRay)
+  }
+
+  private _hover(ray: Ray): void {
+    this._hoverRay = ray
+    const hit = pickDrawingVertex(this.wasmScene, ray, this._editContext)
+    this._hoverLock = hit === null ? null : vertexLock(this.wasmScene, hit)
+  }
+
+  onPointerMove(snap: Snap | null, ray: Ray): void {
     if (this.stage.kind === 'idle') {
+      this._hover(ray)
       this.hoverSolid = grabSolid(this.wasmScene, snap)?.kind ?? null
       return
     }
@@ -169,8 +200,15 @@ export class EditVertexTool implements Tool {
 
   onPointerDown(snap: Snap | null, ray: Ray): void {
     if (this.stage.kind === 'idle') {
-      const grab = grabDrawingVertex(this.wasmScene, ray)
-      if (grab !== null) {
+      const hit = pickDrawingVertex(this.wasmScene, ray, this._editContext)
+      if (hit !== null) {
+        const locked = vertexLock(this.wasmScene, hit)
+        if (locked !== null) {
+          this.onToast(locked.message, locked.code)
+          return
+        }
+        const grab = grabVertex(this.wasmScene, hit)
+        if (grab === null) return
         this.stage = { kind: 'base', ...grab }
         this._updateGhost(grab.base)
         return
@@ -253,6 +291,27 @@ export class EditVertexTool implements Tool {
 
   cancel(): void {
     this._resetToIdle()
+  }
+
+  /** A picked-up point is a gesture: Escape drops it before it leaves an
+   *  editing context. */
+  hasArmedGesture(): boolean {
+    return this.stage.kind !== 'idle'
+  }
+
+  setEditContext(ctx: EditContext): void {
+    if (editContextEq(ctx, this._editContext)) return
+    this._editContext = ctx
+    this.cancel()
+  }
+
+  /** Undo and redo may move or remove the picked point. */
+  onHistoryChanged(): void {
+    this.cancel()
+  }
+
+  onDocumentReset(): void {
+    this.cancel()
   }
 
   // ── Private helpers ─────────────────────────────────────────────────────

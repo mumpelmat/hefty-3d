@@ -379,6 +379,9 @@ test('Save As of a new document defaults to Hefty and writes .hew', async ({ pag
 })
 
 test('Export writes every SketchUp flavor as a copy and leaves the document bound to its file', async ({ page }) => {
+  // One export per SketchUp version, all of it CPU time: 26 s on one CPU
+  // against a 30 s default.
+  test.slow()
   await boot(page)
   await openViaMenu(page, 'box.skp', fixture(BOX_2026))
 

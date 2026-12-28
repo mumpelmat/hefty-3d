@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type Locator, type Page, type TestInfo } from './helpers/test'
 import { requiresPreview } from './helpers/preview'
 import { bootWithPlugins, call, closeLibrary, closeSettings, installPackage, logLines, observe, openInstalled, openPlugins, openPluginList, waitForState, type Pkg } from './helpers/pluginRealm'
 import { ledgerClasses, toastsSeen, watchToasts } from './helpers/partLabels'
@@ -43,7 +43,7 @@ const alpha120 = pkgOf('alpha-1.2.0.hewplugin', ALPHA, 'Alpha')
 const SAMPLE_DOC = resolve(HERE, '../public/samples/cafe-table.hew')
 const START_CHECK_LINE = 'Hefty checks the plugin list when it starts. You can turn that off in Settings > Plugins.'
 const GONE = 'This version is no longer available.'
-const CHECK_LABEL = 'Check the plugin list when Hefty starts and when you open Plugins'
+const CHECK_LABEL = 'Check for new and changed items'
 const dot = (page: Page): Locator => page.locator('[data-plugin-update-dot]')
 const pluginsTab = (page: Page): Locator => page.getByTestId('library-side-switch').getByRole('button', { name: /Plugins/ })
 
@@ -417,7 +417,33 @@ test('row 14: rolling back after an update runs the previous version; the card o
   await expect.poll(() => toastsWith(page, /Alpha 1\.0\.0/)).toHaveLength(1)
   await openInstalled(page)
   await expect(installedRow(page, ALPHA)).toContainText('Update 1.2.0')
+  await expect((await openDetails(page, ALPHA)).getByRole('button', { name: /^Roll back/ })).toHaveCount(0)
+  await openInstalled(page)
   await shot(page, 'R14', installedRow(page, ALPHA))
+})
+
+test('row 14, the kept copy: with no offer from the list, the card offers Update to the newer version rolled back from', async ({ page }) => {
+  await start(page)
+  await installPackage(page, alpha100)
+  await refreshThenInstalled(page)
+  await (await selectInstalled(page, ALPHA)).getByRole('button', { name: 'Update to 1.2.0' }).click()
+  await page.getByRole('dialog', { name: /Alpha\?/ }).getByRole('button', { name: 'Update', exact: true }).click()
+  await (await openDetails(page, ALPHA)).getByRole('button', { name: /^Roll back to 1\.0\.0/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Roll back', exact: true }).click()
+  // The list stops naming the plugin, so it gives the card no button.
+  web.configure({ unlist: [ALPHA] })
+  await refreshThenInstalled(page)
+  const details = await openDetails(page, ALPHA)
+  await expect(details.getByRole('button', { name: /^Roll back/ })).toHaveCount(0)
+  const update = details.locator(`[data-kept-update="${ALPHA}"]`)
+  await expect(update).toHaveText('Update to 1.2.0')
+  await update.click()
+  const ask = page.getByRole('group', { name: 'Update to 1.2.0?' })
+  await ask.getByRole('button', { name: 'Update', exact: true }).click()
+  await expect(details.getByRole('button', { name: /^Roll back to 1\.0\.0/ })).toBeVisible()
+  await expect(details.locator(`[data-kept-update="${ALPHA}"]`)).toHaveCount(0)
+  await runVersion(page, ALPHA, test.info())
+  await expect.poll(() => toastsWith(page, /^Alpha: Alpha 1\.2\.0/)).toHaveLength(1)
 })
 
 test('row 15: Roll back is disabled when the previous version is blocked, and names it', async ({ page }) => {

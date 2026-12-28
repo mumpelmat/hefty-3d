@@ -357,13 +357,19 @@ describe('CircleTool — instance editing context (component-edit-parity.md phas
 describe('CircleTool — retype the radius after the rim click', () => {
   function makeRetypeScene(opts: Parameters<typeof makeWasmScene>[0] = {}) {
     const base = makeWasmScene(opts) as unknown as Record<string, unknown>
+    let skip = false
+    let twin = false
     let gen = 1n
     const baseEnd = base.draft_end as (...args: unknown[]) => unknown
     const scene = {
       ...base,
       history_generation: vi.fn(() => gen),
       // A draft that ends records one history step.
-      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); gen += 1n; return r }),
+      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); if (!skip || twin) gen += 1n; twin = false; return r }),
+      // The wasm redraws an unchanged flagged draft as a twin at draft_end: it records one step.
+      draft_twin_if_unchanged: vi.fn((...a: unknown[]) => { twin = true; return (base.draft_twin_if_unchanged as (...x: unknown[]) => unknown)(...a) }),
+      /** Test hook: the next drafts end without recording a step (an unchanged draft). */
+      __skipStep: () => { skip = true },
       scene_undo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
       scene_redo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
       __bump: () => { gen += 1n },
@@ -379,6 +385,37 @@ describe('CircleTool — retype the radius after the rim click', () => {
     const calls = addCalls(scene).slice(from)
     return Math.max(...calls.map((c) => Math.hypot((c[1] as number) - center[0], (c[2] as number) - center[1])))
   }
+
+  it('the circle commit opts in to the twin on the draft it opened', () => {
+    const scene = makeRetypeScene()
+    const { tool } = makeTool(scene)
+    tool.onPointerDown(makeSnap({ x: 1, y: 1 }), RAY)
+    tool.onPointerDown(makeSnap({ x: 2, y: 1 }), RAY)
+    const flag = scene.draft_twin_if_unchanged as ReturnType<typeof vi.fn>
+    expect(flag).toHaveBeenCalledTimes(1)
+    expect(flag).toHaveBeenCalledWith((scene.draft_begin_plane as ReturnType<typeof vi.fn>).mock.results[0].value)
+  })
+
+  it('a duplicate draw adds one step (the twin), so a typed radius removes only that step and keeps the earlier circle B', () => {
+    const scene = makeRetypeScene() as unknown as WasmScene & { __skipStep(): void }
+    const { tool, onCommit } = makeTool(scene)
+    tool.onPointerDown(makeSnap({ x: 1, y: 1 }), RAY) // A
+    tool.onPointerDown(makeSnap({ x: 2, y: 1 }), RAY)
+    key(tool, 'Escape')
+    tool.onPointerDown(makeSnap({ x: 8, y: 1 }), RAY) // B
+    tool.onPointerDown(makeSnap({ x: 9, y: 1 }), RAY)
+    key(tool, 'Escape')
+    scene.__skipStep()
+    tool.onPointerDown(makeSnap({ x: 1, y: 1 }), RAY) // twin of A
+    tool.onPointerDown(makeSnap({ x: 2, y: 1 }), RAY)
+    expect(onCommit).toHaveBeenCalledTimes(3)
+    expect(tool.capturesKey('3')).toBe(true)
+    const from = addCalls(scene).length
+    typeLen(tool, '3')
+    expect(scene.scene_undo).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenCalledTimes(4)
+    expect(drawnRadius(scene, from, [1, 1])).toBeCloseTo(3, 6)
+  })
 
   it('two clicks then a typed radius: one undo, then the circle redrawn at that radius around the same centre, keeping its direction', () => {
     const scene = makeRetypeScene()
@@ -858,7 +895,13 @@ describe('CircleTool — a radius that cannot be read is refused, never rewritte
 describe('CircleTool — layout keys are not captured', () => {
   it('leaves non-Latin letters and layout symbols to the shortcuts after a commit', () => {
     const scene = makeWasmScene()
-    const history = Object.assign(scene as unknown as Record<string, unknown>, { history_generation: vi.fn(() => 1n) })
+    // A draft that ends records one history step, so the retype window arms.
+    let gen = 1n
+    const baseEnd = scene.draft_end as (...args: unknown[]) => unknown
+    const history = Object.assign(scene as unknown as Record<string, unknown>, {
+      history_generation: vi.fn(() => gen),
+      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); gen += 1n; return r }),
+    })
     const { tool } = makeTool(history as unknown as WasmScene)
     tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0 }), RAY)
     tool.onPointerDown(makeSnap({ x: 2, y: 0, z: 0 }), RAY)
@@ -883,4 +926,26 @@ describeEndedWindow({
     onMeasurement.mockClear()
     return { tool, onCommit, onToast, onMeasurement, foreignWrite: h.foreignWrite, abortedWrite: h.abortedWrite, undos: h.undos, press: () => tool.onPointerDown(makeSnap({ x: 9, y: 9 }), RAY) }
   },
+})
+
+describe('CircleTool — the reference edge on a face', () => {
+  it('the rim snaps to the line along the edge, and the click commits that radius', () => {
+    const scene = makeWasmScene({ pick: makePick(7n, 3n) })
+    const { tool } = makeTool(scene)
+    tool.setEditContext({ kind: 'object', id: 7n })
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0 }), RAY) // center on the face
+    const d = Math.SQRT1_2
+    tool.setReferenceEdge({ a: [5, 0, 0], b: [6, 1, 0], dir: [d, d, 0] })
+
+    // 5 mm off the 45° line through the center.
+    const near = makeSnap({ x: 0.3, y: 0.305, z: 0, kind: 'on-face' })
+    const ray: Ray = { origin: [0.3, 0.305, 5], direction: [0, 0, -1] }
+    tool.onPointerMove(near, ray)
+    expect(tool.lastSnap?.kind).toBe('parallel')
+
+    tool.onPointerDown(near, ray)
+    const rim = (scene.draft_begin_curve_with as ReturnType<typeof vi.fn>).mock.calls[0]
+    // The displayed radius, as any free pick on a drawing plane commits.
+    expect(rim[2]).toBeCloseTo(0.428, 9)
+  })
 })

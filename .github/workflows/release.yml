@@ -21,9 +21,9 @@
 #              app it ships) + Cloudflare Pages deploy of app.hew3d.com
 #              (skipped loudly until the Cloudflare secrets exist)
 #   Viewer     hew-viewer-vX.Y.Z.zip, the model viewer to put on another
-#              website: one folder, hew-viewer/, holding one script, its
-#              wasm module, an example page, a README, the license and the
-#              third-party notices
+#              website: one folder, hew-viewer/, holding two scripts, their
+#              wasm modules (the second reads SketchUp files), an example
+#              page, a README, the license and the third-party notices
 #   Relay      hew-relay-vX.Y.Z-linux-{x86_64,aarch64}.tar.gz — the
 #              self-hostable "Open on Phone" relay (static musl binary +
 #              systemd unit + README), built natively on the x64 and arm64
@@ -484,7 +484,7 @@ jobs:
       # updater-manifest job exists to prevent, and one that would only have
       # shown up in a real release.
       - name: Build and upload bundles
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -710,6 +710,8 @@ jobs:
       # above built, so nothing is compiled again. `build:viewer` ends in
       # app/scripts/check-viewer-bundle.mjs (the file list and size budgets).
       # The viewer has no preview flavor, so every tag builds the same one.
+      # The two scripts and both kernels (plain, and with SketchUp import) are
+      # built by it; the step that builds the kernels is above.
       - name: Build the model viewer bundle
         run: pnpm --dir app build:viewer
 
@@ -1169,9 +1171,11 @@ jobs:
           - Self-hosting the web app, and the optional relay that makes
             *Open on Phone* work against your own server, is documented in
             [docs/SELF_HOSTING.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/SELF_HOSTING.md).
-          - The viewer shows a \`.hew\` file on a web page of your own. Upload
-            the folder in the zip beside the model and add one tag; the steps are
-            in [Showing a model on a web page](https://hew3d.com/learn/embedding-a-model/).
+          - The viewer shows a \`.hew\` or SketchUp \`.skp\` file on a web page
+            of your own. Upload the folder in the zip beside the model and add
+            one tag, or pass a file the page already holds to the tag's
+            \`load()\`; the steps are in
+            [Showing a model on a web page](https://hew3d.com/learn/embedding-a-model/).
 
           [mac]: $(url "$MAC")
           [win-x64]: $(url "$WIN_X64")

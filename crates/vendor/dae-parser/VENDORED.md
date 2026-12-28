@@ -23,6 +23,25 @@ fix has to live in our tree.
   `expected <created>`. Some exporters omit both; they are metadata only, so
   they are now optional and default to an empty `MaybeDateTime::Error`.
 
+- `src/core/scene.rs` — `Node`: parsing, `CollectLocalMaps`, `on_children` and
+  `Drop` walk the `<node>` hierarchy on an explicit stack instead of recursing,
+  so a file nested thousands of levels deep (generated, never real) parses and
+  drops without overflowing the call stack. Parsing is split into
+  `Node::parse_shallow` plus the stack loop in `Node::parse`; behavior and
+  accepted input are unchanged.
+
+- `src/core/data.rs` — an array reserves no more than its text can hold, whatever
+  `count` claims; the accessor length check wraps instead of panicking on a
+  huge `offset` or `count`.
+
+- `src/core/geom.rs` — the `<vcount>` sum wraps instead of panicking;
+  `<polygons>` accepts `<p>` and `<ph>` in any order (plain faces are still
+  listed first). The input-list stride and the `<triangles>` and `<lines>`
+  length checks wrap likewise.
+
+- `src/core/mod.rs` — `library_animations` is read as empty: Hew never uses
+  animations, and nested ones overflowed the stack.
+
 ## Manifest changes
 
 - Dropped the optional `nalgebra` dependency (unused; Hew has its own math).

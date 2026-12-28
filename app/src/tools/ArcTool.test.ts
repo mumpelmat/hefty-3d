@@ -793,6 +793,11 @@ describe('ArcTool — instance editing context (component-edit-parity.md phase A
 describe('ArcTool — status hint', () => {
   it('tracks the gesture stage: first endpoint → second endpoint → bulge → idle again', () => {
     const { scene } = makeWasmScene()
+    // A draft that ends records one history step, so the retype window arms.
+    let gen = 1n
+    const baseEnd = scene.draft_end as (...args: unknown[]) => unknown
+    ;(scene as unknown as Record<string, unknown>).history_generation = vi.fn(() => gen)
+    ;(scene as unknown as Record<string, unknown>).draft_end = vi.fn((...args: unknown[]) => { const r = baseEnd(...args); gen += 1n; return r })
     const { tool } = makeTool(scene)
 
     expect(tool.statusHint()).toContain('first endpoint')
@@ -815,13 +820,19 @@ describe('ArcTool — status hint', () => {
 describe('ArcTool — retype the bulge after the third click', () => {
   function makeRetypeScene(opts: Parameters<typeof makeWasmScene>[0] = {}) {
     const base = makeWasmScene(opts).scene as unknown as Record<string, unknown>
+    let skip = false
+    let twin = false
     let gen = 1n
     const baseEnd = base.draft_end as (...args: unknown[]) => unknown
     const scene = {
       ...base,
       history_generation: vi.fn(() => gen),
       // A draft that ends records one history step.
-      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); gen += 1n; return r }),
+      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); if (!skip || twin) gen += 1n; twin = false; return r }),
+      // The wasm redraws an unchanged flagged draft as a twin at draft_end: it records one step.
+      draft_twin_if_unchanged: vi.fn((...a: unknown[]) => { twin = true; return (base.draft_twin_if_unchanged as (...x: unknown[]) => unknown)(...a) }),
+      /** Test hook: the next drafts end without recording a step (an unchanged draft). */
+      __skipStep: () => { skip = true },
       scene_undo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
       scene_redo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
     }
@@ -835,6 +846,42 @@ describe('ArcTool — retype the bulge after the third click', () => {
     const ys = addCalls(scene).slice(from).flatMap((k) => [k[2] as number, k[5] as number])
     return sign > 0 ? Math.max(...ys) : Math.min(...ys)
   }
+
+  it('the arc commit opts in to the twin on the draft it opened', () => {
+    const scene = makeRetypeScene()
+    const { tool } = makeTool(scene)
+    tool.onPointerDown(makeSnap({ x: 0, y: 0 }), RAY)
+    tool.onPointerDown(makeSnap({ x: 2, y: 0 }), RAY)
+    tool.onPointerMove(makeSnap({ x: 1, y: 0.5 }), RAY)
+    tool.onPointerDown(makeSnap({ x: 1, y: 0.5 }), RAY)
+    const flag = scene.draft_twin_if_unchanged as ReturnType<typeof vi.fn>
+    expect(flag).toHaveBeenCalledTimes(1)
+    expect(flag).toHaveBeenCalledWith((scene.draft_begin_plane as ReturnType<typeof vi.fn>).mock.results[0].value)
+  })
+
+  it('a duplicate draw adds one step (the twin), so a typed bulge removes only that step and keeps the earlier arc B', () => {
+    const scene = makeRetypeScene() as unknown as WasmScene & { __skipStep(): void }
+    const { tool, onCommit } = makeTool(scene)
+    const draw = (dx: number) => {
+      tool.onPointerDown(makeSnap({ x: dx, y: 0 }), RAY)
+      tool.onPointerDown(makeSnap({ x: dx + 2, y: 0 }), RAY)
+      tool.onPointerMove(makeSnap({ x: dx + 1, y: 0.5 }), RAY)
+      tool.onPointerDown(makeSnap({ x: dx + 1, y: 0.5 }), RAY)
+    }
+    draw(0) // A
+    key(tool, 'Escape')
+    draw(10) // B
+    key(tool, 'Escape')
+    scene.__skipStep()
+    draw(0) // twin of A
+    expect(onCommit).toHaveBeenCalledTimes(3)
+    expect(tool.capturesKey('1')).toBe(true)
+    const from = addCalls(scene).length
+    typeIn(tool, '1')
+    expect(scene.scene_undo).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenCalledTimes(4)
+    expect(apexY(scene, from, 1)).toBeCloseTo(1, 2)
+  })
 
   it('typing a bulge after the commit redraws the arc at that sagitta on the same side', () => {
     const scene = makeRetypeScene()

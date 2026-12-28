@@ -38,7 +38,7 @@ Press on the first point, drag, and let go on the second instead, and you get a 
 
 Type a length right after a segment commits, before moving the cursor, and it resizes *that* segment instead, along the direction it was already drawn — the chain then continues from the new end point. Move the cursor first and a typed length goes back to drawing the next segment, as above (see "Typing exact values" below).
 
-**Axis locking:** hold `Shift` to lock the segment to whichever axis it's already leaning toward, or press an arrow key for an explicit lock: `→` locks to X (red), `←` to Y (green), `↑` to Z (blue). Press `↓` (or the same arrow again) to unlock. A lock covers one segment: when a click commits it the lock lets go, and the next segment takes its own arrow press (or `Shift`).
+**Axis locking:** hold `Shift` to lock the segment to whichever axis it's already leaning toward, or press an arrow key for an explicit lock: `→` locks to X (red), `←` to Y (green), `↑` to Z (blue). With the cursor snapped to something (a point, an edge, a guide, a tangent), `Shift` holds the direction toward it instead, on an axis or not. Press `↓` (or the same arrow again) to unlock. A lock covers one segment: when a click commits it the lock lets go, and the next segment takes its own arrow press (or `Shift`).
 
 **Axis inference:** you usually don't need the lock at all. Move roughly along an axis and the segment snaps onto it by itself, the rubber band turning that axis's color and the tooltip naming it. Move away and it lets go — it's a suggestion, not a commitment. A held lock draws a heavier line, so you can always tell which one you have. A point you snap to always wins over an inferred axis, and so does a construction guide you placed yourself.
 
@@ -118,6 +118,8 @@ Two colors tell you what a drawing belongs to. **Orange** drawing is part of a s
 A shape drawn on a face normally joins that face's drawing: it cuts the face into regions, and a shape that hangs over the edge splits in two. To draw a shape that stays whole instead, tap `Ctrl` (`⌘` on a Mac) with Line, Rectangle, Circle, Polygon, or Arc active. The cursor gains a small `+`, the readout gains a "Detached ·" prefix, the hint at the bottom says Detach is on, and the outline you are drawing turns from orange to blue. Orange means the shape will join the face under it; blue means it stays apart, as with Push/Pull's extrude-as-new.
 
 A detached shape touches nothing until you push it. It sits on the plane as a sketch of its own, and the face under it keeps its edges and regions. Snapping still sees it, and it snaps to everything else. Later drawing never joins it, and Push/Pull on it makes a new object, never a change to the face. Detached stays on until you tap the key again or switch tools.
+
+Draw a shape exactly over one that is already there and Hew adds it as a separate shape on top, with its own row in the outliner. It behaves like a shape drawn after a Ctrl (Cmd) tap: later drawing never joins it. Click it and move it to see both. With the Line tool the separate shape appears when you finish the chain, and only when every line in the chain went over an existing one.
 
 There is no command that joins a detached shape to a face afterward. To change your mind, delete it and draw it again without the Ctrl tap.
 
@@ -214,6 +216,8 @@ A rubber-band drag selects the shapes it encloses (or touches, dragging right to
 
 Drag a vertex across or onto other lines and the drawing arranges itself the way a drawn line would: lines split where they cross and the regions re-form, as one undoable step. If a move would collapse a segment to nothing, Hew refuses with a message and leaves the vertex where it was. A solid's own corner isn't a drawing vertex, so it can't be grabbed this way.
 
+**Move** does the same with nothing selected: click an endpoint and then its new place. Unlike Edit Vertex, it joins the two ends when a drag would collapse a line. See [Move, Rotate, and Scale](/learn/moving-and-transforming/).
+
 **Circle segments.** Select a drawn circle and change **Segments** in Object Info to refacet it. This works on a face as it does on the ground.
 
 ## Inference while drawing
@@ -230,7 +234,7 @@ Three kinds of points lend lines:
 - The corners of the shape you started on.
 - A point you rest the cursor on. Hold the cursor on an endpoint, a midpoint, or a guide point for a moment (about a third of a second) and it keeps lending lines, even before your first click. Hew remembers the last four. Switching tools, or pressing `Esc` with nothing in progress, clears them.
 
-**Parallel and perpendicular to an edge.** While a shape is under way, rest the cursor on any edge for a second. It turns magenta and becomes the reference edge: the point you are drawing from then lends two more lines, one along the edge's direction in the drawing plane and one square to it. The chip reads "Parallel to Edge" or "Perpendicular to Edge". There is one reference edge at a time; resting on another replaces it, and it goes away when the shape is finished or cancelled.
+**Parallel and perpendicular to an edge.** While a shape is under way, rest the cursor on any edge for a second. It turns magenta and becomes the reference edge: the point you are drawing from then lends two more lines, one along the edge's direction in the drawing plane and one square to it. The chip reads "Parallel to Edge" or "Perpendicular to Edge". Hold `Shift` there to stay on that line while the cursor goes elsewhere. There is one reference edge at a time; resting on another replaces it, and it goes away when the shape is finished or cancelled.
 
 Not every visible point lends lines. In a floor plan that would put two lines through every wall corner and the cursor would never be free. A real point or edge under the cursor always wins over a reference line, so these lines only fill in where nothing more exact is there.
 

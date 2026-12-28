@@ -45,9 +45,23 @@
  * a brand-new plane.
  */
 
+/** What an undo step says it touched (`DocChangeJs`; optional so a scene
+ *  that reports nothing still satisfies `RetypeScene`). */
+interface UndoneStep {
+  free(): void
+  objects_touched?(): Iterable<bigint>
+  sketches_touched?(): Iterable<bigint>
+}
+
+/** The Objects and sketches the window's own undo changed. */
+export interface RetypeTouched {
+  objects: bigint[]
+  sketches: bigint[]
+}
+
 export interface RetypeScene {
   history_generation(): bigint
-  scene_undo(): { free(): void }
+  scene_undo(): UndoneStep
   scene_redo(): { free(): void }
   /** Undo-stack depth: the NET step count. The generation counts every
    *  push, so a bracketed gesture (its inner edits drained into one
@@ -55,7 +69,28 @@ export interface RetypeScene {
   undo_depth?(): number
 }
 
+/** A position in the undo history, see `RetypeWindow.mark`. */
+export interface RetypeMark {
+  gen: bigint
+  depth: number | null
+}
+
 export type RetypeOutcome = 'ok' | 'stale' | 'failed' | 'closed'
+
+/** A history step a window takes that no commit or Undo reports: the commit
+ *  was `retracted` with nothing in its place, or a refused re-commit was
+ *  rolled back and the original is `restored`. */
+export type RetypeStep = 'retracted' | 'restored'
+
+const stepListeners = new Set<(step: RetypeStep) => void>()
+
+/** Hear of every window's `RetypeStep`s; returns the unsubscribe. */
+export function subscribeRetypeSteps(listener: (step: RetypeStep) => void): () => void {
+  stepListeners.add(listener)
+  return () => { stepListeners.delete(listener) }
+}
+
+const stepTaken = (step: RetypeStep): void => stepListeners.forEach((listener) => listener(step))
 
 /** `open`: a commit can be retyped. `ended`: the window is over but the tool
  *  still takes typed keys and shows them blocked (lost-actions D35, D39).
@@ -140,13 +175,24 @@ export class EndedEntry {
 }
 
 export class RetypeWindow<Spec> {
-  private hot: { spec: Spec; historyGen: string; entries: number } | null = null
+  private hot: { spec: Spec; historyGen: string; entries: number; depth: number | null } | null = null
   /** The ended state and buffer; `hot` is non-null exactly while it is open. */
   private readonly entry: EndedEntry
   /** Depth of `ownWrite` calls in progress. */
   private writing = 0
 
-  constructor(private readonly scene: RetypeScene, keys: EndedKeys = {}) {
+  /** `holds`: the tool holds commits that record nothing (Line, see
+   *  `armHeld`), so a re-commit or restore that records nothing leaves the
+   *  window with zero entries. Without it, such a re-commit counts one. */
+  constructor(
+    private readonly scene: RetypeScene,
+    keys: EndedKeys = {},
+    private readonly holds = false,
+    /** Told what the window's own undo touched, once the new geometry is
+     *  down: the re-commit reports only what it changed itself, so without
+     *  this the retracted shape can stay on screen. */
+    private readonly onUndone: ((touched: RetypeTouched) => void) | null = null,
+  ) {
     this.entry = new EndedEntry(keys)
   }
 
@@ -157,7 +203,7 @@ export class RetypeWindow<Spec> {
   /** Open, and the generation moved since it was stamped. False while the
    *  tool's own write runs (`ownWrite`). */
   isStale(): boolean {
-    return this.hot !== null && this.writing === 0 && this.gen() !== this.hot.historyGen
+    return this.hot !== null && this.writing === 0 && this.moved(this.hot)
   }
 
   /** Open and stale -> ended. True if it changed. */
@@ -208,21 +254,75 @@ export class RetypeWindow<Spec> {
     return this.hot !== null
   }
 
+  /** Open, and nothing recorded since it was (re)armed: an `apply` now
+   *  would act rather than report 'stale'. Anything judged against the
+   *  committed state (a verdict on the typed size) holds only while this
+   *  is true. */
+  get isCurrent(): boolean {
+    return this.hot !== null && this.gen() === this.hot.historyGen
+  }
+
   /** Open (or re-open) the window on geometry that just committed.
    *  `entries` is how many history steps that commit recorded (a Move or
    *  Rotate copy of mixed sketch + object sources records more than one) —
    *  how many undos retract it. Prefer `armFrom` when the generation before
-   *  the commit is at hand. */
+   *  the commit is at hand: it never arms a commit that recorded nothing. */
   arm(spec: Spec, entries = 1): void {
-    this.hot = { spec, historyGen: this.gen(), entries: Math.max(1, entries) }
+    this.hot = { spec, historyGen: this.gen(), entries: Math.max(1, entries), depth: this.depth() }
     this.entry.arm()
+  }
+
+  /** The history position just before a commit: what a draw tool hands to
+   *  `armRecorded` afterwards. */
+  mark(): RetypeMark {
+    return { gen: this.genN(), depth: this.depth() }
   }
 
   /** `arm` with the entry count measured as the generation delta since
    *  `genBefore` (read just before the commit) — every recorded action moves
-   *  the generation by one, so the delta IS the step count. */
+   *  the generation by one, so the delta IS the step count. A delta of zero
+   *  means the commit recorded no history step (a draft that changed nothing,
+   *  such as a shape drawn over identical geometry): there is nothing a
+   *  retype could undo, so the window is closed rather than armed. Arming it
+   *  would make `apply` undo whatever step came before. */
   armFrom(spec: Spec, genBefore: bigint): void {
-    this.arm(spec, Number(this.genN() - genBefore))
+    const entries = Number(this.genN() - genBefore)
+    if (entries < 1) {
+      this.reset()
+      return
+    }
+    this.arm(spec, entries)
+  }
+
+  /**
+   * `arm` for a draw commit, which records ONE net step however many edits
+   * the generation counted (a draft drains into a single entry): the window
+   * opens only if the commit recorded something. A commit that recorded
+   * nothing (a draft over geometry that already exists, which the kernel
+   * treats as a no-op) leaves the window closed, because arming it would
+   * make `apply` undo whatever step came BEFORE it. The entry count is the
+   * undo-depth delta (at least one) when the scene reports a depth.
+   */
+  armRecorded(spec: Spec, before: RetypeMark): void {
+    if (this.genN() === before.gen) {
+      this.reset()
+      return
+    }
+    const d = this.depth()
+    const entries = d !== null && before.depth !== null ? d - before.depth : 1
+    this.arm(spec, Math.max(1, entries))
+  }
+
+  /**
+   * Open the window on a commit that recorded NO history step and is still
+   * retypeable: a Line segment held for its chain's twin (duplicate-draw-twin
+   * D6). The window carries zero entries, so `apply` undoes nothing and only
+   * re-commits; after a re-commit it counts the real steps. It goes stale as
+   * soon as anything records after arming, like any other window.
+   */
+  armHeld(spec: Spec): void {
+    this.hot = { spec, historyGen: this.gen(), entries: 0, depth: this.depth() }
+    this.entry.arm()
   }
 
   close(): void {
@@ -240,14 +340,16 @@ export class RetypeWindow<Spec> {
     const hot = this.hot
     if (hot === null) return 'closed'
     this.hot = null
-    if (this.gen() !== hot.historyGen) {
+    if (this.moved(hot)) {
       this.entry.end()
       return 'stale'
     }
     this.entry.reset()
     this.ownWrite(() => {
-      for (let i = 0; i < hot.entries; i += 1) this.scene.scene_undo().free()
+      this.undoSteps(hot.entries)
+      this.reportUndone()
     })
+    stepTaken('retracted')
     return 'ok'
   }
 
@@ -266,27 +368,57 @@ export class RetypeWindow<Spec> {
   ): RetypeOutcome {
     const hot = this.hot
     if (hot === null) return 'closed'
-    if (this.gen() !== hot.historyGen) {
+    if (this.moved(hot)) {
       // Over, but the tool puts the typed text back into the ended buffer (D41).
       this.end()
       return 'stale'
     }
-    return this.ownWrite(() => this.applyOpen(hot, recommit, restore, next))
+    return this.ownWrite(() => {
+      const outcome = this.applyOpen(hot, recommit, restore, next)
+      this.reportUndone()
+      return outcome
+    })
+  }
+
+  /** What the current apply's undos touched, until `reportUndone`. */
+  private undone: { objects: Set<bigint>; sketches: Set<bigint> } = { objects: new Set(), sketches: new Set() }
+
+  private undoSteps(count: number): void {
+    for (let i = 0; i < count; i += 1) {
+      const step = this.scene.scene_undo()
+      try {
+        for (const o of step.objects_touched?.() ?? []) this.undone.objects.add(o)
+        for (const s of step.sketches_touched?.() ?? []) this.undone.sketches.add(s)
+      } finally {
+        step.free()
+      }
+    }
+  }
+
+  private reportUndone(): void {
+    const { objects, sketches } = this.undone
+    this.undone = { objects: new Set(), sketches: new Set() }
+    if (objects.size > 0 || sketches.size > 0) {
+      this.onUndone?.({ objects: [...objects], sketches: [...sketches] })
+    }
   }
 
   private applyOpen(
-    hot: { spec: Spec; historyGen: string; entries: number },
+    hot: { spec: Spec; historyGen: string; entries: number; depth: number | null },
     recommit: (spec: Spec) => boolean,
     restore: (spec: Spec) => boolean,
     next: (spec: Spec) => Spec,
   ): RetypeOutcome {
-    for (let i = 0; i < hot.entries; i += 1) this.scene.scene_undo().free()
+    this.undoSteps(hot.entries)
     const genAfterUndo = this.genN()
     const depthAfterUndo = this.depth()
     if (recommit(hot.spec)) {
       // Entries the commit left on the undo stack, counted by depth (a
       // bracketed gesture is one step however many edits it drained).
-      this.hot = { spec: next(hot.spec), historyGen: this.gen(), entries: Math.max(1, this.stepsSince(depthAfterUndo, genAfterUndo)) }
+      const steps = this.stepsSince(depthAfterUndo, genAfterUndo)
+      // A re-commit that recorded nothing (a held Line segment) leaves zero
+      // entries, so the next retype undoes no step it did not make.
+      this.hot = { spec: next(hot.spec), historyGen: this.gen(), entries: this.entriesFor(hot.entries, steps), depth: this.depth() }
       return 'ok'
     }
     try {
@@ -300,20 +432,39 @@ export class RetypeWindow<Spec> {
       if (!churned) {
         for (let i = 0; i < hot.entries; i += 1) this.scene.scene_redo().free()
       } else {
-        for (let i = 0; i < recorded; i += 1) this.scene.scene_undo().free()
+        this.undoSteps(recorded)
         const genBeforeRestore = this.genN()
         const depthBeforeRestore = this.depth()
         if (!restore(hot.spec)) {
           this.hot = null
           return 'failed'
         }
-        entries = Math.max(1, this.stepsSince(depthBeforeRestore, genBeforeRestore))
+        const restored = this.stepsSince(depthBeforeRestore, genBeforeRestore)
+        entries = this.entriesFor(hot.entries, restored)
       }
-      this.hot = { spec: hot.spec, historyGen: this.gen(), entries }
+      this.hot = { spec: hot.spec, historyGen: this.gen(), entries, depth: this.depth() }
+      stepTaken('restored')
     } catch {
       this.hot = null
     }
     return 'failed'
+  }
+
+  /** Entries a window keeps after a re-commit or restore that recorded
+   *  `steps`: zero when nothing was recorded and the window was held or its
+   *  tool holds (`holds`), otherwise at least one. */
+  private entriesFor(before: number, steps: number): number {
+    if (steps === 0 && (before === 0 || this.holds)) return 0
+    return Math.max(1, steps)
+  }
+
+  /** The undo history is no longer exactly as the commit left it: the
+   *  generation moved, or the undo depth differs. The depth is the second
+   *  guard that a retype can never undo a step it did not make. */
+  private moved(hot: { historyGen: string; depth: number | null }): boolean {
+    if (this.gen() !== hot.historyGen) return true
+    const d = this.depth()
+    return d !== null && hot.depth !== null && d !== hot.depth
   }
 
   private depth(): number | null {

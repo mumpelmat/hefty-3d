@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { offerSavePicker } from './helpers/filePicker'
 
 /**
  * A `.skp` with no scenes keeps its view on open: the active section plane
@@ -24,6 +25,7 @@ const SECTION_2026 = '../crates/skp-import/tests/fixtures/2026/section-plane.skp
 const BOX = 'e2e/fixtures/skp/box.skp'
 
 async function boot(page: Page): Promise<void> {
+  await offerSavePicker(page)
   await page.addInitScript(() => {
     const state = { openName: '', openBytes: [] as number[], written: [] as number[][] }
     window.__sv = state
@@ -138,25 +140,28 @@ test('a sceneless .skp saved with the axes hidden opens with them hidden', async
   expect(await axesMenuItemText(page)).not.toContain('\u2713')
 })
 
-/** The camera once it has come to rest: an orbit and a wheel zoom coast on
- *  for some frames, and a slow machine draws few of them in a second. */
+/** The camera once it has stopped. An orbit coasts on under inertia for a
+ * number of rendered frames, not for a fixed time, and the app renders only
+ * while something is moving, so wait until no frame has been drawn over
+ * several animation frames. */
 async function restingCamera(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        let last = ''
-        let still = 0
-        const look = (): void => {
-          const now = JSON.stringify(window.__hew_test!.getCameraState())
-          still = now === last ? still + 1 : 0
-          last = now
-          if (still >= 10) resolve()
-          else requestAnimationFrame(look)
-        }
-        look()
-      }),
-  )
-  return page.evaluate(() => window.__hew_test!.getCameraState()!)
+  return page.evaluate(() => new Promise<ReturnType<NonNullable<typeof window.__hew_test>['getCameraState']>>((done, fail) => {
+    let drawn = -1
+    let idle = 0
+    const tick = (): void => {
+      try {
+        const now = window.__hew_test!.frameCount()
+        idle = now === drawn ? idle + 1 : 0
+        drawn = now
+        if (idle >= 5) done(window.__hew_test!.getCameraState())
+        else requestAnimationFrame(tick)
+      } catch (err) {
+        // A throw inside a frame callback would otherwise leave the promise pending forever.
+        fail(err)
+      }
+    }
+    requestAnimationFrame(tick)
+  }))
 }
 
 test('a sceneless .skp opens at the view saved in the file, and stays clean', async ({ page }) => {
@@ -171,8 +176,7 @@ test('a sceneless .skp opens at the view saved in the file, and stays clean', as
   await page.mouse.move(cx + 160, cy + 60, { steps: 8 })
   await page.mouse.up({ button: 'middle' })
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 240)
-  await page.waitForTimeout(800)
-  const left = await restingCamera(page)
+  const left = (await restingCamera(page))!
   await page.keyboard.press('ControlOrMeta+s')
   const saveAnyway = page.getByRole('button', { name: /^save( anyway)?$/i })
   await page.waitForTimeout(500)

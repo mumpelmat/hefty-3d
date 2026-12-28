@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from '@playwright/test'
+import { test, expect, type Page, type Locator } from './helpers/test'
 import { buildViewProjection, worldToPagePixel, type CameraParams } from './helpers/projectWorldToScreen'
 import {
   CATALOG_URL,
@@ -49,6 +49,18 @@ const SOURCE_U = `${SOURCE_HOST}/u/`
 const A_INDEX = `${SOURCE_A}hew.json`
 const GH_COMMIT = 'a'.repeat(40)
 const GH_FOLDER = `https://raw.githubusercontent.com/example/gear/${GH_COMMIT}/`
+
+// What the page showed when a test failed, in the JSON report's body and in
+// the job log: both outlive a retry that passes, screenshots may not.
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return
+  const seen = await page
+    .locator('body')
+    .ariaSnapshot({ timeout: 5_000 })
+    .catch((e: unknown) => String(e))
+  await testInfo.attach('page-at-failure.yaml', { body: seen, contentType: 'text/yaml' })
+  console.log(`library-sources failed: ${testInfo.title}\n${seen}`)
+})
 
 /** Opens a fresh app with the fake network installed. */
 async function boot(page: Page, host: FakeWeb): Promise<void> {
@@ -993,9 +1005,9 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await addByAddress(page, aUrl)
     await page.keyboard.press('Escape')
 
-    // Settings ▸ Folders: switch "Check sources for new and changed items" off.
+    // Settings ▸ Folders: switch "Check for new and changed items" off.
     const settings = await openFoldersSettings(page)
-    await settings.getByRole('checkbox', { name: 'Check sources for new and changed items' }).uncheck()
+    await settings.getByRole('checkbox', { name: 'Check for new and changed items' }).uncheck()
     await page.keyboard.press('Escape')
 
     const before = host.outside.length

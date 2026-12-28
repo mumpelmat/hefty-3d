@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ids::{ComponentId, FaceId, InstanceId, MaterialId, ObjectId};
 use crate::material::{FaceMaterial, UvFrame};
+use crate::ops::BooleanOp;
 use crate::texture_axes::TextureAxes;
 use crate::topo::Object;
 use crate::transform::Transform;
@@ -61,6 +62,9 @@ pub(crate) fn shows_axes(obj: &Object, textured: &BTreeSet<MaterialId>, inherits
 /// own or base material, the back's, and whether a placement's shows.
 type Look = BTreeSet<(FaceId, bool, FaceMaterial)>;
 
+/// Each textured material with the definitions placements pass it to.
+type Given = Vec<(MaterialId, BTreeSet<ComponentId>)>;
+
 /// What the Objects a paint may change looked like before it
 /// ([`Document::texture_looks`]).
 pub(super) struct TextureLooks(BTreeMap<ObjectId, Look>);
@@ -86,13 +90,19 @@ impl Document {
             })
             .flatten()
             .collect();
-        let placements: Vec<_> = self
-            .instances
+        textured_definitions(&self.placements(&session_hid), textured)
+    }
+
+    /// Every live placement as [`textured_definitions`] reads it.
+    fn placements(
+        &self,
+        session_hid: &BTreeSet<InstanceId>,
+    ) -> Vec<(ComponentId, Option<ComponentId>, FaceMaterial)> {
+        self.instances
             .iter()
             .filter(|(i, r)| !r.hidden || session_hid.contains(i))
             .map(|(_, r)| (r.def, r.owner_def, r.material))
-            .collect();
-        textured_definitions(&placements, textured)
+            .collect()
     }
 
     /// The definition `object` belongs to, also while a session has its
@@ -107,24 +117,36 @@ impl Document {
         })
     }
 
+    /// The definitions each textured material is passed down to, so a look
+    /// tells one placement's paint from another's.
+    fn definitions_given_each(&self, textured: &BTreeSet<MaterialId>) -> Given {
+        textured
+            .iter()
+            .map(|&m| (m, self.definitions_given_texture(&BTreeSet::from([m]))))
+            .collect()
+    }
+
     fn texture_look(
         &self,
         object: ObjectId,
         textured: &BTreeSet<MaterialId>,
-        given: &BTreeSet<ComponentId>,
+        given: &Given,
     ) -> Look {
         let obj = &self.objects[object].object;
-        let inherits = self
-            .definition_of_object(object)
-            .is_some_and(|d| given.contains(&d));
+        let definition = self.definition_of_object(object);
+        let passed: Vec<MaterialId> = given
+            .iter()
+            .filter(|(_, defs)| definition.is_some_and(|d| defs.contains(&d)))
+            .map(|&(m, _)| m)
+            .collect();
         let mut look = Look::new();
         for (id, f) in obj.faces.iter().filter(|(_, f)| f.uv_frame.is_none()) {
             match f.material.or(obj.default_material) {
                 Some(m) if textured.contains(&m) => {
                     look.insert((id, false, Some(m)));
                 }
-                None if inherits => {
-                    look.insert((id, false, None));
+                None => {
+                    look.extend(passed.iter().map(|&m| (id, false, Some(m))));
                 }
                 _ => {}
             }
@@ -155,7 +177,7 @@ impl Document {
             return TextureLooks(BTreeMap::new());
         }
         let textured = self.textured_materials();
-        let given = self.definitions_given_texture(&textured);
+        let given = self.definitions_given_each(&textured);
         TextureLooks(
             moved
                 .into_iter()
@@ -173,7 +195,7 @@ impl Document {
             return Vec::new();
         }
         let textured = self.textured_materials();
-        let given = self.definitions_given_texture(&textured);
+        let given = self.definitions_given_each(&textured);
         let mut out = Vec::new();
         for (object, was) in before.0 {
             let now = self.texture_look(object, &textured, &given);
@@ -218,12 +240,18 @@ impl Document {
     /// axes: each painted face whose picture would turn round under them
     /// gets a frame that holds it where it is. A face the axes only shift
     /// is left alone, so its pattern joins `a`'s and flush faces still
-    /// merge.
+    /// merge. `turned_over` is a subtraction, which shows `b`'s faces from
+    /// their other side: a frame is laid for the side that will be seen, so
+    /// the picture does not read mirrored. One frame serves both sides of a
+    /// face, so it takes the front's tile size; a face textured only on its
+    /// back takes the back's, unless its front may show paint the Object
+    /// passes down.
     pub(super) fn keeping_textures<'a>(
         &self,
         a: &Object,
         b: &'a Object,
         b_to_a: &Transform,
+        turned_over: bool,
     ) -> Cow<'a, Object> {
         let theirs = b.texture_axes.moved(b_to_a);
         if theirs == a.texture_axes {
@@ -231,15 +259,19 @@ impl Document {
         }
         let mut frames: Vec<(FaceId, UvFrame)> = Vec::new();
         for (id, f) in b.faces.iter().filter(|(_, f)| f.uv_frame.is_none()) {
-            let Some(size) = f
-                .material
-                .and_then(|m| self.materials.get(m))
-                .and_then(|m| m.texture.as_ref())
-                .map(|t| t.world_size)
-            else {
+            let size_of =
+                |m: FaceMaterial| Some(self.materials.get(m?)?.texture.as_ref()?.world_size);
+            let front_is_its_own = f.material.is_some()
+                || (a.default_material.is_none() && b.default_material.is_none());
+            let back = || size_of(f.back_material).filter(|_| front_is_its_own);
+            let Some(size) = size_of(f.material).or_else(back) else {
                 continue;
             };
-            let n = f.plane.normal();
+            let n = if turned_over {
+                -f.plane.normal()
+            } else {
+                f.plane.normal()
+            };
             let Ok(placed) = b_to_a.apply_normal(n).normalized() else {
                 continue;
             };
@@ -266,10 +298,15 @@ impl Document {
     pub(super) fn keeping_textures_of_first<'a>(
         &self,
         operands: &[&'a Object],
+        op: BooleanOp,
     ) -> Vec<Cow<'a, Object>> {
         operands
             .iter()
-            .map(|&o| self.keeping_textures(operands[0], o, &Transform::IDENTITY))
+            .enumerate()
+            .map(|(i, &o)| {
+                let turned_over = i > 0 && op == BooleanOp::Subtract;
+                self.keeping_textures(operands[0], o, &Transform::IDENTITY, turned_over)
+            })
             .collect()
     }
 
@@ -318,5 +355,57 @@ impl Document {
         let rec = self.objects.get(object).filter(|r| !r.hidden)?;
         let n = rec.object.faces().get(face)?.plane.normal();
         Some(rec.object.texture_axes.projection(n).frame(world_size))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::material::{ImageFormat, Material, Rgba8, Texture};
+    use crate::{Plane, Point3, Vec3};
+
+    /// Back paint comes only from an import, so it is set by hand here.
+    #[test]
+    fn a_back_only_texture_keeps_its_lay_through_a_combine() {
+        let mut doc = Document::new();
+        let ground = Plane::from_point_normal(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0))
+            .expect("a ground plane");
+        let sketch = doc.add_sketch(ground);
+        let corners = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+        for i in 0..4 {
+            let ((ax, ay), (bx, by)) = (corners[i], corners[(i + 1) % 4]);
+            doc.sketch_mut(sketch)
+                .unwrap()
+                .add_segment(Point3::new(ax, ay, 0.0), Point3::new(bx, by, 0.0))
+                .unwrap();
+        }
+        let region = doc.extrudable_regions(sketch).unwrap()[0];
+        let id = doc.extrude_region(sketch, region, 1.0).unwrap().0;
+        let brick = doc.add_material(Material::textured(
+            "brick",
+            Rgba8::rgb(255, 255, 255),
+            Texture {
+                image: vec![1, 2, 3],
+                format: ImageFormat::Png,
+                world_size: [0.4, 0.2],
+            },
+        ));
+        let a = doc.objects[id].object.clone();
+        let mut b = a.clone();
+        let top = b
+            .faces
+            .iter()
+            .find(|(_, f)| f.plane.normal().z > 0.5)
+            .map(|(id, _)| id)
+            .expect("a top");
+        b.faces[top].back_material = Some(brick);
+        b.texture_axes = TextureAxes::default()
+            .moved(&Transform::rotation(Vec3::new(0.0, 0.0, 1.0), 1.0).unwrap());
+        let kept = doc.keeping_textures(&a, &b, &Transform::IDENTITY, false);
+        let n = b.faces[top].plane.normal();
+        assert_eq!(
+            kept.faces[top].uv_frame,
+            Some(b.texture_axes.projection(n).frame([0.4, 0.2]))
+        );
     }
 }

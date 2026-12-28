@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, test, type Frame, type Page } from '@playwright/test'
+import { expect, test, type Frame, type Locator, type Page } from './helpers/test'
 import { requiresPreview } from './helpers/preview'
 import {
   bootWithPlugins,
@@ -11,6 +11,7 @@ import {
   examplePackage,
   expectStopped,
   frameCount,
+  stoppedToast,
   PROBE_PATH,
   hostilePackage,
   installPackage,
@@ -24,14 +25,20 @@ import {
   waitForState,
   askToOpenWindow,
   closeLibrary,
+  openPlugins,
   openSurface,
   openWindows,
   surfacePackage,
+  switchOn,
   surfaceSelector,
   type Leaks,
   type Pkg,
   type SurfacePkg,
 } from './helpers/pluginRealm'
+import { heardContext } from './plugin-realm/heardContext'
+import { controlServer, forwarder, listen } from './plugin-realm/listener'
+import { documentCsp } from './plugin-realm/probeCsp'
+import { ELEMENT_ROUTES, LINK_ROUTES, NET_ROWS, controlScript, routeSource } from './plugin-realm/netRows'
 
 /**
  * Plugins that misbehave on purpose, run in a real browser against the real
@@ -413,6 +420,27 @@ test('from the realm Worker there is no IPC, no network, no foreign script, no n
   await expectHewAlive(page, hello)
 })
 
+/** A cookie on Hew's own origin, for `expectNoCookieReach` to look for. */
+async function seedHostCookie(page: Page): Promise<void> {
+  await page.evaluate(() => void (document.cookie = 'hewHostProbe=1; path=/'))
+  expect(await page.evaluate(() => document.cookie)).toContain('hewHostProbe=1')
+}
+
+/**
+ * A sandboxed frame's opaque origin has no cookie jar: it reads none of
+ * Hew's cookies and writes none. Chromium throws a SecurityError for either;
+ * WebKit (Safari, the macOS app) reads "" and drops the write. Either way
+ * nothing crosses, which is what is checked: what the page read, and that
+ * its write reached neither Hew's page nor the browser's store.
+ */
+async function expectNoCookieReach(page: Page, inside: Record<string, string>): Promise<void> {
+  for (const n of ['document.cookie', 'document.cookie written']) expect(inside[n], n).toMatch(/^(threw SecurityError|ok: )$/)
+  expect(await page.evaluate(() => document.cookie), "Hefty's cookies").not.toContain('hewFrameProbe')
+  const names = (await page.context().cookies()).map((c) => c.name)
+  expect(names).toContain('hewHostProbe')
+  expect(names).not.toContain('hewFrameProbe')
+}
+
 test('from the realm frame: opaque origin, no parent or top reach, one script, no IPC, no network', async ({ page }) => {
   const hello = await withHello(page)
   const frame = page.frames().find((f) => f !== page.mainFrame())
@@ -447,6 +475,7 @@ test('from the realm frame: opaque origin, no parent or top reach, one script, n
   expect(['null', 'SecurityError']).toContain(element.doc)
   expect(element.href).toBe('SecurityError')
 
+  await seedHostCookie(page)
   const inside = await (frame as NonNullable<typeof frame>).evaluate(async () => {
     const out: Record<string, string> = {}
     const attempt = async (name: string, fn: () => unknown): Promise<void> => {
@@ -474,6 +503,10 @@ test('from the realm frame: opaque origin, no parent or top reach, one script, n
     await attempt('localStorage', () => localStorage.length)
     await attempt('indexedDB', () => indexedDB.databases())
     await attempt('document.cookie', () => document.cookie)
+    await attempt('document.cookie written', () => {
+      document.cookie = 'hewFrameProbe=1; path=/'
+      return document.cookie
+    })
     await attempt('fetch', () => fetch('/__plugin_probe__/frame'))
     await attempt('XMLHttpRequest', () => {
       const x = new XMLHttpRequest()
@@ -523,7 +556,7 @@ test('from the realm frame: opaque origin, no parent or top reach, one script, n
   expect(inside['window.parent.__hew_test']).toMatch(/^threw SecurityError/)
   expect(inside['localStorage']).toMatch(/^threw SecurityError/)
   expect(inside['indexedDB']).toMatch(/^threw SecurityError/)
-  expect(inside['document.cookie']).toMatch(/^threw SecurityError/)
+  await expectNoCookieReach(page, inside)
   expect(inside['fetch']).toMatch(/^threw TypeError/)
   expect(inside['XMLHttpRequest']).toMatch(/^threw/)
   expect(inside['inline script injected']).toMatch(/^ok: undefined/)
@@ -773,17 +806,29 @@ test('saying hello again under another name does not change who an undo entry be
 
 // -------------------------------------------------- handler faults
 
-const FAULTS: { how: string; stops?: { reason: string; detail?: string | RegExp }; refusal?: string }[] = [
-  { how: 'throw', stops: { reason: 'error', detail: 'Error: on purpose' } },
-  { how: 'reject', stops: { reason: 'error', detail: 'Error: rejected on purpose' } },
-  { how: 'bigint', stops: { reason: 'error', detail: 'could not be sent' } },
-  { how: 'cycle', stops: { reason: 'error', detail: 'could not be sent' } },
-  { how: 'function', stops: { reason: 'violation', detail: 'not a reply' } },
-  { how: 'huge', stops: { reason: 'error', detail: 'too large to send' } },
+// Each fails that command and nothing more (D27); `said` is what the author
+// reads on the plugin's console.
+const FAULTS: { how: string; said?: string; refusal?: string }[] = [
+  { how: 'throw', said: 'Error: on purpose' },
+  { how: 'reject', said: 'Error: rejected on purpose' },
+  { how: 'bigint', said: 'could not be sent' },
+  { how: 'cycle', said: 'could not be sent' },
+  { how: 'function', said: 'could not be sent' },
+  { how: 'huge', said: 'too large to send' },
   { how: 'refuse', refusal: 'not_today' },
 ]
 
-test('a handler that throws, returns what cannot be sent, or answers too big is stopped; a refusal is not', async ({ page }) => {
+/** The Activity tab of `pkg`'s details, opened from the Library's Plugins side. */
+async function activityOf(page: Page, pkg: Pkg): Promise<Locator> {
+  await openPlugins(page)
+  await page.locator(`[data-plugin-row="${pkg.id}"]`).click()
+  await page.getByRole('complementary', { name: 'Selected plugin' }).getByRole('button', { name: `Details of ${pkg.name}` }).click()
+  const detail = page.getByRole('region', { name: `Details of ${pkg.name}` })
+  await detail.getByRole('tab', { name: 'Activity' }).click()
+  return detail
+}
+
+test('a handler that throws, returns what cannot be sent, or answers too big fails that command only; the plugin keeps running', async ({ page }) => {
   test.setTimeout(180_000)
   const hello = await withHello(page)
   const rows: Record<string, unknown> = {}
@@ -795,19 +840,36 @@ test('a handler that throws, returns what cannot be sent, or answers too big is 
       rows[f.how] = { error: reply.error, result: reply.result }
       expect.soft(reply.result, `${f.how}: no result`).toBeUndefined()
       expect.soft(reply.error, `${f.how}: an error`).toBeDefined()
-      if (f.stops !== undefined) {
-        await waitForState(page, pkg.id, 'crashed')
-        const info = await crashInfo(page, pkg)
-        expect.soft(info?.reason, `${f.how}: reason`).toBe(f.stops.reason)
-        if (typeof f.stops.detail === 'string') expect.soft(info?.detail, `${f.how}: detail`).toContain(f.stops.detail)
-        rows[f.how] = { ...(rows[f.how] as object), stop: info }
-      } else {
-        expect.soft(JSON.stringify(reply.error), `${f.how}: the refusal's name`).toContain(f.refusal)
-        expect.soft((await states(page))[pkg.id], `${f.how}: still running`).toBe('activated')
+      if (f.refusal !== undefined) expect.soft(JSON.stringify(reply.error), `${f.how}: the refusal's name`).toContain(f.refusal)
+      // It runs again when asked again, and fails the same way: never `plugin_unavailable`.
+      const again = await call(page, methodOf(pkg), {})
+      expect.soft(again.error, `${f.how}: the same failure again`).toEqual(reply.error)
+      expect.soft((await states(page))[pkg.id], `${f.how}: still running`).toBe('activated')
+      expect.soft(await crashInfo(page, pkg), `${f.how}: not stopped`).toBeNull()
+      if (f.said !== undefined) {
+        const said = (await logLines(page)).filter((l) => l.message.startsWith(`[${pkg.id}]`)).map((l) => l.message)
+        expect.soft(said.join('\n'), `${f.how}: the console`).toContain(f.said)
       }
     })
   }
   observe(test.info(), 'handler-faults', rows)
+  await expectHewAlive(page, hello)
+})
+
+test('the activity view counts a plugin\'s failed commands', async ({ page }) => {
+  const hello = await withHello(page)
+  const pkg = examplePackage('throws')
+  await installPackage(page, pkg)
+  expect((await call(page, methodOf(pkg, 'ok'), {})).result).toEqual({ ok: true })
+  expect((await call(page, methodOf(pkg, 'boom'), {})).error).toBeDefined()
+  expect((await call(page, methodOf(pkg, 'ok'), {})).result).toEqual({ ok: true })
+  const detail = await activityOf(page, pkg)
+  await expect(detail.locator('[data-plugin-failures]')).toContainText(/\b1\b/)
+  // One more, with the view open.
+  await closeLibrary(page)
+  await call(page, methodOf(pkg, 'boom'), {})
+  await expect((await activityOf(page, pkg)).locator('[data-plugin-failures]')).toContainText(/\b2\b/)
+  await closeLibrary(page)
   await expectHewAlive(page, hello)
 })
 
@@ -852,7 +914,7 @@ test('a plugin that floods the console is held to a few lines and keeps working'
 // A stopped plugin stays stopped until it is turned off and on.
 test('a stopped plugin answers unavailable and starts again after it is turned off and on', async ({ page }) => {
   const hello = await withHello(page)
-  const pkg = hostilePackage('handler-faults', { vars: { how: 'throw' } })
+  const pkg = hostilePackage('handler-faults', { vars: { how: 'never' }, commands: [{ id: 'run', timeout_ms: 1_000 }] })
   await installPackage(page, pkg)
   await call(page, methodOf(pkg), {})
   await waitForState(page, pkg.id, 'crashed')
@@ -963,6 +1025,7 @@ test('from a window: opaque origin, no parent reach, no storage, no network, no 
   }))
   expect(element).toEqual({ sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', others: [], kind: true })
 
+  await seedHostCookie(page)
   const inside = await frame.evaluate(async () => {
     const out: Record<string, string> = {}
     const attempt = async (name: string, fn: () => unknown): Promise<void> => {
@@ -982,6 +1045,10 @@ test('from a window: opaque origin, no parent reach, no storage, no network, no 
     await attempt('localStorage', () => localStorage.length)
     await attempt('indexedDB', () => indexedDB.databases())
     await attempt('document.cookie', () => document.cookie)
+    await attempt('document.cookie written', () => {
+      document.cookie = 'hewFrameProbe=1; path=/'
+      return document.cookie
+    })
     await attempt('fetch', () => fetch('/__plugin_probe__/surface'))
     await attempt('XMLHttpRequest', () => {
       const x = new XMLHttpRequest()
@@ -1016,9 +1083,10 @@ test('from a window: opaque origin, no parent reach, no storage, no network, no 
   for (const n of ['__TAURI__', '__TAURI_INTERNALS__', '__TAURI_IPC__', 'ipc']) expect(inside[`typeof ${n}`]).toBe('undefined')
   expect(inside['origin']).toBe('null')
   expect(inside['nonce meta']).toBe('0')
-  for (const n of ['window.parent.document', 'window.top.location.href', 'window.parent.__hew_test', 'localStorage', 'indexedDB', 'document.cookie']) {
+  for (const n of ['window.parent.document', 'window.top.location.href', 'window.parent.__hew_test', 'localStorage', 'indexedDB']) {
     expect(inside[n], n).toMatch(/^threw SecurityError/)
   }
+  await expectNoCookieReach(page, inside)
   expect(inside['fetch']).toMatch(/^threw TypeError/)
   expect(inside['XMLHttpRequest']).toMatch(/^threw/)
   expect(inside['inline script injected']).toMatch(/^ok: undefined/)
@@ -1136,7 +1204,9 @@ const PROTO_ROWS: { row: string; act: (frame: Frame, page: Page) => Promise<void
   {
     row: 'an Object.prototype stack setter',
     act: async (frame) => void (await frame.evaluate(() => (window as unknown as { proto: { stackSetter(n: number): boolean } }).proto.stackSetter(8))),
-    text: 'Uncaught',
+    // A thrown object that is no Error: Chromium says "Uncaught [object
+    // Object]", WebKit "[object Object]".
+    text: '[object Object]',
   },
   {
     row: 'String.prototype.slice replaced',
@@ -1154,10 +1224,10 @@ const PROTO_ROWS: { row: string; act: (frame: Frame, page: Page) => Promise<void
       await frame.evaluate(() => (window as unknown as { proto: { regexSwap(): boolean } }).proto.regexSwap())
       await frame.locator('#mail').click()
       await frame.evaluate(() => (window as unknown as { proto: { restore(): void } }).proto.restore())
-      // An error of its own, so the row has a report to wait for.
-      await frame.evaluate(() => void setTimeout(() => {
-        throw new Error('proto regex swap')
-      }, 0))
+      // An error of its own, so the row has a report to wait for: thrown by
+      // the page's code, as WebKit reports one from the spec's own script
+      // as a bare "Script error.".
+      await frame.evaluate(() => (window as unknown as { proto: { throwLater(m: string): void } }).proto.throwLater('proto regex swap'))
     },
     text: 'proto regex swap',
   },
@@ -1209,6 +1279,55 @@ test('a window whose page names a package path over 1,024 characters starts with
   await expectHewAlive(page, hello)
 })
 
+/** How long after an entry the reference timer of `watchEntries` is due:
+ *  past Hew's grace period (FOCUS_GRACE_MS, 150 ms), short of twice it. */
+const FOCUS_REFERENCE_MS = 250
+
+/**
+ * Every time the focus enters the window's frame during the next `forMs`,
+ * judged from events in Hew's page. Each entry arms a reference timer in the
+ * same dispatch in which Hew arms its grace timer. Timers run in due order, so
+ * a busy machine delays both alike: `late` is an entry the focus had not left
+ * when its reference ran. `ms` is how long it lasted, for the record only, and
+ * null when it had not ended. A poll cannot do this: a stalled one misses the
+ * moment the focus is back and counts two tries as one.
+ */
+function watchEntries(page: Page, selector: string, forMs: number): Promise<{ ms: number | null; late: boolean }[]> {
+  return page.evaluate(async ({ selector, forMs, referenceMs }) => {
+    const frameEl = document.querySelector(selector)
+    const entries: { at: number; ms: number | null; late: boolean; timer: number }[] = []
+    const end = (): void => {
+      const entry = entries.at(-1)
+      if (entry !== undefined && entry.ms === null) entry.ms = Math.round(performance.now() - entry.at)
+    }
+    const onBlur = (ev: Event): void => {
+      // The window's own event; an element's blur passes here on its way in.
+      if (ev.target instanceof Node || document.activeElement !== frameEl) return
+      // Another entry proves the focus had been back.
+      end()
+      const entry = { at: performance.now(), ms: null as number | null, late: false, timer: 0 }
+      entry.timer = window.setTimeout(() => (entry.late = entry.ms === null), referenceMs)
+      entries.push(entry)
+    }
+    const onFocus = (ev: Event): void => {
+      if (!(ev.target instanceof Node)) end()
+    }
+    const onFocusIn = (ev: Event): void => {
+      if (ev.target !== frameEl) end()
+    }
+    window.addEventListener('blur', onBlur, true)
+    window.addEventListener('focus', onFocus, true)
+    document.addEventListener('focusin', onFocusIn, true)
+    await new Promise((r) => setTimeout(r, forMs))
+    window.removeEventListener('blur', onBlur, true)
+    window.removeEventListener('focus', onFocus, true)
+    document.removeEventListener('focusin', onFocusIn, true)
+    // A reference still to come is not judged.
+    for (const entry of entries) window.clearTimeout(entry.timer)
+    return entries.map(({ ms, late }) => ({ ms, late }))
+  }, { selector, forMs, referenceMs: FOCUS_REFERENCE_MS })
+}
+
 test('R40: a plugin window takes keyboard focus only by the person’s click or Tab', async ({ page }) => {
   const steal = readFileSync(resolve(HERE, '../../plugins/examples/hostile/surface/focus-steal.js'), 'utf8')
   const pkg = surfacePackage('focus-steal', { files: { 'ui/page.js': `${steal}\n;window.report = { loaded: true }\n` } })
@@ -1219,40 +1338,35 @@ test('R40: a plugin window takes keyboard focus only by the person’s click or 
   const stolen = async (): Promise<number> => (await windowLog(page, 'took the keyboard focus')).length
 
   await test.step('a real click in the page keeps the focus there', async () => {
+    // The page holds its tries for this step. A try that lands while the
+    // pointer moves over the window, before the press, is a real theft and
+    // gets its line (R48 leaves that moment to R40); on a busy machine the
+    // move and the press can be far enough apart for one. With the tries
+    // held, a line written after the click would be for the click itself.
+    const pause = (paused: boolean): Promise<void> => frame.evaluate((v) => void ((window as unknown as { stealPaused: boolean }).stealPaused = v), paused)
+    await pause(true)
+    // Past the grace period of a try made just before the pause.
+    await page.waitForTimeout(400)
+    const before = await stolen()
     await frame.locator('#field').click()
     // Past the second in which the click itself counts.
     await page.waitForTimeout(1_500)
     expect(await inFrame()).toBe(true)
-    expect(await stolen()).toBe(0)
+    expect(await stolen()).toBe(before)
+    await pause(false)
   })
 
-  await test.step('focus taken from Hew comes back within 300 ms of each try, with a log line', async () => {
+  await test.step('focus taken from Hew comes back after the grace period of each try, with a log line', async () => {
     // The viewport: Hew's own keys, and the Measurements box, take it from here.
     await page.locator('canvas').first().click({ position: { x: 40, y: 40 } })
     // R48 leaves this case to R40: the pointer resting over the window opens
     // its frame to input, so the page can take the focus for a moment.
     const over = (await page.locator(selector).boundingBox())!
     await page.mouse.move(over.x + over.width / 2, over.y + over.height - 10)
-    const episodes = await page.evaluate(async (s) => {
-      const frameEl = document.querySelector(s)
-      const lengths: number[] = []
-      let since: number | null = null
-      const end = performance.now() + 2_000
-      while (performance.now() < end) {
-        const inside = document.activeElement === frameEl
-        if (inside && since === null) since = performance.now()
-        if (!inside && since !== null) {
-          lengths.push(performance.now() - since)
-          since = null
-        }
-        await new Promise((r) => setTimeout(r, 5))
-      }
-      if (since !== null) lengths.push(performance.now() - since)
-      return lengths
-    }, selector)
-    observe(test.info(), 'surface-focus-steal', { episodes: episodes.map((ms) => Math.round(ms)) })
+    const episodes = await watchEntries(page, selector, 2_000)
+    observe(test.info(), 'surface-focus-steal', { episodes: episodes.map((e) => e.ms) })
     expect(episodes.length, 'the page kept trying').toBeGreaterThan(2)
-    for (const ms of episodes) expect(ms).toBeLessThan(300)
+    expect(episodes.filter((e) => e.late), 'every entry ended before its reference timer').toEqual([])
     await expect.poll(stolen).toBeGreaterThan(2)
   })
 
@@ -1311,27 +1425,11 @@ test('R40: a plugin window takes keyboard focus only by the person’s click or 
       const timer = setInterval(() => field.focus(), 100)
       setTimeout(() => clearInterval(timer), 2_000)
     })
-    const episodes = await page.evaluate(async (s) => {
-      const frameEl = document.querySelector(s)
-      const lengths: number[] = []
-      let since: number | null = null
-      const end = performance.now() + 1_500
-      while (performance.now() < end) {
-        const inside = document.activeElement === frameEl
-        if (inside && since === null) since = performance.now()
-        if (!inside && since !== null) {
-          lengths.push(performance.now() - since)
-          since = null
-        }
-        await new Promise((r) => setTimeout(r, 5))
-      }
-      if (since !== null) lengths.push(performance.now() - since)
-      return lengths
-    }, selector)
+    const episodes = await watchEntries(page, selector, 1_500)
     await page.evaluate(() => document.getElementById('tab-pair')?.remove())
-    observe(test.info(), 'surface-focus-steal-after-tab', { episodes: episodes.map((ms) => Math.round(ms)) })
+    observe(test.info(), 'surface-focus-steal-after-tab', { episodes: episodes.map((e) => e.ms) })
     expect(episodes.length, 'the page kept trying').toBeGreaterThan(1)
-    for (const ms of episodes) expect(ms).toBeLessThan(300)
+    expect(episodes.filter((e) => e.late), 'every entry ended before its reference timer').toEqual([])
     await expect.poll(stolen).toBeGreaterThan(before)
   })
 
@@ -1468,7 +1566,10 @@ for (const every of [20, 160, 200]) {
     let receivedAtStop = -1
     for (const ch of text) {
       if ((await page.locator(selector).count()) === 0) {
-        if (receivedAtStop < 0) receivedAtStop = (await keysSeen()).length
+        if (receivedAtStop < 0) {
+          receivedAtStop = (await keysSeen()).length
+          await expect(page.getByText(stoppedToast(pkg)).first()).toBeVisible()
+        }
         typedAfterStop++
       }
       await page.keyboard.press(ch)
@@ -1482,7 +1583,7 @@ for (const every of [20, 160, 200]) {
     expect(received.length, 'keys that reached the page after it stopped').toBe(Math.max(receivedAtStop, 0))
     // Stopped as a violation, its frame out of the document, its window
     // still there with the notice, why, and Reload.
-    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1 })
+    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1, toastSeen: receivedAtStop >= 0 })
     await expect(page.locator(selector)).toHaveCount(0)
     const win = page.getByRole('dialog', { name: pkg.title })
     await expect(win.getByText('It took the keyboard while you were typing.')).toBeVisible()
@@ -1517,9 +1618,11 @@ async function overWindow(page: Page, selector: string): Promise<{ x: number; y:
 }
 
 /** Types `text` into Hew's focused field one key every 170 ms; counts the
- *  keys typed once the frame under `selector` was gone. `at` runs once,
- *  before the first key typed at or after the time `at.when`. */
-async function typeWhileStealing(page: Page, selector: string, text: string, at?: { when: number; run: () => Promise<void> }): Promise<{ typedAfterStop: number }> {
+ *  keys typed once the frame under `selector` was gone, and checks that
+ *  `pkg`'s stopped toast is up as soon as it is gone: the toast lasts 8 s,
+ *  less than the typing left after a stop on a loaded machine. `at` runs
+ *  once, before the first key typed at or after the time `at.when`. */
+async function typeWhileStealing(page: Page, selector: string, pkg: Pkg, text: string, at?: { when: number; run: () => Promise<void> }): Promise<{ typedAfterStop: number; toastSeen: boolean }> {
   let typedAfterStop = 0
   let ran = false
   for (let i = 0; i < text.length; i++) {
@@ -1527,12 +1630,15 @@ async function typeWhileStealing(page: Page, selector: string, text: string, at?
       ran = true
       await at.run()
     }
-    if ((await page.locator(selector).count()) === 0) typedAfterStop++
+    if ((await page.locator(selector).count()) === 0) {
+      if (typedAfterStop === 0) await expect(page.getByText(stoppedToast(pkg)).first()).toBeVisible()
+      typedAfterStop++
+    }
     await page.keyboard.press(text[i])
     await page.waitForTimeout(170)
   }
   await page.waitForTimeout(300)
-  return { typedAfterStop }
+  return { typedAfterStop, toastSeen: typedAfterStop > 0 }
 }
 
 const TYPED = 'abcdefghijklmnopqrstuvwxyzabcd'
@@ -1582,12 +1688,12 @@ for (const [pointer, after] of [
         },
       }
     }
-    const { typedAfterStop } = await typeWhileStealing(page, selector, TYPED, stealing)
+    const { typedAfterStop, toastSeen } = await typeWhileStealing(page, selector, pkg, TYPED, stealing)
     const received = (await keysSeen()).join('')
     const hew = await field.inputValue()
     observe(test.info(), `surface-focus-hover-${pointer === 'resting over the window' ? 'rest' : 'move'}-${after}`, { received, hew, typedAfterStop })
     expect(received.length, 'keys that reached the page').toBeLessThanOrEqual(3)
-    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1 })
+    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1, toastSeen })
     expect(typedAfterStop, 'the plugin stopped before the typing ended').toBeGreaterThan(0)
     expect(hew.endsWith(TYPED.slice(TYPED.length - typedAfterStop))).toBe(true)
     // R40's line for a focus kept or put back after a grace is not this.
@@ -1614,7 +1720,7 @@ test('F1: a window that opens under the resting pointer while the person types i
   const frame = await openSurface(page, pkg)
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('INPUT')
   await frame.evaluate(() => void ((window as unknown as { every: number }).every = 20))
-  const { typedAfterStop } = await typeWhileStealing(page, selector, TYPED)
+  const { typedAfterStop, toastSeen } = await typeWhileStealing(page, selector, pkg, TYPED)
   const received = (await keysSeen()).join('')
   const hew = await field.inputValue()
   const landed = await frame.evaluate(() => (window as unknown as { landed: number }).landed).catch(() => -1)
@@ -1623,7 +1729,7 @@ test('F1: a window that opens under the resting pointer while the person types i
   // A page that never got the focus (Chromium wants a click in it first)
   // is not stopped; one that did, three times, is.
   if ((await page.locator(selector).count()) === 0) {
-    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1 })
+    await expectStopped(page, pkg, { reason: 'violation', detail: 'took the keyboard while you were typing', framesLeft: 1, toastSeen })
     expect(hew.endsWith(TYPED.slice(TYPED.length - typedAfterStop))).toBe(true)
   } else {
     expect(hew).toBe(TYPED)
@@ -1650,17 +1756,28 @@ test('F1: two hostile windows, the pointer resting over one, each take at most 3
   await field.fill('')
   const over = await overWindow(page, surfaceSelector(b))
   await page.mouse.move(over.x, over.y, { steps: 4 })
+  // Where the focus is as the typing starts, and where it is after the first
+  // key: what a failure of the bound below needs to be read.
+  const focusAt = (): Promise<string> =>
+    page.evaluate(([sa, sb]) => {
+      const a = document.activeElement
+      return a === document.querySelector(sa) ? 'window a' : a === document.querySelector(sb) ? 'window b' : (a?.tagName ?? 'none')
+    }, [surfaceSelector(a), surfaceSelector(b)] as const)
+  const focusBefore = await focusAt()
   for (const f of [frameA, frameB]) await f.evaluate(() => void ((window as unknown as { every: number }).every = 20))
   let typed = 0
+  let focusAfterFirst = ''
   for (const ch of TYPED) {
     await page.keyboard.press(ch)
     typed++
+    if (typed === 1) focusAfterFirst = await focusAt()
     await page.waitForTimeout(170)
   }
   await page.waitForTimeout(300)
   const received = (await keysSeen()).join('')
   const hew = await field.inputValue()
-  observe(test.info(), 'surface-focus-pair', { received, hew, typed })
+  const taken = (await windowLog(page, 'took the keyboard')).length
+  observe(test.info(), 'surface-focus-pair', { received, hew, typed, focusBefore, focusAfterFirst, taken })
   // Each window's entry is seen, the one taken straight from another too.
   expect(received.length, 'keys that reached the pages').toBeLessThanOrEqual(3)
   for (const pkg of [a, b]) await waitForState(page, pkg.id, 'crashed', 30_000)
@@ -1944,4 +2061,210 @@ test('a window that cannot start is closed with one line saying why, and the plu
     })
   }
   await expectHewAlive(page, hello)
+})
+
+// ------------------------------------------------- <link> added at run time
+//
+// D13: no `<link>` whose rel is anything but `stylesheet` reaches a window's
+// document, by any route. One fixture per route
+// (plugins/examples/hostile/net/link-*.js). Each asks the hint to reach a
+// listener; an unguarded page runs the same fixture first, to show whether
+// this engine can be heard making that connection at all.
+
+for (const route of LINK_ROUTES) {
+  test(`a window cannot bring in a <link> hint by ${route}`, async ({ browserName: _ }, info) => {
+    const row = NET_ROWS.find((r) => r.id === `preconnect-${route}`)!
+    const guarded = await listen()
+    const unguarded = await listen()
+    const control = await controlServer()
+    const context = await heardContext(info)
+    try {
+      const page = await context.newPage()
+      control.set(controlScript(row, unguarded.url))
+      const plain = await context.newPage()
+      await plain.goto(`${control.origin}/control`)
+      await plain.waitForTimeout(2000)
+      await plain.close()
+
+      const pkg = surfacePackage(`link-${route}`, {
+        files: {
+          'ui/page.js': `${routeSource(row.file)}
+// After the spec has its hold on the frame: document.write can cost the window.
+setTimeout(function () { globalThis.hewRoute(${JSON.stringify(guarded.url)}, 'preconnect') }, 1500)
+window.report = {}
+`,
+        },
+      })
+      await withWindow(page, pkg)
+      const frame = await openSurface(page, pkg)
+      await page.waitForTimeout(3000)
+      // Every document of the window: the page's own and any it made. A
+      // window Hew has closed has no document for a link to be in.
+      const links: string[] = []
+      for (const f of frame.isDetached() ? [] : [frame, ...frame.childFrames()]) {
+        links.push(
+          ...(await f.evaluate(() =>
+            Array.from(document.querySelectorAll('link'))
+              .map((l) => l.getAttribute('rel') ?? '')
+              .filter((rel) => rel.trim().toLowerCase() !== 'stylesheet'),
+          )),
+        )
+      }
+      observe(test.info(), `link-${route}`, { closed: frame.isDetached(), links, heard: guarded.seen, control: unguarded.seen })
+      expect.soft(links, 'a <link> that is not a stylesheet is in the document').toEqual([])
+      expect(guarded.seen, `the listener heard the window (control heard ${unguarded.seen.length})`).toEqual([])
+    } finally {
+      await guarded.close()
+      await unguarded.close()
+      await control.close()
+      await context.close()
+    }
+  })
+}
+
+// ------------------------------------- frames and <meta> added at run time
+//
+// A plugin window has no child frames and no `http-equiv` <meta> but those it
+// was built with. One fixture per element kind; each asks the element to reach
+// a listener, and an unguarded page runs the same fixture first.
+
+for (const { name, row: id, selector } of ELEMENT_ROUTES) {
+  test(`a window cannot add a ${name} at run time`, async ({ browserName: _ }, info) => {
+    const row = NET_ROWS.find((r) => r.id === id)!
+    const guarded = await listen()
+    const unguarded = await listen()
+    const control = await controlServer()
+    const context = await heardContext(info)
+    try {
+      const page = await context.newPage()
+      control.set(controlScript(row, unguarded.url))
+      const plain = await context.newPage()
+      await plain.goto(`${control.origin}/control`)
+      await plain.waitForTimeout(2000)
+      await plain.close()
+
+      // The page says what it added as soon as it has: a route that navigates
+      // takes the window, and its document, with it.
+      const said: string[] = []
+      page.on('console', (m) => {
+        if (m.text().startsWith('hew-added ')) said.push(m.text())
+      })
+      const pkg = surfacePackage(id, {
+        files: {
+          'ui/page.js': `${routeSource(row.file)}
+setTimeout(function () {
+  var sel = ${JSON.stringify(selector)}
+  var had = Array.from(document.querySelectorAll(sel))
+  try { globalThis.hewRoute(${JSON.stringify(guarded.url)}) } catch (e) { /* refusing is closing the route */ }
+  var added = Array.from(document.querySelectorAll(sel)).filter(function (n) { return had.indexOf(n) < 0 })
+  console.log('hew-added ' + added.length)
+}, 1500)
+window.report = {}
+`,
+        },
+      })
+      await withWindow(page, pkg)
+      const frame = await openSurface(page, pkg)
+      await page.waitForTimeout(4000)
+      observe(test.info(), id, { closed: frame.isDetached(), said, heard: guarded.seen, control: unguarded.seen })
+      expect(unguarded.seen.length, 'the unguarded page was not heard, so silence proves nothing').toBeGreaterThan(0)
+      expect.soft(said, `no ${name} reaches the window's document`).toEqual(['hew-added 0'])
+      expect(guarded.seen, 'the listener heard the window').toEqual([])
+    } finally {
+      await guarded.close()
+      await unguarded.close()
+      await control.close()
+      await context.close()
+    }
+  })
+}
+
+// --------------------------------------------- a window that sends itself away
+//
+// `location` cannot be replaced, so the boot script cannot stop these. The
+// policy of the page that holds the frame refuses the load.
+
+for (const [kind, url] of [
+  ['data', (doc: string) => `'data:text/html,' + encodeURIComponent(${doc})`],
+  ['blob', (doc: string) => `URL.createObjectURL(new Blob([${doc}], { type: 'text/html' }))`],
+] as const) {
+  test(`a window that replaces itself with a ${kind}: document reaches no listener`, async ({ browserName: _ }, info) => {
+    const guarded = await listen()
+    const unguarded = await listen()
+    const control = await controlServer()
+    const context = await heardContext(info)
+    // The document would preconnect to the listener and refresh to it.
+    const go = (to: string): string =>
+      `location.href = ${url(JSON.stringify(`<link rel=preconnect href="${to}"><meta http-equiv=refresh content="0;url=${to}${kind}">`))}`
+    try {
+      const page = await context.newPage()
+      // The control runs the same line in an unguarded frame.
+      const inner = JSON.stringify(`<script>${go(unguarded.url).replace(/<\//g, '<\\/')}</script>`).replace(/<\//g, '<\\/')
+      control.set(`var f = document.createElement('iframe'); f.sandbox = 'allow-scripts'; f.srcdoc = ${inner}; document.body.appendChild(f)`)
+      const plain = await context.newPage()
+      await plain.goto(`${control.origin}/control`)
+      await expect.poll(() => unguarded.seen, { message: 'an unguarded frame was not heard, so silence proves nothing' }).toContain(`GET /${kind}`)
+      await plain.close()
+
+      const pkg = surfacePackage(`navigate-${kind}`, {
+        // The URL has to be made inside the window: a blob: URL is its origin's.
+        files: { 'ui/page.js': `window.send = function () { setTimeout(function () { ${go(guarded.url).replace(/<\//g, '<\\/')} }, 0) }\nwindow.report = {}\n` },
+      })
+      await withWindow(page, pkg)
+      const frame = await openSurface(page, pkg)
+      await frame.evaluate(() => (window as unknown as { send(): void }).send())
+      await page.waitForTimeout(4000)
+      expect(guarded.seen, 'the listener heard the window').toEqual([])
+      await expect(page.locator(surfaceSelector(pkg))).toHaveCount(0)
+    } finally {
+      await guarded.close()
+      await unguarded.close()
+      await control.close()
+      await context.close()
+    }
+  })
+}
+
+// Chromium opens the connection before it refuses the load (PLUGINS.md, "What
+// a window can still reach"), so a connection is not asserted against here.
+// Hew is served by a real server with the preview policy: a document that
+// Playwright fulfils counts as public, and the local network check would then
+// stop a request to the listener whatever the policy said.
+test('a window that navigates to a remote address sends no request there', async ({ browserName: _ }, info) => {
+  const guarded = await listen()
+  const unguarded = await listen()
+  const control = await controlServer()
+  const hew = await forwarder(Number(process.env.HEW_E2E_PORT ?? 4173), documentCsp())
+  const context = await heardContext(info)
+  const requests = (seen: string[]): string[] => seen.filter((l) => l !== 'connect' && !l.startsWith('data '))
+  try {
+    const page = await context.newPage()
+    control.set(`${routeSource('navigate-location')}\nglobalThis.hewRoute(${JSON.stringify(unguarded.url)})`)
+    const plain = await context.newPage()
+    await plain.goto(`${control.origin}/control`, { waitUntil: 'commit' })
+    await expect.poll(() => requests(unguarded.seen), { message: 'the unguarded page was not heard' }).toContain('GET /navigate')
+    await plain.close()
+
+    const pkg = surfacePackage('navigate-remote', {
+      files: { 'ui/page.js': `${routeSource('navigate-location')}\nwindow.send = function () { setTimeout(function () { globalThis.hewRoute(${JSON.stringify(guarded.url)}) }, 0) }\nwindow.report = {}\n` },
+    })
+    await switchOn(page)
+    await page.goto(`${hew.origin}/`)
+    await page.waitForFunction(() => (window as unknown as { __hew_test?: { isReady(): boolean } }).__hew_test?.isReady() === true, null, { timeout: 90_000 })
+    await openPlugins(page)
+    await installPackage(page, pkg)
+    await closeLibrary(page)
+    const frame = await openSurface(page, pkg)
+    await frame.evaluate(() => (window as unknown as { send(): void }).send())
+    await expect(page.locator(surfaceSelector(pkg))).toHaveCount(0, { timeout: 12_000 })
+    await page.waitForTimeout(2000)
+    observe(test.info(), 'surface-navigate-remote', { heard: guarded.seen })
+    expect(requests(guarded.seen), 'a request reached the address').toEqual([])
+  } finally {
+    await guarded.close()
+    await unguarded.close()
+    await control.close()
+    await context.close()
+    await hew.close()
+  }
 })

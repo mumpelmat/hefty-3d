@@ -40,6 +40,7 @@ import {
   type LibraryScope,
 } from '../library/libraryModel'
 import { behaviorEnabled, loaderEnabled, previewBuild } from '../preview'
+import { usePluginsSwitch } from '../preview/usePluginsSwitch'
 import { pluginsSide, UpdateDot, useUpdateCount } from '../preview/loaderRoots'
 import { bundledProfiles, profileShapeOfBytes, profileThumbnailPng } from '../library/profiles'
 import type { LibraryCategory, LibraryFileEntry, LibraryItem, LibraryItemSummary } from '../library/types'
@@ -461,6 +462,7 @@ export function LibraryDialog({
 
   // The two sides of the window. Plugins exists only while its Preview
   // feature is on; its root draws everything below the switch and the search.
+  usePluginsSwitch() // redraws when the switch changes
   const pluginsRoot = previewBuild && loaderEnabled('plugins') ? pluginsSide : null
   const pluginUpdates = useUpdateCount()
   const [side, setSide] = useState<LibrarySide>('library')
@@ -470,6 +472,13 @@ export function LibraryDialog({
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
   const appliedSideSeqRef = useRef<number | null>(null)
   const showPlugins = pluginsRoot !== null && side === 'plugins'
+  // Switched off while on Plugins: that side is gone, and nothing it held
+  // still holds the dialog.
+  useEffect(() => {
+    if (pluginsRoot !== null) return
+    setSide('library')
+    setPluginsLocked(false)
+  }, [pluginsRoot])
 
   // Bytes are cached per file name (needed for every action callback); manage
   // mutations re-read the current bytes from the store instead (see
@@ -652,6 +661,8 @@ export function LibraryDialog({
   // on the subscription round-trip.
   useEffect(() => {
     clearTextureCache()
+    // An armed delete was asked of the old folder's item.
+    setDeleteConfirmFor(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folderPath])
 
@@ -925,7 +936,11 @@ export function LibraryDialog({
       return
     }
     if (!displayItems.some((i) => i.file.fileName === selectedFileName)) {
-      setSelectedFileName(displayItems[0].file.fileName)
+      // From the selection as it is when this applies: a tile clicked between
+      // the render and this effect keeps the person's choice.
+      setSelectedFileName((current) =>
+        displayItems.some((i) => i.file.fileName === current) ? current : displayItems[0].file.fileName,
+      )
     }
   }, [displayItems, selectedFileName])
 
@@ -1151,7 +1166,8 @@ export function LibraryDialog({
           { id: 'rename', label: t`Rename` },
           { id: 'collection', label: t`Add to Collection` },
           { id: 'sep1', label: '', separator: true },
-          { id: 'rerender', label: t`Re-render Thumbnail` },
+          // A material has no model to draw: its tile is the swatch.
+          ...(item.category !== 'material' ? [{ id: 'rerender', label: t`Re-render Thumbnail` }] : []),
           // Models are their own source, never extracted from another model
           // — Remove Source Info only ever applies to components/materials.
           ...(item.category !== 'model' && item.meta.sourceDoc !== undefined
@@ -1409,7 +1425,7 @@ export function LibraryDialog({
       setActionError(null)
     } catch (err) {
       const errorText = describeError(err)
-      setActionError(t`Couldn't save changes: ${errorText}`)
+      setActionError(t`Couldn't delete the item: ${errorText}`)
     }
   }
 
@@ -1712,6 +1728,7 @@ export function LibraryDialog({
         onClick={variant === 'modal' ? (e) => e.stopPropagation() : undefined}
         role={variant === 'modal' ? 'dialog' : 'region'}
         aria-modal={variant === 'modal' ? 'true' : undefined}
+        data-library-dialog=""
         aria-label={t`Library`}
       >
         {variant === 'modal' && (
@@ -2167,6 +2184,7 @@ export function LibraryDialog({
             onOpenAsDocument={() => handleOpenAsDocument(menuItem)}
             onAddToCollection={() => setSelectedFileName(menuItem.file.fileName)}
             onRename={() => setSelectedFileName(menuItem.file.fileName)}
+            canRerender={menuItem.category !== 'material'}
             onRerenderThumbnail={() => void handleRerenderThumbnail(menuItem)}
             onRemoveSourceInfo={() => handleRemoveSourceInfo(menuItem)}
             onReveal={() => void handleReveal(menuItem)}

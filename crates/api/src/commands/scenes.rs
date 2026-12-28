@@ -356,9 +356,16 @@ fn update(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
     // captures (docs/agents/HEW_API.md's Scenes section) rather than defaulting
     // to ALL — `update` re-snapshots the current set, it does not widen
     // it the way `add`'s from-scratch default does.
+    // A camera or display given here is captured too: asking for it by
+    // value is not the silent widening the default guards against.
     let props = match p.properties {
         Some(pp) => pp.into_scene_props(),
-        None => ctx.doc.scene(sid)?.props(),
+        None => {
+            let mut props = ctx.doc.scene(sid)?.props();
+            props.camera |= p.camera.is_some();
+            props.display |= p.display.is_some();
+            props
+        }
     };
     let camera_state = resolve_capture_camera(ctx, p.camera, props.camera)?;
     let display_state = p.display.map(DisplayParams::into_kernel);
@@ -485,6 +492,7 @@ mod tests {
         doc: &'a mut kernel::Document,
         host: &'a mut NoHost,
         tokens: &'a mut FaceTokens,
+        imported_bytes: &'a mut usize,
     ) -> Ctx<'a> {
         Ctx {
             doc,
@@ -492,6 +500,7 @@ mod tests {
             face_tokens: tokens,
             current_label: None,
             grant: &GRANT,
+            imported_bytes,
         }
     }
 
@@ -504,7 +513,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let added = call(&mut c, "hew.scenes.add", json!({})).expect("add succeeds");
         assert_eq!(added["name"], "Scene 1");
@@ -544,7 +554,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let added = call(
             &mut c,
@@ -575,7 +586,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         call(&mut c, "hew.scenes.add", json!({"name": "Alpha"})).expect("first add succeeds");
         let err = call(&mut c, "hew.scenes.add", json!({"name": "Alpha"})).unwrap_err();
@@ -590,7 +602,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let err = call(&mut c, "hew.scenes.add", json!({"name": "   "})).unwrap_err();
         match err {
@@ -604,7 +617,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let a = call(&mut c, "hew.scenes.add", json!({"name": "A"})).unwrap();
         let a_id = a["id"].as_str().unwrap().to_string();
@@ -651,7 +665,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         for (method, params) in [
             (
@@ -682,7 +697,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let added = call(
             &mut c,
@@ -724,7 +740,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
         let added = call(
             &mut c,
             "hew.scenes.add",
@@ -787,7 +804,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
         let added = call(&mut c, "hew.scenes.add", json!({})).unwrap();
         let id = added["id"].as_str().unwrap().to_string();
         call(
@@ -819,7 +837,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
         let err = call(
             &mut c,
             "hew.scenes.update",
@@ -834,7 +853,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         // A camera-only Scene: applying it must not report
         // hidden_object_ids/hidden_instance_ids at all.
@@ -864,7 +884,8 @@ mod tests {
         let mut doc = kernel::Document::new();
         let mut host = NoHost;
         let mut tokens = FaceTokens::new();
-        let mut c = ctx(&mut doc, &mut host, &mut tokens);
+        let mut imported = 0;
+        let mut c = ctx(&mut doc, &mut host, &mut tokens, &mut imported);
 
         let added = call(
             &mut c,

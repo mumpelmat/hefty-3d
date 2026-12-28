@@ -37,6 +37,7 @@ export const pushPullTool = defineTool({
     tool.setFaceEligibility(ctx.pushPullEligibility)
     // The pushed object's edges are redrawn above the ghost's tint.
     tool.setEdgeSource({ objectsGroup: ctx.objectsGroup, getInstanceGroup: (id) => ctx.getInstanceGroup(id) })
+    tool.setOnSharedShapeEdit((instance) => ctx.sharedShapeEdited?.(instance))
     return tool
   },
 })

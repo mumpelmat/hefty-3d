@@ -26,6 +26,8 @@ export interface DraftLog {
   moves: Array<[[number, number, number], [number, number, number]]>
   ended: number
   cancelled: number
+  /** Every `draft_twin_if_unchanged` call: the draft handle it was set on. */
+  twinFlags: bigint[]
 }
 
 export interface DraftMockOpts {
@@ -44,7 +46,7 @@ export interface DraftMockOpts {
 }
 
 export function draftMock(opts: DraftMockOpts = {}) {
-  const log: DraftLog = { begins: [], segments: [], curves: [], offsets: [], moves: [], ended: 0, cancelled: 0 }
+  const log: DraftLog = { begins: [], segments: [], curves: [], offsets: [], moves: [], ended: 0, cancelled: 0, twinFlags: [] }
   let next = 500n
   let open: { handle: bigint; objects: bigint[]; sketches: bigint[]; plane: number[] | null } | null = null
   let segmentCount = 0
@@ -87,6 +89,10 @@ export function draftMock(opts: DraftMockOpts = {}) {
       if (open === null || open.handle !== d) throw new Error('StaleDraft: no such draft')
       log.moves.push([[x, y, z], [tx, ty, tz]])
     }),
+    draft_stretch_vertex: vi.fn((d: bigint, x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+      if (open === null || open.handle !== d) throw new Error('StaleDraft: no such draft')
+      log.moves.push([[x, y, z], [tx, ty, tz]])
+    }),
     draft_add_segment: vi.fn((d: bigint, ax: number, ay: number, az: number, bx: number, by: number, bz: number) => {
       if (open === null || open.handle !== d) throw new Error('StaleDraft: no such draft')
       const n = segmentCount++
@@ -108,6 +114,12 @@ export function draftMock(opts: DraftMockOpts = {}) {
         regions_removed: () => new BigUint64Array([]),
         free: vi.fn(),
       }
+    }),
+    // Opt-in: when the draft ends having recorded nothing, wasm draws it
+    // again as a separate shape (duplicate-draw-twin D2). The mock only logs.
+    draft_twin_if_unchanged: vi.fn((d: bigint) => {
+      if (open === null || open.handle !== d) throw new Error('StaleDraft: no such draft')
+      log.twinFlags.push(d)
     }),
     draft_begin_curve: vi.fn(() => {
       log.curves.push({ kind: 'curve' })

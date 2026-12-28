@@ -33,7 +33,7 @@
 #
 # The browser suite. The whole chromium suite, in both builds, is CI's job:
 # it is serial by design (app/playwright.config.ts) and takes well over an
-# hour on one machine, where CI spreads it over eight runners. So this gate
+# hour on one machine, where CI spreads it over thirteen runners. So this gate
 # runs the smoke set and leaves the rest to CI, which blocks the merge on it
 # all the same. That makes the browser suite the second lane, after the
 # visual goldens, that a green run here does not fully predict. Run the whole
@@ -51,7 +51,7 @@
 #     here at all — if you touched the render path, or bumped three.js or
 #     Playwright, expect CI to have the last word, and regenerate through
 #     Actions ▸ Regen Visual Goldens rather than locally.
-#   - web E2E webkit: non-blocking, and run nightly rather than per push
+#   - web E2E webkit: blocks nothing, and is run nightly rather than per push
 #     (.github/workflows/e2e-webkit.yml), because its WebKitGTK/llvmpipe/Xvfb
 #     stack is not pinned by this repository. Run
 #     it yourself when touching the render path:
@@ -112,11 +112,13 @@ if [ "${SKIP_VERIFY:-0}" = "1" ]; then
   [ -f target/wasm-flavors/production/web/preview-build ] || scripts/wasm-flavors.sh build production web --no-opt
   [ -f target/wasm-flavors/preview/web/preview-build ] || scripts/wasm-flavors.sh build preview web --no-opt
   [ -f target/wasm-flavors/viewer/web/wasm_viewer_bg.wasm ] || scripts/wasm-flavors.sh build-viewer --no-opt
+  [ -f target/wasm-flavors/viewer-skp/web/wasm_viewer_bg.wasm ] || scripts/wasm-flavors.sh build-viewer-skp --no-opt
   # The viewer-embed specs serve app/dist-viewer, which nothing else here
   # builds. Its bundle reads the viewer kernel from app/src/wasm/pkg-viewer,
   # which `use` copies in (verify.sh's web lane ends the same way, on preview).
   scripts/wasm-flavors.sh use preview
   pnpm --dir app exec vite build -c vite.viewer.config.ts
+  pnpm --dir app exec vite build -c vite.viewer-skp.config.ts
   node app/scripts/check-viewer-bundle.mjs --no-budgets
 else
   echo "=== scripts/verify.sh (standard gate) ==="
@@ -135,7 +137,10 @@ fi
 # cache makes cargo refetch the entries the check needs: slower, but correct.
 # The cache is only a cache, and cargo rebuilds it.
 echo "=== cargo-deny (advisories, both trees) ==="
-DENY_VERSION="0.20.2"
+# The same pin the CI image installs.
+# shellcheck source=ci/pins.env
+. scripts/ci/pins.env
+DENY_VERSION="$CARGO_DENY_VERSION"
 HAVE_DENY="$(cargo-deny --version 2>/dev/null | awk '{print $2}' || true)"
 if [ "$HAVE_DENY" != "$DENY_VERSION" ]; then
   echo "verify-full: FAILED — cargo-deny is '${HAVE_DENY:-not installed}', pinned is '$DENY_VERSION'."

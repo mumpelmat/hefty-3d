@@ -41,7 +41,8 @@ import { MeasurementBox } from '../viewport/MeasurementBox'
 import { CAMERA_HANDOFF_TOOL_NAMES } from '../panels/cameraHandoffTools'
 import { nodeKey, type NodeRef, type SelectMode } from '../panels/treeModel'
 import { tagPathKey } from '../panels/tagModel'
-import { makeFileHost, UnsupportedFileError, type OpenPick } from '../io/fileHost'
+import { makeFileHost, UnsupportedFileError, type ImportReport, type OpenPick } from '../io/fileHost'
+import { ImportReportDialog } from '../panels/ImportReportDialog'
 import { anchorDownload, anchorDownloadAs } from '../io/webFileHost'
 import { stripKnownExtension } from '../io/docFormat'
 import { PrintSheet } from './PrintSheet'
@@ -79,6 +80,7 @@ import { isBetaBuild } from '../buildInfo'
 import { buildPartsSheetSections, totalPartCount } from './partsSheetModel'
 import { DocumentMenu } from './DocumentMenu'
 import { behaviorEnabled, loaderEnabled } from '../preview'
+import { usePluginsSwitch } from '../preview/usePluginsSwitch'
 import { shopPluginManager } from '../preview/loaderRoots'
 import type { ExtraPagesStore, PluginSheetStore, PluginToastLook, PluginUi, ToastShown, WhenAppState } from '../preview/loaderRoots'
 import { ACTION_TOAST_MS } from '../toastActions'
@@ -89,6 +91,9 @@ import { UnitPicker } from './UnitPicker'
 import { ScanSheet } from './ScanSheet'
 import { ViewsSheet } from './ViewsSheet'
 import { ReceiveConfirmSheet } from './ReceiveConfirmSheet'
+import { receiveSiteHandoffFile, siteHandoffRequested, stripSiteHandoffParam, type SiteHandoffFile, type SiteHandoffStatus } from '../io/siteHandoff'
+import { classifyDroppedFile } from '../io/dropRouting'
+import { createAfterModalSheets } from '../io/whenNoModalSheet'
 import { ScenePill } from './ScenePill'
 import { getSceneTransitions, SCENE_TRANSITION_MS } from '../settings/sceneTransitions'
 import { currentRealisticMaterials, subscribeRealisticMaterials } from '../settings/view'
@@ -355,6 +360,11 @@ export function ShopApp() {
   // state at all (it never mutates the document, so there is nothing to
   // save). `null` = nothing opened yet (the empty state below).
   const [docName, setDocName] = useState<string | null>(null)
+  // The report of a .skp open that has something to say (faces split into
+  // flat pieces, parts left out, or a file read only in part): a change Hew
+  // made on its own while reading is never silent (DEVELOPMENT.md rule 4).
+  // Shown with the main app's ImportReportDialog until dismissed.
+  const [skpReport, setSkpReport] = useState<ImportReport | null>(null)
   const documentMenuName = docName ?? t`Shop Mode`
   // The raw bytes behind whatever's currently loaded — kept around purely
   // so "Save a copy (.hew)" (docs/design/shop-mode.md §4's durable "Keep on
@@ -928,7 +938,12 @@ export function ShopApp() {
   // the dock and the Parts sheet (or a plugin's list): portrait only hides
   // them, so the dock's wrapper keeps its layout; landscape drops its sheet.
   const [pluginManagerOpen, setPluginManagerOpen] = useState(false)
+  usePluginsSwitch() // redraws when the switch changes
   const pluginManager = shopPluginManager !== null && loaderEnabled('plugins') ? shopPluginManager : null
+  // Switched off with the sheet up: the dock and Parts sheet come back.
+  useEffect(() => {
+    if (pluginManager === null) setPluginManagerOpen(false)
+  }, [pluginManager])
   const pluginUpdates = useShopUpdateCount()
   const pluginDot = pluginManager !== null && pluginUpdates > 0 ? pluginManager.UpdateDot : null
 
@@ -1053,6 +1068,9 @@ export function ShopApp() {
     dismissInspectInstant()
     setInspectPos(null)
     setIsolatedNode(null)
+    // The outgoing document's .skp import notice: a later clean open shows
+    // none (openSkpBytes sets the new one, if any, after this).
+    setSkpReport(null)
     // Scenes (docs/design/scenes.md §6): the PREVIOUS document's Scene
     // list/activation/drift belong to a sid space the new document reuses
     // for unrelated entities — reset before the new document's own list is
@@ -1441,6 +1459,7 @@ export function ShopApp() {
     onPluginPrint: behaviorEnabled('plugin-contributions') ? setPluginPrint : undefined,
     onPluginSheets: behaviorEnabled('plugin-contributions') ? setPluginSheets : undefined,
     hasDocument: () => docNameRef.current !== null,
+    appState: () => shopPluginApp(activeTool, activeContext),
   })
   const pluginHostRef = useRef(pluginHost)
   pluginHostRef.current = pluginHost
@@ -1481,23 +1500,43 @@ export function ShopApp() {
   // file's. A file the kernel refuses, at any step, leaves the earlier
   // document as it was. The name keeps its `.skp` (the title shows what was
   // opened).
-  const openSkpBytes = useCallback(async (liveScene: Scene, name: string, skpBytes: Uint8Array) => {
+  // Resolves true when the file opened, false when the kernel refused it (the
+  // toast has then said why); the site handoff replies from that answer.
+  const openSkpBytes = useCallback(async (liveScene: Scene, name: string, skpBytes: Uint8Array): Promise<boolean> => {
     // Kept for a bug report until the open lands (failedOpen.ts).
     // oxlint-disable-next-line lingui/no-unlocalized-strings -- bug-report bundle text, kept in English for the maintainer
     beginOpenAttempt({ name, label: 'SketchUp model (.skp)', bytes: skpBytes })
+    let raw: unknown
     let container: string | undefined
     try {
+      raw = liveScene.open_skp(skpBytes)
       // The report names the file's own version (`skp2023`), or `skp`.
-      container = (liveScene.open_skp(skpBytes) as { container?: string } | undefined)?.container
+      container = (raw as { container?: string } | undefined)?.container
     } catch (err: unknown) {
       openAttemptFailed(friendlyErrorText(err))
       const errorText = friendlyErrorText(err)
       showToast(t`Open failed: ${errorText}`)
-      return
+      return false
     }
     clearOpenAttempt()
     applyOpenedBytes(liveScene, name, new Uint8Array(liveScene.save()), container === undefined || container === '' ? 'skp' : container)
+    const report = skpReportToShow(raw)
+    if (report !== null) setSkpReport(report)
+    return true
   }, [showToast, applyOpenedBytes, t])
+
+  // A plugin package handed to Shop is never read or staged: it says where
+  // plugins are installed from (D26). A modal sheet stays in front.
+  const [afterSheets] = useState(createAfterModalSheets)
+  useEffect(() => () => afterSheets.cancel(), [afterSheets])
+  const noticesPackages = pluginManager !== null
+  const showPackageNotice = useCallback(() => {
+    showToast(t`Plugins are installed from the Library.`, {
+      isError: false,
+      aboveSheets: true,
+      actions: [{ label: t`Open Plugins`, run: () => afterSheets.run(() => setPluginManagerOpen(true)) }],
+    })
+  }, [showToast, afterSheets, t])
 
   const openDocument = useCallback(async () => {
     const liveScene = sceneRef.current
@@ -1508,6 +1547,10 @@ export function ShopApp() {
       pick = await fileHostRef.current.openAny()
     } catch (err: unknown) {
       if (err instanceof UnsupportedFileError) {
+        if (noticesPackages && classifyDroppedFile(err.fileName) === 'plugin-package') {
+          showPackageNotice()
+          return
+        }
         // The ledger code goes to the log, as the app's coded toasts do.
         LogStore.log.warn('tool', '[UnsupportedFileType] Hefty cannot open this kind of file.')
         showToast(t`Hefty cannot open this kind of file.`)
@@ -1543,7 +1586,69 @@ export function ShopApp() {
       return
     }
     applyOpenedBytes(liveScene, pick.name, pick.bytes)
-  }, [showToast, applyOpenedBytes, openSkpBytes, pulseIfHeld, t])
+  }, [showToast, applyOpenedBytes, openSkpBytes, pulseIfHeld, noticesPackages, showPackageNotice, t])
+
+  // ---------------------------------------------------------------- site handoff (D36)
+  // A page on a listed site opened this tab with `?handoff=1` and sends one
+  // file (io/siteHandoff.ts owns the protocol). The file waits behind any
+  // `#recv=` sheet, and only a .hew or .skp gets the confirmation.
+  const siteHandoffBootRef = useRef(false)
+  const [pendingHandoff, setPendingHandoff] = useState<SiteHandoffFile | null>(null)
+  useEffect(() => {
+    if (scene === null || siteHandoffBootRef.current) return
+    siteHandoffBootRef.current = true
+    if (!new URLSearchParams(window.location.search).has('handoff')) return
+    // The listener starts (and `ready` goes out) while the parameter is still
+    // in the address: receiveSiteHandoffFile reads it, so it runs first. The
+    // parameter goes whenever it was present, as the editor does.
+    const waiting = siteHandoffRequested() ? receiveSiteHandoffFile() : null
+    stripSiteHandoffParam()
+    if (waiting === null) return
+    void waiting.then((file) => {
+      if (file === null) return
+      const kind = classifyDroppedFile(file.name)
+      if (kind !== 'open' && kind !== 'import-skp') {
+        // The ledger code goes to the log, as the picker's refusal does.
+        LogStore.log.warn('tool', '[UnsupportedFileType] Hefty cannot open this kind of file.')
+        showToast(t`Hefty cannot open this kind of file.`)
+        file.reply('unsupported')
+        return
+      }
+      setPendingHandoff(file)
+    })
+  }, [scene, showToast, t])
+
+  const cancelHandoff = useCallback(() => {
+    const file = pendingHandoff
+    setPendingHandoff(null)
+    file?.reply('declined')
+  }, [pendingHandoff])
+
+  // The person confirmed the site's file: it opens the way a picked one does,
+  // read-only, and the site hears how it ended.
+  const confirmHandoff = useCallback(async () => {
+    if (pulseIfHeld()) return
+    const file = pendingHandoff
+    const liveScene = sceneRef.current
+    if (file === null || liveScene === null) return
+    setPendingHandoff(null)
+    let status: SiteHandoffStatus = 'failed'
+    try {
+      if (classifyDroppedFile(file.name) === 'import-skp') {
+        status = (await openSkpBytes(liveScene, file.name, file.bytes)) ? 'opened' : 'failed'
+      } else {
+        const loaded = loadUserHewBytes(liveScene, file.name, file.bytes)
+        if (loaded.ok) {
+          applyOpenedBytes(liveScene, file.name, file.bytes)
+          status = 'opened'
+        } else {
+          showToast(friendlyErrorText(loaded.error))
+        }
+      }
+    } finally {
+      file.reply(status)
+    }
+  }, [pendingHandoff, pulseIfHeld, openSkpBytes, applyOpenedBytes, showToast])
 
   // Offline recents (design §"Offline recents"): tap a row in the empty
   // state's Recents list. The bytes are already in hand (IndexedDB, not a
@@ -2242,7 +2347,17 @@ export function ShopApp() {
   }, [hintsAllowed, activeHint, hintDotScreen])
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: 'var(--shop-dock)' }}>
+    <div
+      style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: 'var(--shop-dock)' }}
+      // Only a dropped plugin package is taken; any other drop is left to
+      // the browser.
+      onDragOver={noticesPackages ? (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() } : undefined}
+      onDrop={noticesPackages ? (e) => {
+        if (!Array.from(e.dataTransfer.files).some((f) => classifyDroppedFile(f.name) === 'plugin-package')) return
+        e.preventDefault()
+        showPackageNotice()
+      } : undefined}
+    >
       {/* Fullscreen viewport — canvas full-bleed behind every chrome overlay
           below (design §1 "Status bar area"). Everything else (top strip,
           isolate banner, the fused dock+sheet, toasts, the empty state) is
@@ -2494,6 +2609,15 @@ export function ShopApp() {
           onOpen={confirmReceive}
           blockedReason={busyReason}
         />
+        {/* A site handoff (D36) waits until no `#recv=` sheet is open. */}
+        <ReceiveConfirmSheet
+          name={pendingReceive === null && pendingHandoff !== null ? pendingHandoff.name : null}
+          from={pendingHandoff?.host}
+          orientation={orientation}
+          onCancel={cancelHandoff}
+          onOpen={() => void confirmHandoff()}
+          blockedReason={busyReason}
+        />
 
         {/* Top strip (design §1, split per the maintainer-approved "Idea 2"):
             a charcoal pill (mark + doc name — now itself a button opening
@@ -2578,6 +2702,10 @@ export function ShopApp() {
           extraRows={[...pluginSheetRows(), ...shopPluginExtras('shop.document')]}
           onRunExtra={runShopPluginItem}
         />
+
+        {skpReport !== null && (
+          <ImportReportDialog report={skpReport} opened shop onClose={() => setSkpReport(null)} />
+        )}
 
         {/* Print… (docs/design/design-spec/printing SPEC.md §4): the phone
             Print sheet — Save PDF… primary (exact pages via the share sheet
@@ -2896,7 +3024,7 @@ export function ShopApp() {
                 position: 'absolute',
                 bottom: hasDocument ? `${sheetHeightPx + 12}px` : 'max(20px, calc(env(safe-area-inset-bottom) + 12px))',
                 left: 0, right: LANDSCAPE_RAIL_CLEARANCE_CSS,
-                zIndex: 45, display: 'flex', justifyContent: 'center', pointerEvents: 'none',
+                zIndex: toast.look?.aboveSheets === true ? 3100 : 45, display: 'flex', justifyContent: 'center', pointerEvents: 'none',
               }}
             >
               <div className={toast.leaving ? 'shop-toast-out' : 'shop-toast-in'} style={{ ...toastContentStyle, ...toastLookStyle(toast.look) }}>
@@ -2912,7 +3040,7 @@ export function ShopApp() {
                 ...toastLookStyle(toast.look),
                 position: 'absolute', left: '50%', transform: 'translate(-50%, 0)',
                 bottom: hasDocument ? `${sheetHeightPx + DOCK_ROW_HEIGHT_PX}px` : 'max(24px, calc(env(safe-area-inset-bottom) + 16px))',
-                zIndex: 45,
+                zIndex: toast.look?.aboveSheets === true ? 3100 : 45,
               }}
             >
               {toast.message}
@@ -3159,5 +3287,37 @@ const emptyGhostButtonStyle: React.CSSProperties = {
   fontFamily: 'var(--font-family-ui)', fontSize: '15px', fontWeight: 600,
 }
 
+const NO_HEALTH: ImportReport['health'] = {
+  objects: 0,
+  solids: 0,
+  flat_sheets: 0,
+  bent_sheets: 0,
+  cappable: 0,
+  holes: 0,
+  mixed: 0,
+  non_manifold: 0,
+  seam_families: 0,
+}
 
-
+/** The report `open_skp` returned, filled out to a whole `ImportReport`,
+ *  when it has something a person must be told: faces split into flat
+ *  pieces, parts left out, or a file read only in part. `null` otherwise
+ *  (a clean open says nothing), and for a missing or partial report. */
+function skpReportToShow(raw: unknown): ImportReport | null {
+  if (raw === null || typeof raw !== 'object') return null
+  const r = raw as Partial<ImportReport>
+  const report: ImportReport = {
+    objects_created: r.objects_created ?? 0,
+    lines_added: r.lines_added ?? 0,
+    watertight: r.watertight ?? 0,
+    leaky: r.leaky ?? 0,
+    health: r.health ?? NO_HEALTH,
+    skipped: r.skipped ?? [],
+    textures_missing: r.textures_missing ?? [],
+    warnings: r.warnings ?? [],
+    incomplete: r.incomplete,
+    faces_split: r.faces_split,
+  }
+  const tell = (report.faces_split ?? 0) > 0 || report.skipped.length > 0 || report.incomplete === true
+  return tell ? report : null
+}

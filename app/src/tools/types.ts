@@ -37,7 +37,7 @@ export type EditContext =
  *  any in-progress gesture, mirroring the old `setActiveContext`'s
  *  re-assertion guard) or a no-op re-push of the same context. */
 /** Why a typed value is shown in the error color (lost-actions D32, D33). */
-export type BlockedEntryCode = 'RetypeEnded' | 'TypedZeroDistance' | 'TypedValueUnused'
+export type BlockedEntryCode = 'RetypeEnded' | 'TypedZeroDistance' | 'TypedValueUnused' | 'NonUniformInstance' | 'NotInPlane'
 export type BlockedEntry = { code: BlockedEntryCode; reason: string }
 
 /** The one measurement callback every tool reports through (D32). `frozen`
@@ -95,6 +95,17 @@ export interface Snap {
    *  from it. `object`/`element` (or `sketch`/`sketchRegion`) still name
    *  the first of the two faces, the line's owner of record. */
   meetingLine?: [[number, number, number], [number, number, number]]
+  /** Set on a snap of a detached sketch edge (a twin) whose edge tied an
+   *  Object edge in this query (the kernel's `yielded_object_edge`); the
+   *  point lies on the Object edge named here. Also set on a detached
+   *  sketch's Endpoint snap that lies on an Object edge (within the tie
+   *  depth). Never set on an ordinary sketch's endpoint on its own
+   *  provenance, or under an axis lock. `object`/`element` still name the
+   *  twin, so a pick sees the separate shape; the draw tools read these
+   *  through `objectBoundaryOf` to find the face the point belongs to. */
+  yieldedObject?: bigint
+  yieldedElement?: bigint
+  yieldedInstance?: bigint
   object?: bigint
   /** Placing component instance handle, when the snap came from instanced
    *  geometry (pairs with `object`). */
@@ -430,6 +441,15 @@ export interface Tool {
   snapConstraint?(ray?: Ray): SnapConstraint | null
 
   /**
+   * (optional) Whether Shift is holding this gesture to a direction, so that
+   * a shifted digit is read by its physical key (`viewport/shiftEntryKey.ts`).
+   */
+  shiftLockEngaged?(): boolean
+
+  /** (optional) The value typed so far, which says what a shifted mark can
+   *  mean (`viewport/shiftEntryKey.ts`). */
+  typedEntry?(): string
+  /**
    * (optional) The reference edge (`referenceEdge.ts`): non-null while a
    * gesture is under way that can snap parallel to an edge the cursor rests
    * on for a second. With an `anchor`, the Viewport offers the cursor the
@@ -437,6 +457,11 @@ export interface Tool {
    * its own from `setReferenceEdge` (Rotate's angle, the draw tools).
    */
   referenceEdgeGesture?(): ReferenceEdgeGesture | null
+
+  /** (optional) Whether the gesture under way can ever snap to an edge running
+   *  along `dir`; an edge it cannot is neither caught nor shown. Absent: it
+   *  can. */
+  canSnapToEdge?(dir: [number, number, number]): boolean
 
   /** (optional) The reference edge caught during the gesture, or null when
    *  it is dropped (the gesture ended, or none is caught yet). */
@@ -462,6 +487,15 @@ export interface Tool {
    * `'hasArmedGesture' in tool`.
    */
   hasArmedGesture?(): boolean
+
+  /**
+   * (optional) Called by the app before a context change (enter, crumb,
+   * exit to Model) ahead of the `hasArmedGesture` guard. A tool whose only
+   * armed state is a chain held for a retype window ends it here, flushing
+   * its work into the context that is still current, so the tool reads idle
+   * and the change proceeds. Returns true when it settled something.
+   */
+  settleForContextChange?(): boolean
 
   /**
    * (optional) Per-key refinement of `capturingInput`: whether THIS key
@@ -592,6 +626,13 @@ export interface Tool {
   onPointerScreenMove?(xPx: number, yPx: number): void
 
   /**
+   * (optional) The buttons held on a real pointer move, called before
+   * `onPointerMove`. A tool that previews while pressed learns here that the
+   * release was lost (window switch, release over another surface).
+   */
+  onPointerButtons?(buttons: number): void
+
+  /**
    * (optional) Raw canvas-relative CSS-pixel pointer position at a genuine
    * left-button pointerDOWN, called alongside `onPointerDown` (both fire).
    * Pairs with `onPointerRawMove` for a screen-space drag gesture that needs
@@ -621,13 +662,22 @@ export interface Tool {
    * coincidence check) must drop that cached state here — an undo can
    * remove the very segments it describes, leaving a phantom that no
    * longer corresponds to real geometry and can misfire against a
-   * perfectly legitimate later action. This does NOT reset the gesture
-   * itself (`planeStage`/`faceStage` stay anchored) — only stale
-   * descriptions of committed geometry are invalidated; unlike
-   * `onDocumentReset`, the tool is not rewound to idle. Feature-detected
-   * with `'onHistoryChanged' in tool`.
+   * perfectly legitimate later action. A tool whose gesture stands on
+   * geometry the undo or redo removed or moved (the face, drawing or path it
+   * started on) also ends that gesture here, since its next click could only
+   * be refused. A gesture whose anchor still stands goes on; unlike
+   * `onDocumentReset`, this never rewinds a tool that can continue.
+   * Feature-detected with `'onHistoryChanged' in tool`.
    */
   onHistoryChanged?(): void
+
+  /**
+   * (optional) The browser cancelled the pointer whose press reached this
+   * tool (a system gesture took the touch or pen), so no release will come.
+   * A tool that commits on release drops its drag here. Feature-detected
+   * with `'onPointerCancel' in tool`.
+   */
+  onPointerCancel?(): void
 
   /**
    * (optional) The app selection changed while this tool is active. Tools

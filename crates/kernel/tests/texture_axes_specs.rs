@@ -93,17 +93,74 @@ fn with_manifest(bytes: &[u8], patch: impl FnOnce(&mut Value)) -> Vec<u8> {
     raw::write_zip(&zip)
 }
 
-/// `doc` as a release from before the feature would have written it.
+/// `doc` as a release from before the feature would have written it: the
+/// manifest's text without the members the feature adds, everything else as
+/// the writer laid it out.
 fn older_file(doc: &Document) -> Vec<u8> {
-    with_manifest(&doc.save(), |m| {
-        let m = m.as_object_mut().unwrap();
-        m.remove("features");
-        m.remove("needs_hew");
-        m.insert("format_version".into(), 33.into());
-        for o in m["objects"].as_array_mut().unwrap() {
-            o.as_object_mut().unwrap().remove("texture_axes");
+    let mut zip = raw::read_zip(&doc.save()).unwrap();
+    let entry = zip.iter_mut().find(|(n, _)| n == "manifest.json").unwrap();
+    let mut text = String::from_utf8(entry.1.to_vec()).unwrap();
+    for key in ["texture_axes", "features", "needs_hew"] {
+        while let Some(at) = text.find(&format!("\"{key}\":")) {
+            remove_member(&mut text, at);
         }
-    })
+    }
+    let text = text.replace("\"format_version\": 34", "\"format_version\": 33");
+    entry.1 = text.into_bytes();
+    raw::write_zip(&zip)
+}
+
+/// Removes the object member whose key starts at `at`, with the comma that
+/// parted it from the one before. It is never the first of its object, and
+/// no string in it holds a bracket.
+fn remove_member(text: &mut String, at: usize) {
+    let comma = text[..at].rfind(',').expect("a member before it");
+    let mut depth = 0;
+    let end = text[at..]
+        .char_indices()
+        .find(|&(_, c)| {
+            match c {
+                '{' | '[' => depth += 1,
+                '}' | ']' if depth > 0 => depth -= 1,
+                ',' | '}' | ']' if depth == 0 => return true,
+                _ => {}
+            }
+            false
+        })
+        .map(|(i, _)| at + i)
+        .expect("the member ends");
+    // Up to the comma or the closing line that follows.
+    let end = text[..end].trim_end().len();
+    text.replace_range(comma..end, "");
+}
+
+/// Every entry of the two files is the same, byte for byte. The manifest's
+/// `app_version` names the build that wrote it and is left out; the
+/// manifest's text is compared, so key order and number form count.
+fn assert_same_file(was: &[u8], now: &[u8]) {
+    let entries = |bytes: &[u8]| -> Vec<(String, Vec<u8>)> {
+        raw::read_zip(bytes)
+            .unwrap()
+            .into_iter()
+            .map(|(name, data)| {
+                if name != "manifest.json" {
+                    return (name.to_string(), data.to_vec());
+                }
+                let text = String::from_utf8(data.to_vec()).unwrap();
+                let kept: Vec<&str> = text
+                    .lines()
+                    .filter(|l| !l.trim_start().starts_with("\"app_version\""))
+                    .collect();
+                (name.to_string(), kept.join("\n").into_bytes())
+            })
+            .collect()
+    };
+    let (was, now) = (entries(was), entries(now));
+    assert_eq!(was.len(), now.len());
+    for (a, b) in was.iter().zip(&now) {
+        assert_eq!(a.0, b.0);
+        assert!(a.1 == b.1, "{} differs", a.0);
+    }
 }
 
 const FRONT: Vec3 = Vec3 {
@@ -219,6 +276,29 @@ fn a_solid_painted_after_it_was_turned_starts_upright() {
     doc.undo().unwrap();
     doc.redo().unwrap();
     assert!(top_is(shown(&doc, o, FRONT), UP), "redo renews it too");
+}
+
+/// The Paint tool's click paints a logical face, one undo step like every
+/// other paint, and starts the axes afresh like every other paint.
+#[test]
+fn a_click_with_the_paint_tool_starts_a_turned_solid_upright() {
+    let mut doc = Document::new();
+    let o = boxed(&mut doc, 0.0, 1.0);
+    let m = brick(&mut doc, "brick", SIZE);
+    let t = Transform::rotation(v(0.0, 1.0, 0.0), 0.5).unwrap();
+    doc.transform_object(o, &t).unwrap();
+    let before = doc.save();
+    let depth = doc.undo_depth();
+    let front = facing(&doc, o, FRONT);
+    doc.paint_logical_face(o, front, Some(m)).unwrap();
+    assert!(top_is(shown(&doc, o, FRONT), UP));
+    assert_eq!(doc.undo_depth(), depth + 1);
+    let painted = doc.save();
+    doc.undo().unwrap();
+    assert_eq!(doc.save(), before);
+    doc.redo().unwrap();
+    assert_eq!(doc.save(), painted);
+    assert!(top_is(shown(&doc, o, FRONT), UP));
 }
 
 #[test]
@@ -338,6 +418,7 @@ fn an_older_file_looks_as_it_did_and_keeps_its_bytes() {
     assert_eq!((lay.s, lay.t), (u * (1.0 / SIZE[0]), w * (1.0 / SIZE[1])));
     assert_eq!(manifest(&read.save())["format_version"], 33);
     assert!(manifest(&read.save()).get("features").is_none());
+    assert_same_file(&old, &read.save());
     // Moved, it takes the old lay along, and the file says so.
     let t = Transform::translation(v(0.1, 0.0, 0.2));
     read.transform_object(o, &t).unwrap();
@@ -427,4 +508,127 @@ fn a_file_from_before_the_feature_is_written_back_without_it() {
     assert_eq!(was["format_version"], now["format_version"]);
     assert_eq!(was["objects"], now["objects"]);
     assert!(now.get("features").is_none());
+    assert_same_file(bytes, &doc.save());
+}
+
+/// A texture a placement passes down lies by the older rule in an older
+/// file too, and that file keeps its bytes.
+#[test]
+fn an_older_component_painted_as_a_whole_keeps_its_look_and_bytes() {
+    let mut doc = Document::new();
+    let o = boxed(&mut doc, 0.0, 1.0);
+    let m = brick(&mut doc, "brick", SIZE);
+    let (_, inst, _) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+    doc.set_instance_material(inst, Some(m)).unwrap();
+    let old = older_file(&doc);
+    let read = Document::load(&old).unwrap();
+    let def = read.instance_def(read.instance_ids()[0]).unwrap();
+    let NodeId::Object(member) = read.def_member_nodes(def).unwrap()[0] else {
+        panic!("one solid is in it");
+    };
+    let (u, w) = kernel::triangulate::plane_basis(FRONT);
+    let lay = shown(&read, member, FRONT);
+    assert_eq!((lay.s, lay.t), (u * (1.0 / SIZE[0]), w * (1.0 / SIZE[1])));
+    assert_same_file(&old, &read.save());
+}
+
+#[test]
+fn a_cut_wall_does_not_read_mirrored() {
+    let mut doc = Document::new();
+    let a = boxed(&mut doc, 0.0, 3.0);
+    let b = boxed(&mut doc, 1.0, 0.5);
+    let m = brick(&mut doc, "brick", SIZE);
+    doc.set_object_material(a, Some(m)).unwrap();
+    for f in [v(1.0, 0.0, 0.0), v(-1.0, 0.0, 0.0), FRONT, -FRONT] {
+        let face = facing(&doc, b, f);
+        doc.paint_face(b, face, Some(m)).unwrap();
+    }
+    // Tipped, so the walls it leaves show a lay of their own.
+    let turn = Transform::rotation(v(1.0, 0.0, 0.0), 0.5).unwrap();
+    let about = Transform::translation(v(-1.25, -0.5, -0.5))
+        .then(&turn)
+        .then(&Transform::translation(v(1.25, 0.5, 0.5)));
+    doc.transform_object(b, &about).unwrap();
+    let out = doc.boolean(BooleanOp::Subtract, a, b).unwrap().0;
+    let obj = doc.object(out).unwrap();
+    let mut framed = 0;
+    for f in obj.faces().values() {
+        if let Some(frame) = f.uv_frame {
+            framed += 1;
+            assert!(frame.s.cross(frame.t).dot(f.plane.normal()) > 0.0);
+        }
+    }
+    assert!(framed > 0, "the turned cutter's walls hold their own lay");
+}
+
+#[test]
+fn a_new_material_on_an_older_placement_starts_upright() {
+    let mut doc = Document::new();
+    let o = boxed(&mut doc, 0.0, 1.0);
+    let m = brick(&mut doc, "brick", SIZE);
+    brick(&mut doc, "tiles", SIZE);
+    let (_, inst, _) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+    doc.set_instance_material(inst, Some(m)).unwrap();
+    let mut read = Document::load(&older_file(&doc)).unwrap();
+    let inst = read.instance_ids()[0];
+    let tiles = read.materials().keys().nth(1).unwrap();
+    let def = read.instance_def(inst).unwrap();
+    let NodeId::Object(member) = read.def_member_nodes(def).unwrap()[0] else {
+        panic!("one solid is in it");
+    };
+    read.set_instance_material(inst, Some(tiles)).unwrap();
+    assert!(top_is(shown(&read, member, FRONT), UP));
+}
+
+#[test]
+fn a_grouped_cutter_leaves_no_mirrored_wall() {
+    let mut doc = Document::new();
+    let a = boxed(&mut doc, 0.0, 6.0);
+    let first = boxed(&mut doc, 1.0, 0.5);
+    let second = boxed(&mut doc, 3.0, 0.5);
+    let m = brick(&mut doc, "brick", SIZE);
+    doc.set_object_material(a, Some(m)).unwrap();
+    for b in [first, second] {
+        for f in [v(1.0, 0.0, 0.0), v(-1.0, 0.0, 0.0)] {
+            let face = facing(&doc, b, f);
+            doc.paint_face(b, face, Some(m)).unwrap();
+        }
+    }
+    // Only the second is tipped, so the two differ inside the group.
+    let turn = Transform::rotation(v(1.0, 0.0, 0.0), 0.5).unwrap();
+    let about = Transform::translation(v(-3.25, -0.5, -0.5))
+        .then(&turn)
+        .then(&Transform::translation(v(3.25, 0.5, 0.5)));
+    doc.transform_object(second, &about).unwrap();
+    let group = doc
+        .group_nodes(&[NodeId::Object(first), NodeId::Object(second)])
+        .unwrap()
+        .0;
+    let (out, _) = doc
+        .boolean_nodes(BooleanOp::Subtract, NodeId::Object(a), NodeId::Group(group))
+        .unwrap();
+    // The slots go right through, so more than one solid may come of it.
+    let solids = match out {
+        NodeId::Object(o) => vec![o],
+        NodeId::Group(g) => doc
+            .group_members(g)
+            .unwrap()
+            .into_iter()
+            .filter_map(|n| match n {
+                NodeId::Object(o) => Some(o),
+                _ => None,
+            })
+            .collect(),
+        _ => panic!("solids come of it"),
+    };
+    let mut framed = 0;
+    for o in solids {
+        for f in doc.object(o).unwrap().faces().values() {
+            if let Some(frame) = f.uv_frame {
+                framed += 1;
+                assert!(frame.s.cross(frame.t).dot(f.plane.normal()) > 0.0);
+            }
+        }
+    }
+    assert!(framed > 0, "the tipped cutter's walls hold their own lay");
 }

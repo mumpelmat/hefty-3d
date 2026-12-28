@@ -23,11 +23,7 @@ fn the_view_has_this_shape() {
     let mut alpha = plugin(
         A,
         vec![with(
-            with(
-                ver("1.1.0"),
-                "optionalPermissions",
-                json!(["network:a.example.com"]),
-            ),
+            with(ver("1.1.0"), "optionalPermissions", json!(["clipboard"])),
             "requires",
             json!([{ "id": B, "range": ">=1.0.0" }]),
         )],
@@ -59,10 +55,10 @@ fn the_view_has_this_shape() {
                     "offer": { "kind": "install", "version": "1.1.0", "needsPlugins": [] },
                     "permissions": [{ "name": "model.read", "text": READ }],
                     "optional": [{
-                        "name": "network:a.example.com",
-                        "text": "Connect to a.example.com (checked by Hefty)"
+                        "name": "clipboard",
+                        "text": "Read and write the clipboard"
                     }],
-                    "warnings": ["Can send what it reads from your model to a.example.com."]
+                    "warnings": []
                 },
                 {
                     "id": B,
@@ -154,11 +150,18 @@ fn rows_without_a_plugin_or_an_offer_are_left_out() {
         source: SourceKind::Dir,
         ..inst(A, "1.0.0")
     };
-    // A developer folder has no row; a delisted plugin that is not
-    // installed and a plugin with only held versions have none either.
+    // A developer folder keeps its listed row, with the Folder offer, and
+    // has no installed entry; a delisted plugin that is not installed and
+    // a plugin with only held versions have no row.
     let view = build_view(Some(&l), &[folder], &running());
-    assert!(view.plugins.is_empty(), "{:?}", view.plugins);
+    let rows: Vec<(&str, OfferKind)> = view
+        .plugins
+        .iter()
+        .map(|p| (p.id.as_str(), p.offer.kind))
+        .collect();
+    assert_eq!(rows, [(A, OfferKind::Folder)]);
     assert!(view.installed.is_empty(), "{:?}", view.installed);
+    assert_eq!(view.updates, 0);
 
     // Installed, the delisted one has a row; one not on the list at all
     // has an installed entry and no plugin entry.
@@ -306,4 +309,26 @@ fn installed_state_reads_the_webs_json() {
             },
         ]
     );
+}
+
+#[test]
+fn a_listed_version_with_a_window_carries_window_can_send() {
+    let l = list(
+        vec![
+            plugin(A, vec![with(ver("1.0.0"), "windows", json!(true))]),
+            plugin(B, vec![ver("1.0.0")]),
+        ],
+        vec![],
+    );
+    let view = build_view(Some(&l), &[], &running());
+    let warnings = |id: &str| {
+        view.plugins
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .warnings
+            .clone()
+    };
+    assert_eq!(warnings(A), ["window_can_send"]);
+    assert!(warnings(B).is_empty());
 }

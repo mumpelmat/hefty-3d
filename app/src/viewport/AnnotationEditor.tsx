@@ -24,7 +24,8 @@ export interface AnnotationEditorProps {
   screenY: number
   initialText: string
   placeholder?: string
-  onCommit: (text: string) => void
+  /** Return false to refuse for now: the editor stays open and editable. */
+  onCommit: (text: string) => boolean | void
   onCancel: () => void
 }
 
@@ -50,6 +51,11 @@ export function AnnotationEditor({ screenX, screenY, initialText, placeholder, o
     el.focus()
     el.select()
     const raf = requestAnimationFrame(() => {
+      // The opening click's default action (mousedown moving focus off the
+      // field to the page) runs AFTER this mount's focus() call and silently
+      // blurs it while blur is still ignored. Take focus back once the
+      // gesture has settled, so typing lands here without another click.
+      if (document.activeElement !== el) el.focus()
       readyForBlurRef.current = true
     })
     return () => cancelAnimationFrame(raf)
@@ -58,7 +64,7 @@ export function AnnotationEditor({ screenX, screenY, initialText, placeholder, o
   const commit = (value: string): void => {
     if (settledRef.current) return
     settledRef.current = true
-    onCommit(value)
+    if (onCommit(value) === false) settledRef.current = false
   }
   const cancel = (): void => {
     if (settledRef.current) return

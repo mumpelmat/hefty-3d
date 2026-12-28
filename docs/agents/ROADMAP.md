@@ -742,6 +742,23 @@ below.
   edge) is orange and pushes the solid itself. The viewport colors each edge
   by its store (`Scene::sketch_owner_object`); the rubber band is orange only
   when the shape would join a face, and Offset's ghost takes its source's color
+- Move picks up a drawn point: with nothing selected, a click on a corner
+  of drawing (the endpoint inference) moves that corner and its lines
+  follow, with Move's axis locks, typed and retyped distances
+  (`app/src/tools/vertexDrag.ts`). The drag adapts where Edit Vertex would
+  refuse (a collapsed line welds, a solid's own edge stays:
+  `Sketch::move_vertex_stretching`, wasm `draft_stretch_vertex`). A corner
+  of free drawing leaves its plane by a lock or an off-plane snap, its
+  lines drawn again where they now lie; on a face it shows blocked
+- `Sketch::move_edges_stretching` and wasm `draft_stretch_edges`: moving
+  selected lines with the lines meeting them stretching to follow
+  (SketchUp's Move on lines), a solid's boundary corners pinned and a line
+  stretched to nothing welding away, previewed by a ghost of the following
+  lines (`draft_fixed_segments` says which corners stay). Move and Rotate
+  use it for selected lines that stay in their plane, so a turned line
+  keeps its length and a closed shape stays closed; Scale, Flip, every
+  copy and a move off the plane still take the lines alone, detached at
+  their ends (unified-drafting §8)
 
 - Move picks up a drawn point: with nothing selected, a click on a
   corner of drawing (the endpoint inference) moves that corner and its
@@ -834,7 +851,10 @@ below.
   flat end takes the whole chain when the size fits round that bend, and
   the chain cut short of it when it does not. A
   size that does not fit clamps to the largest the commit takes, and the
-  status bar names what limits it. The options card chooses Round,
+  status bar names what limits it; a custom profile too wide for its
+  faces is held the same way, in the preview and at Enter. An uneven
+  chamfer or a custom profile puts its first side on the face under the
+  pointer at the pick. The options card chooses Round,
   Chamfer, Cove, Bullnose, a built-in router profile or a Library
   profile; its Corners row chooses rolled or mitered corners (rounds)
   and mitered or flat ones (chamfers). Rims and hole mouths become tori
@@ -1009,6 +1029,22 @@ below.
   answer (plane, ground, on-face, on-axis); a real point or edge wins.
   The cue is a dashed line from the foot, a dot at the foot, and a tie
   from an off-plane point to its foot; the chip reads "From Point"
+- Reference edge: during a gesture, an edge the cursor rests on for a
+  second becomes the one reference line, drawn magenta until the gesture
+  ends; resting on another replaces it. Move and its copies snap to the
+  line through the base point along it (chip "Parallel to Edge"; Shift
+  there locks the move to it through `SnapConstraint.lockDirection`, and a
+  lock seen end-on is shown blocked like any other; under an arrow or
+  Shift lock no parallel line is offered), Rotate's sweep snaps where the
+  turned arm runs parallel to it within 3° ahead of the 15° steps, and
+  Line, Rectangle, Circle, Polygon and Arc get a line along it and one
+  square to it through the point they draw from (chips "Parallel to
+  Edge", "Perpendicular to Edge"), on the ground, on sketch planes and on
+  object faces. Arc takes them for the chord only, and a Rectangle skips a
+  line that would leave it flat. Weak like a reference line: a real point
+  or edge under the cursor wins. App-only
+  (`app/src/tools/referenceEdge.ts`, `referenceLines.ts` `edgeLines`); the
+  kernel's declared `SnapKind::Parallel`/`Perpendicular` stay unused
 - Analytic curve snaps: the exact center, quadrant points, and
   tangent-from-anchor points of drawn circles and arcs, honoring each
   arc's actual angular range
@@ -1521,38 +1557,79 @@ below.
   other unreadable items do not offer it
 - The viewer is `app/src/viewer/`, a framework-free `ModelViewer` over
   `SceneRenderer`, `CameraRig` and three's `OrbitControls`, running on
-  `crates/wasm-viewer`, a second, read-only build of the kernel (509 KB
+  `crates/wasm-viewer`, a second, read-only build of the kernel (803 KB
   gzipped) that the app fetches on first use and the service worker
-  precaches (about 1.33 MB raw), so it works offline. It never touches
+  precaches (about 2.19 MB raw), so it works offline. The Library's
+  viewer reads `.hew` only: it is given no SketchUp kernel, and SketchUp
+  bytes show the not-a-Hew-file message. It never touches
   the app's kernel, recording or failure handlers, and events inside it
   reach neither the main camera, the active tool nor the input recorder.
   `SceneRenderer` takes its theme, length formatter, reduced-motion flag
   and fat-line context from its host, so two canvases can be live at once
 - **`<hew-viewer>` for other websites**: the same viewer as a custom
   element, built by `pnpm --dir app build:viewer` into `app/dist-viewer`
-  and attached to each release as `hew-viewer-<tag>.zip`: `hew-viewer.js`
-  (one ES module, 196 KB gzipped), `hew-viewer.wasm`, `example.html`,
-  `README.txt` and the license files. Attributes: `src`, `poster`,
+  and attached to each release as `hew-viewer-<tag>.zip`, nine files:
+  `hew-viewer.js` (one ES module, 203 KB gzipped), `hew-viewer.wasm`
+  (803 KB), `hew-viewer-skp.js` (4 KB), `hew-viewer-skp.wasm` (1.45 MB),
+  `example.html`, `README.txt` and the three license files. Attributes: `src`, `poster`,
   `autoload`, `units`, `lang`, `theme`, `view` (`fit` or `saved`, the
   file's saved camera). The element is full width at 4:3 unless CSS sets
   a height. Before a click the page fetches only the script and the
   poster; the wheel, one-finger drags and pinches act on the viewer only
   while it has focus, and scroll or zoom the page otherwise. Units default by the visitor's region, strings
   come from the embed's own table (`app/src/viewer/embedStrings.ts`,
-  English and German), and a plain "Hew" link to hew3d.com sits in the
-  lower right. Hew hosts nothing, and the `.hew` file is public. CI
-  holds the wasm to 900 KB gzipped and the script to 450 KB. Site
-  requirements: HTTP(S), the `.hew` same-origin or with CORS, and under
-  a CSP `script-src 'wasm-unsafe-eval'`, `connect-src` for the wasm and
-  the `.hew`, and `img-src blob:` for textures
+  English, German, Arabic and Russian), and a plain "Hew" link to
+  hew3d.com sits in the lower right. Hew hosts nothing, and a file named
+  in `src` is public. CI holds `hew-viewer.wasm` to 900 KB gzipped,
+  `hew-viewer.js` to 450 KB, `hew-viewer-skp.wasm` to 1700 KB and
+  `hew-viewer-skp.js` to 60 KB. Site requirements: HTTP(S), the `src`
+  file same-origin or with CORS, and under a CSP `script-src
+  'wasm-unsafe-eval'`, `connect-src` for the wasm files and the `src`
+  file, and `img-src blob:` for textures
+- **`<hew-viewer>` shows SketchUp files and takes bytes from the page.**
+  `element.load(source)` takes a `Blob`, an `ArrayBuffer` or a typed
+  array and resolves to `{ state, error?, format?, sketchupVersion? }`
+  with `state` one of `ready`, `empty`, `error` or `superseded`; it
+  rejects only with a `TypeError` for another argument. The element has
+  a read-only `state` (`idle`, `loading`, `ready`, `empty`, `error`) and
+  fires `hew-viewer-state` (bubbles, composed) when the state or the
+  error changes, not for progress. The first four bytes pick the
+  format: `50 4B 03 04` is a `.hew`, `FF FE FF 0E` a SketchUp file,
+  anything else shows "This isn't a Hew or SketchUp file." without
+  fetching a kernel. A SketchUp file, from `load()` or at `src`, loads
+  on a second kernel, `crates/wasm-viewer` built with its `skp` feature
+  (the app's importer, `skp-import` on Skpwright), shipped as
+  `hew-viewer-skp.js` and `hew-viewer-skp.wasm` and fetched only for
+  SketchUp bytes. The import is stepped on the main thread
+  (`load_skp_begin`, `load_skp_step`, `load_skp_cancel`) in 50 ms
+  batches, with a percentage under the spinner; the parse and two later
+  steps run longer than a batch. It shows what the app's open shows,
+  without the import report, scenes or the file's units. New message:
+  "This SketchUp file can't be shown. Saving it again from SketchUp
+  usually fixes that." for a file the importer cannot read. A
+  WebAssembly trap or an out-of-memory during a SketchUp load shows
+  "This model is too large to show here." and discards that kernel: the
+  next SketchUp load imports the glue again under a new query and
+  starts a fresh instance from the compiled module it kept, with no
+  second download, while other viewers keep the scenes they hold on the
+  old instance. `.hew` loads are unaffected by it. A `.skp` at `src`
+  still prefetches the plain kernel. An E2E spec (Chromium) runs the
+  viewer under a policy with `default-src 'none'` that gives it only
+  `script-src 'self' 'wasm-unsafe-eval'`, `connect-src 'self'`,
+  `style-src 'self'` and `img-src 'self' blob:`, and expects no policy
+  violation. The bundle's README covers the API
 - Viewer, not built: a baked preview that keeps the `.hew` file private;
   a hosted viewer page or iframe on hew3d.com; a single self-contained
   HTML file; remote Library items (the viewer takes bytes and can serve
   them from a source later); measuring, scenes, a control to show hidden
-  parts, and entering a component nested inside a component. The main
-  thread blocks while a large model loads. Every viewer on a page shares
-  one kernel instance, and after a WebAssembly trap in it later loads
-  report a damaged file until the page is reloaded. Object Info in the
+  parts, and entering a component nested inside a component; SketchUp
+  import in a worker, reading a SketchUp file's units, and SketchUp
+  files in the Library's viewer. The main
+  thread blocks while a large `.hew` model loads. Every viewer on a page
+  shares one plain kernel instance, and after a WebAssembly trap in it
+  later `.hew` loads report a damaged file until the page is reloaded.
+  The SketchUp kernel is replaced after a trap, and memory a large
+  import grew is not returned until then or a reload. Object Info in the
   main app still shows no size for a part selected inside a component
   without a session
 
@@ -1979,6 +2056,25 @@ below.
   `document` member address any window — background ones included, without
   raising them — and `hew.doc.new`/`open` create documents in new
   background windows, with `hew.doc.close`/`focus` to finish
+- Site handoff (Web): a listed website opens the app in a new tab at
+  `/?handoff=1` and posts one `.skp` or `.hew` file to it with
+  `postMessage`; no server sees the file. Hew posts `ready` to
+  `window.opener`, accepts one valid `file` within 120 seconds from an
+  origin on `SITE_HANDOFF_ORIGINS` (`app/src/io/siteHandoff.ts`), and
+  answers `received`, then `result` (`opened`, `declined`, `failed`,
+  `unsupported`). The tab skips the welcome screen and the recovery
+  offer and asks "Open this file?" with the sender's host, the file
+  name and its size; Open is the default and takes the dropped-file
+  path, import report and Save behavior included. Any other kind of
+  file gets the "Hew cannot open this kind of file." toast and no
+  dialog. In Shop Mode the "Open shared model?" sheet names the sender
+  and the file opens read-only. The desktop app never reads the
+  parameter. **The origin list holds only `https://skpwright.com`**, so
+  the receiving side accepts that site alone; adding a site takes a
+  release. A build with the test hooks also accepts local senders. Not built: a setting for the list
+  in a self-hosted Hew, the import formats other than `.skp`, and a
+  relay for files too large to pass between tabs. Protocol:
+  `docs/dev/SITE_HANDOFF.md`
 - Shop Mode — a read-only, touch-first phone viewer (auto-selected on a
   phone, or via an explicit override) for referencing a model in the
   workshop: tap a part for its size, a live parts cutlist, a Tape Measure
@@ -2170,12 +2266,14 @@ below.
   tarball ship none, though the MIT and Apache-2.0 code in them asks for
   its notices to travel with binary copies. Planned: generate the same
   file for the app's full dependency set and ship it in every package
-- **Viewer: a fresh kernel after a trap, and dimming in the dark
-  theme.** A WebAssembly trap in the viewer's shared kernel instance
-  leaves later loads reporting a damaged file until the page reloads;
-  re-creating the instance means initializing the generated glue a
-  second time, which has not been tried, and it may only happen while
-  no viewer holds a scene. Separately, parts outside an entered group or component dim to
+- **Viewer: a fresh plain kernel after a trap, and dimming in the dark
+  theme.** A WebAssembly trap in the viewer's shared `.hew` kernel
+  instance leaves later loads reporting a damaged file until the page
+  reloads. The SketchUp kernel already recovers: its glue is a separate
+  file, imported again under a new query for a fresh instance. The
+  plain kernel's glue is part of `hew-viewer.js` and of the app, so
+  that step does not apply to it as built, and a scene must only be
+  called through the instance that made it. Separately, parts outside an entered group or component dim to
   the app's values, which are faint against the dark background, in the
   viewer and the main view alike
 - **More translated languages.** German and Arabic are shipped (see
@@ -2289,18 +2387,50 @@ below.
     direction never recorded which end its stop was at. It is read by
     a fixed rule and can settle on the other end once, on its first
     resize
-  - a resize or a facet push of a round or chamfer on a Follow Me
-    sweep can be refused for one copy of a solid and built for the
-    same solid stored another way, so it can be refused before a save
-    and work after reopening. `document_fuzz` counts these differences
-    on a renumbered and a reopened copy and does not fail on them
-  - a record does not say which of its edges were picked and which the
-    blend reached by following tangent edges, so a rebuilt blend keeps
-    every edge it once reached. Resizing a round down can remove a
-    chamfer that had run over the round's end (3 mm to 1 mm under a
-    chamfer with a 2 mm setback), where the chamfer on its picked edge
-    alone would build. Removing that round leaves the chamfer on an
-    edge nobody picked, and a new round beside it is then refused
+  - an uneven chamfer or a custom profile made with no face named
+    (Ctrl/Cmd+A in the tool, or an API call without `primary`) takes
+    its first side from the way each edge is stored, which numbering,
+    earlier fillets and a reopen all change. The same command on the
+    same solid can come out mirrored
+  - an uneven chamfer wider than the wall it runs down can build a
+    solid that is not a chamfer, with no message: on some numberings
+    the wide setback runs the whole wall and on under the bottom face
+    (`6,1` round the top of a rounded plate 5 mm thick). The four
+    ignored specs in `blend_oversize_numbering_specs.rs` describe it
+  - the long edge of an existing chamfer's strip, picked at the
+    strip's own sizes with the pointer on the same face, is left as it
+    was and the tool reports success. Picked with other edges at a
+    corner it is refused "Can't blend this corner". Picked alone at
+    another size it builds. The ignored spec in
+    `blend_strip_edge_pick_specs.rs` describes the first case
+  - a custom profile whose width ends exactly on a neighboring
+    fillet's corner is refused within 0.01 mm of the size asked; the
+    tool makes it at that limit (199.9 mm for 200 asked). The two
+    ignored specs in `blend_hair_over_limit_specs.rs` describe it
+  - a round resized to an uneven chamfer takes its first side from the
+    order its edges were picked in, so it can mirror the chamfer made
+    fresh on the same edges (`blend_resize_side_specs.rs`)
+  - an uneven chamfer being edited in the tool takes one typed length
+    only: a pair (`2,5`) is refused "Type one length.", and one length
+    makes the chamfer even without saying so
+  - `document_fuzz` counts, and does not fail on, a fillet edit that is
+    refused for one copy of a solid and built for a renumbered or
+    reopened copy, or that builds two different solids
+  - a record holds the edges that were picked and whether each was
+    followed along tangent edges, and a rebuilt blend starts again from
+    those. Three cases still rebuild from every edge the blend once
+    reached: a record with no pick (a file saved before picks were
+    recorded, a caller that sends none, a blend restored by
+    derivation), a blend with stops or radius handles, and any blend
+    put back by a Push/Pull. For those, resizing a round down can
+    remove a chamfer that had run over the round's end (3 mm to 1 mm
+    under a chamfer with a 2 mm setback), and removing that round
+    leaves the chamfer on an edge nobody picked, where a new round
+    beside it is refused
+  - a blend picked without following still grows along a neighbor that
+    leaves it no place to end (a chamfer beside a round larger than its
+    setback). The command lists it in `extended` and the app says so.
+    A new blend that grows this way as it is made is not listed
   - a fillet or chamfer made beside an earlier one can turn the earlier
     one into plain geometry where the two cannot be solved together
     (seen on the end facets of a slot)
@@ -2378,12 +2508,30 @@ below.
   face locator, and can list every crossing (`hew.query.raycast`'s `all`,
   `max_distance`, `exclude`, `include_hidden`); `hew.query.measure` by
   id or path gives a part's volume, area, and bounding box, summing the
-  members of groups and instances (HEW_API.md §7.4). A file's bytes
-  become one unplaced component definition
+  members of groups and instances (HEW_API.md §7.4). A file, sent as
+  bytes or named by `path`, becomes one unplaced component definition
   (`hew.component.import_definition`: `.hew`, `.skp`, glTF/GLB, STL,
   COLLADA), and importing the same bytes again returns that definition
   instead of making another, so a hardware or cabinet-module library is
-  one definition per model (HEW_API.md §7, document commands). The app itself
+  one definition per model; the command is model-mutating, so a
+  transaction imports a part and places it by `$ref` as one undo entry,
+  and one request's imports share a 64 MiB limit (HEW_API.md §7,
+  document commands). A script builds a large model in fewer commands
+  (HEW_API.md §7): `hew.solid.extrude` and `hew.solid.loft` take an
+  outline given in the call (a plane and loops of points, straight
+  sides, no sketch drawn), and `loft` uses up its drawn outlines with
+  `consume`, reporting the locked ones it left in `kept`; the ten
+  commands that make a solid take `name`, `material` and `tags`; a
+  command's target is accepted as `id` or `ids` beside its older name,
+  and `hew.entity.delete`, `hew.entity.rename`, `hew.tag.assign`,
+  `hew.material.paint`, `hew.material.set_default` and
+  `hew.group.explode` act on a list, all or nothing;
+  `hew.component.create` with `place: false` makes the definition
+  alone; a draw command with `expect: "one_region"` refuses
+  `unexpected_region_count` instead of drawing two regions;
+  `hew.tag.assign` registers a tag it has not seen; and
+  `hew.view.snapshot` with `transparency` blends see-through materials
+  (the Loft tool has a Preview setting for using up its outlines). The app itself
   renders `hew.view.snapshot` (of a selection, or a definition's `cmp_` id,
   on a transparent background) and `hew.view.line_drawing` through the
   shared `crates/headless-render`, byte for byte what `hew-cli` produces

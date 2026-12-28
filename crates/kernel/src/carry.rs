@@ -32,6 +32,7 @@ use serde_json::Value;
 use crate::document::{Document, EntityRef, LIBRARY_ATTR_NS};
 use crate::document_style::{STYLE_ENTRY_PREFIX, StylesFeature};
 use crate::ids::MaterialId;
+use crate::math::Point3;
 use crate::serialize::{
     self, BuiltDocument, DocSaveData, GEOMETRY_FORMAT_VERSION, GeometryBlock, LoadError,
     MANIFEST_FORMAT_VERSION, MANIFEST_MAX_READ, Manifest, NEEDS_HEW_CONTAINER_34,
@@ -377,6 +378,25 @@ pub struct FeatureDef {
     pub validate: Option<ValidateFn>,
 }
 
+/// `blend-picks`: `objects[].blend_picks`, the edges a person picked for a
+/// blend record, as segments, where they say more than the record's own
+/// edge list (see [`blend_picks_text`]). `tied`: a build that cannot read
+/// the key and edits the object leaves it describing edges that may be
+/// gone. Like [`BLEND_SIDES`], this build moves the data into the records
+/// at load and writes it from them.
+pub const BLEND_PICKS: FeatureDef = FeatureDef {
+    name: "blend-picks",
+    since: "1.6.0",
+    rule: CarryRule::Tied,
+    approx: false,
+    claims: &["objects.blend_picks"],
+    label_key: "blend-picks",
+    validate: Some(validate_blend_picks),
+};
+
+/// The key [`BLEND_PICKS`] claims on an object entry.
+pub(crate) const BLEND_PICKS_KEY: &str = "blend_picks";
+
 /// `blend-sides`: `objects[].blend_sides`, side A of each edge of every
 /// blend record whose profile is not its own mirror image (see
 /// [`blend_sides_text`]). `tied`: a build that cannot read the key and
@@ -503,6 +523,7 @@ pub(crate) const TEXTURE_AXES_KEY: &str = "texture_axes";
 /// `keep`; the `d26_registry_self_test` spec checks each.
 #[cfg(not(feature = "format-probe"))]
 pub static FEATURES: &[FeatureDef] = &[
+    BLEND_PICKS,
     BLEND_SIDES,
     CLAY_VIEW,
     SCENE_VIEW,
@@ -2059,13 +2080,16 @@ pub(crate) fn write_document(
         };
         items.retain(|(key, item)| landing.lands(*key, item));
     }
-    // The sides this build writes from its own records; a carried
-    // `blend_sides` on the same object (a leftover) gives way to them.
-    let own = own_blend_sides(data, &built.manifest);
-    if !own.is_empty() {
+    // The sides and picks this build writes from its own records; a
+    // carried `blend_sides` or `blend_picks` on the same object (a
+    // leftover) gives way to them.
+    let own = own_blend_keys(data, &built.manifest, blend_sides_text);
+    let own_picks = own_blend_keys(data, &built.manifest, blend_picks_text);
+    if !own.is_empty() || !own_picks.is_empty() {
         items.retain(|(key, item)| match (key, &item.data) {
-            (CarryKey::Sid(s), CarriedData::Key { path, key: k, .. }) => {
-                !(path.is_empty() && k == BLEND_SIDES_KEY && own.iter().any(|(o, _)| o == s))
+            (CarryKey::Sid(s), CarriedData::Key { path, key: k, .. }) if path.is_empty() => {
+                !(k == BLEND_SIDES_KEY && own.iter().any(|(o, _)| o == s)
+                    || k == BLEND_PICKS_KEY && own_picks.iter().any(|(o, _)| o == s))
             }
             _ => true,
         });
@@ -2124,6 +2148,7 @@ pub(crate) fn write_document(
     }
     if items.is_empty()
         && own.is_empty()
+        && own_picks.is_empty()
         && own_view.is_empty()
         && own_planes.is_none()
         && own_styles.is_none()
@@ -2215,20 +2240,25 @@ pub(crate) fn write_document(
         }
     }
 
-    if !own.is_empty() {
-        features.insert(BLEND_SIDES.name);
-    }
-    for (sid, raw) in own {
-        entry_keys.push((
-            "objects",
-            sid,
-            Vec::new(),
-            Member {
-                key: BLEND_SIDES_KEY.to_string(),
-                key_raw: BLEND_SIDES_KEY.to_string(),
-                raw,
-            },
-        ));
+    for (def, key, list) in [
+        (&BLEND_SIDES, BLEND_SIDES_KEY, own),
+        (&BLEND_PICKS, BLEND_PICKS_KEY, own_picks),
+    ] {
+        if !list.is_empty() {
+            features.insert(def.name);
+        }
+        for (sid, raw) in list {
+            entry_keys.push((
+                "objects",
+                sid,
+                Vec::new(),
+                Member {
+                    key: key.to_string(),
+                    key_raw: key.to_string(),
+                    raw,
+                },
+            ));
+        }
     }
 
     if !own_axes.is_empty() {
@@ -2648,9 +2678,9 @@ impl Document {
         });
     }
 
-    /// The save bytes with carried data (D15, D16) and the blend sides
-    /// this build writes: the baseline writer's output when there is
-    /// neither, else the container D3 picks.
+    /// The save bytes with carried data (D15, D16) and the blend sides and
+    /// picks this build writes: the baseline writer's output when there is
+    /// none of these, else the container D3 picks.
     pub(crate) fn save_carrying(
         &self,
         app_version: &'static str,
@@ -2663,7 +2693,7 @@ impl Document {
             include_document_id,
         );
         if self.carry.is_empty()
-            && !writes_blend_sides(&data)
+            && !writes_blend_keys(&data)
             && !writes_scene_view(&data)
             && data.section_planes.is_none()
             && data.styles.is_none()
@@ -3092,9 +3122,14 @@ fn blend_sides_text(obj: &Object) -> Option<String> {
     (!entries.is_empty()).then(|| format!("[{}]", entries.join(",")))
 }
 
-/// The `blend_sides` this build writes from the records, by the `sid` of
-/// each object entry of `manifest` that has some.
-fn own_blend_sides(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String)> {
+/// The `blend_sides` or `blend_picks` (as `text` writes it) this build
+/// writes from the records, by the `sid` of each object entry of
+/// `manifest` that has some.
+fn own_blend_keys(
+    data: &DocSaveData,
+    manifest: &Manifest,
+    text: fn(&Object) -> Option<String>,
+) -> Vec<(u64, String)> {
     let world = data.world_objects.len();
     manifest
         .objects
@@ -3106,18 +3141,239 @@ fn own_blend_sides(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String)
             } else {
                 &data.def_objects.get(i - world)?.1
             };
-            Some((d.sid?, blend_sides_text(obj)?))
+            Some((d.sid?, text(obj)?))
         })
         .collect()
 }
 
-/// Whether any object a save writes has records with sides.
-fn writes_blend_sides(data: &DocSaveData) -> bool {
+/// Whether any object a save writes has records with sides or with a pick
+/// that is written.
+fn writes_blend_keys(data: &DocSaveData) -> bool {
     data.world_objects
         .iter()
         .map(|(_, o)| o)
         .chain(data.def_objects.iter().map(|(_, o, _)| o))
-        .any(|o| blend_sides_text(o).is_some())
+        .any(|o| blend_sides_text(o).is_some() || blend_picks_text(o).is_some())
+}
+
+// ═══════════════════════════════════════════════════════════ blend picks
+
+/// One object's `blend_picks`: each record id with its pick, ascending.
+pub(crate) type BlendPicksList = Vec<(u32, crate::blend::StoredPick)>;
+
+/// One segment as written: `[[x,y,z],[x,y,z]]`, every number finite.
+fn parse_pick_segment(v: &Value) -> Option<(Point3, Point3)> {
+    let ends = v.as_array()?;
+    if ends.len() != 2 {
+        return None;
+    }
+    let point = |p: &Value| -> Option<Point3> {
+        let c = p.as_array()?;
+        if c.len() != 3 {
+            return None;
+        }
+        let x = c
+            .iter()
+            .map(|n| n.as_f64().filter(|f| f.is_finite()))
+            .collect::<Option<Vec<f64>>>()?;
+        Some(Point3::new(x[0], x[1], x[2]))
+    };
+    Some((point(&ends[0])?, point(&ends[1])?))
+}
+
+/// `objects[].blend_picks` as written: an array of objects whose members
+/// are `id` and one or both of `f` and `x`, nothing else; `id` a record id,
+/// the ids strictly ascending; `f` and `x` each a non-empty array of
+/// segments (see [`parse_pick_segment`]). `None` for anything else.
+fn parse_blend_picks(raw: &str) -> Option<BlendPicksList> {
+    let v: Value = serde_json::from_str(raw).ok()?;
+    let mut out: BlendPicksList = Vec::new();
+    for e in v.as_array()? {
+        let e = e.as_object()?;
+        if e.keys().any(|k| !matches!(k.as_str(), "id" | "f" | "x")) {
+            return None;
+        }
+        let id = u32::try_from(e.get("id")?.as_u64()?).ok()?;
+        if out.last().is_some_and(|(last, _)| *last >= id) {
+            return None;
+        }
+        let list = |key: &str| -> Option<Vec<(Point3, Point3)>> {
+            match e.get(key) {
+                None => Some(Vec::new()),
+                Some(l) => {
+                    let l = l.as_array()?;
+                    if l.is_empty() {
+                        return None;
+                    }
+                    l.iter().map(parse_pick_segment).collect()
+                }
+            }
+        };
+        let (follow, exact) = (list("f")?, list("x")?);
+        if follow.is_empty() && exact.is_empty() {
+            return None;
+        }
+        out.push((id, crate::blend::StoredPick { follow, exact }));
+    }
+    Some(out)
+}
+
+/// [`BLEND_PICKS`]'s `validate`: the item is the key itself on an object
+/// entry, it reads as [`parse_blend_picks`] reads it, and each id names a
+/// record of that object.
+fn validate_blend_picks(
+    doc: &Document,
+    objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    if !path.is_empty() || key != BLEND_PICKS_KEY {
+        return false;
+    }
+    let Some(obj) = owner
+        .and_then(|s| objects.id(s))
+        .and_then(|o| doc.object(o))
+    else {
+        return false;
+    };
+    let Some(list) = parse_blend_picks(raw) else {
+        return false;
+    };
+    let records = obj.blend_records();
+    list.iter()
+        .all(|(id, _)| records.contains_key(&crate::topo::BlendId(*id)))
+}
+
+/// Whether `pick` says nothing `edges` does not: no exact segment, and the
+/// follow segments the same set as `edges` (either end order, within the
+/// point tolerance, repeats ignored). Such a pick is not written; it reads
+/// back as no pick, which rebuilds alike.
+pub(crate) fn pick_is_redundant(
+    pick: &crate::blend::StoredPick,
+    edges: &[(Point3, Point3)],
+) -> bool {
+    let close = |p: Point3, q: Point3| (p - q).length() <= crate::tol::POINT_MERGE;
+    let same = |a: &(Point3, Point3), b: &(Point3, Point3)| {
+        close(a.0, b.0) && close(a.1, b.1) || close(a.0, b.1) && close(a.1, b.0)
+    };
+    pick.exact.is_empty()
+        && pick.follow.iter().all(|s| edges.iter().any(|e| same(s, e)))
+        && edges.iter().all(|e| pick.follow.iter().any(|s| same(s, e)))
+}
+
+/// One segment as `[[x,y,z],[x,y,z]]`, the numbers written as `serde_json`
+/// writes them (so they read back to the same bits); `None` for a
+/// non-finite one, which the format cannot hold.
+fn pick_segment_text(s: &(Point3, Point3)) -> Option<String> {
+    let all = [s.0.x, s.0.y, s.0.z, s.1.x, s.1.y, s.1.z];
+    if !all.iter().all(|f| f.is_finite()) {
+        return None;
+    }
+    serde_json::to_string(&[[s.0.x, s.0.y, s.0.z], [s.1.x, s.1.y, s.1.z]]).ok()
+}
+
+/// `obj`'s `blend_picks` text, compact, or `None` when no record it writes
+/// has a pick worth writing: an entry for every written record whose pick
+/// is not redundant ([`pick_is_redundant`]), in ascending id, `f` before
+/// `x`, an empty list left out. A pick with a non-finite point, or with no
+/// segment at all, is not written (it reads back as no pick).
+fn blend_picks_text(obj: &Object) -> Option<String> {
+    let present: BTreeSet<crate::topo::BlendId> = obj
+        .faces()
+        .values()
+        .filter_map(|f| f.blend.map(|t| t.id))
+        .collect();
+    let entries: Vec<String> = obj
+        .blend_records()
+        .iter()
+        .filter(|(id, _)| present.contains(id))
+        .filter_map(|(id, r)| {
+            let pick = r.spec.pick.as_ref()?;
+            if pick.follow.is_empty() && pick.exact.is_empty()
+                || pick_is_redundant(pick, &r.spec.edges)
+            {
+                return None;
+            }
+            let list = |segs: &[(Point3, Point3)]| -> Option<Vec<String>> {
+                segs.iter().map(pick_segment_text).collect()
+            };
+            let (f, x) = (list(&pick.follow)?, list(&pick.exact)?);
+            let mut entry = format!("{{\"id\":{}", id.0);
+            for (key, segs) in [("f", f), ("x", x)] {
+                if !segs.is_empty() {
+                    entry.push_str(&format!(",\"{key}\":[{}]", segs.join(",")));
+                }
+            }
+            entry.push('}');
+            Some(entry)
+        })
+        .collect();
+    (!entries.is_empty()).then(|| format!("[{}]", entries.join(",")))
+}
+
+// ════════════════════════════════════════════════════════ texture axes
+
+/// [`TEXTURE_AXES`]'s `validate`: the item is the key itself on an object
+/// entry and reads as `TextureAxes::parse` reads it.
+fn validate_texture_axes(
+    _doc: &Document,
+    objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    path.is_empty()
+        && key == TEXTURE_AXES_KEY
+        && owner.and_then(|s| objects.id(s)).is_some()
+        && crate::texture_axes::TextureAxes::parse(raw).is_some()
+}
+
+/// The `texture_axes` text of each object a save writes, by its place in
+/// the manifest's `objects`: every one that shows a texture through axes a
+/// file without the key would not give it.
+fn texture_axes_rows(data: &DocSaveData) -> Vec<(usize, String)> {
+    let textured: BTreeSet<MaterialId> = data
+        .materials
+        .iter()
+        .filter(|(_, m)| m.texture.is_some())
+        .map(|(id, _)| *id)
+        .collect();
+    if textured.is_empty() {
+        return Vec::new();
+    }
+    let placements: Vec<_> = data
+        .instances
+        .iter()
+        .map(|&(_, def, _, _, _, owner, m)| (def, owner, m))
+        .collect();
+    let given = crate::document::texture_axes::textured_definitions(&placements, &textured);
+    data.world_objects
+        .iter()
+        .map(|(_, o)| (o, false))
+        .chain(
+            data.def_objects
+                .iter()
+                .map(|(_, o, def)| (o, given.contains(def))),
+        )
+        .enumerate()
+        .filter_map(|(i, (o, inherits))| {
+            let text = o.texture_axes().to_text()?;
+            crate::document::texture_axes::shows_axes(o, &textured, inherits).then_some((i, text))
+        })
+        .collect()
+}
+
+/// [`texture_axes_rows`] by the `sid` of each object entry of `manifest`.
+fn own_texture_axes(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String)> {
+    texture_axes_rows(data)
+        .into_iter()
+        .filter_map(|(i, text)| Some((manifest.objects.get(i)?.sid?, text)))
+        .collect()
 }
 
 // ═══════════════════════════════════════════════════════════ scene view
@@ -3243,68 +3499,6 @@ fn validate_styles(
         }
 }
 
-// ════════════════════════════════════════════════════════ texture axes
-
-/// [`TEXTURE_AXES`]'s `validate`: the item is the key itself on an object
-/// entry and reads as `TextureAxes::parse` reads it.
-fn validate_texture_axes(
-    _doc: &Document,
-    objects: &SidObjects,
-    owner: Option<u64>,
-    item: &CarriedItem,
-) -> bool {
-    let CarriedData::Key { path, key, raw, .. } = &item.data else {
-        return false;
-    };
-    path.is_empty()
-        && key == TEXTURE_AXES_KEY
-        && owner.and_then(|s| objects.id(s)).is_some()
-        && crate::texture_axes::TextureAxes::parse(raw).is_some()
-}
-
-/// The `texture_axes` text of each object a save writes, by its place in
-/// the manifest's `objects`: every one that shows a texture through axes a
-/// file without the key would not give it.
-fn texture_axes_rows(data: &DocSaveData) -> Vec<(usize, String)> {
-    let textured: BTreeSet<MaterialId> = data
-        .materials
-        .iter()
-        .filter(|(_, m)| m.texture.is_some())
-        .map(|(id, _)| *id)
-        .collect();
-    if textured.is_empty() {
-        return Vec::new();
-    }
-    let placements: Vec<_> = data
-        .instances
-        .iter()
-        .map(|&(_, def, _, _, _, owner, m)| (def, owner, m))
-        .collect();
-    let given = crate::document::texture_axes::textured_definitions(&placements, &textured);
-    data.world_objects
-        .iter()
-        .map(|(_, o)| (o, false))
-        .chain(
-            data.def_objects
-                .iter()
-                .map(|(_, o, def)| (o, given.contains(def))),
-        )
-        .enumerate()
-        .filter_map(|(i, (o, inherits))| {
-            let text = o.texture_axes().to_text()?;
-            crate::document::texture_axes::shows_axes(o, &textured, inherits).then_some((i, text))
-        })
-        .collect()
-}
-
-/// [`texture_axes_rows`] by the `sid` of each object entry of `manifest`.
-fn own_texture_axes(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String)> {
-    texture_axes_rows(data)
-        .into_iter()
-        .filter_map(|(i, text)| Some((manifest.objects.get(i)?.sid?, text)))
-        .collect()
-}
-
 /// The declaration this build writes for a feature it knows.
 fn declaration(def: &FeatureDef) -> String {
     let claims: Vec<String> = def
@@ -3329,6 +3523,15 @@ impl CarryTable {
     pub(crate) fn take_blend_sides(&mut self) -> Vec<(u64, BlendSidesList)> {
         self.take_known(BLEND_SIDES.name, |data| match data {
             CarriedData::Key { raw, .. } => parse_blend_sides(raw),
+            _ => None,
+        })
+    }
+
+    /// Takes out every `blend-picks` item that passed its `validate`, as
+    /// [`Self::take_blend_sides`] does for the sides.
+    pub(crate) fn take_blend_picks(&mut self) -> Vec<(u64, BlendPicksList)> {
+        self.take_known(BLEND_PICKS.name, |data| match data {
+            CarriedData::Key { raw, .. } => parse_blend_picks(raw),
             _ => None,
         })
     }
@@ -3746,6 +3949,7 @@ mod probe_wall_tests {
 
     /// The features a release writes.
     const RELEASED: &[&str] = &[
+        "blend-picks",
         "blend-sides",
         "hefty-clay-view",
         "hefty-scene-view",

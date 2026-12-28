@@ -2046,4 +2046,19 @@ describe('RotateTool — reference edge', () => {
     tool.onPointerMove(makeSnap({ x: Math.cos(c), y: Math.sin(c), z: 0 }), rayThrough(Math.cos(c), Math.sin(c)))
     expect(onMeasurement).toHaveBeenLastCalledWith('Z 30.0°')
   })
+
+  it('a click on the parallel angle commits it unrounded', () => {
+    const { tool, wasmScene } = makeTool()
+    tool.onPointerMove(makeSnap({ x: 0, y: 0, z: 0 }), rayThrough(0, 0))
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0 }), rayThrough(0, 0))
+    tool.onPointerDown(makeSnap({ x: 1, y: 0, z: 0 }), rayThrough(1, 0))
+    const a = (37.3187 * Math.PI) / 180
+    tool.setReferenceEdge({ a: [5, 5, 0], b: [5 + Math.cos(a), 5 + Math.sin(a), 0], dir: [Math.cos(a), Math.sin(a), 0] })
+    const c = (36 * Math.PI) / 180
+    const at = makeSnap({ x: Math.cos(c), y: Math.sin(c), z: 0 })
+    tool.onPointerMove(at, rayThrough(Math.cos(c), Math.sin(c)))
+    tool.onPointerDown(at, rayThrough(Math.cos(c), Math.sin(c)))
+    const affine = (vi.mocked(wasmScene.transform_selection).mock.calls[0] as unknown[])[3] as Float64Array
+    expect(Math.atan2(affine[4], affine[0])).toBeCloseTo(a, 12)
+  })
 })

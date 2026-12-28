@@ -83,13 +83,22 @@ export interface LiveOpOutcome {
   message?: string
   /** The refusal's `detail` (`generation_moved`'s `{expected, actual}`). */
   detail?: Record<string, unknown>
+  /** `open` and `load_notes`: what the load changed to open the window's
+   * current file (`Scene.load_notes_json()`), for `hew.doc.open`'s
+   * `load_notes`. */
+  loadNotes?: { groups_untangled: number; items_in_two_groups: number }
+  /** `save` to a SketchUp file: what the file could not hold exactly, and
+   * what the chosen version left out, for `hew.doc.save`'s result. */
+  simplified?: string[]
+  writer_notes?: string[]
   afterReply?: () => Promise<void>
 }
 
 /** Runs one shell-requested operation that needs this window's real
- * document state: `open` (`{path}`: load a file into this fresh window) and
- * `close` (`{discard}`: close this window, refusing `unsaved_changes`
- * unless discarding). Wire: Rust -> JS `hew://api-op` `{opId, op, args}`,
+ * document state: `open` (`{path}`: load a file into this fresh window),
+ * `load_notes` (what opening the current file changed) and `close`
+ * (`{discard}`: close this window, refusing `unsaved_changes` unless
+ * discarding). Wire: Rust -> JS `hew://api-op` `{opId, op, args}`,
  * JS -> Rust `hew://api-op-reply` `{opId, ...LiveOpOutcome}`. */
 export type LiveOpRunner = (op: string, args: Record<string, unknown>) => Promise<LiveOpOutcome>
 
@@ -142,6 +151,9 @@ export interface LiveBridgeDeps {
    * own "Add to palette" stamps. Optional; App.tsx wires it.
    */
   markLibraryMaterialsDirty?: () => void
+  /** The dispatch being applied changed the document: that change is not a
+   * person's own edit (linked-copy notices stay quiet). */
+  noteApiChange?: () => void
   /**
    * Re-reads the hidden state the app mirrors from the document (hidden
    * nodes, the tag registry) and pushes it to the renderer — what a load
@@ -248,6 +260,24 @@ const SCENE_EDITS: ReadonlySet<string> = new Set(
   ['add', 'update', 'rename', 'describe', 'remove', 'reorder'].map((verb) => `hew.scenes.${verb}`),
 )
 
+/** The commands that can add a tag to the registry, which records no undo
+ * entry. */
+const TAG_REGISTERING: ReadonlySet<string> = new Set(['hew.tag.assign', 'hew.tag.create', 'hew.tag.set_visible'])
+
+/** The commands that make or reshape a solid and also take `tags`: each adds
+ * to the registry only when sent with them. */
+const TAGS_AT_CREATION: ReadonlySet<string> = new Set(
+  ['extrude', 'push_pull', 'revolve', 'loft', 'follow_me', 'from_faces', 'union', 'subtract', 'intersect', 'slice'].map(
+    (verb) => `hew.solid.${verb}`,
+  ),
+)
+
+function mayRegisterTag({ method, params }: { method?: unknown; params?: unknown }): boolean {
+  if (typeof method !== 'string') return false
+  if (TAG_REGISTERING.has(method)) return true
+  return TAGS_AT_CREATION.has(method) && (params as { tags?: unknown } | undefined)?.tags !== undefined
+}
+
 /** The commands a request frame runs: the bare call, or each command of a
  * `hew.doc.transact`. Malformed input reads as none. */
 function frameCommands(frame: string): { method?: unknown; params?: unknown }[] {
@@ -302,8 +332,7 @@ export function openingHolds(deps: LiveBridgeDeps, scene: Scene, frame: string):
  */
 export function watchUnrecordedWrites(scene: Scene, frame: string): (deps: LiveBridgeDeps, reply: string) => void {
   const commands = frameCommands(frame)
-  const mayRegisterTag = commands.some((c) => c.method === 'hew.tag.create' || c.method === 'hew.tag.set_visible')
-  const tagsBefore = mayRegisterTag ? new Set(scene.tag_meta_paths()) : undefined
+  const tagsBefore = commands.some(mayRegisterTag) ? new Set(scene.tag_meta_paths()) : undefined
   return (deps, reply) => {
     if (!replySucceeded(reply)) return
     const writes = new Set<UnrecordedWrite>()
@@ -833,6 +862,7 @@ export function directiveTargets(deps: LiveBridgeDeps): DirectiveTargets {
 /** Re-renders after a dispatch changed the document: the mounted viewport
  * refreshes its scene, else the app reconciles without one. */
 function refreshAfterMutation(deps: LiveBridgeDeps): void {
+  deps.noteApiChange?.()
   const api = deps.getViewportApi()
   if (api !== null) api.refreshScene()
   else deps.reconcile()

@@ -465,8 +465,10 @@ export function typedReadout(buf: string, format: LengthFormat = getLengthUnit()
 
 /** `typedReadout` for a box that takes a width and a depth: once a separator
  *  is typed the entry reads as the live size does, `4.3 m × 5.3 m`, each part
- *  with its unit, so the next digits show after the `×`. An entry that will
- *  not commit (two separators, or nothing before the first) shows as typed. */
+ *  with its unit, so the next digits show after the `×`. An entry that does
+ *  not split in two (two separators, or nothing before the first) shows as
+ *  typed. This is display only: whether the entry commits is the parser's
+ *  call. */
 export function typedPairReadout(buf: string, format: LengthFormat = getLengthUnit()): string {
   const parts = buf.split(/[,xX]/)
   if (parts.length !== 2 || parts[0].trim() === '') return typedReadout(buf, format)

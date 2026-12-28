@@ -120,6 +120,7 @@ import type { ClickAcquire, Tool, Snap, EditContext, OnMeasurement, BlockedEntry
 import { displayedAngleDeg } from './displayedValue'
 import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
+import { applyAffine3x4, transformNormalThroughPose } from '../viewport/geoHelpers'
 import {
   screenConstantWorldHalf,
   screenConstantWorldHalfFromWorldPerPixel,
@@ -132,6 +133,8 @@ import type { Scene as WasmScene } from '../wasm/loader'
 import { getDrawingAxes } from './drawingAxes'
 import {
   rotateAboutPivotAxis,
+  composeAffine,
+  type Affine,
   rotationAxisAffine,
   signedAngleAboutAxis,
   snapAngleDeg,
@@ -150,6 +153,7 @@ import {
   buildSelectionPreview,
   dropRidingDrafts,
   copyOwnersAndDrawing,
+  StretchGhost,
 } from './transformSelection'
 import { surfaceSketchTransformReports } from './draftCommit'
 import {
@@ -159,6 +163,7 @@ import {
   parseArraySpec,
 } from './moveInput'
 import { angleReadout, isEntryKey, isNumericInputKey, parseAngle, refusalFor, typeInto } from './typedEntry'
+import { gestureTargetsGone } from './MoveTool'
 import { EndedEntry, RetypeWindow, isTypedEntryKey } from './retypeWindow'
 import { buildGuidePreview, withGuidePreviews } from './guidePreview'
 import { GuideTarget, type OnGuideCommit } from './guideTarget'
@@ -173,6 +178,7 @@ import { getCopiesLinked } from '../settings/editing'
 import { parseLinkedResult, type LinkedWrapRef } from '../viewport/linkedWraps'
 import { DashedLink } from './dashedLink'
 import { parallelAngle, type ReferenceEdge, type ReferenceEdgeGesture } from './referenceEdge'
+import { isFreeSnap } from './shiftHold'
 
 /** A rotation or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the rotated ones, or their copies); both become the selection. */
@@ -210,9 +216,15 @@ type Stage =
        * point projected into the rotation plane. */
       refPoint: Vec3
       previewMesh: THREE.Object3D | null
+      /** The cursor of the last move was on a snap, not free: a Shift press
+       * holds the angle there. */
+      onPoint?: boolean
       /** Last computed delta (radians, snapped) — held steady when the cursor
        * ray is parallel to the rotation plane. */
       lastDelta: number
+      /** `lastDelta` is the reference edge's parallel angle: a click takes
+       *  it as it is, not as the readout rounds it. */
+      parallel?: boolean
     }
 
 const SNAP_DEG = 15
@@ -324,11 +336,53 @@ export class RotateTool implements Tool {
   /** The reference edge caught during this rotation (`referenceEdge.ts`):
    *  the sweep snaps where the turned arm runs parallel to it. */
   private refEdge: ReferenceEdge | null = null
+  /** The sweep angle Shift is holding, or null. */
+  private heldAngle: number | null = null
+  /** Whether `lockedNormal` was set by Shift rather than an arrow. */
+  private shiftLocked = false
+  /** Shift is down: only its first keydown may latch an angle, not the
+   *  autorepeats of a press that toggled the axis lock. */
+  private shiftDown = false
+
+  typedEntry(): string {
+    return this.typed
+  }
+
+  shiftLockEngaged(): boolean {
+    return this.stage.kind === 'ref' && (this.heldAngle !== null || (this.shiftLocked && this.lockedNormal !== null) || this._releasedByShift())
+  }
+
+  /** Whether the Shift press now down released a lock, which typing under it
+   *  puts back (`_relockForTypedKey`). */
+  private _releasedByShift(): boolean {
+    return this.shiftDown && this.lockedNormal === null && this.lockBeforeShift != null
+  }
+
+  /** Shift pressed over the reference edge's parallel angle, or with the
+   *  cursor on a snap, holds the angle shown until released (`onKey` leaves
+   *  the axis lock alone for that press). */
+  setShiftHeld(held: boolean): void {
+    const pressed = held && !this.shiftDown
+    this.shiftDown = held
+    if (!held) this.heldAngle = null
+    else if (pressed && this._showsAngle()) this.heldAngle ??= (this.stage as { lastDelta: number }).lastDelta
+  }
+
+  /** Whether the sweep shows an angle of its own for Shift to hold. */
+  private _showsAngle(): boolean {
+    return this.stage.kind === 'ref' && (this.stage.parallel === true || this.stage.onPoint === true)
+  }
 
   /** A rotation under way can catch a reference edge; it snaps the angle
    *  itself (`parallelAngle`), so it offers no anchor. */
   referenceEdgeGesture(): ReferenceEdgeGesture | null {
     return this.stage.kind === 'idle' ? null : {}
+  }
+
+  /** An edge along the rotation axis has no direction to turn parallel to. */
+  canSnapToEdge(dir: [number, number, number]): boolean {
+    const [x, y, z] = this._effectiveAxis()
+    return Math.hypot(dir[1] * z - dir[2] * y, dir[2] * x - dir[0] * z, dir[0] * y - dir[1] * x) > 1e-9
   }
 
   setReferenceEdge(ref: ReferenceEdge | null): void {
@@ -439,6 +493,8 @@ export class RotateTool implements Tool {
 
   /** Axis locked by Shift/arrow (unit). Overrides inference; null = infer. */
   private lockedNormal: Vec3 | null = null
+  /** The lock as it was before the latest Shift press. */
+  private lockBeforeShift: Vec3 | null | undefined
   /** Axis inferred from the hovered face/edge (idle only). Null before the
    * first move. */
   private candidateNormal: Vec3 | null = null
@@ -453,6 +509,8 @@ export class RotateTool implements Tool {
   private refLink: DashedLink | null = null
   /** VCB buffer — raw string being typed by the user. */
   private typed: string = ''
+  /** The ghost of the lines that stretch with the selected ones. */
+  private stretch: StretchGhost | null = null
 
   /** Durable copy toggle (tap Option on macOS, Ctrl elsewhere — see
    *  `toggleCopyMode`) — while true, commits duplicate. */
@@ -491,6 +549,9 @@ export class RotateTool implements Tool {
     historyGen: string
     /** Whether the copy this window follows was linked; the array repeats it. */
     linked: boolean
+    /** False when the copy (or the last array) recorded no history step, as
+     *  when it lands on drawing already there: nothing to retract. */
+    recorded: boolean
     /** The copy state the copy was made under, re-armed on the retype window. */
     copyState: CopyState
   } | null = null
@@ -540,7 +601,9 @@ export class RotateTool implements Tool {
     this.onToast = onToast
     this.instanceGroupGetter = instanceGroupGetter
     this.onMeasurementCb = onMeasurement
-    this.retype = new RetypeWindow(wasmScene)
+    // A re-commit may record nothing (a copy onto drawing already there);
+    // the window then holds zero entries (`holds`).
+    this.retype = new RetypeWindow(wasmScene, {}, true)
     this.onCopyModeChange = onCopyModeChange
     this.onArrayCommit = onArrayCommit ?? onCommit
   }
@@ -593,6 +656,8 @@ export class RotateTool implements Tool {
   toggleCopyMode(): void {
     this.copyState = nextCopyState(this.copyState)
     this.onCopyModeChange(this.copyState, linkedFor(this.copyState, getCopiesLinked()))
+    // A copy takes the selected lines alone: nothing stretches.
+    if (this.stretch !== null) this.stretch.lines.visible = this.copyState === 'off'
     if (this.stage.kind === 'ref') {
       this._reportAngleOrTyped(this.stage.lastDelta)
     }
@@ -759,9 +824,11 @@ export class RotateTool implements Tool {
       ]
       const raw = signedAngleAboutAxis(axis[0], axis[1], axis[2], refVec[0], refVec[1], refVec[2], cursorVec[0], cursorVec[1], cursorVec[2])
       // Parallel to the reference edge wins over the 15° steps.
-      const parallel = this.refEdge === null ? null : parallelAngle(raw, refVec, axis, this.refEdge)
+      const parallel = this.heldAngle ?? (this.refEdge === null ? null : parallelAngle(raw, refVec, axis, this.refEdge))
       const delta = parallel ?? snapAngleDeg(raw, SNAP_DEG)
       this.stage.lastDelta = delta
+      this.stage.parallel = parallel !== null
+      this.stage.onPoint = snap !== null && !isFreeSnap(snap.kind)
 
       if (previewMesh !== null) this._applyPreviewRotation(previewMesh, pivot, axis, delta)
       this._refreshDisk()
@@ -888,6 +955,12 @@ export class RotateTool implements Tool {
       if (previewMesh !== null) {
         this.preview.add(previewMesh)
       }
+      this.stretch = guide === null ? StretchGhost.of(this.wasmScene, dropRidingDrafts(this.wasmScene, nodes)) : null
+      if (this.stretch !== null) {
+        this.stretch.lines.visible = this.copyState === 'off'
+        this.preview.add(this.stretch.lines)
+        this.stretch.update(affineToFloat64(rotateAboutPivotAxis(pivot[0], pivot[1], pivot[2], axis[0], axis[1], axis[2], 0)))
+      }
       this.stage = { kind: 'ref', nodes, guide, guides, sections, pivot, axis, refPoint, previewMesh, lastDelta: 0 }
       this._setRefLink(pivot, refPoint)
       this.typed = ''
@@ -898,7 +971,9 @@ export class RotateTool implements Tool {
       // The sweep is already quantized to 15° steps, so it shows exactly
       // what it commits; re-derive it from the shown degrees the way a
       // typed angle is (`n * PI / 180`) so it is bit-identical to typing it.
-      const delta = (displayedAngleDeg((lastDelta * 180) / Math.PI) * Math.PI) / 180
+      const delta = this.stage.parallel === true
+        ? lastDelta
+        : (displayedAngleDeg((lastDelta * 180) / Math.PI) * Math.PI) / 180
       const axis = this._effectiveAxis()
 
       this._resetToIdle()
@@ -947,9 +1022,40 @@ export class RotateTool implements Tool {
     if (this.stage.kind === 'idle') {
       this._checkRetype()
       if (this.retype.status() === 'ended' && this._endedCaptures(ev.key)) {
+        this._undoShiftForTypedKey(ev)
         this._showEnded(this._endedKey(ev.key))
         return
       }
+    }
+
+    // Shift toggles the axis lock (SketchUp inference-lock convention — toggle,
+    // not hold, matching Slice/Protractor). Guard autorepeat so a held Shift
+    // doesn't flicker the lock on and off.
+    if (ev.key === 'Shift') {
+      if (this.heldAngle !== null || this._showsAngle()) return
+      if (!ev.repeat) {
+        this.lockBeforeShift = this.lockedNormal
+        this.lockedNormal = this.lockedNormal === null
+          ? (normalize3(this._effectiveAxis()) ?? WORLD_UP)
+          : null
+        this.shiftLocked = this.lockedNormal !== null
+        this._afterAxisChange()
+      }
+      return
+    }
+
+    // Arrow keys force-lock a world axis (→ X, ← Y, ↑ Z; ↓ clears the lock and
+    // returns to inference). Works from the idle phase on, so a cylinder's spin
+    // axis can be set before the center is even placed.
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      ev.preventDefault()
+      const idx = arrowToAxis(ev.key) // → 0/X, ← 1/Y, ↑ 2/Z, ↓ null
+      this.lockedNormal = idx === null ? null : this.axisDir(idx)
+      this.shiftLocked = false
+      this.heldAngle = null // measured about the old axis
+      this.lockBeforeShift = undefined // an arrow's lock is deliberate
+      this._afterAxisChange()
+      return
     }
 
     // ── Array-copy VCB (×N / /N), while a copy commit is "hot" ──
@@ -987,36 +1093,13 @@ export class RotateTool implements Tool {
         : (multiplyKey || /x/.test(this.typed))
       const edit = (b: string, k: string) => arrayKey ? editArrayBuffer(b, k) : editNumericBuffer(b, k)
       const next = typeInto(this.typed, ev.key, edit)
+      this._undoShiftForTypedKey(ev)
       if (next !== this.typed) {
         this.typed = next
         this.onMeasurementCb(
           this.typed === '' ? '' : /[x/]/.test(this.typed) ? this.typed.replace('x', '×') : angleReadout(this.typed),
         )
       }
-      return
-    }
-
-    // Shift toggles the axis lock (SketchUp inference-lock convention — toggle,
-    // not hold, matching Slice/Protractor). Guard autorepeat so a held Shift
-    // doesn't flicker the lock on and off.
-    if (ev.key === 'Shift') {
-      if (!ev.repeat) {
-        this.lockedNormal = this.lockedNormal === null
-          ? (normalize3(this._effectiveAxis()) ?? WORLD_UP)
-          : null
-        this._afterAxisChange()
-      }
-      return
-    }
-
-    // Arrow keys force-lock a world axis (→ X, ← Y, ↑ Z; ↓ clears the lock and
-    // returns to inference). Works from the idle phase on, so a cylinder's spin
-    // axis can be set before the center is even placed.
-    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
-      ev.preventDefault()
-      const idx = arrowToAxis(ev.key) // → 0/X, ← 1/Y, ↑ 2/Z, ↓ null
-      this.lockedNormal = idx === null ? null : this.axisDir(idx)
-      this._afterAxisChange()
       return
     }
 
@@ -1043,9 +1126,27 @@ export class RotateTool implements Tool {
     }
 
     if (isEntryKey(this.typed, ev.key, isNumericInputKey)) {
+      this._relockForTypedKey(ev)
       this.typed = typeInto(this.typed, ev.key, editNumericBuffer)
       this._reportTyped()
     }
+  }
+
+  /** A character typed with Shift held (`°`, `*`, a digit on some layouts):
+   *  that Shift press was for the entry, not the axis lock. */
+  private _undoShiftForTypedKey(ev: KeyboardEvent): void {
+    if (!ev.shiftKey || ev.key.length !== 1 || this.lockBeforeShift === undefined) return
+    this.lockedNormal = this.lockBeforeShift
+    this.lockBeforeShift = undefined
+    this._afterAxisChange()
+  }
+
+  /** Mid-sweep, a Shift press that released a lock and then typed was for
+   *  the entry: the lock goes back. A lock it set stays. */
+  private _relockForTypedKey(ev: KeyboardEvent): void {
+    if (!ev.shiftKey || ev.key.length !== 1 || this.lockedNormal !== null || this.lockBeforeShift == null) return
+    this._undoShiftForTypedKey(ev)
+    this.shiftLocked = true
   }
 
   cancel(): void {
@@ -1089,11 +1190,10 @@ export class RotateTool implements Tool {
   private _resolveAxis(snap: Snap, ray: Ray): Vec3 {
     if (snap.elementKind === 'face' && snap.object !== undefined && snap.element !== undefined) {
       try {
-        const n = this.wasmScene.face_normal(snap.object, snap.element)
-        const normal = normalize3([n[0], n[1], n[2]])
+        const normal = this._faceAxisAsSeen(snap.object, snap.element, snap.instance, [snap.x, snap.y, snap.z])
         if (normal !== null) return normal
       } catch {
-        // Not a live world-Object face (e.g. instanced geometry) — fall through.
+        // Not a live face — fall through.
       }
     }
     if (snap.direction !== undefined) {
@@ -1115,13 +1215,52 @@ export class RotateTool implements Tool {
         ray.direction[0], ray.direction[1], ray.direction[2],
       )
       if (pick === undefined) return WORLD_UP
-      const n = this.wasmScene.face_normal(pick.object(), pick.face())
-      return normalize3([n[0], n[1], n[2]]) ?? WORLD_UP
+      const instance = pick.instance?.()
+      let hit: Vec3 = [0, 0, 0]
+      if (instance !== undefined) {
+        const d = normalize3(ray.direction) ?? [0, 0, 0]
+        const depth = pick.depth()
+        hit = [ray.origin[0] + d[0] * depth, ray.origin[1] + d[1] * depth, ray.origin[2] + d[2] * depth]
+      }
+      return this._faceAxisAsSeen(pick.object(), pick.face(), instance, hit) ?? WORLD_UP
     } catch {
       return WORLD_UP
     } finally {
       pick?.free()
     }
+  }
+
+  /**
+   * The unit normal of a face as it stands on screen. A face reached through a
+   * component placement is posed by it; where the definition places the same
+   * leaf more than once (nested components), the placement whose face plane
+   * holds `hit` is the one meant.
+   */
+  private _faceAxisAsSeen(object: bigint, face: bigint, instance: bigint | undefined, hit: Vec3): Vec3 | null {
+    const n = this.wasmScene.face_normal(object, face)
+    const local: Vec3 = [n[0], n[1], n[2]]
+    if (instance === undefined) return normalize3(local)
+    const pose = this.wasmScene.instance_pose(instance)
+    if (pose === undefined) return null
+    const leaves = this.wasmScene.instance_expanded_members(instance)
+    const locals = this.wasmScene.instance_expanded_local_poses(instance)
+    const plane = this.wasmScene.face_plane(object, face)
+    let best: { distance: number; normal: Vec3 } | null = null
+    for (let i = 0; i < leaves.length; i += 1) {
+      if (leaves[i] !== object) continue
+      const composed = composeAffine(
+        Array.from(locals.slice(i * 12, i * 12 + 12)) as unknown as Affine,
+        Array.from(pose) as unknown as Affine,
+      )
+      const normal = transformNormalThroughPose(composed, local)
+      if (normal === null) continue
+      const p = applyAffine3x4(composed, [plane[0], plane[1], plane[2]])
+      const distance = Math.abs(
+        (hit[0] - p[0]) * normal[0] + (hit[1] - p[1]) * normal[1] + (hit[2] - p[2]) * normal[2],
+      )
+      if (best === null || distance < best.distance) best = { distance, normal }
+    }
+    return best?.normal ?? null
   }
 
   /** Rotate an in-plane vector about `axis` by `theta` (radians). */
@@ -1255,6 +1394,7 @@ export class RotateTool implements Tool {
       this.arrayLast = null
       const affine = rotateAboutPivotAxis(pivot[0], pivot[1], pivot[2], axis[0], axis[1], axis[2], theta)
       const affineF64 = affineToFloat64(affine)
+      const genAtStart = this.wasmScene.history_generation()
       const copyables = nodes.filter(
         (n) => n.kind === 'object' || n.kind === 'group' || n.kind === 'instance',
       )
@@ -1271,6 +1411,8 @@ export class RotateTool implements Tool {
         let sectionCopies: bigint[] = []
         // The preference is read at the moment of the copy.
         const linked = this.retypeLinked ?? linkedFor(this.copyState, getCopiesLinked())
+        const genBefore = this.wasmScene.history_generation()
+        let recorded = true
         try {
           // A later step of the copy can still refuse and take the guide
           // copies back, so they count only once the whole copy has landed.
@@ -1304,6 +1446,7 @@ export class RotateTool implements Tool {
           committed.push(...landed)
           guideCopies = made
           sectionCopies = madeSections
+          recorded = this.wasmScene.history_generation() !== genBefore
           // The copy gesture is "hot" for an ×N / /N array refinement,
           // whichever kinds duplicated (see the class doc comment).
           this.arrayHot = {
@@ -1317,6 +1460,7 @@ export class RotateTool implements Tool {
             theta,
             historyGen: this.wasmScene.history_generation().toString(),
             linked,
+            recorded,
             copyState: this.copyState,
           }
           this.arrayTyped = ''
@@ -1331,7 +1475,7 @@ export class RotateTool implements Tool {
           }
         }
         surfaceSketchTransformReports((m) => this.onToast(m))
-        this.retype.arm({ nodes, guide: null, guides, sections, pivot, axis, theta, copyState: this.copyState, linked })
+        this._armRetype({ nodes, guide: null, guides, sections, pivot, axis, theta, copyState: this.copyState, linked }, recorded)
       } else {
         // The whole selection: the planner leaves riding shapes to their
         // owner and hands them back re-found where they landed.
@@ -1356,7 +1500,8 @@ export class RotateTool implements Tool {
         // Armed with the PRE-commit `nodes`: the window's undo restores the
         // original unit keys (geometry hashes), which the re-resolved
         // `committed` refs of an arranging landing do not name.
-        this.retype.arm({ nodes: allNodes, guide: null, guides, sections, pivot, axis, theta, copyState: 'off', linked: false })
+        this._armRetype({ nodes: allNodes, guide: null, guides, sections, pivot, axis, theta, copyState: 'off', linked: false },
+          this.wasmScene.history_generation() !== genAtStart)
       }
       return true
     } catch (err) {
@@ -1370,6 +1515,13 @@ export class RotateTool implements Tool {
       if (!this.retype.isOpen) this._releaseAcquiredNodes()
       return false
     }
+  }
+
+  /** Open the retype window on a commit. One that recorded no history step
+   *  is held with no entries, so a retype never undoes earlier work. */
+  private _armRetype(spec: RetypeSpec, recorded: boolean): void {
+    if (recorded) this.retype.arm(spec)
+    else this.retype.armHeld(spec)
   }
 
   /** `_commit` for a construction guide: one `transform_guide`, or in copy
@@ -1392,6 +1544,7 @@ export class RotateTool implements Tool {
           theta,
           historyGen: this.wasmScene.history_generation().toString(),
           linked: false,
+          recorded: true,
           copyState: this.copyState,
         }
         this.arrayTyped = ''
@@ -1502,9 +1655,30 @@ export class RotateTool implements Tool {
     this.onMeasurementCb(this.endedAsArray ? text.replace(/[xX*]/g, '×') : angleReadout(text), { blocked })
   }
 
+  /** The host opened or replaced the document: every handle the tool holds
+   *  belongs to the old one. */
+  onDocumentReset(): void {
+    this.nodesAcquired = false
+    this._resetToIdle()
+  }
+
+  /** Undo or redo ends a live gesture: what it was measured on may have
+   *  moved or gone. */
+  onHistoryChanged(): void {
+    if (this.stage.kind !== 'idle') this.cancel()
+  }
+
+  private _dropGestureWithoutTargets(): void {
+    if (this.stage.kind === 'idle') return
+    const { nodes, guide, guides } = this.stage
+    const held = guide === null ? guides : [...guides, guide]
+    if (gestureTargetsGone(this.wasmScene, nodes, held, this._activeInstance)) this.cancel()
+  }
+
   /** The document changed: a window another write made stale ends now, with
    *  no key needed, and its measurement clears (D37 b). */
   onDocumentChanged(): void {
+    this._dropGestureWithoutTargets()
     if (this.stage.kind !== 'idle' || !this.retype.check()) return
     this._noteEnded()
     this.typed = ''
@@ -1563,9 +1737,11 @@ export class RotateTool implements Tool {
           hot.pivot[0], hot.pivot[1], hot.pivot[2], hot.axis[0], hot.axis[1], hot.axis[2], per * k,
         )))
       }
+      const genBefore = this.wasmScene.history_generation()
       const created = this._layArray(arr, affines, spec.count)
       this.arrayHot = {
         ...arr,
+        recorded: this.wasmScene.history_generation() !== genBefore,
         theta,
         historyGen: this.wasmScene.history_generation().toString(),
       }
@@ -1680,11 +1856,11 @@ export class RotateTool implements Tool {
   private _restoreAfterRefusedArray(hot: NonNullable<RotateTool['arrayHot']>, genBefore: bigint): void {
     try {
       if (this.wasmScene.history_generation() !== genBefore) throw new Error('history moved during a refused array')
-      this.wasmScene.scene_redo().free()
+      if (hot.recorded) this.wasmScene.scene_redo().free()
       this.arrayHot = { ...hot, historyGen: this.wasmScene.history_generation().toString() }
       // The undo + redo moved the generation: re-arm the retype window on
       // the restored entry, or an angle typed next reports 'stale'.
-      this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
+      this._armRetype({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked }, hot.recorded)
     } catch {
       this.arrayHot = null
     }
@@ -1736,8 +1912,9 @@ export class RotateTool implements Tool {
 
     const theta = spec.mode === 'divide' ? hot.theta / spec.count : hot.theta
 
-    // Retract the previous commit/resolve: always exactly one entry.
-    this.wasmScene.scene_undo().free()
+    // Retract the previous commit/resolve: one entry, or none when it
+    // recorded nothing.
+    if (hot.recorded) this.wasmScene.scene_undo().free()
 
     const genBefore = this.wasmScene.history_generation()
     let created: ArrayLanding
@@ -1767,17 +1944,21 @@ export class RotateTool implements Tool {
       return
     }
 
+    const recorded = this.wasmScene.history_generation() !== genBefore
     this.arrayHot = {
       ...hot,
+      recorded,
       historyGen: this.wasmScene.history_generation().toString(),
     }
     this.arrayLast = spec
     // An angle typed now re-spaces THIS array (see `_relayArray`).
-    this.retype.arm({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked })
+    this._armRetype({ nodes: [...hot.copySources, ...hot.sketchSources], guide: hot.guide, guides: hot.guides, sections: hot.sections, pivot: hot.pivot, axis: hot.axis, theta: hot.theta, copyState: hot.copyState, linked: hot.linked }, recorded)
     this._landArray(created)
   }
 
   private _resetToIdle(): void {
+    this.heldAngle = null
+    this.shiftDown = false
     this.retype.close()
     this.endedArray.reset()
     this.endedAsArray = false
@@ -1791,6 +1972,7 @@ export class RotateTool implements Tool {
     this.arrayTyped = ''
     this._clearDisk()
     clearPreview(this.preview)
+    this.stretch = null // clearPreview disposed it
     this.refLink = null // disposed with the preview
     this.onMeasurementCb('')
   }
@@ -1814,6 +1996,7 @@ export class RotateTool implements Tool {
       0, 0, 0, 1,
     )
     mesh.applyMatrix4(m4)
+    this.stretch?.update(affineToFloat64(affine))
   }
 
   /**

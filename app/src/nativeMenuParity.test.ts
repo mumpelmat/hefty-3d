@@ -644,6 +644,38 @@ describe('native menu labels come from the one table (docs/LOCALIZATION.md "Nati
   })
 })
 
+describe('native dialog text comes from a second table through the same generator', () => {
+  // The shell words every plugin dialog from locales/dialog.<locale>.json,
+  // which scripts/i18n-menus.mjs generates from src/i18n/dialogText.ts, so
+  // the page can never put words in a native question.
+  it('every dialog file is what the generator produces now', async () => {
+    const { menuFileFor, readTableRows, MENU_LOCALES_DIR } = await import('../scripts/i18n-menus-lib.mjs')
+    const read = readTableRows as unknown as (table: string) => ReturnType<typeof readTableRows>
+    const rows = read('dialogText')
+    expect(rows.length).toBeGreaterThan(0)
+    // It is another table, not the menu's read twice.
+    expect(rows.map((r) => r.key)).not.toEqual(readTableRows().map((r) => r.key))
+    for (const locale of [...SHIPPED_LOCALES, PSEUDO_LOCALE]) {
+      const committed = readFileSync(resolve(MENU_LOCALES_DIR, `dialog.${locale}.json`), 'utf8')
+      expect(committed, `${locale}: run \`pnpm --dir app i18n:menus\``).toBe(menuFileFor(rows, locale))
+    }
+  })
+
+  it('counts "and N more" as a plural', async () => {
+    const { readTableRows } = await import('../scripts/i18n-menus-lib.mjs')
+    const read = readTableRows as unknown as (table: string) => ReturnType<typeof readTableRows>
+    expect(read('dialogText').filter((r) => r.message.includes(', plural,') && r.message.includes('more'))).toHaveLength(1)
+  })
+
+  it('the preview shell embeds a dialog file for every locale the menus have, and no production file does', () => {
+    const shell = resolve(dirname(fileURLToPath(import.meta.url)), '../../shells/tauri/src-tauri/src')
+    const rs = readFileSync(resolve(shell, 'preview_only/dialog_labels.rs'), 'utf8')
+    const embedded = Array.from(rs.matchAll(/include_str!\("\.\.\/\.\.\/locales\/dialog\.([a-zA-Z-]+)\.json"\)/g), (m) => m[1])
+    expect([...embedded].sort()).toEqual([...SHIPPED_LOCALES, PSEUDO_LOCALE].sort())
+    for (const file of ['main.rs', 'menu_labels.rs']) expect(readFileSync(resolve(shell, file), 'utf8'), file).not.toContain('locales/dialog.')
+  })
+})
+
 describe('native menu labels with line breaks', () => {
   // The generator reads the label table from source, where a template
   // literal's `\n` is still two characters. Left undecoded it reached the
@@ -985,5 +1017,17 @@ describe('native item to command map (lost actions D29)', () => {
 
   it('maps only to classified command ids', () => {
     expect(Object.values(map()).filter((command) => !isClassified(command))).toEqual([])
+  })
+})
+
+/**
+ * Cut is greyed while a plugin window's control has the keyboard, on macOS
+ * too, where the clipboard items are otherwise built outside the gated map:
+ * without a handle there, the pushed state reaches nothing.
+ */
+describe('Cut has a handle for sync_menu_state on every platform', () => {
+  it('is put in the gated map after `edit_item` builds it', () => {
+    const source = readFileSync(MAIN_RS, 'utf8')
+    expect(source).toMatch(/let edit_cut = edit_item\([^;]*;\s*(?:\/\/[^\n]*\n\s*)*gated\.insert\("edit-cut"\.to_string\(\), edit_cut\.clone\(\)\);/)
   })
 })

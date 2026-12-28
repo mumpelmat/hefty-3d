@@ -20,6 +20,7 @@ holding the right mouse button and steering with W, A, S, D. Inference snapping 
 mostly the same shortcuts. Follow Me sweeps profiles into moldings,
 spheres, and goblets. Offset, Slice, through-cuts, and Move/Rotate/Scale
 with copy and `3x` arrays. Move picks up a drawn corner and its lines follow;
+moving or rotating a line keeps the shape around it joined;
 inside an object open for editing, Move drags its corner or edge and the faces around it fold;
 materials can be recolored, colorized and given a new picture or tile
 size; open surfaces reverse; pictures export as PNG or JPEG, one per

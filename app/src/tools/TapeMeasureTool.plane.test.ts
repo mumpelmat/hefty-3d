@@ -69,9 +69,10 @@ function makeWasmScene(opts: {
   /** The picked face's RAW local-space normal, for `face_normal` — only
    *  consulted when `facePick` is set. */
   faceNormal?: [number, number, number]
+  tiltedPlane?: Float64Array
 } = {}) {
   const guidePoints: number[][] = []
-  const planes = new Map<bigint, Float64Array>([[TILTED_SKETCH, TILTED_PLANE]])
+  const planes = new Map<bigint, Float64Array>([[TILTED_SKETCH, opts.tiltedPlane ?? TILTED_PLANE]])
   const scene = {
     // World-identity drawing axes (tool-parity §4) — this suite pins the
     // legacy world-axis fast paths; see drawPlane.test.ts for moved-frame
@@ -966,13 +967,13 @@ describe('TapeMeasureTool — mid-gesture axis lock in measure stage (WP-5)', ()
     expect(lockAxisOf(tool)).toBeNull()
   })
 
-  it('a locked axis makes snapConstraint() return null — the lock stays entirely TS-side, never reaching the kernel', () => {
+  it('a locked axis reaches the kernel as the anchor and the lock, as every other tool\'s does', () => {
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
     tool.onPointerDown(makeSnap({ x: 1, y: 2, z: 3, kind: 'endpoint' }), RAY)
 
     tool.onKey(makeKeyEvent('ArrowRight')) // red/X
-    expect(tool.snapConstraint(RAY)).toBeNull()
+    expect(tool.snapConstraint(RAY)).toEqual({ anchor: [1, 2, 3], lockAxis: 0 })
   })
 
   it('the status hint names the locked axis, mirroring the parallel-stage offset-lock hint', () => {
@@ -1071,7 +1072,7 @@ describe('TapeMeasureTool — plane-lock implies projection in measure stage (WP
 // collinear with the frozen plane or not — see the doc on `snapConstraint`),
 // with the axial station computed entirely in TS from a free kernel snap.
 describe('TapeMeasureTool — axis lock collinear with a frozen plane no longer zeroes the readout (Fix 1)', () => {
-  it('locking the SAME axis as the frozen plane\'s normal makes snapConstraint() return null', () => {
+  it('locking the SAME axis as the frozen plane\'s normal sends the lock alone (no plane)', () => {
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
 
@@ -1088,9 +1089,9 @@ describe('TapeMeasureTool — axis lock collinear with a frozen plane no longer 
     tool.onKey(makeKeyEvent('ArrowRight')) // mid-gesture: lock the SAME axis (red/X)
     expect(lockAxisOf(tool)).toBe(0)
 
-    // The lock now wins outright — snapConstraint() reaches the kernel with
-    // nothing at all (no anchor, no constraintPlane, no offPlanePoints).
-    expect(tool.snapConstraint(RAY)).toBeNull()
+    // The lock wins outright: the kernel gets the anchor and the lock, with
+    // no constraintPlane and no offPlanePoints.
+    expect(tool.snapConstraint(RAY)).toEqual({ anchor: [2, 1, 3], lockAxis: 0 })
   })
 
   it('a dragged point produces a NON-ZERO distance while the collinear lock is held (the actual regression)', () => {
@@ -1101,8 +1102,7 @@ describe('TapeMeasureTool — axis lock collinear with a frozen plane no longer 
     tool.onPointerDown(makeSnap({ x: 2, y: 1, z: 3, kind: 'endpoint' }), RAY)
     tool.onKey(makeKeyEvent('ArrowRight')) // mid-gesture axis lock, same axis as the frozen plane
 
-    // A free/unconstrained snap (since snapConstraint() sends nothing to the
-    // kernel while locked) landing purely along red/X from p0 — same y/z,
+    // A snap landing purely along red/X from p0 — same y/z,
     // only x moves. `_measurePoint` computes the same station here (the
     // free point already sits exactly on the locked axis), so p1 is
     // unaffected — but unlike the pre-fix kernel-side lock, it is never at
@@ -1320,20 +1320,44 @@ describe('TapeMeasureTool — Shift-held axis lock, parallel stage (WP-7 item 2)
   })
 })
 
+describe('TapeMeasureTool — Shift on a point snap, parallel stage', () => {
+  it('holds an off-axis offset direction, until release', () => {
+    const slope = new Float64Array([0, 0, 0, 0, -0.6, 0.8])
+    const { scene } = makeWasmScene({ sketchPick: TILTED_SKETCH, tiltedPlane: slope })
+    const { tool } = makeTool(scene)
+    tool.onPointerDown(
+      makeSnap({ x: 1, y: 0, z: 0, kind: 'on-edge', elementKind: 'edge', object: 7n, element: 3n }),
+      RAY,
+    )
+    tool.onPointerMove(makeSnap({ x: 1, y: 1.6, z: 1.2, kind: 'endpoint' }), RAY)
+    tool.setShiftHeld(true)
+    expect(offsetLockOf(tool)).toBeNull()
+    expect(shiftAxisLockOf(tool)).toBe(true)
+    tool.onPointerMove(makeSnap({ x: 1, y: 3, z: 0, kind: 'plane' }), RAY)
+    const origin = parallelStage(tool).origin
+    expect(origin[1] * 0.6 - origin[2] * 0.8).toBeCloseTo(0, 9)
+    tool.setShiftHeld(false)
+    expect(shiftAxisLockOf(tool)).toBe(false)
+  })
+})
+
 describe('TapeMeasureTool — Shift-held axis lock, measure stage (WP-7 item 2)', () => {
-  it('a Shift latch picks the dominant axis of p1-p0, making snapConstraint() return null', () => {
+  it('a Shift latch on a point snap holds the line to it, and snapConstraint() sends that lock', () => {
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
 
     tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0, kind: 'endpoint' }), RAY)
-    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 2, kind: 'endpoint' }), RAY) // dominant axis: green/Y
+    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 2, kind: 'endpoint' }), RAY)
 
     tool.setShiftHeld(true)
-    expect(lockAxisOf(tool)).toBe(1)
+    expect(lockAxisOf(tool)).toBeNull()
     expect(shiftAxisLockOf(tool)).toBe(true)
-    // A Shift-latched lock is indistinguishable from an arrow-set one here —
-    // snapConstraint() returns null either way while `lockAxis` is held.
-    expect(tool.snapConstraint(RAY)).toBeNull()
+    const n = Math.hypot(1, 5, 2)
+    const lock = tool.snapConstraint(RAY)
+    expect(lock?.anchor).toEqual([0, 0, 0])
+    expect(lock?.lockDirection?.[0]).toBeCloseTo(1 / n, 12)
+    expect(lock?.lockDirection?.[1]).toBeCloseTo(5 / n, 12)
+    expect(lock?.lockDirection?.[2]).toBeCloseTo(2 / n, 12)
   })
 
   it('a degenerate p1 === p0 press sets pending, not an immediate latch', () => {
@@ -1367,7 +1391,7 @@ describe('TapeMeasureTool — Shift-held axis lock, measure stage (WP-7 item 2)'
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
     tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0, kind: 'endpoint' }), RAY)
-    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 0.3, kind: 'endpoint' }), RAY)
+    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 0.3, kind: 'plane' }), RAY)
     const before = measureStage(tool)
     const beforeP0 = before.p0
     const beforeP1 = before.p1
@@ -1386,7 +1410,7 @@ describe('TapeMeasureTool — Shift-held axis lock, measure stage (WP-7 item 2)'
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
     tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0, kind: 'endpoint' }), RAY)
-    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 0, kind: 'endpoint' }), RAY)
+    tool.onPointerMove(makeSnap({ x: 1, y: 5, z: 0, kind: 'plane' }), RAY)
 
     tool.setShiftHeld(true)
     expect(tool.statusHint()).toContain('Measurement locked to green')
@@ -1464,19 +1488,19 @@ describe('TapeMeasureTool — Shift lock, both stages (WP-7 item 2)', () => {
 // candidate's POSITION onto the locked axis line before returning it —
 // correct only for real geometry that happens to run ALONG the locked axis,
 // silently erasing all cursor motion for anything that runs ACROSS it.
-// `snapConstraint()` now sends nothing lock-related to the kernel at all
-// while `lockAxis` is held (see its own doc) — the kernel runs a fully
-// free/unconstrained snap, and `_measurePoint` projects THAT onto the
-// locked axis itself, in TS.
+// `snapConstraint()` now sends the anchor and the lock while `lockAxis` is
+// held (see its own doc), as every other tool does; `_measurePoint` still
+// takes the station from the snap's own position along the axis, so a snap
+// reported off the axis reads at its projection.
 describe('TapeMeasureTool — locked-axis reading decoupled from the kernel snap (tape-measure-rework fix)', () => {
-  it('a real snap OFF the locked axis is projected from its own free position, and snapConstraint() is null throughout', () => {
+  it('a real snap OFF the locked axis is projected from its own position, and snapConstraint() sends the lock throughout', () => {
     const { scene } = makeWasmScene()
     const { tool } = makeTool(scene)
 
     tool.onPointerDown(makeSnap({ x: 1, y: 2, z: 3, kind: 'endpoint' }), RAY) // p0 = [1, 2, 3]
     tool.onKey(makeKeyEvent('ArrowRight')) // lock red/X
     expect(lockAxisOf(tool)).toBe(0)
-    expect(tool.snapConstraint(RAY)).toBeNull()
+    expect(tool.snapConstraint(RAY)).toEqual({ anchor: [1, 2, 3], lockAxis: 0 })
 
     // A real vertex/edge snap with nonzero y/z relative to p0 — exactly the
     // "runs across the locked axis" case that used to get its position
@@ -1488,7 +1512,7 @@ describe('TapeMeasureTool — locked-axis reading decoupled from the kernel snap
 
     expect(measureStage(tool).p1).toEqual([4, 2, 3])
     expect(tool.snapProjected()).toBe(true) // the free position (4,7,-2) != the projected one
-    expect(tool.snapConstraint(RAY)).toBeNull() // still nothing reaches the kernel while locked
+    expect(tool.snapConstraint(RAY)).toEqual({ anchor: [1, 2, 3], lockAxis: 0 })
   })
 
   it('a ground/plane fallback snap under a lock takes its station from the RAY, not from naively projecting the fallback point\'s own coordinates', () => {

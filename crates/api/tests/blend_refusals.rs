@@ -44,12 +44,14 @@ fn spec_of(doc: &mut Document, method: &str, params: &Value, size: f64) -> (Obje
     let mut tokens = BTreeMap::new();
     let locators = params["edges"].as_array().expect("a case locates edges");
     let (object, located) = {
+        let mut imported = 0;
         let ctx = Ctx {
             doc,
             host: &mut host,
             face_tokens: &mut tokens,
             current_label: None,
             grant: &grant,
+            imported_bytes: &mut imported,
         };
         match api::locate::resolve_edge_set(&ctx, locators) {
             Ok(found) => found,
@@ -79,6 +81,7 @@ fn spec_of(doc: &mut Document, method: &str, params: &Value, size: f64) -> (Obje
         other => panic!("a corpus case calls {other}"),
     };
     let spec = BlendSpec {
+        pick: None,
         edges,
         profile,
         primary: None,
@@ -552,6 +555,7 @@ fn a_fillet_on_the_rail_of_a_boss_bases_round_refuses_edge_is_smooth() {
                 .collect();
             assert_eq!(base.len(), 4);
             let spec = BlendSpec {
+                pick: None,
                 edges: base,
                 profile: BlendProfile::Round {
                     radius: 0.001,

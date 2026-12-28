@@ -112,14 +112,15 @@ describe('createRealmFrame', () => {
 describe('the surface document (C8)', () => {
   beforeEach((ctx) => requiresPreview(ctx, 'plugins'))
 
-  it("is the background's, but for the hew-realm value and worker-src (R47)", () => {
+  it("is the background's, but for the hew-realm value, worker-src (R47) and Trusted Types", () => {
     const background = realmSrcdoc(NONCE)
     const surface = realmSrcdoc(NONCE, 'surface')
     expect(background).toContain('<meta name="hew-realm" content="background">')
     expect(surface).toBe(
       background
         .replace('<meta name="hew-realm" content="background">', '<meta name="hew-realm" content="surface">')
-        .replace('worker-src blob:;', "worker-src 'none';"),
+        .replace('worker-src blob:;', "worker-src 'none';")
+        .replace("webrtc 'block'\"", "webrtc 'block'; require-trusted-types-for 'script'; trusted-types default\""),
     )
     expect(SURFACE_CSP).toContain("worker-src 'none';")
     expect(SURFACE_CSP).not.toContain('worker-src blob:')
@@ -138,6 +139,14 @@ describe('the surface document (C8)', () => {
 
 describe('createSurfaceFrame', () => {
   beforeEach((ctx) => requiresPreview(ctx, 'plugins'))
+  // "In the same moment" is measured on `performance.now()` (R40). The
+  // clock stands still within a case, so a busy machine cannot stretch one
+  // moment past it, and jumps between cases, so nothing carries over.
+  let clock = 0
+  beforeEach(() => {
+    clock = Math.max(clock, performance.now()) + 10_000
+    vi.spyOn(performance, 'now').mockReturnValue(clock)
+  })
   afterEach(() => {
     vi.useRealTimers()
     document.body.innerHTML = ''
@@ -186,6 +195,45 @@ describe('createSurfaceFrame', () => {
     surface.remove()
     surface.remove()
     expect(mount.querySelector('iframe')).toBeNull()
+  })
+
+  // WebKit allows `execCommand` copy and cut only under a user gesture. The
+  // native Edit menu's event arrives with one, `window.postMessage` carries it
+  // into the frame, and a `MessagePort` message does not.
+  for (const command of ['copy', 'cut']) {
+    it(`sends the Edit menu's ${command} through the frame's window, at once`, async () => {
+      const { made, frame } = make()
+      const post = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {})
+      answer(frame)
+      const surface = await made
+      post.mockClear()
+      surface.port.postMessage({ t: 'edit', command })
+      // Checked without awaiting: a later task has lost the gesture.
+      expect(post.mock.calls.map((call) => call[0])).toEqual([expect.objectContaining({ command })])
+      surface.remove()
+    })
+  }
+
+  it("sends the Edit menu's other commands over the port, not the frame's window", async () => {
+    const { made, frame } = make()
+    let far: MessagePort | undefined
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(((_: unknown, __: unknown, transfer?: Transferable[]) => {
+      far = transfer?.[0] as MessagePort | undefined
+    }) as Window['postMessage'])
+    answer(frame)
+    const surface = await made
+    post.mockClear()
+    const got: unknown[] = []
+    far!.onmessage = (ev) => got.push(ev.data)
+    const sent = [
+      { t: 'edit', command: 'select_all' },
+      { t: 'edit', command: 'paste', text: 'x' },
+      { t: 'edit', command: 'undo' },
+    ]
+    for (const message of sent) surface.port.postMessage(message)
+    await vi.waitFor(() => expect(got.filter((m) => (m as { t: string }).t === 'edit')).toEqual(sent))
+    expect(post).not.toHaveBeenCalled()
+    surface.remove()
   })
 
   it('rejects handshake_timeout and removes the frame when it never says ready', async () => {
@@ -301,6 +349,27 @@ describe('createSurfaceFrame', () => {
       const w = await watched()
       w.tab().preventDefault()
       w.steal()
+      expect(w.entries).toEqual(['page'])
+    })
+
+    it('a focus call on a frame that has the focus explains nothing when the focus then goes straight to another frame', async () => {
+      const w = await watched()
+      const other = document.createElement('iframe')
+      document.body.appendChild(other)
+      // Focus going from one frame to another is no event of Hew's page:
+      // jsdom's are stopped before anything of Hew's hears them.
+      const stop = (ev: Event): void => ev.stopImmediatePropagation()
+      const unheard = (move: () => void): void => {
+        for (const type of ['focusin', 'focusout']) window.addEventListener(type, stop, true)
+        move()
+        for (const type of ['focusin', 'focusout']) window.removeEventListener(type, stop, true)
+      }
+      const toFrame = (): void => unheard(() => HTMLElement.prototype.focus.call(w.frame))
+      toFrame()
+      w.frame.focus()
+      unheard(() => HTMLElement.prototype.focus.call(other))
+      toFrame()
+      w.enter()
       expect(w.entries).toEqual(['page'])
     })
 
@@ -460,6 +529,31 @@ describe('createSurfaceFrame', () => {
       expect(w.entries).toEqual(['host'])
     })
 
+    it('a real press on the shield says where it was, after the word that the window is open', async () => {
+      const w = await ready()
+      w.field.focus()
+      vi.spyOn(w.frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 300, 200))
+      await delivered()
+      w.told.length = 0
+      w.shield.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 130, clientY: 90 }))
+      await delivered()
+      expect(w.told).toEqual([
+        { t: 'input', open: true },
+        { t: 'press_at', x: 30, y: 40 },
+      ])
+    })
+
+    it('a press the page or a script made says nothing', async () => {
+      const w = await ready()
+      w.field.focus()
+      await delivered()
+      w.told.length = 0
+      vi.mocked(eventTrust.trusted).mockReturnValue(false)
+      w.shield.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
+      await delivered()
+      expect(w.told).toEqual([])
+    })
+
     it('a real press outside takes the focus out of the window', async () => {
       const w = await ready()
       w.frame.focus()
@@ -565,6 +659,43 @@ describe('createSurfaceFrame', () => {
       expect(otherEntries).toEqual(['typing'])
       vi.advanceTimersByTime(1)
       expect(document.activeElement).toBe(w.field)
+    })
+
+    it('a focus two frames hand back and forth, each before the other gives it back, is taken from typing each time, and goes back to the field (F1)', async () => {
+      vi.useFakeTimers()
+      const w = await ready()
+      const second = make()
+      vi.spyOn(second.frame.contentWindow!, 'postMessage').mockImplementation(() => {})
+      answer(second.frame)
+      const other = await second.made
+      const otherEntries: string[] = []
+      other.onFocusEnter((why) => otherEntries.push(why))
+      // Chromium fires no focusin or focusout on a frame element in Hew's
+      // page when the focus moves into, out of or between frames.
+      const mute = (ev: Event): void => {
+        if (ev.target instanceof HTMLIFrameElement) ev.stopImmediatePropagation()
+      }
+      window.addEventListener('focusin', mute, true)
+      window.addEventListener('focusout', mute, true)
+      try {
+        w.field.focus()
+        HTMLElement.prototype.focus.call(w.frame)
+        window.dispatchEvent(new FocusEvent('blur'))
+        expect(w.entries).toEqual(['typing'])
+        // The second page takes it from the first, then the first takes it
+        // back before the second gives it back.
+        HTMLElement.prototype.focus.call(second.frame)
+        vi.advanceTimersToNextTimer()
+        expect(otherEntries).toEqual(['typing'])
+        HTMLElement.prototype.focus.call(w.frame)
+        vi.advanceTimersToNextTimer()
+        expect(w.entries).toEqual(['typing', 'typing'])
+        vi.runOnlyPendingTimers()
+        expect(document.activeElement).toBe(w.field)
+      } finally {
+        window.removeEventListener('focusin', mute, true)
+        window.removeEventListener('focusout', mute, true)
+      }
     })
 
     it('a focus the page takes from Hew’s field is taken from typing on WebKit’s path, where the stale field is blurred inside the window’s blur (F1)', async () => {

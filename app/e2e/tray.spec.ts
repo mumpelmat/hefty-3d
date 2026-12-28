@@ -1,10 +1,14 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 
 declare global {
   interface Window {
     __hew_test?: import('../src/test/harness').HewTestHarness
   }
 }
+
+// Has failed once in many runs with nothing to show why, and the retry that
+// Playwright traces by default passes. Keep the trace of the attempt that failed.
+test.use({ trace: 'retain-on-failure' })
 
 async function ready(page: Page) {
   await page.waitForFunction(() => window.__hew_test?.isReady() === true, null, {
@@ -86,6 +90,28 @@ test('tray: View > Scenes > Add Scene brings a hidden tray back with the rename 
   await expect(nameInput).toHaveValue('Scene 1')
   await page.keyboard.press('Escape')
   await expect(nameInput).toBeHidden()
+})
+
+// The View menu all but fills a window of these heights, so the Scenes submenu
+// hangs below it. The menu measured that as its own overflow and looped until
+// the app fell to the error screen. A range, because where it happens depends
+// on the engine's fonts.
+test('tray: a submenu hanging below a menu that fits survives the menu measuring again', async ({ page }) => {
+  test.slow()
+  for (let height = 620; height <= 780; height += 20) {
+    await page.setViewportSize({ width: 1280, height })
+    await page.goto('/')
+    await ready(page)
+    const hide = page.getByRole('button', { name: 'Hide tray' })
+    if (await hide.isVisible()) await hide.click()
+    await page.getByTestId('menu-bar').getByRole('button', { name: 'View' }).click()
+    await page.getByText('Scenes', { exact: true }).last().hover()
+    const addScene = page.getByText('Add Scene', { exact: true }).last()
+    await expect(addScene).toBeVisible()
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+    await expect(page.getByText(/Maximum update depth/), `${height}px tall`).toHaveCount(0)
+    await expect(addScene).toBeVisible()
+  }
 })
 
 test('tray: View > Tray toggles it and the menu check mark follows', async ({ page }) => {

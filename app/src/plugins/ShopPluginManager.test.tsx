@@ -21,7 +21,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const SWITCH = 'Check the plugin list when Hefty starts and when you open this page'
+const SWITCH = 'Check for new and changed items'
 const OFF_LINE = 'This copy of Hefty does not reach the plugin list. Install from a file.'
 const BLOCKED_LINE = /The Hew plugin list blocked this plugin: It deletes models\./
 const OLD = () => Date.now() - 11 * MINUTE
@@ -217,8 +217,8 @@ describe('listed plugin rows (I49)', () => {
       expect(row).toHaveTextContent(text)
     }
     const details = within(row).getByText('What it can do').closest('details') as HTMLElement
-    expect(details).toHaveTextContent('Read the whole model')
-    expect(details).toHaveTextContent('Pick and save files')
+    expect(details).toHaveTextContent('Read the model: every object, component, material, tag, and attribute')
+    expect(details).toHaveTextContent('Ask you to pick files, and save files you choose')
     expect(details).toHaveTextContent('It can change your model.')
     expect(row.querySelector('svg')).not.toBeNull()
     expect(row.querySelector('img')).toBeNull()

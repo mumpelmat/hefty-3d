@@ -224,6 +224,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
   'win-assistant': msg`Assistant`,
   'win-library': msg`Library`,
   'win-plugins': msg`Plugins`,
+  'win-more-plugin-commands': msg`More plugin commands…`,
   'win-debug-log': msg`Debug Log`,
 
   // Help

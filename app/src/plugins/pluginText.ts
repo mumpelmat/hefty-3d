@@ -1,4 +1,3 @@
-/* oxlint-disable lingui/no-unlocalized-strings -- plugin install copy and identifiers; English only until the feature graduates. */
 /**
  * Plugin-written text, made safe to show. A manifest string can hide
  * characters or pass for Hew's own words, so anything the app shows that a
@@ -6,7 +5,11 @@
  * applies before it builds a consent payload.
  */
 
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import type { PluginLang } from './contributionView'
+import type { BlockReason } from './hostCore'
 import type { LocalizableString, PluginManifest } from './types'
 
 /** What Rust's `char::is_whitespace` accepts (Unicode White_Space). Each
@@ -22,6 +25,8 @@ const CONTROL = /[\u0000-\u001F\u007F-\u009F]/
  *  `crates/plugin-host`. */
 const INVISIBLE =
   /[\u00AD\u034F\u0600-\u0605\u061C\u06DD\u070F\u08E2\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/u
+/** A surrogate that is not half of a pair. */
+const LONE_SURROGATE = /\p{Surrogate}/u
 /** Combining marks; a run of more than two is cut to two. */
 const COMBINING = /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]/
 const MAX_COMBINING_RUN = 2
@@ -42,7 +47,8 @@ export function cleanText(text: string, max: number): string {
       marks = 0
       continue
     }
-    if (CONTROL.test(c) || INVISIBLE.test(c)) continue
+    // Half of a surrogate pair is not text: the PDF writer refuses it.
+    if (CONTROL.test(c) || INVISIBLE.test(c) || LONE_SURROGATE.test(c)) continue
     if (COMBINING.test(c)) {
       if (marks >= MAX_COMBINING_RUN) continue
       marks++
@@ -128,12 +134,33 @@ export function compareCodePoints(a: string, b: string): number {
  *  with the list's own reason; a damaged block has none. */
 export function blockedLine(reason: string): string {
   const why = cleanText(reason, MAX_BLOCK_REASON_CHARS)
-  return why === '' ? 'The Hew plugin list blocked this plugin.' : `The Hew plugin list blocked this plugin: ${why}`
+  return why === '' ? i18n._(msg`The Hew plugin list blocked this plugin.`) : i18n._(msg`The Hew plugin list blocked this plugin: ${why}`)
+}
+
+/** What a plugin that may not run now says of why, by the block's reason:
+ *  a stopped window's notice, and the toast of a click that could not run. */
+export const BLOCKED_LINES: Record<BlockReason, MessageDescriptor> = {
+  blocked: msg`The Hew plugin list blocked this plugin.`,
+  needs_developer_mode: msg`This plugin runs from a folder. To run it, turn on developer mode in Settings > Plugins.`,
+  needs_review: msg`This plugin's folder changed. Review the change in Library > Plugins.`,
+  folder_missing: msg`Hefty can't find this plugin's folder.`,
+  main_missing: msg`Hefty can't find this plugin's main file.`,
+}
+
+/** Why the host stopped a plugin that kept taking the keyboard: what its log
+ *  and the host's row say, in English. */
+// oxlint-disable-next-line lingui/no-unlocalized-strings -- English for the log and the host's row; a window words it by STOPPED_NOTICE_LINES
+export const FOCUS_THEFT_REASON = 'took the keyboard while you were typing'
+
+/** The whole line a stopped window shows, by the reason its host gave. */
+export const STOPPED_NOTICE_LINES: Readonly<Record<string, MessageDescriptor>> = {
+  [FOCUS_THEFT_REASON]: msg`It took the keyboard while you were typing.`,
 }
 
 /** Where a plugin from the plugin list is published (INDEX-PLAN I52). */
 export function listedLine(reference: string): string {
-  return `From the Hew plugin list. Published at ${cleanText(reference, 256)}.`
+  const address = cleanText(reference, 256)
+  return i18n._(msg`From the Hew plugin list. Published at ${address}.`)
 }
 
 /** The longest block reason shown (`MAX_BLOCK_REASON_CHARS` in

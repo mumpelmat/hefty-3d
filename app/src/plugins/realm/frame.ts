@@ -39,9 +39,11 @@ export const REALM_CSP =
  * A plugin window's policy: the realm's, except that its page starts no
  * Worker of any kind (CB-RULINGS R47). A Worker a page starts would get
  * none of the background's lockdown, so dedicated, shared and service
- * workers are all refused; heavy work belongs in the background.
+ * workers are all refused; heavy work belongs in the background. And every
+ * string that becomes markup goes to the one Trusted Types policy the boot
+ * script makes (`sdk/plugin/src/domGuard.ts`); no page can make another.
  */
-export const SURFACE_CSP = REALM_CSP.replace('worker-src blob:;', "worker-src 'none';")
+export const SURFACE_CSP = `${REALM_CSP.replace('worker-src blob:;', "worker-src 'none';")}; require-trusted-types-for 'script'; trusted-types default`
 
 /** Each realm kind's frame policy. */
 export const REALM_POLICY: Readonly<Record<RealmKind, string>> = { background: REALM_CSP, surface: SURFACE_CSP }
@@ -157,6 +159,26 @@ function handshake(frame: HTMLIFrameElement, nonce: string, handshakeMs: number,
     }
     window.addEventListener('message', onReady)
   })
+}
+
+/**
+ * Sends the Edit menu's copy and cut over the frame's window in place of
+ * `port`. WebKit allows them only under a user gesture, which the menu's
+ * event has, `window.postMessage` carries into the frame and a `MessagePort`
+ * message does not. The send is synchronous: a later task has lost it. The
+ * boot script takes these from its parent only.
+ */
+function carryGesture(frame: HTMLIFrameElement, port: MessagePort): void {
+  const overPort = port.postMessage.bind(port) as (message: unknown, transfer?: Transferable[]) => void
+  port.postMessage = (message: unknown, transfer?: Transferable[] | StructuredSerializeOptions): void => {
+    const m = message as { t?: unknown; command?: unknown } | null
+    if (m?.t === 'edit' && (m.command === 'copy' || m.command === 'cut')) {
+      // The frame's origin is opaque, so no narrower target can be named.
+      frame.contentWindow?.postMessage({ t: 'edit', command: m.command }, '*')
+      return
+    }
+    overPort(message, transfer as Transferable[] | undefined)
+  }
 }
 
 export interface SurfaceFrame {
@@ -390,6 +412,7 @@ const inputGate = (() => {
     return !(a instanceof HTMLIFrameElement) && openModals().length > 0
   }
   const updateAll = (): void => {
+    hoverAtRest()
     for (const g of gated) g.update()
   }
   /** Where the focus is now is where the keyboard is: unless it is in one
@@ -418,14 +441,29 @@ const inputGate = (() => {
   const inWindow = (g: Gated, target: EventTarget | null): boolean =>
     target instanceof Node && (g.mount.closest('[data-plugin-window]') ?? g.mount).contains(target)
   const pointerAt = (target: EventTarget | null): void => {
-    for (const g of gated) {
-      const over = inWindow(g, target)
-      if (over !== g.hover) {
-        g.hover = over
-        g.update()
-      }
-    }
+    for (const g of gated) setHover(g, inWindow(g, target))
   }
+  const setHover = (g: Gated, over: boolean): void => {
+    if (over === g.hover) return
+    g.hover = over
+    g.update()
+  }
+  /** Where the pointer last was over the page, or null once it has left.
+   *  A window that opens, moves, resizes or comes to the front under a
+   *  pointer that does not move is found from here (R48's first condition
+   *  then holds without a move): the browser
+   *  reports no pointer event for it, and the press would otherwise land on
+   *  the shield. */
+  let at: { x: number; y: number } | null = null
+  /** Re-reads which windows the pointer is over, from its last place. */
+  const hoverAtRest = (): void => {
+    if (at === null || typeof document.elementFromPoint !== 'function') return
+    const under = document.elementFromPoint(at.x, at.y)
+    for (const g of gated) setHover(g, under !== null && inWindow(g, under))
+  }
+  /** Watches the page for a window moving, resizing or coming to the front
+   *  (their position is a style, and an opened one is a new node). */
+  let placeWatch: MutationObserver | null = null
   /** Dialogs that own the keyboard, seen as they open (F3: one can open
    *  without taking the focus, from a native menu). */
   const watchModals = (): void => {
@@ -477,7 +515,14 @@ const inputGate = (() => {
     // the glass is not the pointer leaving: a tap's own compatibility
     // mousedown comes after it, and must find the window open (F4).
     for (const name of ['pointerover', 'pointermove', 'pointerdown', 'mousedown'] as const) {
-      window.addEventListener(name, (ev) => pointerAt(ev.target), true)
+      window.addEventListener(
+        name,
+        (ev) => {
+          at = { x: ev.clientX, y: ev.clientY }
+          pointerAt(ev.target)
+        },
+        true,
+      )
     }
     // A real press outside a window ends its hold on the focus, even where
     // the press itself moves no focus (the viewport's canvas); and it is
@@ -494,9 +539,15 @@ const inputGate = (() => {
       )
     }
     window.addEventListener('pointerout', (ev) => {
-      if (ev.relatedTarget === null && ev.pointerType !== 'touch') pointerAt(null)
+      if (ev.relatedTarget === null && ev.pointerType !== 'touch') {
+        at = null
+        pointerAt(null)
+      }
     }, true)
-    document.addEventListener('mouseleave', () => pointerAt(null))
+    document.addEventListener('mouseleave', () => {
+      at = null
+      pointerAt(null)
+    })
     // A Tab opens the frames for its own move, before the browser makes it.
     window.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Tab' || !eventTrust.trusted(ev) || keysHeld()) return
@@ -518,8 +569,11 @@ const inputGate = (() => {
         for (const d of openModals()) seenModals.add(d)
         modalWatch = new MutationObserver(watchModals)
         modalWatch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-modal'] })
+        placeWatch = new MutationObserver(hoverAtRest)
+        placeWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
       }
       gated.add(g)
+      hoverAtRest()
       // The field that has the keyboard now holds it.
       if (holder === null && ownsKeys(document.activeElement)) holder = document.activeElement
     },
@@ -528,6 +582,8 @@ const inputGate = (() => {
       if (gated.size === 0) {
         modalWatch?.disconnect()
         modalWatch = null
+        placeWatch?.disconnect()
+        placeWatch = null
       }
     },
     tabbing: (): boolean => tabbing,
@@ -693,13 +749,22 @@ export function createSurfaceFrame(mount: HTMLElement, opts: SurfaceFrameOptions
   })
   // R48: a press on the inert window, with Hew's field or dialog holding the
   // keyboard, lands here. It moves the focus out of Hew's field and into the
-  // window, and is not delivered to the page; the next press is.
+  // window, and is not delivered to the page; the next press is. The boot
+  // script is told where it was, after the word that the window is open, and
+  // gives the text field there the keyboard.
   shield.addEventListener('mousedown', (ev) => {
     if (removed || !eventTrust.trusted(ev) || ev.button !== 0) return
     ev.preventDefault()
     const held = document.activeElement
     if (held instanceof HTMLElement && held !== document.body && !(held instanceof HTMLIFrameElement)) held.blur()
     frame.focus()
+    if (hostPort === null || toldOpen !== true) return
+    const at = frame.getBoundingClientRect()
+    try {
+      hostPort.postMessage({ t: 'press_at', x: ev.clientX - at.left, y: ev.clientY - at.top })
+    } catch {
+      /* the frame has gone */
+    }
   })
   inputGate.add(gate)
   gate.update()
@@ -758,6 +823,10 @@ export function createSurfaceFrame(mount: HTMLElement, opts: SurfaceFrameOptions
     // Hew's window does not see (it has no focus left to lose): that is a
     // page taking it from Hew's typing too, and goes back the same way.
     if (a instanceof HTMLIFrameElement && a !== frame) {
+      // Nor does Hew's page hear the focus leave this frame (Chromium fires
+      // no focusin or focusout on a frame element for a move between
+      // frames): it is out, so a take back from the other is an entry.
+      left()
       const other = inputGate.gatedFor(a)
       if (other !== null && inputGate.typingHeld()) other.takenFrom(before)
       before = null
@@ -816,11 +885,18 @@ export function createSurfaceFrame(mount: HTMLElement, opts: SurfaceFrameOptions
     if (back instanceof HTMLElement) {
       setTimeout(() => {
         const a = document.activeElement
-        if (back.isConnected && (a === null || a === document.body)) back.focus({ preventScroll: true })
+        // WebKit leaves no element of Hew's page focused when the frame
+        // that had the focus goes, and another window's page can take it
+        // from there, unseen: Hew's window has no focus left to lose. That
+        // is a page taking it from the person's typing too.
+        const other = a instanceof HTMLIFrameElement ? inputGate.gatedFor(a) : null
+        if (other !== null) other.takenFrom(back)
+        else if (back.isConnected && (a === null || a === document.body)) back.focus({ preventScroll: true })
       }, 0)
     }
   }
   return handshake(frame, nonce, opts.handshakeMs, remove).then((port) => {
+    carryGesture(frame, port)
     hostPort = port
     tell(!frame.hasAttribute('inert'))
     return surfaceFrame(port)

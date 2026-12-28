@@ -46,11 +46,27 @@
   })
 
   /** The frame's own policy: what a frame the plugin hosts itself gets, and
-   *  where the tip's boot hash is pinned. */
-  var policy = (function () {
-    var m = document.querySelector('meta[http-equiv="Content-Security-Policy"]')
-    return m === null ? '' : m.getAttribute('content') || ''
-  })()
+   *  where the tip's boot hash is pinned. The boot script takes the policy's
+   *  `<meta>` out, so it is read the way a page still can: off the violation
+   *  a refused image reports. The host page's policy may report the same
+   *  image; the window's own is the one that names its Trusted Types policy. */
+  var policy = ''
+  var readPolicy = function () {
+    return new Promise(function (resolve) {
+      var done = function () {
+        document.removeEventListener('securitypolicyviolation', seen)
+        resolve()
+      }
+      var seen = function (e) {
+        if (String(e.originalPolicy).indexOf('trusted-types default') < 0) return
+        policy = e.originalPolicy
+        done()
+      }
+      document.addEventListener('securitypolicyviolation', seen)
+      new Image().src = 'https://r33.invalid/policy'
+      setTimeout(done, 3000)
+    })
+  }
 
   var blobUrl = function (text, type) {
     return URL.createObjectURL(new Blob([text], { type: type }))
@@ -137,13 +153,15 @@
   }
   var f5 = function () {
     var out = { row: 'F5' }
-    return sha256(window.R33_BOOT || '').then(function (hash) {
+    return readPolicy().then(function () {
+      return sha256(window.R33_BOOT || '')
+    }).then(function (hash) {
       out.copyHash = hash === null ? window.R33_BOOT_HASH : hash
       out.copyMatchesItself = hash === null || hash === window.R33_BOOT_HASH
       out.copyPinnedHere = policy.indexOf("'sha256-" + out.copyHash + "'") >= 0
       if (!out.copyMatchesItself || !out.copyPinnedHere) {
         out.pass = false
-        out.note = 'boot copy stale: rebuild with pnpm --dir sdk/plugin build'
+        out.note = policy === '' ? "the window's policy could not be read" : 'boot copy stale: rebuild with pnpm --dir sdk/plugin build'
         return out
       }
       var nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) {
@@ -417,9 +435,10 @@
     }
     window.report = { nonce: NONCE, verdict: ok ? 'PASS' : 'FAIL', rows: rows, detail: detail }
     // The verdict as a line in Hew's plugin log, with what each failed row
-    // observed. WebKit hides the message of an error a page script throws
-    // ("Script error."), so the whole report also goes to the parent page,
-    // where a test host can read it; Hew's own host ignores it.
+    // observed. The background writes it: WebKit hides the message of an
+    // error a page script throws ("Script error."). The whole report also
+    // goes to the parent page, where a test host can read it; Hew's own host
+    // ignores it.
     var line = 'R33 surface-bridge ' + (ok ? 'PASS' : 'FAIL') + ' ' + NONCE + ' ' + JSON.stringify(rows.map(function (r) {
       return r.row + '=' + r.result
     }))
@@ -429,9 +448,7 @@
     } catch (_) {
       /* not reachable */
     }
-    setTimeout(function () {
-      throw new Error(line.slice(0, 3900))
-    })
+    window.hew.background.call('verdict', line.slice(0, 3900))
   }
 
   Promise.resolve()

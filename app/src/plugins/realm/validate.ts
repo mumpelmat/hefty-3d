@@ -301,17 +301,21 @@ export const SURFACE_LIMITS = {
   urlChars: 2_048,
 } as const
 
+/** What the boot script's document guard can say it found. */
+const FORBIDDEN: readonly string[] = ['link', 'meta', 'iframe', 'frame', 'frameset', 'object', 'embed', 'fencedframe', 'portal', 'unknown']
+
 const SURFACE_KEYS: Record<SurfaceToHost['t'], readonly string[]> = {
   files: ['t', 'id', 'paths'],
   ready: ['t'],
   start_failed: ['t', 'message'],
   error: ['t', 'message', 'stack'],
   user_activation: ['t', 'kind'],
-  focus: ['t', 'editable'],
+  focus: ['t', 'editable', 'control'],
   key_forward: ['t', 'key', 'code', 'keyCode', 'alt', 'ctrl', 'meta', 'shift', 'repeat', 'isComposing'],
   escape: ['t'],
   open_url: ['t', 'url'],
   pagehide: ['t'],
+  forbidden: ['t', 'name'],
   pong: ['t', 'n'],
 }
 
@@ -356,8 +360,11 @@ function checkSurface(data: unknown): { msg: SurfaceToHost; size: number } {
       if (kind !== 'pointer' && kind !== 'key') bad('unknown activation kind')
       return { msg: { t: 'user_activation', kind: kind as 'pointer' | 'key' }, size: 0 }
     }
-    case 'focus':
-      return { msg: { t: 'focus', editable: flag(m, 'editable') }, size: 0 }
+    case 'focus': {
+      const msg: SurfaceToHost = { t: 'focus', editable: flag(m, 'editable') }
+      if (has(m, 'control')) msg.control = flag(m, 'control')
+      return { msg, size: 0 }
+    }
     case 'key_forward': {
       const key = text(m, 'key', SURFACE_LIMITS.keyChars, 1)
       const code = text(m, 'code', SURFACE_LIMITS.codeChars)
@@ -380,6 +387,11 @@ function checkSurface(data: unknown): { msg: SurfaceToHost; size: number } {
     case 'open_url': {
       const url = text(m, 'url', SURFACE_LIMITS.urlChars, 1)
       return { msg: { t: 'open_url', url }, size: url.length }
+    }
+    case 'forbidden': {
+      const name = text(m, 'name', 16, 1)
+      if (!FORBIDDEN.includes(name)) bad('unknown element name')
+      return { msg: { t: 'forbidden', name }, size: 0 }
     }
     case 'pong':
       return { msg: { t: 'pong', n: id(m, 'n') }, size: 0 }

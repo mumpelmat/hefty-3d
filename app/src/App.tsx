@@ -1,5 +1,5 @@
 import { noteDroppedFor } from './library/openPathInLibrary'
-import { Fragment, Suspense, useEffect, useState, useCallback, useRef, useMemo, useSyncExternalStore, type CSSProperties } from 'react'
+import { Fragment, Suspense, useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, useSyncExternalStore, type CSSProperties } from 'react'
 import { useSelectionViews } from './useSelectionViews'
 import { useClearSelectionOnDrawTool } from './useClearSelectionOnDrawTool'
 import { i18n } from '@lingui/core'
@@ -174,6 +174,9 @@ import { ImportReportDialog } from './panels/ImportReportDialog'
 import { SaveFormatDialog, type SaveFormatAnswer } from './panels/SaveFormatDialog'
 import { SkpLossNotice, type SkpLossNoticeData } from './panels/SkpLossNotice'
 import { NewerDataBar } from './panels/NewerDataBar'
+import { OpenNoticeBar } from './panels/OpenNoticeBar'
+import { FileNoticeColumn } from './panels/FileNoticeColumn'
+import { NO_LOAD_NOTES, readLoadNotes, type LoadNotes } from './newer/loadNotes'
 import { LeftoverDialog } from './panels/LeftoverDialog'
 import { newerBarFor, newerWarningText, readNewerData, type Leftover, type NewerBar } from './newer/newerData'
 import { BusyOverlay, ImportingOverlay, type OpenProgress, ensureSpinnerKeyframes } from './panels/ImportingOverlay'
@@ -218,6 +221,7 @@ import { loadThumbnails as loadSceneThumbnails, saveThumbnails as saveSceneThumb
 import {
   buildLibraryItem,
   builtInProfileItem,
+  formatBytes as formatSizeLocalized,
   metaForEditSave,
   metaForLibrarySave,
   metaForProfileReplace,
@@ -230,9 +234,11 @@ import type { LibraryCategory, LibraryItem, LibraryItemMeta } from './library/ty
 import type { LibraryPlacement } from './tools/LibraryPlaceTool'
 import { parseInsertResult } from './tools/LibraryPlaceTool'
 import { childPopupOpen } from './settingsEscape'
-import { alreadyHereToast, copiedForOthers, copiedToast, cutTargets, isCopyableDrawing, nothingToCopyToast, pastedDrawingRefs, withClipboardDrawing, type ClipboardDrawing } from './clipboard/drawingClipboard'
+import { copiedForOthers, copiedToast, cutTargets, isCopyableDrawing, nothingToCopyToast, pastedDrawingRefs, withClipboardDrawing, type ClipboardDrawing } from './clipboard/drawingClipboard'
 import { prepareImageForPlacement, pictureName } from './tools/imageInfo'
 import { classifyDroppedFile, firstDroppableIndex, firstDroppablePath } from './io/dropRouting'
+import { createAfterModalSheets } from './io/whenNoModalSheet'
+import { receiveSiteHandoffFile, siteHandoffRequested, stripSiteHandoffParam, type SiteHandoffFile } from './io/siteHandoff'
 import { browserImageResizer } from './tools/imageResizer'
 import {
   getClipboard,
@@ -244,13 +250,14 @@ import {
   type LinkSource,
 } from './clipboard/modelClipboard'
 import { canReadShared, expectPasteEvent, shareCopy } from './clipboard/sharedClipboard'
-import { resolveLinkSource, pasteLinked, planPaste, independentPasteOrigin } from './clipboard/linkedPaste'
+import { resolveLinkSource, pasteLinkedCopies, linkedPastePreview, planPaste, independentPasteOrigin } from './clipboard/linkedPaste'
 import { getCopiesLinked, subscribeCopiesLinked } from './settings/editing'
 import { routeBooleanMany } from './viewport/placementBoolean'
 import { CutScopeStrip } from './panels/CutScopeStrip'
 import { findLookAlikes, linkSimilar, linkSimilarMessage, linkSimilarScope, countLookAlikes, restrictToSelection } from './linkSimilar'
 import { useLookAlikeGroups } from './useLookAlikeGroups'
-import { blockedWhileEditing, promoteForSave, undoPromotionIfUnmoved, linkGates, linkedPlacementOf, wrapperPlacementOf, isLinkedSet, isWrapperPlacement, unlinkCopy, unlinkAllCopies, makeUniqueCopy, promoteToComponent, renameLinkedCopy } from './linkedCopies'
+import { blockedWhileEditing, promoteForSave, undoPromotionIfUnmoved, linkGates, linkedPlacementOf, wrapperPlacementOf, isLinkedSet, isWrapperPlacement, unlinkCopy, unlinkAllCopies, makeUniqueCopy, promoteToComponent } from './linkedCopies'
+import { useLinkedCopyNotices, type LinkedCopyNoticeHooks, type NoticeStamp } from './useLinkedCopyNotices'
 import { SettingsWindow } from './settings/SettingsWindow'
 import { FluentSettingsPage } from './settings/FluentSettingsPage'
 import { getDebugMode, subscribe as subscribeDebugMode } from './settings/debugMode'
@@ -289,6 +296,7 @@ import { UpdateReadyBar } from './updater/UpdateReadyBar'
 import { getFollowHost, totalUnread } from './io/followHost'
 import { startWebLaunchCheck } from './io/webFollowHost'
 import { actionAllowed, behaviorEnabled, loaderEnabled, previewBuild } from './preview'
+import { usePluginsSwitch } from './preview/usePluginsSwitch'
 import { loadNativeMenuPush, loadPluginHost, PluginWindowLayer, UpdateDot, useUpdateCount, type ExtraPagesStore, type PluginToastLook, type PluginUi, type PluginWindows, type SurfaceEdit, type WhenAppState, pluginsSide } from './preview/loaderRoots'
 import { extraItemFrom, extraMenuFrom } from './panels/extraItems'
 import { getResolvedTheme, subscribeResolved as subscribeResolvedTheme } from './settings/theme'
@@ -363,7 +371,19 @@ interface AppState {
   scene: Scene
 }
 
+/** Whether this window says where plugins are installed from when handed a
+ *  package: only with the Plugins switch on (Preview). Elsewhere a package is
+ *  a file Hew cannot use. */
+const noticesPackages = (): boolean => loaderEnabled('plugins') && pluginsSide !== null
+const refusedDrop = (name: string): boolean => {
+  const kind = classifyDroppedFile(name)
+  return kind === 'unsupported' || (kind === 'plugin-package' && !noticesPackages())
+}
+
 interface Toast {
+  /** Says nothing about the document and acts on none: it outlives a change
+   *  of document, and shows above a modal sheet so it can be answered. */
+  aboveDocument?: boolean
   id: number
   message: string
   code?: string
@@ -373,6 +393,8 @@ interface Toast {
   /** Library save's thumbnail-render toast: 'pending' shows a spinner,
    * 'done' a checkmark. Undefined for every ordinary toast (no icon). */
   state?: 'pending' | 'done'
+  /** A linked-copy notice, with the history position it may act on. */
+  linkedNotice?: NoticeStamp
   /** True while the toast should stay up regardless of the normal 4s
    * auto-dismiss — the thumbnail-render toast's "still working" phase.
    * `updateToast` schedules its own short auto-dismiss once a patch turns
@@ -457,6 +479,12 @@ export const TOOL_MENU_IDS: Record<string, string> = {
 
 /** What a report calls each kind of file a user opens or imports. */
 /* oxlint-disable lingui/no-unlocalized-strings -- bug-report bundle text, English for the maintainer (see failedOpen.ts) */
+/** The most characters of a sent file name the handoff confirmation shows. */
+const MAX_HANDOFF_NAME_LENGTH = 120
+function truncateHandoffName(name: string): string {
+  return name.length > MAX_HANDOFF_NAME_LENGTH ? `${name.slice(0, MAX_HANDOFF_NAME_LENGTH)}…` : name
+}
+
 const OPEN_FILE_LABELS = {
   skp: 'SketchUp model (.skp)',
   gltf: 'glTF model (.glb/.gltf)',
@@ -653,6 +681,15 @@ interface SkpWrite {
   writer_notes: string[]
 }
 
+type SkpLosses = Pick<SkpWrite, 'simplified' | 'writer_notes'>
+
+/** The part of a live `save` reply that says what a SketchUp file could not
+ *  hold: both lists when either has something in it, neither otherwise. */
+function lossNotes(out: Partial<SkpLosses> | undefined): Partial<SkpLosses> {
+  const { simplified, writer_notes } = out ?? {}
+  return (simplified?.length ?? 0) === 0 && (writer_notes?.length ?? 0) === 0 ? {} : { simplified, writer_notes }
+}
+
 /** "Undo Push/Pull" / "Redo Move" — the Edit menu's Lane C labels (docs/
  * design/v1.1-cycle.md), derived from the top undo/redo entry each render.
  * Falls back to the bare verb when there is nothing to undo/redo. */
@@ -747,6 +784,15 @@ function InferenceOverlays({ store, detailFor }: {
       <InferenceTooltip info={info} detail={detail} />
     </>
   )
+}
+
+/** The Library folder chosen now; null when it cannot be told. */
+const libraryFolder = async (): Promise<string | null> => {
+  try {
+    return (await libraryStore().folderInfo()).path
+  } catch {
+    return null
+  }
 }
 
 export default function App() {
@@ -893,7 +939,11 @@ export default function App() {
       return
     }
     setActiveTool(name)
-    if (CAMERA_HANDOFF_TOOL_NAMES.has(name)) setToolActivationSeq((s) => s + 1)
+    // An armed placement leaves `activeTool` as it was, so choosing that
+    // same tool has to be forced through to end the placement.
+    if (CAMERA_HANDOFF_TOOL_NAMES.has(name) || viewportApi.current?.placementArmed?.() === true) {
+      setToolActivationSeq((s) => s + 1)
+    }
   }, [])
   /** The truthful source `activeTool` is built from for every INTERNAL tool
    * transition — Viewport's switchToolRef reports the tool that just
@@ -1013,9 +1063,13 @@ export default function App() {
   const [docGeneration, setDocGeneration] = useState(0)
   // The clipboard's link check reads the generation of the moment, not the closure's.
   const docGenerationRef = useRef(0)
+  const linkedNoticesRef = useRef<LinkedCopyNoticeHooks | null>(null)
+  const runLinkedOpRef = useRef<(op: (scene: NonNullable<typeof sceneRef.current>) => void) => boolean>(() => false)
   docGenerationRef.current = docGeneration
   /** Currently selected material id for the Paint tool. */
   const [currentMaterialId, setCurrentMaterialId] = useState<bigint>(MATERIAL_SENTINEL)
+  const currentMaterialIdRef = useRef(currentMaterialId)
+  currentMaterialIdRef.current = currentMaterialId
   // Picking a material makes it current AND activates the Paint tool, so the
   // next click paints with it (Ctrl/Cmd-click fills the whole object). This is
   // the whole-object path that the removed "Fill selected object" button used
@@ -1218,6 +1272,7 @@ export default function App() {
   // open, the leftover dialog, and the one-time warning when an edit first
   // drops data this build cannot update. All are per loaded document.
   const [newerBar, setNewerBar] = useState<NewerBar | null>(null)
+  const [openNotes, setOpenNotes] = useState<LoadNotes>(NO_LOAD_NOTES)
   const [leftoverPrompt, setLeftoverPrompt] = useState<Leftover[] | null>(null)
   const newerCarriedRef = useRef(false)
   const newerWarnedRef = useRef(false)
@@ -1526,6 +1581,38 @@ export default function App() {
   // Mirror of docSession kept up-to-date so callbacks can read current state
   // without capturing stale closures or causing impure updater functions.
   const docSessionRef = useRef<DocSessionState>(INITIAL_SESSION)
+  /** The session of a document just loaded in place, on screen before this
+   *  returns. The scene is replaced synchronously, so the refs and handlers a
+   *  Save reads (keyboard, menus, live API, autosave) must name the new
+   *  document before anything else can run: a Save pressed during the load is
+   *  already waiting, and would write the new document over the old file.
+   *  Every load that replaces the document commits through here. */
+  const commitLoadedSession = useCallback((next: DocSessionState): void => {
+    flushSync(() => setDocSession(next))
+  }, [])
+  // The desktop shell's recents list, for the in-app Open Recent menu.
+  const [recentFiles, setRecentFiles] = useState<string[]>([])
+  const recentsReadRef = useRef(0)
+  /** Reads the list. Only the answer to the latest read is shown: an earlier
+   *  one, asked before a file was added, can come back after it. */
+  const refreshRecents = useCallback(async (): Promise<void> => {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      const read = ++recentsReadRef.current
+      const list = await invoke<string[]>('get_recents')
+      if (read === recentsReadRef.current) setRecentFiles(list)
+    } catch { /* ignore */ }
+  }, [])
+  /** Adds `path` to the shell's recents, then reads the list back: the read a
+   *  session change starts can reach the shell before the add does. */
+  const pushRecent = useCallback((path: string): void => {
+    import('@tauri-apps/api/core')
+      .then(async ({ invoke }) => {
+        await invoke('push_recent', { path })
+        await refreshRecents()
+      })
+      .catch(() => { /* ignore */ })
+  }, [refreshRecents])
   // When true, handleDocumentChanged suppresses the dirty-marking setState
   // (used during programmatic loads so the post-load afterOpen wins).
   const suppressDirtyRef = useRef(false)
@@ -1542,7 +1629,8 @@ export default function App() {
   // instead of an ordinary file save. `ref` is the document's own file ref;
   // a binding whose ref is no longer the current one (New, an import, Save
   // As) is stale and ignored. Mirrored in state for the window title.
-  type LibraryEditBinding = { fileName: string; id: string; name: string; ref: FileRef }
+  // `dir` is the Library folder the item's file was opened from (desktop).
+  type LibraryEditBinding = { fileName: string; id: string; name: string; ref: FileRef; dir?: string | null }
   const libraryEditRef = useRef<LibraryEditBinding | null>(null)
   // `bindLibraryItemForPath`, defined below the open paths that call it.
   const bindLibraryItemRef = useRef<(path: string, bytes: Uint8Array, ref: FileRef, announce: boolean) => Promise<void>>(async () => {})
@@ -1556,6 +1644,12 @@ export default function App() {
   // Web: this tab was opened by Library ▸ Edit (`?libraryEdit=`), so it must
   // not offer another window's crash snapshot or the welcome screen over the item.
   const libraryEditBootingRef = useRef(!isTauri && typeof location !== 'undefined' && new URLSearchParams(location.search).has('libraryEdit'))
+  // Web: this tab was opened by a listed site's "Open in Hew" (`?handoff=1`).
+  // True from the first render until the handoff ends, so the crash-recovery
+  // offer and the welcome screen stay away (like `libraryEditBootingRef`).
+  const siteHandoffBootingRef = useRef(siteHandoffRequested())
+  // The file the site sent, while its confirmation is up.
+  const [siteHandoffPrompt, setSiteHandoffPrompt] = useState<SiteHandoffFile | null>(null)
   // The item this window edits is gone from the Library: the question waiting
   // on an answer (true = save it back as an item, false = leave it).
   const [libraryItemGone, setLibraryItemGone] = useState<{ name: string; resolve: (saveBack: boolean) => void } | null>(null)
@@ -1786,7 +1880,10 @@ export default function App() {
   }, [])
 
   // Keep the ref in sync so side-effect callbacks can read current session state.
-  useEffect(() => {
+  // A layout effect, so it is current by the time the new session is on screen:
+  // a key pressed in the window before a passive effect runs would otherwise act
+  // on the previous document (a Save writing over its file).
+  useLayoutEffect(() => {
     docSessionRef.current = docSession
   }, [docSession])
 
@@ -2359,21 +2456,28 @@ export default function App() {
     screenY: number
     initialText: string
     placeholder: string
+    /** Which opening this is: a new one must not inherit the last field. */
+    openSeq: number
   } | null>(null)
+  const annotationOpenSeqRef = useRef(0)
 
   const handleOpenAnnotationEditor = useCallback(
     (info: { id: bigint | null; screenX: number; screenY: number; initialText: string; placeholder: string }) => {
-      setAnnotationEditor(info)
+      setAnnotationEditor({ ...info, openSeq: ++annotationOpenSeqRef.current })
     },
     [],
   )
 
   const handleCommitAnnotationEditor = useCallback((text: string) => {
-    if (pulseIfHeld()) return
+    // Held: answer false so the editor stays open with the typed text.
+    if (pulseIfHeld()) return false
     viewportApi.current?.commitAnnotationEditorText(text)
     setAnnotationEditor(null)
     setDocRev((r) => r + 1)
+    return true
   }, [])
+
+  const handleCloseAnnotationEditor = useCallback(() => setAnnotationEditor(null), [])
 
   const handleCancelAnnotationEditor = useCallback(() => {
     viewportApi.current?.cancelAnnotationEditor()
@@ -2470,6 +2574,7 @@ export default function App() {
       }
       prevSessionStackRef.current = frames
       setSessionStack(frames)
+      linkedNoticesRef.current?.sessionChanged()
     },
     [],
   )
@@ -2507,6 +2612,7 @@ export default function App() {
     // silently retarget the gesture's eventual commit via the shallower
     // EditContext this would push. Silently ignore, no toast — exactly what
     // Escape does when `toolHasArmedGesture` is true.
+    api.settleForContextChange?.()
     if (api.hasArmedGesture()) return { refused: { name: 'gesture_in_progress' } }
     if (isSketchScopedKind(target.kind)) {
       // No kernel NodeId / container chain — select-only, same as today.
@@ -2535,10 +2641,14 @@ export default function App() {
     // then reversing.
     const ancestors: NodeRef[] = []
     let cur: NodeRef | undefined = target
+    // A group met twice is a parent cycle from a malformed file: stop there.
+    const climbed = new Set<bigint>()
     while (cur !== undefined) {
       ancestors.push(cur)
       const kindNum = cur.kind === 'group' ? 1 : cur.kind === 'instance' ? 2 : 0
       const parentGroupId = scene.node_parent(kindNum, cur.id)
+      if (parentGroupId !== undefined && climbed.has(parentGroupId)) break
+      if (parentGroupId !== undefined) climbed.add(parentGroupId)
       cur = parentGroupId !== undefined ? { kind: 'group', id: parentGroupId } : undefined
     }
     ancestors.reverse()
@@ -2668,6 +2778,7 @@ export default function App() {
     // entirely before, so closing a session (or popping an object context)
     // mid-gesture could re-home geometry the gesture still holds stale
     // handles into. Silently ignore, no toast.
+    api?.settleForContextChange?.()
     if (api?.hasArmedGesture()) return
     // The synchronous ref, not the render copy: bus frames can land before
     // the render that follows a session change.
@@ -2695,6 +2806,7 @@ export default function App() {
     const api = viewportApi.current
     // Same armed-gesture refusal as `handleSetPathDepth`/`enterNode` above
     // (finding 3) — the Model crumb is a close path too.
+    api?.settleForContextChange?.()
     if (api?.hasArmedGesture()) return
     setActiveContext([])
     setSelection([])
@@ -2957,6 +3069,7 @@ export default function App() {
     // Tell the active tool, which ends a retype window another write made
     // stale (lost-actions D37 b).
     viewportApi.current?.documentChanged?.()
+    linkedNoticesRef.current?.documentChanged()
     // The warning about data an edit would drop reads after the change landed.
     if (!suppressDirtyRef.current) newerWarnRef.current?.()
     // An undo or redo can bring back, move or remove a section plane.
@@ -3107,6 +3220,7 @@ export default function App() {
     pluginDisplayName: (id) => forwardRouter()?.displayName?.(id) ?? null,
     getViewportApi: () => viewportApi.current,
     reconcile: () => reconcileRef.current(),
+    noteApiChange: () => linkedNoticesRef.current?.historyStepped(),
     // A live `hew.scenes.apply` drives the SAME activation path the Scenes
     // tray uses (docs/design/scenes.md §7): the kernel state is already
     // written by the time the directive arrives; this syncs panels, the
@@ -3171,7 +3285,10 @@ export default function App() {
       loadBytes: (bytes) => applyLoadedBytesRef.current?.(bytes) ?? false,
       toggleTagPath: (path) => toggleTagPathRef.current(path),
       deleteTag: (path) => deleteTagRef.current(path),
-      toggleNodeHidden: (node) => handleToggleHiddenRef.current(node),
+      // Rendered before returning: the handler works from the hidden set of the
+      // last render, so a second call that beat the render would repeat the
+      // first toggle instead of undoing it. A click is rendered this way too.
+      toggleNodeHidden: (node) => flushSync(() => handleToggleHiddenRef.current(node)),
       isNodeHidden: (node) => hiddenKeysRef.current.has(nodeKey(node)),
       reconcileVisibility: () => reconcileVisibilityRef.current(),
       setPrintRecorder: (r) => {
@@ -3200,6 +3317,7 @@ export default function App() {
   // The host's way to plugin menus and toolbars: null while none runs, or
   // while it is not given (the `plugin-contributions` behavior is off).
   const [pluginUi, setPluginUi] = useState<PluginUi | null>(null)
+  const pluginAppStateRef = useRef<(() => WhenAppState) | null>(null)
   const [pluginUiRevision, setPluginUiRevision] = useState(0)
   const stopPluginUiRef = useRef<(() => void) | null>(null)
   // Subscribed as it is handed over, not in a later effect, so that no
@@ -3230,6 +3348,13 @@ export default function App() {
   // `surfaceEditRef` holds what a native Edit menu command asks the running
   // host first; null while none runs.
   const surfaceEditRef = useRef<SurfaceEdit | null>(null)
+  // The switch as it is now: turning it off stops the host, on starts one.
+  const pluginsOn = usePluginsSwitch()
+  // Whether a plugin window's text field has the keyboard: Undo and Redo are
+  // then the field's, in the native menu.
+  const [pluginFieldFocused, setPluginFieldFocused] = useState(false)
+  // Whether one of its other controls has: Delete and Cut are then disabled.
+  const [pluginControlFocused, setPluginControlFocused] = useState(false)
   useEffect(() => {
     const deps = liveBridgeDepsRef.current
     if (state?.scene === undefined || deps === null || loadPluginHost === null || !loaderEnabled('plugins')) return
@@ -3243,17 +3368,23 @@ export default function App() {
           toast: (message, look) => handleToastRef.current(message, undefined, { plugin: look ?? { isError: false } }),
           onPluginWindows: setPluginWindows,
           onSurfaceEdit: (edit) => { surfaceEditRef.current = edit },
+          onSurfaceFieldFocus: setPluginFieldFocused,
+          onSurfaceControlFocus: setPluginControlFocused,
           // Asked here, when the host starts, not once at import.
           onPluginUi: behaviorEnabled('plugin-contributions') ? takePluginUi : undefined,
           onPluginPrint: behaviorEnabled('plugin-contributions') ? setPluginPrint : undefined,
+          appState: () => pluginAppStateRef.current!(),
         })
       })
       .catch((err: unknown) => LogStore.log.error('plugins', `The plugin host did not start: ${String(err)}`))
     return () => {
       cancelled = true
       stop?.()
+      // A host that stops no longer says where the keyboard went.
+      setPluginFieldFocused(false)
+      setPluginControlFocused(false)
     }
-  }, [state?.scene])
+  }, [state?.scene, pluginsOn])
 
   // The bus reads the selection and the active tool from the Scene
   // (docs/agents/HEW_API.md §7, "Selection and view state"). `setSelection`
@@ -3286,7 +3417,7 @@ export default function App() {
     pumpEvents(scene)
   }, [state?.scene, activeTool])
 
-  const handleToast = useCallback((message: string, code?: string, opts?: { persistent?: boolean; plugin?: PluginToastLook }) => {
+  const handleToast = useCallback((message: string, code?: string, opts?: { persistent?: boolean; plugin?: PluginToastLook; actions?: PluginToastLook['actions']; aboveDocument?: boolean; linkedNotice?: NoticeStamp }) => {
     // Severity lives beside the copy table in kernelErrors.ts (one source; a
     // new code gets its level where it gets its message).
     // A plugin's toast brings its own look; its words are the plugin's, so
@@ -3310,14 +3441,16 @@ export default function App() {
     const modelHealth = toastActionFor(code, (view) => openModelHealthRef.current(view))
     // A locked hint (or the kernel's own locked refusal) offers the way out.
     const actions =
-      plugin !== undefined ? plugin.actions : modelHealth !== undefined ? [modelHealth] : lockToastActionsRef.current(code)
+      opts?.actions ?? (plugin !== undefined ? plugin.actions : modelHealth !== undefined ? [modelHealth] : lockToastActionsRef.current(code))
     const persistent = opts?.persistent === true
     // Never two lock toasts: a new one replaces the old. Nor two identical
     // ordinary toasts (the same words and code) stacked from a repeated action.
     const isLockToast = isLockToastCode(code)
     setToasts((prev) => [
-      ...prev.filter((x) => (isLockToast ? !isLockToastCode(x.code) : !(x.sticky !== true && x.message === message && x.code === code))),
-      { id, message, code, isError, emphasis, actions, persistent },
+      // Nor two linked-copy notices: only the newest edit can be taken back.
+      ...prev.filter((x) => (opts?.linkedNotice === undefined || x.linkedNotice === undefined) &&
+        (isLockToast ? !isLockToastCode(x.code) : !(x.sticky !== true && x.message === message && x.code === code))),
+      { id, message, code, isError, emphasis, actions, persistent, aboveDocument: opts?.aboveDocument, linkedNotice: opts?.linkedNotice },
     ])
     if (persistent) return
     const timer = setTimeout(() => {
@@ -3328,6 +3461,26 @@ export default function App() {
   }, [])
   const handleToastRef = useRef(handleToast)
   handleToastRef.current = handleToast
+
+  // Linked-copy notices (useLinkedCopyNotices.ts). The hooks object is stable,
+  // so callbacks declared above reach it through a ref.
+  const linkedNotices = useLinkedCopyNotices({
+    sceneRef,
+    docGenerationRef,
+    activeContext,
+    show: (message, action, linkedNotice) => handleToast(message, undefined, { actions: [action], linkedNotice }),
+    close: (keep) => setToasts((prev) => {
+      const next = prev.filter((x) => x.linkedNotice === undefined || keep(x.linkedNotice))
+      return next.length === prev.length ? prev : next
+    }),
+    write: (op) => runLinkedOpRef.current(op),
+    undo: () => viewportApi.current?.runUndo(),
+    redo: () => viewportApi.current?.runRedo(),
+    held: () => pulseIfHeld(),
+  })
+  linkedNoticesRef.current = linkedNotices
+  // A new document can reuse a generation number; its stamp tells them apart.
+  useEffect(() => { linkedNotices.documentChanged() }, [docGeneration, linkedNotices])
 
   // The first time an edit leaves data from a newer Hew that this build cannot
   // update (`touched` above zero), say so once for this document. Undo can
@@ -4094,7 +4247,9 @@ export default function App() {
     const styleJson = scene.view_style_json()
     const style = styleJson === undefined ? null : parseViewStyleJson(JSON.parse(styleJson))
     viewportApi.current?.setViewStyle(style)
-    if (style !== null) setShowAxes(style.axes)
+    // A document without one starts with the default (axes shown); the last
+    // document's View ▸ Axes choice does not carry over.
+    setShowAxes(style === null ? true : style.axes)
   }, [syncSectionPlanes])
 
   // Restore the saved camera view (docs/design/camera.md §5) if the
@@ -4147,6 +4302,8 @@ export default function App() {
     loadSeqRef.current += 1
     imagePlacementTokenRef.current += 1
     setLibraryEdit(null)
+    // Material keys name different materials in the loaded document.
+    setCurrentMaterialId(MATERIAL_SENTINEL)
     // Scene.load reuses the WASM Scene handle. A pending Save of the prior
     // document must not bind its old file to this newly loaded document.
     documentGenerationRef.current += 1
@@ -4173,7 +4330,7 @@ export default function App() {
     // hint, a toast with actions that name its things) does not outlive it.
     // Runs before this load raises its own toasts, and leaves sticky
     // (pending) toasts such as Library saves alone.
-    setToasts((prev) => prev.filter((t) => t.sticky === true || !(t.code === EDIT_CONTEXT_HINT_CODE || isLockToastCode(t.code) || t.actions !== undefined)))
+    setToasts((prev) => prev.filter((t) => t.sticky === true || t.aboveDocument === true || !(t.code === EDIT_CONTEXT_HINT_CODE || isLockToastCode(t.code) || t.actions !== undefined)))
     if (file !== undefined) clearOpenAttempt()
     else forgetSettledFailure()
     // `Scene.load` cleared the `.skp` source, and this is a new document:
@@ -4188,6 +4345,7 @@ export default function App() {
     const carried = readNewerData(scene)
     newerCarriedRef.current = carried.features.length > 0
     setNewerBar(newerBarFor(carried))
+    setOpenNotes(readLoadNotes(scene))
     setLeftoverPrompt(null)
     if (carried.leftovers.length > 0) {
       const seq = loadSeqRef.current
@@ -4205,6 +4363,8 @@ export default function App() {
     setWelcomeOpen(false)
     setSelection([])
     setActiveContext([])
+    // A material id names a palette entry of the outgoing document.
+    setCurrentMaterialId(MATERIAL_SENTINEL)
     // The wasm handle is reused and mutated in place across New/Open, so
     // the Scenes controller must be told explicitly that this is a new
     // document (docs/design/scenes.md §5): no active Scene, no drift, no
@@ -4475,7 +4635,7 @@ export default function App() {
     if (blank === null) return
     const discardsUnsaved = docSessionRef.current.dirty
     if (applyLoadedBytes(blank)) {
-      setDocSession(afterOpen(null, Date.now()))
+      commitLoadedSession(afterOpen(null, Date.now()))
       if (discardsUnsaved) void clearRecoverySnapshot()
     }
   }, [confirmDiscard, applyLoadedBytes, clearRecoverySnapshot, pulseIfHeld])
@@ -4594,7 +4754,7 @@ export default function App() {
       // overwrite risk on either WebFileHost or TauriFileHost) and dirty=true.
       // The importedName is used by deriveTitle (window title) and by
       // saveAsDocument's suggested filename.
-      setDocSession(afterImport(pick.name, Date.now()))
+      commitLoadedSession(afterImport(pick.name, Date.now()))
       // The reset above ran with dirty-marking suppressed: the import's own
       // commit is what schedules the recovery copy of the imported document.
       armAutosaveTick()
@@ -4746,7 +4906,7 @@ export default function App() {
       // would replace the whole file with the part, so Save asks where.
       const inPart = report.incomplete === true
       const ref: FileRef | null = inPart ? null : { name: pick.name, format, handle: pick.handle ?? null }
-      setDocSession(inPart ? afterPartialOpen(pick.name, Date.now()) : afterOpen(ref, Date.now()))
+      commitLoadedSession(inPart ? afterPartialOpen(pick.name, Date.now()) : afterOpen(ref, Date.now()))
       // The import is done: announce the real document.
       noteDocumentEvent('opened', pick.name, ref, format)
       pumpEvents(scene)
@@ -4759,10 +4919,12 @@ export default function App() {
         // The shell may hold this window's claim on the path (openPath takes
         // it before the open): a window not bound to the file gives it up.
         if (inPart) lastReportedPathRef.current = null
-        import('@tauri-apps/api/core').then(({ invoke }) => {
-          if (inPart) invoke('set_document_path', { path: null }).catch(() => { /* older shell — ignore */ })
-          return invoke('push_recent', { path })
-        }).catch(() => { /* ignore */ })
+        if (inPart) {
+          import('@tauri-apps/api/core').then(({ invoke }) =>
+            invoke('set_document_path', { path: null }).catch(() => { /* older shell — ignore */ })
+          ).catch(() => { /* ignore */ })
+        }
+        pushRecent(path)
       } else if (!isTauri) {
         void recordRecent(pick.bytes, pick.name, 'open', undefined, undefined, undefined, format)
       }
@@ -4770,7 +4932,7 @@ export default function App() {
     } finally {
       release?.()
     }
-  }, [toastOpenFailure, clearRecoverySnapshot, noteDocumentEvent, holdOpen, savesSettled])
+  }, [toastOpenFailure, clearRecoverySnapshot, noteDocumentEvent, holdOpen, savesSettled, pushRecent])
 
   // A `.skp` too large for the kernel (desktop): the shell turns it into a
   // `.hew` with the `hew-cli` beside the app, which is not held to the
@@ -4849,8 +5011,9 @@ export default function App() {
         pick = await fileHostRef.current.openAny()
       } catch (err: unknown) {
         if (err instanceof UnsupportedFileError) {
+          if (noticesPackages() && classifyDroppedFile(err.fileName) === 'plugin-package') showPackageNoticeRef.current()
           // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
-          handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
+          else handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
           return
         }
         handleToast(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, undefined, { persistent: true })
@@ -4898,12 +5061,10 @@ export default function App() {
         })
         if (!ok) return
         const openedRef: FileRef = { name: pick.name, format: 'hew', handle: pick.handle }
-        setDocSession(afterOpen(openedRef, Date.now()))
+        commitLoadedSession(afterOpen(openedRef, Date.now()))
         if (discardsUnsaved) void clearRecoverySnapshot()
         if (isTauri && typeof pick.handle === 'string') {
-          import('@tauri-apps/api/core').then(({ invoke }) =>
-            invoke('push_recent', { path: pick.handle as string })
-          ).catch(() => { /* ignore */ })
+          pushRecent(pick.handle)
           // A file inside the Library folder is the Library item itself.
           await bindLibraryItemRef.current(pick.handle, pick.bytes, openedRef, true)
         } else if (!isTauri) {
@@ -4930,7 +5091,7 @@ export default function App() {
     } finally {
       openInFlightRef.current = false
     }
-  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, pulseIfHeld])
+  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, pulseIfHeld, pushRecent])
 
   // File ▸ Import…'s explicit, import-only dialog (no `.hew` in its filter) —
   // kept alongside the unified Open dialog above for users who specifically
@@ -5163,9 +5324,14 @@ export default function App() {
     while (documentWritesPendingRef.current > 0) await documentWriteTailRef.current
   }, [])
 
+  /** The file the last landed save bound, set ahead of the render that
+   *  brings it into `docSession`. */
+  const committedSaveRef = useRef<{ ref: FileRef } | null>(null)
+
   /** The session half of a write that landed on the document it came from. */
   const commitSave = useCallback((ref: FileRef, atSavedMark: boolean): void => {
     const now = Date.now()
+    committedSaveRef.current = { ref }
     setDocSession((prev) => {
       const saved = afterSave(ref, now, atSavedMark, prev)
       return atSavedMark ? saved : markNonUndoableDirty(saved, NON_UNDOABLE_REASON.changedDuringSave, now)
@@ -5199,7 +5365,7 @@ export default function App() {
    * file's own (the API's `units`); absent, a save back keeps the file's
    * units and a new file takes the app's. */
   const saveToRef = useCallback(
-    async (ref: FileRef | null, units?: string): Promise<boolean> => {
+    async (ref: FileRef | null, units?: string, lost?: Partial<SkpLosses>): Promise<boolean> => {
       // A `.skp` open is still building the document: nothing is written.
       if (skpOpenStepsRef.current) return false
       const scene = sceneRef.current
@@ -5207,16 +5373,33 @@ export default function App() {
       if (ref === null) return saveAsDocumentRef.current()
       // A window editing a Library item writes the item through the Library.
       let libEdit = libraryEditRef.current !== null && libraryEditRef.current.ref === ref && ref === docSessionRef.current.currentRef ? libraryEditRef.current : null
+      // The item's file is gone and another folder is chosen now: the folder
+      // listing below cannot tell that the item was deleted.
+      let movedAndGone = false
+      let savedDir: string | null | undefined
       if (libEdit !== null && isTauri && typeof ref.handle === 'string') {
         // The Library folder may have moved since this window opened.
         const generation = docGenerationRef.current
         const now = await libraryStore().nameForPath(ref.handle)
+        const dir = await libraryFolder()
+        if (now === null && dir !== libEdit.dir) {
+          try {
+            const { invoke } = await import('@tauri-apps/api/core')
+            await invoke<ArrayBuffer>('read_file', { path: ref.handle })
+          } catch {
+            movedAndGone = true
+            savedDir = dir
+          }
+        }
         if (docGenerationRef.current !== generation || sceneRef.current !== scene) {
           lastSaveErrorRef.current = DOC_CHANGED_BEFORE_SAVE
           handleToast(t`Save was canceled because the document changed. Try saving again.`)
           return false
         }
-        if (now !== null && now !== libEdit.fileName) {
+        // A file that is not in the folder chosen now is saved where it was
+        // opened from. No file at all: the item was deleted, which the check
+        // below asks about.
+        if (now !== null ? now !== libEdit.fileName : dir !== libEdit.dir && !movedAndGone) {
           setLibraryEdit(null)
           libEdit = null
         }
@@ -5226,10 +5409,29 @@ export default function App() {
         const generation = docGenerationRef.current
         const editName = libEdit.name
         let gone: boolean
+        let names: string[] = []
         try {
-          gone = !(await libraryStore().list()).some((f) => f.fileName === libEdit!.fileName)
+          names = (await libraryStore().list()).map((f) => f.fileName)
+          gone = movedAndGone || !names.includes(libEdit.fileName)
         } catch {
-          gone = false
+          gone = movedAndGone
+        }
+        if (movedAndGone) {
+          // The same item in the new folder (the folder was moved) is not gone.
+          const key = libEdit.fileName.toLowerCase()
+          const there = names.find((n) => n.toLowerCase() === key)
+          if (there !== undefined) {
+            try {
+              const bytes = await libraryStore().read(there)
+              const found = buildLibraryItem({ fileName: there, size: bytes.length, mtimeMs: 0 }, await readItemSummary(bytes), '')
+              if (found.meta.id === libEdit.id) {
+                gone = false
+                libEdit = { ...libEdit, fileName: there, dir: savedDir }
+              }
+            } catch {
+              /* unreadable: treated as another item */
+            }
+          }
         }
         if (docGenerationRef.current !== generation || sceneRef.current !== scene) {
           lastSaveErrorRef.current = DOC_CHANGED_BEFORE_SAVE
@@ -5247,6 +5449,14 @@ export default function App() {
             lastSaveErrorRef.current = DOC_CHANGED_BEFORE_SAVE
             handleToast(t`Save was canceled because the document changed. Try saving again.`)
             return false
+          }
+          if (movedAndGone) {
+            // Another item of that name in the new folder is not overwritten.
+            const stem = libEdit.fileName.replace(/\.hew$/, '')
+            const taken = new Set(names.map((n) => n.toLowerCase()))
+            let fileName = libEdit.fileName
+            for (let n = 2; taken.has(fileName.toLowerCase()); n++) fileName = `${stem}-${n}.hew`
+            libEdit = { ...libEdit, fileName, dir: savedDir }
           }
         }
       }
@@ -5288,6 +5498,8 @@ export default function App() {
           bytes = out.bytes
           simplified = out.simplified
           writerNotes = out.writer_notes
+          // The live API reports them to its client, on every save.
+          if (lost !== undefined) Object.assign(lost, { simplified, writer_notes: writerNotes })
         } else if (libEdit !== null) {
           // Closes open sessions, merges the item's `hew.library` keys and
           // restamps its prints, so other documents see it as newer. A plain
@@ -5321,7 +5533,12 @@ export default function App() {
           if (stripping !== null) bytes = await stripping
           if (libEdit !== null) {
             await libraryStore().write(libEdit.fileName, bytes)
-            return ref
+            if (!movedAndGone) return ref
+            // Written into another folder: that file is this window's now.
+            const path = await libraryStore().itemPath(libEdit.fileName, { edit: true })
+            const written = path === null ? ref : { ...ref, name: libEdit.fileName.split('/').pop()!, handle: path }
+            if (libraryEditRef.current?.ref === ref) setLibraryEdit({ ...libEdit, ref: written })
+            return written
           }
           return fileHostRef.current.save(bytes, ref)
         })
@@ -5353,9 +5570,7 @@ export default function App() {
         pumpEvents(scene)
         LogStore.log.info('app', `Saved: ${newRef.name}`)
         if (libEdit === null && isTauri && typeof newRef.handle === 'string') {
-          import('@tauri-apps/api/core').then(({ invoke }) =>
-            invoke('push_recent', { path: newRef.handle as string })
-          ).catch(() => { /* ignore */ })
+          pushRecent(newRef.handle)
         }
         if (newRef.format === 'hew') persistSceneThumbnails(bytes)
         noteSkpSimplified(simplified, writerNotes)
@@ -5369,7 +5584,7 @@ export default function App() {
         endSave()
       }
     },
-    [beginSave, handleToast, toastOpenFailure, pushCameraStateToScene, noteSkpSimplified, noteDocumentEvent, reportDocumentId, setLibraryEdit, pushStickyToast, DOC_CHANGED_BEFORE_SAVE, SAVE_WRITTEN_BUT_REPLACED, currentLibraryItemName, queueDocumentWrite, commitSave, stillSaved],
+    [beginSave, handleToast, toastOpenFailure, pushCameraStateToScene, noteSkpSimplified, noteDocumentEvent, reportDocumentId, setLibraryEdit, pushStickyToast, DOC_CHANGED_BEFORE_SAVE, SAVE_WRITTEN_BUT_REPLACED, currentLibraryItemName, queueDocumentWrite, commitSave, stillSaved, pushRecent],
   )
 
   const saveDocument = useCallback(
@@ -5483,9 +5698,7 @@ export default function App() {
       pumpEvents(scene)
       LogStore.log.info('app', `Saved as: ${newRef.name}`)
       if (isTauri && typeof newRef.handle === 'string') {
-        import('@tauri-apps/api/core').then(({ invoke }) =>
-          invoke('push_recent', { path: newRef.handle as string })
-        ).catch(() => { /* ignore */ })
+        pushRecent(newRef.handle)
       }
       if (format === 'hew') persistSceneThumbnails(bytes)
       // A deliberate choice of format: what it drops is listed every time.
@@ -5497,7 +5710,7 @@ export default function App() {
     } finally {
       endSave()
     }
-  }, [beginSave, docSession.currentRef, handleToast, pushCameraStateToScene, promptSaveFormat, noteSkpSimplified, noteDocumentEvent, reportDocumentId, queueDocumentWrite, commitSave, stillSaved, SAVE_WRITTEN_BUT_REPLACED])
+  }, [beginSave, docSession.currentRef, handleToast, pushCameraStateToScene, promptSaveFormat, noteSkpSimplified, noteDocumentEvent, reportDocumentId, queueDocumentWrite, commitSave, stillSaved, SAVE_WRITTEN_BUT_REPLACED, pushRecent])
 
   // The loss notice's "Save a .hew copy": write the document as `.hew`
   // through the Save As picker WITHOUT rebinding — `currentRef` (and the
@@ -5532,8 +5745,10 @@ export default function App() {
       const scene = sceneRef.current
       const seq = loadSeqRef.current
       let libraryName: string | null
+      let dir: string | null
       try {
         libraryName = await libraryStore().nameForPath(path)
+        dir = await libraryFolder()
       } catch {
         return
       }
@@ -5543,7 +5758,7 @@ export default function App() {
         const item = buildLibraryItem({ fileName: libraryName, size: bytes.length, mtimeMs: 0 }, summary, '')
         // A file with no `hew.library` id is an ordinary document.
         if (item.meta.id !== undefined && loadSeqRef.current === seq) {
-          setLibraryEdit({ fileName: libraryName, id: item.meta.id, name: item.displayName, ref })
+          setLibraryEdit({ fileName: libraryName, id: item.meta.id, name: item.displayName, ref, dir })
           if (announce) {
             const itemName = item.displayName
             handleToast(t`Editing "${itemName}" from the Library. Saving updates the Library.`)
@@ -5616,9 +5831,16 @@ export default function App() {
       invoke('set_document_path', { path: claim.replaced }).catch(() => { /* ignore */ })
     }
     // A pending save may be writing this very file: read what it leaves.
-    const readFile = async (): Promise<ArrayBuffer> => {
+    // An unreadable file says so through the open-failure path (a window
+    // opened only for it hands the failure to its opener) and yields null.
+    const readFile = async (): Promise<ArrayBuffer | null> => {
       if (documentWritesPendingRef.current > 0) await documentWritesSettled()
-      return invoke<ArrayBuffer>('read_file', { path })
+      try {
+        return await invoke<ArrayBuffer>('read_file', { path })
+      } catch (err) {
+        toastOpenFailure(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, true, parseKernelErrorCode(err))
+        return null
+      }
     }
     if (/\.hew$/i.test(path)) {
       // Claim the path in the shell BEFORE the read/apply, so a second open
@@ -5630,6 +5852,7 @@ export default function App() {
       let landed = false
       try {
         const buf = await readFile()
+        if (buf === null) return false
         const bytes = new Uint8Array(buf)
         const discardsUnsaved = docSessionRef.current.dirty
         // A Library item opened as a document gives up its remote note (design 7.2).
@@ -5639,9 +5862,9 @@ export default function App() {
         if (opened !== null && applyLoadedBytes(opened, { name: basenameOf(path), label: OPEN_FILE_LABELS.hew, path })) {
           landed = true
           const openedRef: FileRef = { name: basenameOf(path), format: 'hew', handle: path }
-          setDocSession(afterOpen(openedRef, Date.now()))
+          commitLoadedSession(afterOpen(openedRef, Date.now()))
           if (discardsUnsaved) void clearRecoverySnapshot()
-          invoke('push_recent', { path }).catch(() => { /* ignore */ })
+          pushRecent(path)
           // A file inside the Library folder is the Library item itself.
           await bindLibraryItemForPath(path, bytes, openedRef, true)
         }
@@ -5665,6 +5888,7 @@ export default function App() {
           return landed
         }
         const buf = await readFile()
+        if (buf === null) return false
         if (pulseIfHeld()) return false
         landed = await runOpenSkp(scene, { name: basenameOf(path), bytes: new Uint8Array(buf), handle: path })
       } finally {
@@ -5674,6 +5898,7 @@ export default function App() {
       return landed
     }
     const buf = await readFile()
+    if (buf === null) return false
     if (pulseIfHeld()) return false
     const bytes = new Uint8Array(buf)
     const { resolveImportPickFromPath } = await import('./io/tauriFileHost')
@@ -5689,7 +5914,7 @@ export default function App() {
       return false
     }
     return runImportPick(scene, pick)
-  }, [applyLoadedBytes, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, toastOpenFailure, bindLibraryItemForPath, withoutNoteOrReport, documentWritesSettled, pulseIfHeld])
+  }, [applyLoadedBytes, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, toastOpenFailure, bindLibraryItemForPath, withoutNoteOrReport, documentWritesSettled, pulseIfHeld, pushRecent])
 
   // File ▸ Revert to Saved, after its confirmation (and the live API's
   // `hew.doc.revert`, which asks none): read the saved file again, load it
@@ -5775,6 +6000,9 @@ export default function App() {
     if (pulseIfHeld()) return { ok: false, message: t`Revert canceled: the document changed while the file was being read.`, shown: true }
     let landed: boolean
     const editing = libraryEditRef.current
+    // The same file again: the paint material in hand stays, if it is in it.
+    const paintId = currentMaterialIdRef.current
+    const paintName = paintId === MATERIAL_SENTINEL ? undefined : scene.material_info(paintId)?.name()
     if (isSkpFormat(ref.format)) {
       if (skpOpenStepsRef.current) {
         return { ok: false, message: t`Another file is still opening; try again in a moment.` }
@@ -5787,25 +6015,23 @@ export default function App() {
         { keepCamera: true },
       )
       if (landed) {
-        setDocSession(afterOpen(ref, Date.now()))
+        commitLoadedSession(afterOpen(ref, Date.now()))
         // The same file again: still the Library item being edited.
         if (editing !== null && editing.ref === ref) setLibraryEdit(editing)
       }
     }
     if (!landed) return { ok: false, message: t`The saved file could not be loaded.`, shown: true }
+    if (paintName !== undefined && scene.material_info(paintId)?.name() === paintName) setCurrentMaterialId(paintId)
     // The unsaved work this replaced is gone: so is its crash snapshot.
     void clearRecoverySnapshot()
     if (isTauri && typeof ref.handle === 'string') {
-      const path = ref.handle
-      import('@tauri-apps/api/core')
-        .then(({ invoke }) => invoke('push_recent', { path }))
-        .catch(() => { /* ignore */ })
+      pushRecent(ref.handle)
     } else if (!isTauri && !isSkpFormat(ref.format)) {
       void recordRecent(bytes, ref.name)
     }
     handleToast(t`Reverted to the saved file.`)
     return { ok: true }
-  }, [applyLoadedBytes, runOpenSkp, clearRecoverySnapshot, handleToast, setLibraryEdit, documentWritesSettled, readLatestSession, t, pulseIfHeld])
+  }, [applyLoadedBytes, runOpenSkp, clearRecoverySnapshot, handleToast, setLibraryEdit, documentWritesSettled, readLatestSession, t, pulseIfHeld, pushRecent])
 
   // Tauri-only. The entry point for every "open this path" gesture that can
   // land on a window the user may already be working in: native/in-app "Open
@@ -5843,7 +6069,7 @@ export default function App() {
         // A hold may have begun during the read.
         if (pulseIfHeld()) return
         const ok = applyLoadedBytes(noteless, { name: basenameOf(path), label: OPEN_FILE_LABELS.hew })
-        if (ok) setDocSession(afterImport(name ?? t`Library Item`, Date.now()))
+        if (ok) commitLoadedSession(afterImport(name ?? t`Library Item`, Date.now()))
       } catch (err) {
         const message = t`Couldn't open the library item: ${ph({ reason: friendlyErrorText(err) })}`
         if (deferOpenFailureRef.current) toastOpenFailure(message, isKernelRefusal(err), parseKernelErrorCode(err))
@@ -5913,17 +6139,10 @@ export default function App() {
   // The recents list is owned by the Rust shell (recents.json). The native
   // macOS/Windows menu has its own "Open Recent" submenu; the in-app web menu
   // (used on Linux + web) reads the list via `get_recents` and re-fetches after
-  // any open/save/import (those change the session AND call `push_recent`).
-  const [recentFiles, setRecentFiles] = useState<string[]>([])
+  // any open/save/import (those change the session); `pushRecent` re-reads it too.
   useEffect(() => {
-    if (!isTauri) return
-    let cancelled = false
-    import('@tauri-apps/api/core')
-      .then(({ invoke }) => invoke<string[]>('get_recents'))
-      .then((list) => { if (!cancelled) setRecentFiles(list) })
-      .catch(() => { /* ignore */ })
-    return () => { cancelled = true }
-  }, [docSession.currentRef, docSession.importedName])
+    if (isTauri) void refreshRecents()
+  }, [docSession.currentRef, docSession.importedName, refreshRecents])
 
   // A recent entry can go stale (file moved or deleted since); surface the
   // failure instead of letting the rejection vanish as an unhandled promise —
@@ -5947,7 +6166,7 @@ export default function App() {
       // A hold may have begun during the fetch.
       if (pulseIfHeld()) return
       if (applyLoadedBytes(bytes)) {
-        setDocSession(afterImport(sample.title, Date.now()))
+        commitLoadedSession(afterImport(sample.title, Date.now()))
         LogStore.log.info('app', `Opened sample ${sample.file}`)
       }
     } catch (err: unknown) {
@@ -5984,7 +6203,7 @@ export default function App() {
       return
     }
     if (applyLoadedBytes(entry.bytes, { name: entry.name, label: OPEN_FILE_LABELS.hew })) {
-      setDocSession(afterImport(entry.name, Date.now()))
+      commitLoadedSession(afterImport(entry.name, Date.now()))
       // Bumps the entry back to most-recently-used — the LRU behavior a
       // "recents" list is expected to have, matching ShopApp.tsx's
       // identical re-record-on-reopen choice.
@@ -6034,7 +6253,7 @@ export default function App() {
     }
     const recoveredRef: FileRef | null =
       meta.path !== null ? { name: meta.name, format: recoveredFormat, handle: meta.path } : null
-    setDocSession(afterRecovery(recoveredRef, meta.path !== null ? undefined : meta.name, meta.savedAt))
+    commitLoadedSession(afterRecovery(recoveredRef, meta.path !== null ? undefined : meta.name, meta.savedAt))
     // Recovering a Library item's own file keeps it the Library item: a Save
     // must go through the Library, never write a plain document over the file.
     if (isTauri && recoveredRef !== null && meta.path !== null && recoveredFormat === 'hew') {
@@ -6166,6 +6385,7 @@ export default function App() {
   // unpickable — no matter which entry point drove the history step.
   const handleHistoryChanged = useCallback(() => {
     resyncTagVisibilityRef.current()
+    linkedNoticesRef.current?.historyStepped()
   }, [])
 
   // ---------------------------------------------------------------- zoom extents
@@ -6485,6 +6705,11 @@ export default function App() {
   }, [selectedIds, docRev])
 
   const [promoteTarget, setPromoteTarget] = useState<{ instance: bigint; defaultName: string } | null>(null)
+  // The prompt goes with its copy (Undo, a plugin, another document).
+  useEffect(() => {
+    setPromoteTarget((target) =>
+      target !== null && sceneRef.current?.node_is_live(2, target.instance) === false ? null : target)
+  }, [docRev])
 
   /** Lightweight per-item summary for the command palette's dynamic 'Library'
    * group (frame 1e) — NOT the full `LibraryItem` the dialog builds (no
@@ -6594,6 +6819,18 @@ export default function App() {
       setLibrarySideRequest((prev) => ({ side: 'library', category: 'material', seq: (prev?.seq ?? 0) + 1 }))
     }
   }, [pulseIfHeld])
+  // A plugin package handed to this window is never read or staged: it says
+  // where plugins are installed from (D26). A modal sheet stays in front.
+  const [afterSheets] = useState(createAfterModalSheets)
+  useEffect(() => () => afterSheets.cancel(), [afterSheets])
+  const showPackageNotice = useCallback(() => {
+    handleToast(t`Plugins are installed from the Library.`, undefined, {
+      actions: [{ label: t`Open Plugins`, run: () => afterSheets.run(openPluginsEntry) }],
+      aboveDocument: true,
+    })
+  }, [handleToast, afterSheets, openPluginsEntry, t])
+  const showPackageNoticeRef = useRef(showPackageNotice)
+  showPackageNoticeRef.current = showPackageNotice
 
   const libraryPlacements = useMemo((): Record<string, number> => {
     const scene = state?.scene
@@ -6768,6 +7005,7 @@ export default function App() {
     activeTool,
     documentSaved: !docSession.dirty,
   })
+  pluginAppStateRef.current = pluginAppState
   const resolvedTheme = useSyncExternalStore(subscribeResolvedTheme, getResolvedTheme)
   // Set while a plugin command holds the document: plugin items are disabled.
   const busyReason = useBusyReason()
@@ -7344,7 +7582,7 @@ export default function App() {
           if (opened === null) return
           const ok = applyLoadedBytes(opened, { name: `${item.displayName}.hew`, label: OPEN_FILE_LABELS.hew })
           if (ok) {
-            setDocSession(afterImport(item.displayName, Date.now()))
+            commitLoadedSession(afterImport(item.displayName, Date.now()))
             // An edited profile can replace the item it came from (and keeps its note).
             profileSourceRef.current =
               item.category === 'profile'
@@ -7448,7 +7686,7 @@ export default function App() {
         return
       }
       const openedRef: FileRef = { name, format: 'hew', handle: null }
-      setDocSession(afterOpen(openedRef, Date.now()))
+      commitLoadedSession(afterOpen(openedRef, Date.now()))
       // After the load, which clears any earlier binding (and its lock).
       setLibraryEdit({ fileName, id: item.meta.id, name: item.displayName, ref: openedRef })
       libraryEditLockRef.current = release
@@ -7476,7 +7714,7 @@ export default function App() {
       if (isTauri) {
         setShowLibrary(false)
         void (async () => {
-          const path = await libraryStore().itemPath(item.file.fileName)
+          const path = await libraryStore().itemPath(item.file.fileName, { edit: true })
           if (path === null) {
             const itemName = item.displayName
             handleToast(t`Couldn't open "${itemName}" for editing: its file is no longer in the Library.`)
@@ -7523,6 +7761,77 @@ export default function App() {
       libraryEditBootingRef.current = false
     })
   }, [state, openLibraryItemForEdit])
+
+  // Web: a tab opened by a listed site (`?handoff=1`) listens for the one
+  // file the site sends. The kind is decided by name, as a drop's is; only a
+  // .hew or .skp gets the confirmation.
+  const siteHandoffBootRef = useRef(false)
+  useEffect(() => {
+    if (isTauri || state?.scene == null || siteHandoffBootRef.current) return
+    siteHandoffBootRef.current = true
+    if (!new URLSearchParams(location.search).has('handoff')) return
+    const requested = siteHandoffRequested()
+    // The listener starts (and `ready` goes out) while the parameter is still
+    // in the address: receiveSiteHandoffFile reads it.
+    const waiting = requested ? receiveSiteHandoffFile() : null
+    stripSiteHandoffParam()
+    if (waiting === null) {
+      siteHandoffBootingRef.current = false
+      return
+    }
+    void waiting.then((file) => {
+      if (file === null) {
+        siteHandoffBootingRef.current = false
+        return
+      }
+      const kind = classifyDroppedFile(file.name)
+      if (kind !== 'open' && kind !== 'import-skp') {
+        // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
+        handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
+        file.reply('unsupported')
+        siteHandoffBootingRef.current = false
+        return
+      }
+      setSiteHandoffPrompt(file)
+    })
+  }, [state, handleToast])
+
+  // The person confirmed the site's file: it opens the way a dropped one does.
+  const openSiteHandoff = useCallback(async (file: SiteHandoffFile): Promise<void> => {
+    // The dialog stays open, and nothing is sent, while the document is held
+    // or another open is under way.
+    if (pulseIfHeld()) return
+    if (openInFlightRef.current || skpOpenStepsRef.current) return
+    const scene = sceneRef.current
+    if (scene === null) return
+    setSiteHandoffPrompt(null)
+    openInFlightRef.current = true
+    let status: 'opened' | 'declined' | 'failed' = 'failed'
+    try {
+      if (!(await confirmDiscard())) {
+        status = 'declined'
+        return
+      }
+      let ok: boolean
+      if (classifyDroppedFile(file.name) === 'import-skp') {
+        ok = await runOpenSkp(scene, { name: file.name, bytes: file.bytes, handle: null })
+      } else {
+        const discardsUnsaved = docSessionRef.current.dirty
+        ok = applyLoadedBytes(file.bytes, { name: file.name, label: OPEN_FILE_LABELS.hew })
+        if (ok) {
+          commitLoadedSession(afterOpen({ name: file.name, format: 'hew', handle: null }, Date.now()))
+          if (discardsUnsaved) void clearRecoverySnapshot()
+        }
+      }
+      status = ok ? 'opened' : 'failed'
+    } catch (err: unknown) {
+      toastOpenFailure(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, isKernelRefusal(err), parseKernelErrorCode(err))
+    } finally {
+      openInFlightRef.current = false
+      file.reply(status)
+      siteHandoffBootingRef.current = false
+    }
+  }, [pulseIfHeld, confirmDiscard, runOpenSkp, applyLoadedBytes, clearRecoverySnapshot, toastOpenFailure])
 
   /** `Scene.insert_item_palette`, marking the document unsaved when the
    *  palette grew. Materials it already held are reused and change nothing.
@@ -8072,8 +8381,8 @@ export default function App() {
   useEffect(() => { importDocumentRef.current = importDocument }, [importDocument])
   useEffect(() => { importImageRef.current = importImage }, [importImage])
   useEffect(() => { startImagePlacementRef.current = startImagePlacement }, [startImagePlacement])
-  useEffect(() => { saveDocumentRef.current = saveDocument }, [saveDocument])
-  useEffect(() => { saveAsDocumentRef.current = saveAsDocument }, [saveAsDocument])
+  useLayoutEffect(() => { saveDocumentRef.current = saveDocument }, [saveDocument])
+  useLayoutEffect(() => { saveAsDocumentRef.current = saveAsDocument }, [saveAsDocument])
   useEffect(() => { handleUndoRef.current = handleUndo }, [handleUndo])
   useEffect(() => { handleRedoRef.current = handleRedo }, [handleRedo])
   useEffect(() => { handleZoomExtentsRef.current = handleZoomExtents }, [handleZoomExtents])
@@ -8086,13 +8395,35 @@ export default function App() {
   // document has unsaved work and can load a file through the same open
   // path the UI uses.
   /* oxlint-disable lingui/no-unlocalized-strings -- live-API refusal messages are a developer surface, English */
-  useEffect(() => {
+  // A layout effect, like Save's: `hew.doc.save` with no path writes the file
+  // of the document on screen.
+  useLayoutEffect(() => {
     liveOpRef.current = async (op, args): Promise<LiveOpOutcome> => {
+      // `hew.doc.open`'s `load_notes`: what the load changed to open this
+      // window's current file, as the kernel reports it.
+      const loadNotesReply = (): NonNullable<LiveOpOutcome['loadNotes']> => {
+        const scene = sceneRef.current
+        const notes = scene ? readLoadNotes(scene) : NO_LOAD_NOTES
+        return { groups_untangled: notes.groupsUntangled, items_in_two_groups: notes.itemsInTwoGroups }
+      }
       // The client's `expect_generation`, checked by the shell before it
       // asked: an edit may have landed since, so compare again before
       // anything else for the operations that write, replace or close the
       // document, and refuse as the dispatcher does.
       const expected = args.expect_generation
+      // The document's file, read again after any wait below: this closure's
+      // own `docSession` predates it.
+      let boundRef = docSession.currentRef
+      if (op === 'save' && args.copy === true && documentWritesPendingRef.current > 0) {
+        // `save_skp` stages the next SketchUp source in one slot, so a copy
+        // taken while a save is still writing would replace what that save
+        // is about to commit. Wait here, ahead of the checks below.
+        const committed = committedSaveRef.current
+        await documentWritesSettled()
+        boundRef = committedSaveRef.current !== null && committedSaveRef.current !== committed
+          ? committedSaveRef.current.ref
+          : docSessionRef.current.currentRef
+      }
       if ((op === 'save' || op === 'revert' || op === 'close') && typeof expected === 'number' && Number.isInteger(expected)) {
         const actual = sceneRef.current?.history_generation()
         if (actual !== undefined && BigInt(expected) !== actual) {
@@ -8120,7 +8451,7 @@ export default function App() {
         // A path saves in the format its extension (or `format`) says; none
         // re-saves the document's own file in its own format.
         const path = typeof args.path === 'string' ? args.path : null
-        const current = docSession.currentRef
+        const current = boundRef
         const units = typeof args.units === 'string' ? args.units : undefined
         let ref: FileRef | null = current
         if (path !== null || args.format !== undefined) {
@@ -8167,12 +8498,13 @@ export default function App() {
             // A copy carries the document's id (minted here if this is the
             // first write; `save_skp` mints its own).
             if (!isSkpFormat(ref.format)) scene.ensure_document_id()
-            const bytes = isSkpFormat(ref.format)
-              ? (scene.save_skp(skpTarget(ref.format), units ?? getLengthUnit(), units !== undefined) as SkpWrite).bytes
-              : new Uint8Array(scene.save())
+            const out = isSkpFormat(ref.format)
+              ? (scene.save_skp(skpTarget(ref.format), units ?? getLengthUnit(), units !== undefined) as SkpWrite)
+              : null
+            const bytes = out !== null ? out.bytes : new Uint8Array(scene.save())
             void reportDocumentId()
             await fileHostRef.current.save(bytes, ref)
-            return { ok: true }
+            return { ok: true, ...lossNotes(out ?? undefined) }
           } catch (err) {
             return {
               ok: false,
@@ -8182,18 +8514,20 @@ export default function App() {
           }
         }
         lastSaveErrorRef.current = 'the document could not be saved'
-        const saved = await saveToRef(ref, units)
+        const lost: Partial<SkpLosses> = {}
+        const saved = await saveToRef(ref, units, lost)
         return saved
-          ? { ok: true }
+          ? { ok: true, ...lossNotes(lost) }
           : { ok: false, refusal: 'save_failed', message: lastSaveErrorRef.current }
       }
+      if (op === 'load_notes') return { ok: true, loadNotes: loadNotesReply() }
       if (op === 'open') {
         const path = typeof args.path === 'string' ? args.path : ''
         try {
           lastLoadErrorRef.current = null
           const landed = await openPathInPlace(path)
           return landed
-            ? { ok: true }
+            ? { ok: true, loadNotes: loadNotesReply() }
             : { ok: false, refusal: 'load_failed', message: lastLoadErrorRef.current ?? 'the file could not be loaded' }
         } catch (err) {
           return {
@@ -8254,6 +8588,13 @@ export default function App() {
   // dispatch through `menuActionRef.current('edit-delete')` so this always
   // sees the current `selectedIds` (the ref is reassigned fresh every render;
   // see the Fast-Refresh note above `menuActionRef`).
+  /** Whether `n` is still a node in the model. `false` for what has no node
+   *  of its own (drawn things). */
+  const isStillLive = (n: NodeRef): boolean => {
+    const kind = nodeKindToNumber(n.kind)
+    return kind >= 0 && sceneRef.current?.node_is_live(kind, n.id) === true
+  }
+
   const deleteSelection = () => {
     if (pulseIfHeld() || selection.length === 0) return
     // Locked items are left behind: the delete runs on the rest (OW-1).
@@ -8265,7 +8606,8 @@ export default function App() {
       : (leaveBehind(scene, selectedIds, handleToast, { descendants: true, deleting: true }) ?? [])
     if (go.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 0 && selectedSections.length === 0) return
     viewportApi.current?.runDelete(go, selectedGuides, selectedAnnotations, { sections: selectedSections })
-    setSelection(selectedIds.filter((n) => !go.some((c) => nodeEq(c, n))))
+    // A node the delete failed on stays selected.
+    setSelection(selectedIds.filter((n) => !go.some((c) => nodeEq(c, n)) || isStillLive(n)))
     setDocRev((r) => r + 1)
   }
 
@@ -8501,7 +8843,7 @@ export default function App() {
       if (inPlace) {
         if (linkNodes !== null) {
           try {
-            const { result, sources } = pasteLinked(scene, linkNodes, content.placementAffine, new Float64Array(content.placementAffine ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]))
+            const { result, sources } = pasteLinkedCopies(scene, linkNodes, content.placementAffine, new Float64Array(content.placementAffine ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]))
             repointLinkSource(content, sources)
             viewportApi.current?.refreshScene()
             setSelection(result.rootIds.map((id) => ({ kind: 'instance' as const, id })))
@@ -8536,12 +8878,6 @@ export default function App() {
           return
         }
         const result = parseInsertResult(raw)
-        // Paste In Place right after Copy draws the drawing exactly over
-        // itself: the kernel recorded no step, and nothing moved.
-        if (result.drawingUnchanged && result.rootIds.length === 0) {
-          handleToast(alreadyHereToast())
-          return
-        }
         // Additive kernel mutation made outside a tool — refreshScene is the
         // harness's own choke point for exactly this (re-tessellate +
         // reconcile + docRev, see ViewportApi.refreshScene's doc comment).
@@ -8559,17 +8895,25 @@ export default function App() {
       // Cursor placement: arm the same one-shot LibraryPlaceTool the Library
       // browser uses, with a ghost built straight from the clipboard bytes.
       //
-      // A linked paste places the LIVE definition, which may have been
-      // edited since Copy, so the ghost (and the bounds the snap and the
-      // origin cue use) come from the kernel's preview of what the paste
-      // will place. No preview (nothing links, or it cannot be built)
-      // means the copy-time bytes already are the paste.
+      // A linked paste places the LIVE nodes, which may have been edited
+      // since Copy, so the ghost (and the bounds the snap and the origin
+      // cue use) come from a fresh copy of them. A plain paste can still
+      // place live definitions, which the kernel's preview shows. No
+      // preview (nothing links, or it cannot be built) means the copy-time
+      // bytes already are the paste.
       let previewBytes = content.bytes
-      try {
-        const live = pasteOrigin === undefined ? undefined : scene.clipboard_paste_preview(content.bytes, pasteOrigin)
-        if (live !== undefined) previewBytes = live
-      } catch {
-        // Fall back to the copy-time bytes; the placement itself decides.
+      let orientation = content.placementAffine
+      const linkedNow = linkNodes === null ? null : linkedPastePreview(scene, linkNodes, clipboardSourceIdRef.current)
+      if (linkedNow !== null) {
+        previewBytes = linkedNow.bytes
+        orientation = linkedNow.placement
+      } else {
+        try {
+          const live = pasteOrigin === undefined ? undefined : scene.clipboard_paste_preview(content.bytes, pasteOrigin)
+          if (live !== undefined) previewBytes = live
+        } catch {
+          // Fall back to the copy-time bytes; the placement itself decides.
+        }
       }
       let ghost: Awaited<ReturnType<typeof buildItemGhost>>
       try {
@@ -8579,13 +8923,16 @@ export default function App() {
         return
       }
       viewportApi.current?.armLibraryPlacement({
-        bytes: content.bytes,
+        // A linked paste that can no longer link inserts these, turned by
+        // `orientation`: they must be the pair the ghost was built from.
+        bytes: linkedNow?.bytes ?? content.bytes,
         sourceId: content.sourceId,
         contentHash: content.contentHash,
         // The paste half of the clipboard link (see doCopy): the same
         // window nonce, so an instance copied from THIS document places
         // its original definition rather than an unlinked copy.
         origin: pasteOrigin,
+        orientation,
         displayName: content.kinds.length === 1 && content.kinds[0] === 'drawing' ? t`Pasted shapes` : t`Pasted objects`,
         ghost: ghost.group,
         bboxMin: ghost.bboxMin,
@@ -8597,7 +8944,7 @@ export default function App() {
                 // The source may have gone while the ghost was up.
                 const nodes = resolveLinkSource(scene, content.linkSource, clipboardSourceIdRef.current, docGenerationRef.current)
                 if (nodes === null) return null
-                const { result, sources } = pasteLinked(scene, nodes, content.placementAffine, affine)
+                const { result, sources } = pasteLinkedCopies(scene, nodes, content.placementAffine, affine)
                 // Recorded on the clipboard this ghost came from, which may
                 // no longer be the current one.
                 repointLinkSource(content, sources)
@@ -9265,6 +9612,18 @@ export default function App() {
     return () => { cancelled = true; unlisten?.() }
   }, []) // openPath accessed via openPathRef — no dep needed
 
+  // A package the shell was handed (a second launch, a macOS open) arrives
+  // with no path, only to be said. One from a cold start is polled below.
+  useEffect(() => {
+    if (!isTauri || !noticesPackages()) return
+    let unlisten: (() => void) | undefined
+    let cancelled = false
+    import('@tauri-apps/api/webviewWindow').then(({ getCurrentWebviewWindow }) => {
+      return getCurrentWebviewWindow().listen('plugin-package-opened', () => showPackageNoticeRef.current())
+    }).then((fn) => { if (cancelled) fn(); else unlisten = fn }).catch(() => { /* ignore if not in Tauri */ })
+    return () => { cancelled = true; unlisten?.() }
+  }, [pluginsOn])
+
   // ---------------------------------------------------------------- open-window list (Tauri only)
   // Feeds the in-app MenuBar's Window-menu tail (Windows/Linux — macOS's
   // native menu renders its own tail shell-side). `list_windows` seeds this
@@ -9381,6 +9740,9 @@ export default function App() {
     if (state === null || pendingHandoffCheckedRef.current) return
     pendingHandoffCheckedRef.current = true
     void (async () => {
+      // Sampled before any await: a handoff that ends during the lookup
+      // clears the ref, and this tab must still keep the offer and welcome away.
+      const bootedAsHandoff = siteHandoffBootingRef.current
       if (isTauri) {
         try {
           await openListenerReadyRef.current?.promise
@@ -9396,6 +9758,9 @@ export default function App() {
             slot == null && windowOpen == null
               ? await invoke<string | null>('take_pending_open')
               : null
+          if (noticesPackages() && (await invoke<boolean>('take_pending_package_notice').catch(() => false)) === true) {
+            showPackageNoticeRef.current()
+          }
           invoke('frontend_ready').catch(() => { /* older shell — ignore */ })
           if (slot != null) {
             await recoverSlotRef.current(slot)
@@ -9453,7 +9818,7 @@ export default function App() {
       }
       try {
         const listings = await recoveryStoreRef.current.list()
-        if (!libraryEditBootingRef.current && shouldPromptRecovery(docSessionRef.current, listings)) {
+        if (!libraryEditBootingRef.current && !bootedAsHandoff && shouldPromptRecovery(docSessionRef.current, listings)) {
           setRecoveryPrompt(listings)
           return
         }
@@ -9463,7 +9828,7 @@ export default function App() {
       // Bare launch confirmed: nothing pending, nothing to recover, primary
       // window. Offer the welcome screen (unless the user turned it off, or
       // a live file-open landed while the recovery check above was in flight).
-      if (getShowWelcome() && !documentLoadedRef.current && !libraryEditBootingRef.current) setWelcomeOpen(true)
+      if (getShowWelcome() && !documentLoadedRef.current && !libraryEditBootingRef.current && !bootedAsHandoff) setWelcomeOpen(true)
     })()
   }, [state]) // runs once, after the kernel is ready; handlers accessed via refs
 
@@ -9553,7 +9918,7 @@ export default function App() {
           if (event.payload.type === 'enter') {
             setFileDragOver(true)
             const paths = event.payload.paths
-            setDropNotAllowed(paths.length > 0 && paths.every((p) => classifyDroppedFile(p) === 'unsupported'))
+            setDropNotAllowed(paths.length > 0 && paths.every(refusedDrop))
             return
           }
           if (event.payload.type === 'leave') {
@@ -9570,7 +9935,9 @@ export default function App() {
             // dispatches on extension); a picture arms Place Image at the
             // drop point (the shell approved the dropped path for reading).
             const first = firstDroppablePath(event.payload.paths)
-            if (event.payload.paths.length > 0 && (first === undefined || event.payload.paths.some((p) => classifyDroppedFile(p) === 'unsupported'))) {
+            const notice = noticesPackages() && event.payload.paths.some((p) => classifyDroppedFile(p) === 'plugin-package')
+            if (notice) showPackageNoticeRef.current()
+            if (event.payload.paths.length > 0 && (event.payload.paths.some(refusedDrop) || (first === undefined && !notice))) {
               // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
               handleToastRef.current(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
             }
@@ -9834,10 +10201,26 @@ export default function App() {
     enabled['submenu:open-recent'] = !pluginBusy
     // "Undo Push/Pull" / "Redo Move" (docs/design/v1.1-cycle.md).
     const text: Record<string, string> = { 'edit-undo': undoLabel, 'edit-redo': redoLabel }
+    // A plugin window's text field has its own history, which the model's
+    // state says nothing about and a run holding the document does not
+    // block: both items on, under their plain names.
+    if (pluginFieldFocused) {
+      const plain = undoRedoMenuLabels(null)
+      enabled['edit-undo'] = enabled['edit-redo'] = true
+      text['edit-undo'] = plain.undo
+      text['edit-redo'] = plain.redo
+    }
+    // On macOS a disabled Cut has no Cmd+X, which a text field of any window
+    // needs. So Cut is left on whatever the model has selected, nothing
+    // included; it is off only while a plugin control has the focus (below).
+    if (isMac) enabled['edit-cut'] = true
+    // A plugin window's control keeps Delete and Cut from the model.
+    if (pluginControlFocused) enabled['edit-delete'] = enabled['edit-cut'] = false
     loadMenuBridge()
       .then(({ invoke }) => invoke('sync_menu_state', { checked, enabled, text }))
       .catch(() => { /* shell without the command (older build) — ignore */ })
   }, [
+    pluginsOn,
     activeTool,
     deformMode,
     axesShown,
@@ -9882,6 +10265,8 @@ export default function App() {
     pluginBusy,
     undoLabel,
     redoLabel,
+    pluginFieldFocused,
+    pluginControlFocused,
     sceneTransitionsOn,
     scenes.activeSid,
     scenes.entries.length,
@@ -9962,7 +10347,9 @@ export default function App() {
     const files = Array.from(ev.dataTransfer.files)
     const names = files.map((f) => f.name)
     const index = firstDroppableIndex(names)
-    if (names.length > 0 && (index === -1 || names.some((n) => classifyDroppedFile(n) === 'unsupported'))) {
+    const notice = noticesPackages() && names.some((n) => classifyDroppedFile(n) === 'plugin-package')
+    if (notice) showPackageNotice()
+    if (names.length > 0 && (names.some(refusedDrop) || (index === -1 && !notice))) {
       // oxlint-disable-next-line lingui/no-unlocalized-strings -- app error code identifier
       handleToast(t`Hefty cannot open this kind of file.`, 'UnsupportedFileType')
     }
@@ -10036,7 +10423,7 @@ export default function App() {
       const discardsUnsaved = docSessionRef.current.dirty
       const ok = applyLoadedBytes(new Uint8Array(buf), { name: file.name, label: OPEN_FILE_LABELS.hew })
       if (ok) {
-        setDocSession(afterOpen({ name: file.name, format: 'hew', handle: null }, Date.now()))
+        commitLoadedSession(afterOpen({ name: file.name, format: 'hew', handle: null }, Date.now()))
         if (discardsUnsaved) void clearRecoverySnapshot()
       }
     } catch (err: unknown) {
@@ -10044,7 +10431,7 @@ export default function App() {
     } finally {
       openInFlightRef.current = false
     }
-  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runOpenSkp, startImagePlacement, importDroppedModel, t])
+  }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runOpenSkp, startImagePlacement, importDroppedModel, showPackageNotice, t])
 
   // ── Hide/Show + Tags (must be declared BEFORE the early returns below so the
   // hook count is stable across the loading and loaded renders — Rules of Hooks).
@@ -10547,11 +10934,9 @@ export default function App() {
   const handleGroup = () => {
     // Re-check eligibility: the keyboard accelerator (Ctrl+G) dispatches here
     // unconditionally, unlike the menu items sync_menu_state disables, so the
-    // handler must enforce the same gate — ≥2 distinct siblings, no sketches.
-    // Without this a single selected node becomes a silent 1-member group
-    // (the kernel accepts any non-empty sibling list).
+    // handler must enforce the same gate — one or more siblings, no sketches.
     if (!(menuGates?.canGroup ?? false)) return
-    // Locked items are left behind; grouping what is left needs two or more.
+    // Locked items are left behind; whatever is left is grouped.
     const scene = sceneRef.current
     let go: NodeRef[] = selectedIds
     if (scene !== null) {
@@ -10562,15 +10947,10 @@ export default function App() {
       }
       go = outcome.go
       if (outcome.kind === 'left-behind') {
-        // Say so plainly when too little is left to group: no silent no-op.
-        handleToast(
-          go.length < 2
-            ? `${leftBehindMessage(scene, outcome.left)} ${t`Grouping needs two or more, so nothing was grouped.`}`
-            : leftBehindMessage(scene, outcome.left),
-        )
+        handleToast(leftBehindMessage(scene, outcome.left))
       }
     }
-    if (go.length < 2) return
+    if (go.length < 1) return
     const newGroupId = viewportApi.current?.runGroup(go)
     if (newGroupId != null) {
       setSelection((cur) => withNodes(cur, [{ kind: 'group', id: newGroupId }]))
@@ -10600,7 +10980,7 @@ export default function App() {
       const scene = sceneRef.current
       if (scene !== null && refuseIfLocked(scene, selectedIds, handleToast, { descendants: true })) return
       viewportApi.current?.runUngroup(selectedIds.map((n) => n.id))
-      setSelection((cur) => withNodes(cur, []))
+      setSelection((cur) => withNodes(cur, selectedIds.filter(isStillLive)))
       setDocRev((r) => r + 1)
     }
   }
@@ -10643,6 +11023,8 @@ export default function App() {
     setDocRev((r) => r + 1)
     return true
   }
+
+  runLinkedOpRef.current = runLinkedOp
 
   /** Unlink this copy (or every copy). The copy becomes a new Object/Group, so
    *  the selection moves to what it became. `node` is the Outliner row the action came from; the Edit menu and dock
@@ -10699,7 +11081,7 @@ export default function App() {
     onRename: (node, name) => {
       if (pulseIfHeld()) return
       if (blockedWhileEditing(componentFrameOpen, handleToast)) return
-      if (node.kind === 'instance' && name.trim() !== linkedLabelOf(node.id)) runLinkedOp((s) => renameLinkedCopy(s, node.id, name))
+      if (node.kind === 'instance' && name.trim() !== linkedLabelOf(node.id)) linkedNotices.rename(node.id, name)
     },
   }
 
@@ -10724,12 +11106,16 @@ export default function App() {
     if (selectedIds.length >= 1 && selectedIds.every((n) => n.kind === 'instance')) {
       const scene = sceneRef.current
       if (scene !== null && refuseIfLocked(scene, selectedIds, handleToast, { descendants: true })) return
+      // The explode reports its solids only; the nested components it
+      // surfaces are the placements that were not there before.
+      const before = new Set(scene?.instance_ids())
       const objectIds = viewportApi.current?.runExplodeInstance(selectedIds.map((n) => n.id))
-      if (objectIds != null && objectIds.length > 0) {
-        setSelection((cur) => withNodes(cur, objectIds.map((id) => ({ kind: 'object' as const, id }))))
-        setDocRev((r) => r + 1)
-      } else if (objectIds != null) {
-        setSelection((cur) => withNodes(cur, []))
+      if (objectIds != null) {
+        const surfaced = [...(scene?.instance_ids() ?? [])].filter((id) => !before.has(id))
+        setSelection((cur) => withNodes(cur, [
+          ...objectIds.map((id) => ({ kind: 'object' as const, id })),
+          ...surfaced.map((id) => ({ kind: 'instance' as const, id })),
+        ]))
         setDocRev((r) => r + 1)
       }
     }
@@ -11271,6 +11657,7 @@ export default function App() {
             onSelectSection={handleSelectSection}
             selectedSections={selectedSections}
             onOpenAnnotationEditor={handleOpenAnnotationEditor}
+            onCloseAnnotationEditor={handleCloseAnnotationEditor}
             onEnterContext={handleEnterContext}
             onExitContext={handleExitContext}
             onIsolationChange={handleIsolationChange}
@@ -11283,6 +11670,8 @@ export default function App() {
             // Once it has drifted there is nothing new to say until it rests.
             onCameraMoving={() => { if (!scenesRef.current.activeDrifted) scenesRef.current.refreshDrift() }}
             onHistoryChanged={handleHistoryChanged}
+            onLinkedPaint={linkedNotices.painted}
+            onSharedShapeEdit={linkedNotices.sharedShapeEdited}
             apiRef={viewportApi}
             onMeasurement={handleMeasurement}
             onRescaleArmed={handleRescaleArmed}
@@ -11308,6 +11697,7 @@ export default function App() {
               leader, or the Text tool's second click wording a new leader. */}
           {annotationEditor !== null && (
             <AnnotationEditor
+              key={annotationEditor.openSeq}
               screenX={annotationEditor.screenX}
               screenY={annotationEditor.screenY}
               initialText={annotationEditor.initialText}
@@ -11558,7 +11948,9 @@ export default function App() {
               flexDirection: 'column',
               gap: '6px',
               pointerEvents: 'none',
-              zIndex: 100,
+              // Above the sheets while a notice that must be answerable over
+              // one is up.
+              zIndex: toasts.some((x) => x.aboveDocument === true) ? 3100 : 100,
             }}
           >
             {toasts.map((toast) => {
@@ -12174,6 +12566,27 @@ export default function App() {
         />
       )}
 
+      {/* The site's "Open in Hefty": one confirmation, Open the default (the
+          person asked for this a moment ago). Cancel, Escape and a click
+          outside decline. */}
+      {siteHandoffPrompt !== null && (
+        <ConfirmDialog
+          heading={t`Open this file?`}
+          body={t`${ph({ host: siteHandoffPrompt.host })} wants to open ${ph({ name: truncateHandoffName(siteHandoffPrompt.name) })} (${ph({ size: formatSizeLocalized(siteHandoffPrompt.bytes.byteLength) })}) in Hefty.`}
+          confirmLabel={t`Open`}
+          disabledReason={busyReason}
+          onConfirm={() => {
+            void openSiteHandoff(siteHandoffPrompt)
+          }}
+          onCancel={() => {
+            const file = siteHandoffPrompt
+            setSiteHandoffPrompt(null)
+            file.reply('declined')
+            siteHandoffBootingRef.current = false
+          }}
+        />
+      )}
+
       {/* File ▸ Revert to Saved: one confirmation, Cancel the default. */}
       {revertPromptOpen && (
         <ConfirmDialog
@@ -12330,16 +12743,19 @@ export default function App() {
       {/* Non-blocking notice: the SketchUp file could not hold everything
           exactly (a `.skp` Save / Save As, shown once per document, or an
           Export). */}
-      {skpNotice !== null && (
-        <SkpLossNotice
-          notice={skpNotice}
-          onSaveHewCopy={() => { void saveHewCopy() }}
-          onDismiss={() => setSkpNotice(null)}
-        />
-      )}
-
-      {/* The file came from a newer Hew: what the save will keep. */}
-      {newerBar !== null && <NewerDataBar bar={newerBar} onDismiss={() => setNewerBar(null)} />}
+      {/* The file came from a newer Hew: what the save will keep. Then what
+          the load changed to open the file. All three share one column. */}
+      <FileNoticeColumn>
+        {skpNotice !== null && (
+          <SkpLossNotice
+            notice={skpNotice}
+            onSaveHewCopy={() => { void saveHewCopy() }}
+            onDismiss={() => setSkpNotice(null)}
+          />
+        )}
+        {newerBar !== null && <NewerDataBar bar={newerBar} onDismiss={() => setNewerBar(null)} />}
+        <OpenNoticeBar notes={openNotes} onDismiss={() => setOpenNotes(NO_LOAD_NOTES)} />
+      </FileNoticeColumn>
 
       {/* Data in the file that no longer matches the model: Keep or Clean up,
           after the document is on screen. */}

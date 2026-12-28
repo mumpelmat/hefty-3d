@@ -1,22 +1,26 @@
 //! `hew.*` commands of the true-curves effort (shape). Declarations live in
 //! `registry.rs`; this module owns the handlers.
 
+use super::dress::dressed;
 use super::{CmdError, Ctx, Handler};
 use crate::geom;
 use crate::locate;
 use crate::refusal::Refusal;
+use crate::solid_spec;
+use crate::targets;
 use kernel::deform::{DeformFrame, DeformSpec};
-use kernel::document::{LoftSource, RevolveProfile, RevolveSpec};
+use kernel::document::{LoftInput, LoftRequest, LoftSource, RevolveProfile, RevolveSpec};
+use kernel::loft::LoftCause;
 use kernel::{EntityRef, ObjectId, Point3, Vec3};
 use serde_json::{Value, json};
 
 /// This namespace's slice of the handler table.
 pub(crate) fn handler(name: &str) -> Option<Handler> {
     Some(match name {
-        "hew.solid.revolve" => revolve,
+        "hew.solid.revolve" => |ctx, params| dressed(ctx, params, revolve),
         "hew.solid.deform" => deform,
         "hew.solid.move_vertices" => move_vertices,
-        "hew.solid.loft" => loft,
+        "hew.solid.loft" => |ctx, params| dressed(ctx, params, loft),
         // ==== true-curves: offset ====
         "hew.solid.shell" => shell,
         "hew.solid.project" => project,
@@ -187,6 +191,8 @@ fn resolve_object(ctx: &Ctx, public: &str) -> Result<ObjectId, CmdError> {
 
 /// `hew.solid.shell`: hollows a solid, leaving the located faces open.
 fn shell(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
+    let spelled = targets::spelled(params, "object")?;
+    let params = &*spelled;
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct P {
@@ -220,6 +226,8 @@ fn shell(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
 /// engraves (`> 0`) or embosses (`< 0`) the region, straight (default) or
 /// following the surface. Two undo entries (imprint, depth), one frame.
 fn project(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
+    let spelled = targets::spelled(params, "object")?;
+    let params = &*spelled;
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct P {
@@ -304,6 +312,8 @@ fn named_axis(name: &str) -> Result<Vec3, CmdError> {
 /// object's world bounding box (the face opposite `end` is fixed), or Bend
 /// to Path from a base line onto a path.
 fn deform(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
+    let spelled = targets::spelled(params, "object")?;
+    let params = &*spelled;
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct P {
@@ -452,6 +462,8 @@ fn deform(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
 /// around them folding where they leave their plane, as Move and Edit
 /// Vertex do on a solid.
 fn move_vertices(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
+    let spelled = targets::spelled(params, "object")?;
+    let params = &*spelled;
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct P {
@@ -490,9 +502,38 @@ fn move_vertices(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
 
 // ------------------------------------------------------------- loft
 
+/// Adds what the kernel said caused a loft refusal to its `detail`:
+/// `{reason, profiles?}` for `shape_degenerate`, `near` beside any `limit`
+/// for `self_intersecting`. Without a cause the detail stays as it is.
+fn loft_detail(mut error: CmdError, cause: Option<LoftCause>) -> CmdError {
+    let (CmdError::Refusal(r), Some(cause)) = (&mut error, cause) else {
+        return error;
+    };
+    let (reason, profiles) = match cause {
+        LoftCause::ApexOnProfilePlane(i) => ("apex_on_profile_plane", vec![i]),
+        LoftCause::ArcDirectionAmbiguous(i) => ("arc_direction_ambiguous", vec![i]),
+        LoftCause::CoplanarProfiles(i) => ("coplanar_profiles", vec![i, i + 1]),
+        LoftCause::ProfilesShareEdge(i) => ("profiles_share_edge", vec![i, i + 1]),
+        LoftCause::RailsShareColumn => ("rails_share_column", vec![]),
+        LoftCause::RailsMeet => ("rails_meet", vec![]),
+        LoftCause::ColumnsCollapse => ("columns_collapse", vec![]),
+        LoftCause::Crossing(p) => {
+            r.detail["near"] = json!([p.x, p.y, p.z]);
+            return error;
+        }
+    };
+    r.detail["reason"] = json!(reason);
+    if !profiles.is_empty() {
+        r.detail["profiles"] = json!(profiles);
+    }
+    error
+}
+
 /// `hew.solid.loft` (true-curves.md §5.4): a new solid skinned through
 /// closed profiles in order, optionally ending in an apex and guided by up
-/// to two rails. The profiles are not consumed.
+/// to two rails. A profile is a region, a face, or an outline given inline.
+/// `consume` takes the region profiles out of their sketches, and `kept`
+/// then names the ones left in place because their sketch is frozen.
 fn loft(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -506,16 +547,18 @@ fn loft(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
         start_offsets: Vec<i32>,
         #[serde(default)]
         stations: Option<u32>,
+        #[serde(default)]
+        consume: bool,
     }
     let p: P = parse_params(params)?;
-    let mut sources = Vec::with_capacity(p.profiles.len() + 1);
+    let mut inputs: Vec<LoftInput> = Vec::with_capacity(p.profiles.len() + 1);
     for v in &p.profiles {
         if let Some(public) = v.as_str() {
             let (sketch, region) = ctx
                 .resolver()
                 .resolve_region(public)
                 .ok_or_else(|| unknown_entity(public))?;
-            sources.push(LoftSource::Region { sketch, region });
+            inputs.push(LoftSource::Region { sketch, region }.into());
         } else if let Some(obj) = v.as_object() {
             if obj.contains_key("curve") || obj.contains_key("edges") {
                 return Err(CmdError::Refusal(Refusal::api(
@@ -523,9 +566,18 @@ fn loft(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
                     "Loft needs closed shapes: name a region or a face, not a line or curve.",
                 )));
             }
-            let face_val = obj
-                .get("face")
-                .ok_or_else(|| CmdError::Params("a profile object needs \"face\"".into()))?;
+            if let Some(outline) = obj.get("outline") {
+                if obj.len() != 1 {
+                    return Err(CmdError::Params(
+                        "profile.outline takes no sibling keys".into(),
+                    ));
+                }
+                inputs.push(LoftInput::Outline(loft_outline(outline)?));
+                continue;
+            }
+            let face_val = obj.get("face").ok_or_else(|| {
+                CmdError::Params("a profile object needs \"face\" or \"outline\"".into())
+            })?;
             if obj.len() != 1 {
                 return Err(CmdError::Params(
                     "profile.face takes no sibling keys".into(),
@@ -538,27 +590,58 @@ fn loft(ctx: &mut Ctx, params: &Value) -> Result<Value, CmdError> {
                     "Loft takes faces of world objects; explode the instance first.",
                 )));
             }
-            sources.push(LoftSource::Face {
-                object: f.object,
-                face: f.face,
-            });
+            inputs.push(
+                LoftSource::Face {
+                    object: f.object,
+                    face: f.face,
+                }
+                .into(),
+            );
         } else {
             return Err(CmdError::Params(
-                "a profile is a region id or {\"face\": <locator>}".into(),
+                "a profile is a region id, {\"face\": <locator>} or {\"outline\": {plane, loops}}"
+                    .into(),
             ));
         }
     }
     if let Some(apex) = &p.apex {
-        sources.push(LoftSource::Vertex {
-            point: locate::resolve_point(ctx, apex)?,
-        });
+        inputs.push(
+            LoftSource::Vertex {
+                point: locate::resolve_point(ctx, apex)?,
+            }
+            .into(),
+        );
     }
     let mut rails = Vec::with_capacity(p.rails.len());
     for r in &p.rails {
         rails.push(super::solid::follow_me_path(ctx, r)?);
     }
-    let (object, _change) = ctx
+    let mut cause = None;
+    let request = LoftRequest {
+        inputs,
+        rails,
+        start_offsets: p.start_offsets,
+        stations: p.stations,
+        consume: p.consume,
+    };
+    let made = ctx
         .doc
-        .loft(&sources, &rails, &p.start_offsets, p.stations)?;
-    Ok(json!({ "object_id": public_id_of(ctx, EntityRef::Object(object)) }))
+        .loft_with(&request, &mut cause)
+        .map_err(|e| loft_detail(CmdError::from(e), cause))?;
+    let mut result = json!({ "object_id": public_id_of(ctx, EntityRef::Object(made.object)) });
+    if p.consume {
+        result["kept"] = json!(made.kept);
+    }
+    Ok(result)
+}
+
+/// A loft profile's `outline`: [`solid_spec::OutlineParams`] with one loop.
+fn loft_outline(value: &Value) -> Result<kernel::Profile, CmdError> {
+    let outline: solid_spec::OutlineParams = parse_params(value)?;
+    if outline.loops.len() > 1 {
+        return Err(CmdError::Params(
+            "a loft profile's outline takes exactly one loop: loft has no holes".into(),
+        ));
+    }
+    solid_spec::outline_profile(&outline)
 }

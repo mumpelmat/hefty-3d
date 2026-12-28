@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { storedZipOf as storedZip } from '../src/plugins/storedZip'
 import { openPlugins } from './helpers/pluginRealm'
 import { requiresPreview } from './helpers/preview'
@@ -83,8 +83,6 @@ test('installs from a file with consent, survives a reload, and uninstalls', asy
   const sheet = page.getByRole('dialog', { name: 'Install Manifest Only?' })
   await expect(sheet).toBeVisible()
   await expect(sheet.getByText('Read the model: every object, component, material, tag, and attribute')).toBeVisible()
-  await expect(sheet.getByText('Connect to api.example.com (checked by Hefty)')).toBeVisible()
-  await expect(sheet.getByText('Can send what it reads from your model to api.example.com.')).toBeVisible()
   await expect(sheet.getByText('Unsigned. Hefty cannot tell who made this.')).toBeVisible()
   await expect(sheet.getByText('From file')).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeFocused()

@@ -603,10 +603,11 @@ by itself make the file 34.
 
 Hew 1.5.1 defines no feature of its own, so it writes container 34 only
 when it saves a file that arrived with data from a newer Hew. The first
-defined feature is `blend-sides`, from Hew 1.6.0; Hefty 1.6.0 adds
-`hefty-scene-view` and `hefty-section-planes`, Hefty 1.6.1
-`hefty-clay-view` and `hefty-texture-axes`, and Hefty 1.7.0
-`hefty-styles` (Defined features, below).
+defined features are `blend-picks` and `blend-sides`, from Hew 1.6.0.
+Hefty 1.6.0 adds `hefty-scene-view` and `hefty-section-planes`, Hefty
+1.6.1 `hefty-clay-view` and `hefty-texture-axes` (Hew writes that one
+too, from 1.6.0), and Hefty 1.7.0 `hefty-styles` (Defined features,
+below).
 
 #### The order of a reader's checks
 
@@ -760,6 +761,7 @@ data. Saving to `.skp` and every export write none of it.
 
 | Name | `since` | `rule` | `approx` | Claims |
 |---|---|---|---|---|
+| `blend-picks` | `1.6.0` | `tied` | false | `objects.blend_picks` |
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
 | `hefty-clay-view` | `1.6.1` | `keep` | false | `scenes.clay` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
@@ -776,9 +778,62 @@ it is container 34 with `needs_hew` `"1.5.1"` and this declaration:
                                "claims": ["objects.blend_sides"] } }
 ```
 
-Hew 1.5.1 keeps the key while the object is unchanged and drops it when
-the object is edited; the file then reads as one written without it. Hew
-1.5.0 and older refuse the container.
+`blend-picks` records which edges of a fillet or chamfer were picked,
+and whether each was followed along tangent edges (§4.3, `blend_picks`).
+A file that holds it is container 34 with `needs_hew` `"1.5.1"` too,
+whether or not it holds sides, and declares:
+
+```json
+"features": { "blend-picks": { "since": "1.6.0", "rule": "tied",
+                               "claims": ["objects.blend_picks"] } }
+```
+
+A file that holds both declares both, `blend-picks` first.
+
+A build that knows the container but not the feature keeps the key
+while the object is unchanged and drops it when the object is edited;
+the file then reads as one written without it. For `blend-sides` that
+is Hew 1.5.1. For `blend-picks` it is Hew 1.5.1, 1.5.2 and the 1.6.0
+pre-releases that came before it. Hew 1.5.0 and older refuse the
+container.
+
+`hefty-texture-axes` records where a texture lies on the faces of an object
+that have no `uv_frame` (§4.5, Texture axes). A file that holds it is
+container 34 with `needs_hew` `"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-texture-axes": { "since": "1.6.0", "rule": "keep",
+                                      "claims": ["objects.texture_axes"] } }
+```
+
+The key on an object entry is an object with these members, all optional:
+
+```json
+"texture_axes": { "legacy": true, "origin": [0, 0, 0.5],
+                  "x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1] }
+```
+
+- `legacy`: `true` for the older rule. Absent means `false`.
+- `origin`, `x`, `y`, `z`: the point the texture is measured from and the
+  images of the model's three axes, in the object's own coordinates. All
+  four are there or none is. None means the model's origin and axes. The
+  three directions are orthonormal within 1e-6, left-handed for a mirrored
+  object.
+
+`{}` therefore says: the current rule, on an object that has not moved. A
+writer writes the key only on an object that shows a texture through these
+axes: some face without a `uv_frame` whose front or back resolves to a
+textured material, its own, the object's base, or one a placement passes
+down. It leaves the key out when it would say `{"legacy": true}`, because a
+reader takes that for an object that shows a texture so and has no key. An
+object that shows none gets the current rule and the model's axes. An older
+file therefore looks as it did and is written back byte for byte.
+
+Hew 1.5.1 and 1.5.2 keep the key with the object and draw the texture
+by the older rule. Moving the object there leaves the key as it was, so the
+pattern starts elsewhere when a newer build opens the file. A value the
+reader cannot read keeps the item as a leftover, and the object is read as
+one without the key.
 
 `hefty-scene-view` records how a Scene that captures the display shows
 faces and whether it shows tangent edges (§4.14, `render_mode` and
@@ -1545,7 +1600,7 @@ geometry buffer (§3.1), what that blend replaced, ascending `id`:
 { "id": 1,                 // the blend id the faces carry
   "seq": 0,                // the order the object's blends were made in
   "spec": {                // the blend as it was asked for
-    "edges": [ [[0,0,1],[1,0,1]] ],     // each picked edge's two ends
+    "edges": [ [[0,0,1],[1,0,1]] ],     // the two ends of each edge it was built on
     "profile": { "kind": "round", "radius": 0.1, "segments": 6 },
                                         // as hew.solid.fillet spells it:
                                         // round | chamfer | cove | bullnose | custom
@@ -1626,10 +1681,73 @@ MUST be at most 2^30, a `primary` normal MUST be unit length (within
 anything else with a typed error (reject-not-repair). A record for an id
 no face carries is dropped on save, and one in a file is dropped on load.
 
+**`blend_picks`** (container 34, feature `blend-picks`, optional, omitted
+when no record has a pick to write) follows `blends` and says, for a
+blend, which edges were picked and how, ascending `id`:
+
+```jsonc
+"blend_picks": [ { "id": 3,
+                   "f": [ [[0,0,1],[1,0,1]] ],     // picked, following tangent edges
+                   "x": [ [[1,0,1],[1,1,1]] ] } ]  // picked exactly, no following
+```
+
+An entry has `id` and one or both of `f` and `x`, and no other member.
+`f` lists the edges a rebuild follows along their tangent runs: a plain
+click in the app, `"propagate": "tangent"` or no `propagate` in the API,
+where the blend was built on the whole run. `x` lists the edges a
+rebuild takes as they are. That is a Ctrl/Cmd-click or
+`"propagate": "none"`, and also a followed pick whose blend was built
+on part of its run because the size did not fit the rest: the edges of
+that run the blend was built on are listed in `x`, and the clicked edge
+is not in `f`. A list that would be empty is not written. Each segment is the two ends of an
+edge, in meters in the object's frame like `spec.edges`; the order of
+the two ends means nothing.
+
+`spec.edges` is where the blend is. The pick is what was asked for, and
+the two differ whenever the blend followed a tangent run, wrapped beside
+a neighbor, or was grown by a rebuild. A writer rebuilds a blend from
+its pick: it locates each segment's edge on the solid as it then stands,
+follows the `f` edges along their tangent runs again, and leaves the `x`
+edges as they are. Where that does not build, it rebuilds from
+`spec.edges`. It also rebuilds from `spec.edges`, and leaves the pick
+as it is, for a blend with `stops` or `handles` and whenever a
+Push/Pull puts a blend back. So there is no tie between the number of
+segments and the number of `spec.edges`, and a segment need not match
+any of them. A
+segment that locates no edge at a rebuild is skipped and stays in the
+pick.
+
+A record gets an entry when a face carries its id, it has a pick, and
+the pick is not redundant. A pick is redundant when `x` is empty and `f`
+is the same set of segments as `spec.edges`, in either end order, within
+1e-9 m, repeats ignored. A record with no entry reads as every older
+file's records do: each edge in `spec.edges` counts as picked with
+following on. A redundant pick and no pick rebuild alike, which is why
+the first is not written. Unlike `blend_sides`, the profile plays no
+part.
+
+Ids MUST ascend strictly, each MUST name a record of the same object
+that is present in `blends`, an entry MUST have `f` or `x`, a list that
+is present MUST be non-empty, and each segment MUST be two points of
+three numbers. A `blend_picks` that breaks any of these, or holds a
+member not named here, is not an error and is not partly used. The
+reader sets the whole key aside as data it could not use, exactly as for
+`blend_sides` below: it stays with the object, the reader reports it,
+and it is written back until the user discards it. The object's records
+read with no pick. When the writer holds picks of its own for that
+object, a save writes its list under the key and the set-aside one is
+not written again.
+
+A reader that knows the feature moves a valid key into the records at
+load, and the records own the picks from then on: an edit to the object
+does not drop them, a transform of the object moves them with it, and
+a reflection drops the record and its pick together.
+Library items use the same writer and reader.
+
 **`blend_sides`** (container 34, feature `blend-sides`, optional, omitted
-when empty) follows `blends` and says, for each blend whose profile is
-not its own mirror image, which face every picked edge treats as side A,
-ascending `id`:
+when empty) follows `blends`, and `blend_picks` when the object has one,
+and says, for each blend whose profile is not its own mirror image,
+which face every edge of the blend treats as side A, ascending `id`:
 
 ```jsonc
 "blend_sides": [ { "id": 3, "a": [1, 0, 1] } ]
@@ -1729,6 +1847,32 @@ from winding alone (). A mirrored placement may also exist as a component
   A group may be `locked` (v33+, optional, omitted when `false`): it and
   everything inside it, at any depth, stays as it is until the group is
   unlocked.
+
+  Every node MUST appear in at most one group's `members`, and at most
+  once there. A writer never lists a node twice. A reader that meets a
+  world-side node (object, group or instance) listed by two groups, or
+  twice by one group, keeps the file and keeps the node in one list only:
+  that of the last group in `groups[]` order that lists it, at its first
+  entry there. Every other entry naming it is removed. Nothing is deleted
+  and no transform changes, so the same file always opens to the same
+  tree, and a save writes that tree. Nodes that belong to a component
+  definition are not repaired this way; their double membership falls
+  under the definition rules below. This rule is applied before the loop
+  rule that follows, so an entry it removes never needs a cut.
+
+  Group membership MUST form a tree: no group lists itself, and no group
+  appears inside its own members at any depth. A writer never produces
+  such a loop. A reader that meets one in the world-side groups keeps the
+  file and cuts the loops. It walks the groups depth first, in `groups[]`
+  order, each member list in order; every member entry that names a group
+  already on the current walk path closes a loop, and that entry is
+  removed from the listing group's `members`. The group it named leaves
+  that group and still carries the rest of the loop inside it; it becomes
+  a top-level node (after the rule above no other group lists it).
+  Nothing is deleted and no transform changes, so the same file always
+  opens to the same tree, and a save writes that tree. Groups that belong
+  to a component definition are not cut this way; their loops fall under
+  the definition rules below.
 - **Component definitions** (`components[]`) are an ordered list of member
   `NodeRef`s (v15+; pre-v15 files carry bare object dense ids, the only
   member kind that existed), plus an optional name. Members may be
@@ -2108,11 +2252,16 @@ silently written as a healthy-looking free anchor.
 
 `detached` (`bool`, default `false`, omitted when `false`) marks an
 annotation whose anchored node was deleted or consumed (by a boolean,
-slice, push-through, or an equivalent operand-consuming op), or whose
-captured `curve` couldn't survive a non-similarity transform on its node (a
-squashed circle has no valid radius) — kept, not deleted, and rendered in a
-warning color rather than silently showing stale geometry. It is
-**stored**, not re-derived on load: the kernel decides it at the moment of
+slice, push-through, or an equivalent operand-consuming op), or was a part
+of a component open for editing when that edit closed (the part belongs to
+the definition again, and is no longer a node of the world), or that could
+not follow a transform or resize of its node: a captured `curve` under a
+non-similarity transform (a squashed circle has no valid radius), or a
+linear dimension whose ends would land within 1e-9 m of each other (an entry
+a reader rejects, see below). An entry that could not follow holds its value
+from before the change, and its node may still be live. A detached entry is
+kept, not deleted, and rendered in a warning color rather than silently
+showing stale geometry. It is **stored**, not re-derived on load: the kernel decides it at the moment of
 the mutation that caused it (an event the file's post-mutation state alone
 cannot always reconstruct — a distorted `curve`, in particular, looks like
 any other valid circle without this flag) and it round-trips unchanged,
@@ -2160,10 +2309,15 @@ reached only through an instance's `def`, never through `roots` or a group.
 
 A node is a member of at most one group, across all `groups[].members`,
 world and definition-owned alike, and no group reaches itself through
-member lists. A reader rejects a file that breaks either rule as
-malformed, except that a group listing the same node more than once (a
-defect of builds up to 1.3.0) is read as listing it once, in its first
-position.
+member lists. When world-side groups break either rule among world-side
+nodes, a reader keeps the file and repairs the tree as §4.4 describes.
+A node that belongs to a component definition is never repaired: the
+reader rejects the file as malformed when a group outside that
+definition's subtree lists it (a world-side group included, even once),
+and when a group that belongs to a component definition breaks either
+rule. The one exception is a definition's group listing the same node
+more than once (a defect of builds up to 1.3.0), which is read as
+listing it once, in its first position.
 
 ### 4.10 Tags
 

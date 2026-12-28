@@ -21,6 +21,7 @@
 
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { paneAllowed, previewBuild } from '../preview'
+import { usePluginsSwitch } from '../preview/usePluginsSwitch'
 import { PluginsSettings } from '../preview/loaderRoots'
 import { PREVIEW_SETTINGS } from '../preview/copy'
 import { PreviewPane } from '../preview/PreviewPane'
@@ -43,7 +44,7 @@ import {
   type ThemeSetting,
 } from './theme'
 import { getDebugMode, setDebugMode, subscribe as subscribeDebug } from './debugMode'
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -56,12 +57,15 @@ import {
 import { languageOptions } from '../i18n/languageOptions'
 import { libraryStore } from '../io/libraryStore'
 import { setCheckLibraryUpdates, useCheckLibraryUpdates } from './libraryUpdates'
-import { setCheckSources, useCheckSources } from './checkSources'
+import { CHECK_SOURCES_HELP, CHECK_SOURCES_LABEL, setCheckSources, useCheckSources } from './checkSources'
 import { describeIdentity, useServerSettingForm } from './serverForm'
 import { useAutoUpdateSetting } from './autoUpdate'
 import { CLOUD_ORIGIN } from './server'
 import { isComposingKey } from '../input/keyboard'
 import { ControlsPane } from './ControlsPane'
+import { getCopiesLinked, setCopiesLinked, subscribeCopiesLinked } from './editing'
+import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
+import { useViewSetting } from './useViewSetting'
 import { isRecordingChord } from '../keymap/keymap'
 import { childPopupOpen } from '../settingsEscape'
 
@@ -456,12 +460,15 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
   onManagePlugins?: () => void
 }) {
   const { t, i18n } = useLingui()
+  usePluginsSwitch() // redraws when the switch changes: the Plugins section
   const pageRef = useRef<HTMLDivElement>(null)
   const [format, setFormat] = useState<LengthFormat>(() => getLengthUnit())
   const [theme, setTheme] = useState<ThemeSetting>(() => getThemeSetting())
   const [debug, setDebug] = useState<boolean>(() => getDebugMode())
   const checkLibraryUpdates = useCheckLibraryUpdates()
   const checkSources = useCheckSources()
+  const copiesLinked = useViewSetting(getCopiesLinked, subscribeCopiesLinked)
+  const linkedNotices = useViewSetting(getLinkedCopyNotices, subscribeLinkedCopyNotices)
   const [language, setLanguage] = useState<LanguageSetting>(() => getLanguageSetting())
   const libStore = libraryStore()
   const libraryAvailable = libStore.available()
@@ -611,6 +618,16 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           <div style={{ ...cardStyle, display: 'block' }}>
             <ViewPane />
           </div>
+          <div style={sectionHeaderStyle}>{t`Editing`}</div>
+          <SettingsCard
+            title={t`Copies are linked`}
+            description={t`Turn this off to make copies independent; you can still choose a linked copy each time.`}
+          >
+            <ToggleSwitch checked={copiesLinked} onChange={setCopiesLinked} ariaLabel={t`Copies are linked`} />
+          </SettingsCard>
+          <SettingsCard title={t`Tell me when a change reaches linked copies`}>
+            <ToggleSwitch checked={linkedNotices.on} onChange={setLinkedCopyNoticesOn} ariaLabel={t`Tell me when a change reaches linked copies`} />
+          </SettingsCard>
 
           <div style={sectionHeaderStyle}>{t`Appearance`}</div>
           <SettingsCard title={t`App theme`} htmlFor="fluent-theme">
@@ -680,10 +697,10 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           </SettingsCard>
 
           <SettingsCard
-            title={t`Check sources for new and changed items`}
-            description={t`When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source.`}
+            title={i18n._(CHECK_SOURCES_LABEL)}
+            description={i18n._(CHECK_SOURCES_HELP)}
           >
-            <ToggleSwitch checked={checkSources} onChange={setCheckSources} ariaLabel={t`Check sources for new and changed items`} />
+            <ToggleSwitch checked={checkSources} onChange={setCheckSources} ariaLabel={i18n._(CHECK_SOURCES_LABEL)} />
           </SettingsCard>
 
           <ServerSection />
@@ -693,11 +710,10 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           {previewBuild && paneAllowed('plugins') && PluginsSettings !== null && (
             <>
               <div style={sectionHeaderStyle}>
-                {/* oxlint-disable-next-line lingui/no-unlocalized-strings -- Preview copy, exempt from the catalogs */}
-                Plugins
+                {t`Plugins`}
               </div>
               <Suspense fallback={null}>
-                <PluginsSettings onManage={onManagePlugins} />
+                <PluginsSettings onManage={onManagePlugins} checkSwitch={false} />
               </Suspense>
             </>
           )}

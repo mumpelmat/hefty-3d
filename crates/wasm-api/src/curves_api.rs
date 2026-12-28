@@ -658,7 +658,7 @@ fn parse_blend_profile(json: &str) -> Result<kernel::BlendProfile, ApiError> {
 // ── shapes: begin ─────────────────────────────────────────────────────
 mod shapes {
     use kernel::deform::DeformSpec;
-    use kernel::document::{LoftSource, RevolveProfile, RevolveSpec};
+    use kernel::document::{LoftRequest, LoftSource, RevolveProfile, RevolveSpec};
     use kernel::{FaceId, SketchRegionId, WatertightState};
     use slotmap::{Key, KeyData};
     use tessellate::tessellate;
@@ -860,6 +860,10 @@ mod shapes {
         start_offsets: Vec<i32>,
         #[serde(default)]
         stations: Option<u32>,
+        /// Take the region profiles out of their sketches. Only
+        /// [`Scene::loft`] acts on it.
+        #[serde(default)]
+        consume: bool,
     }
 
     #[derive(serde::Deserialize)]
@@ -877,12 +881,13 @@ mod shapes {
         Face { object: JsonId, face: JsonId },
     }
 
-    type LoftArgs = (
-        Vec<LoftSource>,
-        Vec<kernel::FollowMePath>,
-        Vec<i32>,
-        Option<u32>,
-    );
+    struct LoftArgs {
+        sources: Vec<LoftSource>,
+        rails: Vec<kernel::FollowMePath>,
+        start_offsets: Vec<i32>,
+        stations: Option<u32>,
+        consume: bool,
+    }
 
     fn parse_loft(json: &str) -> Result<LoftArgs, ApiError> {
         let spec: LoftJson = parse_spec(json)?;
@@ -921,7 +926,13 @@ mod shapes {
                 },
             });
         }
-        Ok((sources, rails, spec.start_offsets, spec.stations))
+        Ok(LoftArgs {
+            sources,
+            rails,
+            start_offsets: spec.start_offsets,
+            stations: spec.stations,
+            consume: spec.consume,
+        })
     }
 
     #[wasm_bindgen]
@@ -932,16 +943,17 @@ mod shapes {
         /// {"face":{"object":id,"face":id}} | {"vertex":[x,y,z]}],
         /// "rails":[{"edges":{"sketch":id,"edges":[id..]}} |
         /// {"face":{"object":id,"face":id}}]?, "start_offsets":[n..]?,
-        /// "stations":n?}` — a vertex only last (the apex). Throws `BadSpec`,
+        /// "stations":n?, "consume":bool?}` — a vertex only last (the apex);
+        /// `consume` changes nothing here. Throws `BadSpec`,
         /// the stale-handle codes, `LoftProfileHasHole`,
         /// `LoftNeedsTwoProfiles`, `LoftTooManyRails`, `RailMissesProfile`,
         /// `AmountOutOfRange`, `ShapeDegenerate`, `SelfIntersecting` and a
         /// rail's Follow Me path codes.
         pub fn loft_preview(&self, spec_json: &str) -> Result<MeshJs, ApiError> {
-            let (sources, rails, offsets, stations) = parse_loft(spec_json)?;
+            let p = parse_loft(spec_json)?;
             let obj = self
                 .doc
-                .loft_preview(&sources, &rails, &offsets, stations)
+                .loft_preview(&p.sources, &p.rails, &p.start_offsets, p.stations)
                 .map_err(doc_err)?;
             let mesh = tessellate(&obj, self.doc.materials()).map_err(|e| api_err(&e, &e))?;
             Ok(MeshJs {
@@ -951,19 +963,26 @@ mod shapes {
         }
 
         /// Loft (true-curves.md §5.4): a new world object through the
-        /// sources in order; the profiles stay as they are. Returns its id.
+        /// sources in order. The profiles stay as they are, unless
+        /// `"consume":true`: then each region profile's edges leave their
+        /// sketch in the same undo step, but for edges another region or a
+        /// rail uses, and a profile in a locked sketch stays. Returns its id.
         /// Inputs and codes as [`Scene::loft_preview`]. Recorded.
         pub fn loft(&mut self, spec_json: &str) -> Result<u64, ApiError> {
-            let (sources, rails, offsets, stations) = parse_loft(spec_json)?;
-            let (id, change) = self
-                .doc
-                .loft(&sources, &rails, &offsets, stations)
-                .map_err(doc_err)?;
-            self.reconcile(&change);
+            let p = parse_loft(spec_json)?;
+            let request = LoftRequest {
+                inputs: p.sources.into_iter().map(Into::into).collect(),
+                rails: p.rails,
+                start_offsets: p.start_offsets,
+                stations: p.stations,
+                consume: p.consume,
+            };
+            let made = self.doc.loft_with(&request, &mut None).map_err(doc_err)?;
+            self.reconcile(&made.change);
             recording::record(recording::RecordedCall::Loft {
                 spec: spec_json.to_owned(),
             });
-            Ok(id.data().as_ffi())
+            Ok(made.object.data().as_ffi())
         }
 
         /// The loft's start markers: each profile's start candidates in loft
@@ -976,10 +995,10 @@ mod shapes {
         /// `spec_json` carries (they are read and checked, and change
         /// nothing here); rails and stations are ignored.
         pub fn loft_start_points(&self, spec_json: &str) -> Result<Vec<f64>, ApiError> {
-            let (sources, _, offsets, _) = parse_loft(spec_json)?;
+            let p = parse_loft(spec_json)?;
             let rings = self
                 .doc
-                .loft_start_points(&sources, &offsets)
+                .loft_start_points(&p.sources, &p.start_offsets)
                 .map_err(doc_err)?;
             let mut out = Vec::new();
             for ring in rings {
@@ -1154,6 +1173,7 @@ mod shapes {
             twist: f64,
             end_scale: f64,
             stations: u32,
+            occurrence: Option<u32>,
         ) -> Result<u64, ApiError> {
             self.follow_me_around_instance_face_opts(
                 sketch,
@@ -1163,6 +1183,7 @@ mod shapes {
                 path_face,
                 stop_len,
                 sweep_options(twist, end_scale, stations),
+                occurrence,
             )
         }
 
@@ -1551,6 +1572,35 @@ mod shapes {
             assert_eq!(replayed.save(), scene.save());
         }
 
+        /// `consume` takes the outlines with the loft, one undo brings them
+        /// back, the preview ignores it, and a recording replays it.
+        #[test]
+        fn a_consuming_loft_records_and_replays() {
+            recording::reset();
+            let mut scene = Scene::new();
+            scene.start_recording();
+            let (s0, r0) = square_at(&mut scene, 0.5, 0.0);
+            let (s1, r1) = square_at(&mut scene, 0.25, 1.0);
+            let spec = format!(
+                r#"{{"sources":[{{"region":{{"sketch":"{s0}","region":"{r0}"}}}},{{"region":{{"sketch":"{s1}","region":"{r1}"}}}}],"consume":true}}"#
+            );
+            let before = scene.state_hash();
+            scene.loft_preview(&spec).unwrap();
+            assert_eq!(scene.state_hash(), before);
+            scene.loft(&spec).unwrap();
+            assert!(scene.doc.sketch_ids().is_empty());
+            let lofted = scene.state_hash();
+            scene.scene_undo().unwrap();
+            assert_eq!(scene.state_hash(), before);
+            scene.scene_redo().unwrap();
+            assert_eq!(scene.state_hash(), lofted);
+            scene.stop_recording();
+            let json = scene.take_recording();
+            let mut replayed = Scene::new();
+            assert_eq!(replayed.replay(&json).unwrap(), lofted);
+            assert_eq!(replayed.save(), scene.save());
+        }
+
         /// Three rectangles of different proportions (the S2 deck), each
         /// drawn with a point in the middle of one side, offer their four
         /// corners as start points each, not their five vertices (D-126).
@@ -1884,6 +1934,7 @@ pub struct BlendReportJs {
     size: f64,
     removed: Vec<u32>,
     converted: Vec<u32>,
+    extended: Vec<u32>,
 }
 
 #[wasm_bindgen]
@@ -1912,6 +1963,13 @@ impl BlendReportJs {
         self.converted.clone()
     }
     // --- end removed and converted blends ---
+    // --- extended blends (additive, awaiting approval) ---
+    /// Ids of the blends the command grew past an exact pick onto an edge
+    /// they did not have before.
+    pub fn extended_blends(&self) -> Vec<u32> {
+        self.extended.clone()
+    }
+    // --- end extended blends ---
 }
 
 /// What a Remove did to the other blends.
@@ -1920,6 +1978,7 @@ impl BlendReportJs {
 pub struct BlendEffectsJs {
     removed: Vec<u32>,
     converted: Vec<u32>,
+    extended: Vec<u32>,
 }
 
 #[wasm_bindgen]
@@ -1934,12 +1993,20 @@ impl BlendEffectsJs {
         self.converted.clone()
     }
     // --- end removed and converted blends ---
+    // --- extended blends (additive, awaiting approval) ---
+    /// Ids of the blends the command grew past an exact pick onto an edge
+    /// they did not have before.
+    pub fn extended_blends(&self) -> Vec<u32> {
+        self.extended.clone()
+    }
+    // --- end extended blends ---
 }
 
 fn effects_js(e: &kernel::BlendEffects) -> BlendEffectsJs {
     BlendEffectsJs {
         removed: e.removed.iter().map(|b| b.0).collect(),
         converted: e.converted.iter().map(|b| b.0).collect(),
+        extended: e.extended.iter().map(|b| b.0).collect(),
     }
 }
 
@@ -1955,6 +2022,7 @@ pub struct BlendPreviewJs {
     corners: u32,
     removed: Vec<u32>,
     converted: Vec<u32>,
+    extended: Vec<u32>,
 }
 
 #[wasm_bindgen]
@@ -2012,6 +2080,13 @@ impl BlendPreviewJs {
         self.converted.clone()
     }
     // --- end removed and converted blends ---
+    // --- extended blends (additive, awaiting approval) ---
+    /// Ids of the blends the command grew past an exact pick onto an edge
+    /// they did not have before.
+    pub fn extended_blends(&self) -> Vec<u32> {
+        self.extended.clone()
+    }
+    // --- end extended blends ---
 }
 
 /// The ordinary-case shape every blend preview shares.
@@ -2078,6 +2153,7 @@ fn blend_preview_js(
         corners,
         removed: preview.removed.iter().map(|b| b.0).collect(),
         converted: preview.converted.iter().map(|b| b.0).collect(),
+        extended: preview.extended.iter().map(|b| b.0).collect(),
     })
 }
 
@@ -2105,6 +2181,7 @@ fn report_js(report: &kernel::BlendReport, world_scale: f64) -> BlendReportJs {
         size: report.profile.size().map_or(f64::NAN, |v| v * world_scale),
         removed: report.removed.iter().map(|b| b.0).collect(),
         converted: report.converted.iter().map(|b| b.0).collect(),
+        extended: report.extended.iter().map(|b| b.0).collect(),
     }
 }
 
@@ -2167,8 +2244,8 @@ impl Scene {
     /// misses, or nothing is in range.
     ///
     /// Read-only. Coordinates are object-local (an instance pick is mapped
-    /// into the definition's frame, and the aperture divided by the pose's
-    /// scale).
+    /// into the definition's frame); the distances the aperture limits are
+    /// always world ones, whatever the placement's scale.
     ///
     /// # Errors
     /// `BadVector` for a non-finite ray or aperture.
@@ -2189,6 +2266,8 @@ impl Scene {
             origin,
             direction: kernel::Vec3::new(dx, dy, dz),
         };
+        // With the document as the source, a placement whose member has not
+        // been read yet is hit too, as in `pick_face`.
         let Some((source, depth)) = self
             .inference
             .pick_face_from(&ray, &|id| self.doc.object(id))
@@ -2202,16 +2281,17 @@ impl Scene {
             return Ok(None);
         };
         let mut hit = origin + dir * depth;
-        let mut reach = aperture;
+        let world_hit = hit;
+        let mut placed = None;
         if let Some(i) = source.instance {
-            let (Some(pose), true) = (self.doc.instance_pose(i), true) else {
+            let Some(pose) = self.doc.instance_pose(i) else {
                 return Ok(None);
             };
             let Ok(inv) = pose.inverse() else {
                 return Ok(None);
             };
             hit = inv.apply_point(hit);
-            reach = aperture / pose.similarity_scale().unwrap_or(1.0);
+            placed = Some(pose);
         }
         let Some(obj) = self.doc.object(source.object) else {
             return Ok(None);
@@ -2227,8 +2307,14 @@ impl Scene {
                 let Some((a, b)) = obj.edge_endpoints(e) else {
                     continue;
                 };
-                let d = segment_distance(hit, a, b);
-                if d > reach {
+                // Measured in the world: a placement scaled unevenly has no
+                // one factor that converts the aperture.
+                let (a, b) = match &placed {
+                    Some(p) => (p.apply_point(a), p.apply_point(b)),
+                    None => (a, b),
+                };
+                let d = segment_distance(world_hit, a, b);
+                if d > aperture {
                     continue;
                 }
                 let slot = if obj.edge_convexity(e).is_some() {
@@ -2997,6 +3083,7 @@ pub fn render_profile_thumbnail(shape_json: &str, px: u32) -> Result<Vec<u8>, Ap
     // the picture; the view scales with it.
     let s = (3.5 / shape.b.max(1e-6)).min(1.0);
     let spec = kernel::BlendSpec {
+        pick: None,
         edges: vec![edge],
         profile: kernel::BlendProfile::Custom {
             shape,

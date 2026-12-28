@@ -60,17 +60,26 @@ import { editDimsBuffer, nextIdlePlaneLock, axisLockColorName, arrowToAxis } fro
 import { extendsEntry, isEntryKey, notPositive, refusalFor, typeDims } from './typedEntry'
 import type { SketchTarget } from './sketchGesture'
 import { DetachedMode, type OnDetachedChange } from './detachedMode'
-import { runDraft, addDraftLoop, refreshAfterDraft, draftTargetFromSketchTarget, faceDrawsDetached } from './draftCommit'
+import { runDraft, addDraftLoop, refreshAfterDraft, refreshAfterUndone, draftTargetFromSketchTarget, faceDrawsDetached } from './draftCommit'
 import { cameraView } from './viewPlaneInference'
 import { namedPointLeavesPlane, isNamedPointSnap, drawPlaneThrough, isGroundPlane, SketchPickCache, resolveIdleDrawTarget, resolveClickDrawTarget, nextGestureLockPlane, groundNaturalTarget, DrawPlaneTracker, pinnedPlaneThrough, faceStageDrawPlane, idleFallbackPlane, customPipPlaneFor, pinCustomPlane, type DrawPlane, type DrawPlaneState, type IdleDrawTarget, type IdleHoverResolution, type CameraView } from './drawPlane'
 import { getDrawingAxes } from './drawingAxes'
-import { ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, type DrawCursor } from './referenceLines'
+import { ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, faceEdgeSnap, edgeUsableOn, type DrawCursor } from './referenceLines'
 import { ineligibleFacePlane, FacePickCache, defaultFaceEligible, worldFaceNormal, worldFacePlane, snapOnObjectBoundary, type FaceEligible, type FaceThroughPick, cursorOnFrozenPlane, firstPointOnFace } from './faceDraw'
 import { pickRenderMode } from './pickPolicy'
 import { displayedLength, isFreePick } from './displayedValue'
-import { RetypeWindow, idleRetypeCapturesKey } from './retypeWindow'
+import { RetypeWindow, idleRetypeCapturesKey, type RetypeMark } from './retypeWindow'
 import { PlanePin } from './planePin'
+import { heldFaceStands, heldPlaneStands, withoutStaleSketch } from './gestureAnchor'
 import type { ReferenceEdge, ReferenceEdgeGesture } from './referenceEdge'
+import { ShiftHold } from './shiftHold'
+
+/** A line along one of the rectangle's own sides would draw it flat. */
+function rectangleEdgeUnusable(dir: [number, number, number], normal: [number, number, number]): boolean {
+  const axes = rectangleDimensionAxes(normal)
+  return axes !== null && [axes.first, axes.second].some((a) =>
+    Math.abs(dir[0] * a[0] + dir[1] * a[1] + dir[2] * a[2]) > 1 - 1e-9)
+}
 
 /** Smallest side, in metres, a ground rectangle may commit with. See the
  *  degeneracy check in `onPointerDown` for why this is per-axis and why it
@@ -272,6 +281,9 @@ export class RectangleTool implements Tool {
   /** Last rubber-band cursor positions, tracked for typed-entry sign/direction */
   private _lastPlaneCursor: V3 | null = null
   private _lastFaceCursor: V3 | null = null
+  /** The snap `_faceCursor` put in place of the engine's for the last cursor
+   *  (a line along or square to the reference edge), or null. */
+  private _faceReferenceSnap: Snap | null = null
 
   /** Idle plane lock (design §5.2): while FULLY idle (no anchored stage),
    *  an arrow key locks the future plane's NORMAL to a world axis (0=X/red,
@@ -331,7 +343,12 @@ export class RectangleTool implements Tool {
     this.sep = new DetachedMode(onMeasurement, onDetachedChange)
     this.onMeasurementCb = this.sep.report
     this.onMeasurementRaw = onMeasurement
-    this.retype = new RetypeWindow(wasmScene, { buffer: isDimsBufferKey })
+    this.retype = new RetypeWindow(wasmScene, { buffer: isDimsBufferKey }, false, (touched) => {
+      refreshAfterUndone(touched, {
+        onObject: (o) => this.onFaceImprint(o),
+        onSketch: (sketch) => this.onCommit({ sketchHandle: sketch, regionsCreated: [] }),
+      })
+    })
   }
 
   /** The single editing-context channel (component-edit-parity.md phase A1;
@@ -473,6 +490,9 @@ export class RectangleTool implements Tool {
     return []
   }
 
+  /** Shift's hold on the direction the cursor shows (`shiftHold.ts`). */
+  private readonly shiftHold = new ShiftHold()
+
   /** `_planeCursor` for an anchored gesture, then the reference lines
    *  (`resolveDrawCursor`): the point to use and the snap to draw. */
   private _anchoredCursor(snap: Snap | null, ray: Ray, plane: DrawPlane, anchor: V3): { point: V3; snap: Snap | null } | null {
@@ -485,7 +505,9 @@ export class RectangleTool implements Tool {
       projected: this._snapProjected,
     })
     if (out.reference) this._snapProjected = false
-    return { point: out.point, snap: out.snap }
+    const held = this.shiftHold.resolve(anchor, out.point, out.snap, (d) => !rectangleEdgeUnusable(d, plane.normal))
+    if (held.held) this._snapProjected = false
+    return { point: held.point, snap: held.snap }
   }
 
   /** See `Tool.snapProjected`. Set by `_planeCursor` and `_faceCursor`,
@@ -773,17 +795,29 @@ export class RectangleTool implements Tool {
     this._idleInferred = null
   }
 
+  typedEntry(): string {
+    return this.typed
+  }
+
+  shiftLockEngaged(): boolean {
+    return this.capturingInput() && this.shiftHold.engaged
+  }
+
   /**
    * Shift pressed/released while IDLE toggles the plane pin (planePin.ts;
    * GitHub issue 14 — "press Shift to lock the plane does nothing"): the
    * plane the last hover recorded becomes the drawing plane until Shift is
    * pressed again or Escape releases it. A pin displaces an arrow-key lock
    * (the two are different shapes of the same choice). Mid-gesture Shift
-   * does nothing here — the rectangle's plane is frozen at its first click.
+   * leaves the pin alone (the rectangle's plane is frozen at its first click) and
+   * holds a direction the cursor shows (`shiftHold.ts`).
    */
   setShiftHeld(held: boolean): void {
-    if (this.capturingInput()) {
+    if (!held) this.shiftHold.release()
+    // With a size half typed after a shape, Shift is the way to an inch mark.
+    if (this.capturingInput() || this.retypeTyped !== '' || this._endedText !== '') {
       this.pin.markShift(held) // keep the autorepeat guard honest, never toggle
+      if (held && this.capturingInput()) this.shiftHold.press()
       return
     }
     if (this.pin.setShiftHeld(held)) this._onPinChanged()
@@ -867,7 +901,7 @@ export class RectangleTool implements Tool {
       const cursorOnPlane = this._faceCursor(snap, ray)
       if (cursorOnPlane === null) {
         this._clearPreview()
-        this.onMeasurementCb('')
+        if (this.typed === '') this.onMeasurementCb('')
         return
       }
       this._lastFaceCursor = cursorOnPlane
@@ -894,7 +928,7 @@ export class RectangleTool implements Tool {
       this.lastSnap = resolvedCursor === null ? null : resolvedCursor.snap
       if (cursor === null) {
         this._clearPreview()
-        this.onMeasurementCb('')
+        if (this.typed === '') this.onMeasurementCb('')
         return
       }
       this._lastPlaneCursor = cursor
@@ -924,7 +958,10 @@ export class RectangleTool implements Tool {
     // Any pointer action ends the retype window — the next rectangle has
     // begun, and typed dimensions now belong to it.
     this.disarmRetype()
-    if (this.planeStage.kind === 'idle' && this.faceStage.kind === 'idle') this._gestureView = this._view
+    if (this.planeStage.kind === 'idle' && this.faceStage.kind === 'idle') {
+      this._gestureView = this._view
+      this.shiftHold.reset()
+    }
     if (this._currentMode(ray, snap) === 'face') {
       this._onPointerDownFace(snap, ray)
     } else {
@@ -945,7 +982,15 @@ export class RectangleTool implements Tool {
     return this.capturingInput() ? {} : null
   }
 
+  canSnapToEdge(dir: [number, number, number]): boolean {
+    const plane = this.planeStage.kind === 'anchored' ? this.planeStage.plane
+      : this.faceStage.kind === 'anchored' ? faceStageDrawPlane(this.faceStage.planePoint, this.faceStage.normal)
+      : null
+    return edgeUsableOn(dir, plane, rectangleEdgeUnusable)
+  }
+
   setReferenceEdge(ref: ReferenceEdge | null): void {
+    this.refs.edgeUnusable = rectangleEdgeUnusable
     this.refs.edge = ref?.dir ?? null
   }
 
@@ -1008,6 +1053,17 @@ export class RectangleTool implements Tool {
     this.retype.end()
     this.retypeTyped = ''
     this.onMeasurementCb('')
+  }
+
+  /** A plugin hold blanks the measurement box: the text it showed goes too,
+   *  so a later key cannot extend a value no one can see. The resize window
+   *  stays as it was. */
+  dropIdleEntry(): void {
+    if (this.capturingInput()) return
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- key name, not copy
+    if (this._endedText !== '') while (this.retype.endedKey('Backspace') !== null) { /* drain */ }
+    this.retypeTyped = ''
+    this._endedText = ''
   }
 
   /** The document changed: a window another write made stale ends now, with
@@ -1152,6 +1208,7 @@ export class RectangleTool implements Tool {
         const next = nextGestureLockPlane(null, ev.key, anchor, natural, getDrawingAxes(this.wasmScene), this._editContext)
         if (next.lock === null) return // Down with no lock: nothing to release
         this.idlePlaneLock = next.lock
+        this.shiftHold.replane(next.plane.normal, (d) => !rectangleEdgeUnusable(d, next.plane.normal))
         // A lock displaces a Shift pin mid-gesture too (the idle rule), so
         // after the commit or an Escape only one plane choice is left.
         if (next.lock !== null) this.pin.clear()
@@ -1169,6 +1226,7 @@ export class RectangleTool implements Tool {
           this.idlePlaneLock, ev.key, anchor, natural, getDrawingAxes(this.wasmScene), this._editContext,
         )
         this.idlePlaneLock = next.lock
+        this.shiftHold.replane(next.plane.normal, (d) => !rectangleEdgeUnusable(d, next.plane.normal))
         // A lock displaces a Shift pin mid-gesture too (the idle rule), so
         // after the commit or an Escape only one plane choice is left.
         if (next.lock !== null) this.pin.clear()
@@ -1205,6 +1263,7 @@ export class RectangleTool implements Tool {
   }
 
   cancel(): void {
+    this.shiftHold.release()
     this._planeTracker.clearIdle()
     this.lastSnap = null
     this.refs.endGesture()
@@ -1235,6 +1294,41 @@ export class RectangleTool implements Tool {
     // A new document's handles can reuse the old one's: no memoized pick
     // or hover memory may outlive it.
     this._pickCache.clear()
+  }
+
+  /**
+   * Undo or redo ran under the tool. A gesture whose face or sketch is gone
+   * or has moved ends, since its next click could only be refused; the plane
+   * lock and pin stay, as on Escape. Any other gesture goes on, and what it
+   * could still go back to (`natural`, `fromFace`) is checked the same way.
+   */
+  onHistoryChanged(): void {
+    if (this.faceStage.kind !== 'idle') {
+      if (!heldFaceStands(this.wasmScene, this.faceStage, this._activeInstance)) this._endStaleGesture()
+    } else if (this.planeStage.kind !== 'idle') {
+      // Detached draws on the frozen plane alone: a removed sketch ends nothing.
+      if (!this.sep.on && !heldPlaneStands(this.wasmScene, this.planeStage)) {
+        this._endStaleGesture()
+        return
+      }
+      const { natural, fromFace } = this.planeStage
+      this.planeStage = {
+        ...this.planeStage,
+        target: withoutStaleSketch(this.wasmScene, this.planeStage).target,
+        natural: withoutStaleSketch(this.wasmScene, natural),
+        fromFace: fromFace !== undefined && heldFaceStands(this.wasmScene, fromFace, this._activeInstance)
+          ? fromFace
+          : undefined,
+      }
+    }
+  }
+
+  private _endStaleGesture(): void {
+    const lock = this.idlePlaneLock
+    const pinned = this.pin.current
+    this.cancel()
+    this.idlePlaneLock = lock
+    this.pin.restore(pinned)
   }
 
   /** Ctrl/Cmd clean tap (Viewport-driven; a bare Ctrl never reaches onKey):
@@ -1352,13 +1446,17 @@ export class RectangleTool implements Tool {
         corners = typed
       }
 
+      const keep = this._keepGesture()
       this.planeStage = { kind: 'idle' }
       this.typed = ''
       this._lastPlaneCursor = null
       this._clearPreview()
       this.onMeasurementCb('')
+      const before = this.retype.mark()
       if (this.retype.ownWrite(() => this._commitPlaneRectangle(target, corners, plane))) {
-        this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on })
+        this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on }, before)
+      } else {
+        keep()
       }
     } else if (this.faceStage.kind === 'anchored') {
       const { object, face, normal, anchor } = this.faceStage
@@ -1368,21 +1466,54 @@ export class RectangleTool implements Tool {
         return
       }
 
+      const keep = this._keepGesture()
       this.faceStage = { kind: 'idle' }
       this.typed = ''
       this._lastFaceCursor = null
       this._clearPreview()
       this.onMeasurementCb('')
+      const before = this.retype.mark()
       if (this.retype.ownWrite(() => this._commitFaceCorners(object, face, corners))) {
-        this._armRetype({ mode: 'face', object, face, normal, anchor, far: corners[2], detached: this._faceDetached(object) })
+        this._armRetype({ mode: 'face', object, face, normal, anchor, far: corners[2], detached: this._faceDetached(object) }, before)
+      } else {
+        keep()
       }
     }
   }
 
-  /** Open the retype window on a rectangle that just committed successfully. */
-  private _armRetype(spec: RetypeSpec): void {
+  /** The gesture as it is now, to put back if the kernel refuses the commit:
+   *  the placed corner and the typed size are not lost to a refusal. */
+  private _keepGesture(): () => void {
+    const { planeStage, faceStage, typed, _lastPlaneCursor, _lastFaceCursor } = this
+    return () => {
+      this.planeStage = planeStage
+      this.faceStage = faceStage
+      this.typed = typed
+      this._lastPlaneCursor = _lastPlaneCursor
+      this._lastFaceCursor = _lastFaceCursor
+      if (typed !== '') this.onMeasurementCb(typedPairReadout(typed))
+    }
+  }
+
+  /** A click with a readable size typed commits that size, as Push/Pull does.
+   *  `cursor` (when the click gives one) says which way the rectangle grows. */
+  private _commitTypedClick(cursor: V3 | null): boolean {
+    const dims = parseDimensionsToMeters(this.typed)
+    if (dims === null) return false
+    if (cursor !== null) {
+      if (this.planeStage.kind === 'anchored') this._lastPlaneCursor = cursor
+      else this._lastFaceCursor = cursor
+    }
+    this.lastSnap = null
+    this._commitTyped(dims[0], dims[1])
+    return true
+  }
+
+  /** Open the retype window on a rectangle that just committed successfully
+   *  (only if the commit recorded a history step: see `RetypeWindow.armRecorded`). */
+  private _armRetype(spec: RetypeSpec, before: RetypeMark): void {
     this.retypeTyped = ''
-    this.retype.arm(spec)
+    this.retype.armRecorded(spec, before)
   }
 
   /**
@@ -1486,6 +1617,7 @@ export class RectangleTool implements Tool {
       // Second click: commit the rectangle.
       const { plane, target, anchor } = this.planeStage
       const resolvedCursor = this._anchoredCursor(snap, ray, plane, anchor)
+      if (this._commitTypedClick(resolvedCursor?.point ?? null)) return
       if (resolvedCursor === null) return
       const cursor = resolvedCursor.point
       // What the commit sees is the snap the cue showed (a reference line is a hard pick).
@@ -1514,26 +1646,34 @@ export class RectangleTool implements Tool {
         }
         // A free pick commits the DISPLAYED W × D, exactly as if typed.
         if (this._commitDisplayed(pickSnap, anchor, cursor, null)) return
+        const keep = this._keepGesture()
         this.planeStage = { kind: 'idle' }
         this.typed = ''
         this._lastPlaneCursor = null
         this._clearPreview()
         this.onMeasurementCb('')
         const corners = rectangleCorners([anchor[0], anchor[1]], [cursor[0], cursor[1]])
+        const before = this.retype.mark()
         if (this.retype.ownWrite(() => this._commitPlaneRectangle(target, corners, plane))) {
-          this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on })
+          this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on }, before)
+        } else {
+          keep()
         }
       } else {
         const corners = faceRectangleCorners(anchor, cursor, plane.normal)
         if (corners === null) return // degenerate — ignore
         if (this._commitDisplayed(pickSnap, anchor, cursor, plane.normal)) return
+        const keep = this._keepGesture()
         this.planeStage = { kind: 'idle' }
         this.typed = ''
         this._lastPlaneCursor = null
         this._clearPreview()
         this.onMeasurementCb('')
+        const before = this.retype.mark()
         if (this.retype.ownWrite(() => this._commitPlaneRectangle(target, corners, plane))) {
-          this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on })
+          this._armRetype({ mode: 'plane', plane, target, anchor, far: corners[2], detached: this.sep.on }, before)
+        } else {
+          keep()
         }
       }
     }
@@ -1551,6 +1691,7 @@ export class RectangleTool implements Tool {
         draftTargetFromSketchTarget(target, detached, plane),
         t`Rectangle`,
         (d) => this._addLoop(d, corners),
+        { twinIfUnchanged: true },
       )
       refreshAfterDraft(report, {
         onToast: (m) => this.onToast(m),
@@ -1607,20 +1748,25 @@ export class RectangleTool implements Tool {
       const { object, face, normal, anchor } = this.faceStage
 
       const cursorOnPlane = this._faceCursor(snap, ray)
+      if (this._commitTypedClick(cursorOnPlane)) return
       if (cursorOnPlane === null) return
 
       const corners = faceRectangleCorners(anchor, cursorOnPlane, normal)
       if (corners === null) return // degenerate — ignore
-      if (this._commitDisplayed(snap, anchor, cursorOnPlane, normal)) return
+      if (this._commitDisplayed(this._faceReferenceSnap ?? snap, anchor, cursorOnPlane, normal)) return
 
+      const keep = this._keepGesture()
       this.faceStage = { kind: 'idle' }
       this.typed = ''
       this._lastFaceCursor = null
       this._clearPreview()
       this.onMeasurementCb('')
 
+      const before = this.retype.mark()
       if (this.retype.ownWrite(() => this._commitFaceCorners(object, face, corners))) {
-        this._armRetype({ mode: 'face', object, face, normal, anchor, far: corners[2], detached: this._faceDetached(object) })
+        this._armRetype({ mode: 'face', object, face, normal, anchor, far: corners[2], detached: this._faceDetached(object) }, before)
+      } else {
+        keep()
       }
     }
   }
@@ -1643,7 +1789,22 @@ export class RectangleTool implements Tool {
     const { planePoint, normal } = this.faceStage
     const at = cursorOnFrozenPlane(snap, ray, planePoint, normal)
     this._snapProjected = at?.projected ?? false
-    return at?.point ?? null
+    this._faceReferenceSnap = null
+    if (at === null) return null
+    // The reference edge's lines, on the face.
+    const hit = faceEdgeSnap(this.refs, {
+      snap, cursor: at.point,
+      plane: faceStageDrawPlane(planePoint, normal),
+      anchor: this.faceStage.anchor,
+      projected: at.projected,
+      frame: () => drawingFrame(this.wasmScene),
+    })
+    const held = this.shiftHold.resolve(this.faceStage.anchor, hit?.point ?? at.point, hit?.snap ?? snap, (d) => !rectangleEdgeUnusable(d, normal))
+    this._faceReferenceSnap = held.held ? held.snap : hit?.snap ?? null
+    this.lastSnap = this._faceReferenceSnap
+    if (hit === null && !held.held) return at.point
+    this._snapProjected = false
+    return held.point
   }
 
   /** Draw a rectangle loop of 4 explicit world-space corners on the given
@@ -1656,6 +1817,7 @@ export class RectangleTool implements Tool {
         { kind: 'face', object, face, instance: this._activeInstance, ...(detached ? { detached: true as const } : {}) },
         t`Rectangle`,
         (d) => this._addLoop(d, corners),
+        { twinIfUnchanged: true },
       )
       refreshAfterDraft(report, {
         onToast: (m) => this.onToast(m),

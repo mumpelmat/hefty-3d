@@ -29,6 +29,7 @@ import { displayedLength } from './displayedValue'
 import { readHealthReport } from '../health/healthReport'
 import { formatLength, parseLengthToMeters, getLengthUnit, typedLengthReadout } from '../settings/units'
 import { buildEdgeOverlay, buildSweptPrismPreview, clearPreview } from './transformPreview'
+import { cueColors } from './FollowMeTool'
 import {
   readPreviewTint,
   PREVIEW_EXTRUDE_NEW_FALLBACK,
@@ -38,9 +39,12 @@ import {
 } from './previewTint'
 import { lockHintForPick } from '../lock/lockModel'
 import { defaultFaceEligible, ineligibleFaceHint, sessionIsOpen, worldFaceNormal, EDIT_CONTEXT_HINT_CODE, FacePickCache, type FaceEligible, type RawFacePick } from './faceDraw'
-import { ctxOfFace, ctxOfSketch, readPlaneUnits, type PlaneUnitsScene } from './planeUnits'
-import { pickPolicyGeneration, pickRenderMode } from './pickPolicy'
+import { ctxOfFace, type PlaneUnitsScene } from './planeUnits'
+import { pickPolicyGeneration } from './pickPolicy'
 import { regionUnderRay } from './regionPick'
+import { drawnRegionInScope, pickDrawnRegion, type RegionPick } from './drawnRegionPick'
+import { pickRegionAt, rayOntoPlaneAt } from './profilePick'
+import { sameOutline, stillUnderAnchor } from './heldOutline'
 
 /** Snap kinds whose point is a deliberate depth reference for push/pull — the
  * cursor was parked on a real feature. `on-face` is excluded on purpose: it
@@ -91,17 +95,6 @@ const REGION_IN_FRONT_EPS_M = 1e-9
  * `_commitFromTyped`).
  */
 const MIN_INWARD_DRAG_M = 1e-9
-
-/** A `pick_sketch_region` hit: the region handles plus its ray depth in
- *  metres along the normalized ray (the scale `pick_face` reports in). */
-type RegionPick = {
-  sketch: bigint
-  region: bigint
-  depth: number
-  /** The region's sketch is a detached shape (separate-shapes design D8):
-   *  drawn to stay apart from the face it lies on. */
-  detached: boolean
-}
 
 /** The renderer's object groups, for `PushPullTool.setEdgeSource`. */
 export interface EdgeSource {
@@ -243,7 +236,8 @@ type Stage =
  * so a distance typed AFTER the commit click redoes it at that distance —
  * SketchUp's "pull roughly, then type the exact depth". A positive value
  * keeps the committed direction, a negative one flips it. `extrudeAsNew`
- * is the Ctrl mode in force at the commit, re-applied for the redo. A
+ * says whether the commit made a new object (the Ctrl mode, which a
+ * component edit overrides with an ordinary push), re-applied for the redo. A
  * REGION target's handle does not survive the redo's undo — extruding a
  * region consumes it, and the kernel's undo re-mints the sketch's edges
  * with fresh handles (`restore_edges`: "callers re-query") — so the region
@@ -256,7 +250,17 @@ type RetypeSpec = {
   /** The first click's point on the face/region — where a REGION target is
    *  re-picked after the retype's undo (see `_commitHot`). */
   anchor: [number, number, number]
+  /** The kernel's blocked verdict on pushing the face all the way through,
+   *  asked just before the first commit, or null when that push is not
+   *  blocked or was not asked about. Every retype undoes back to that same
+   *  pre-commit object, so the answer holds for the life of the window: a
+   *  typed size at or past `from` (object units, direction `sign`) is
+   *  blocked for `reason`. After a through cut the committed document has
+   *  no face left to ask about; this is what still sees it. */
+  through: RetypeThrough | null
 }
+
+type RetypeThrough = { sign: number; from: number; reason: string }
 
 export class PushPullTool implements Tool {
   readonly name = 'Push/Pull'
@@ -269,6 +273,10 @@ export class PushPullTool implements Tool {
       // A face the tool cannot push explains itself while hovered — the
       // same line the refused click toasts, shown BEFORE the click, in the
       // status bar and (`hoverHint`) beside the cursor.
+      // A blocked retype outranks it: the entry holds a number Enter will
+      // not build, and this is the only place that says why.
+      const retypeBlocked = this._liveRetypeBlock()
+      if (retypeBlocked !== null) return retypeBlocked
       if (this._hoverRefusal !== null) return this._hoverRefusal
       if (this.retype.isOpen) {
         return t`Type an exact distance to redo the push/pull you just made — or click another face; double-click repeats the last distance.`
@@ -277,6 +285,9 @@ export class PushPullTool implements Tool {
         ? t`Click a face to push or pull it — double-click repeats the last distance. Ctrl is on — extrudes a new object.`
         : t`Click a face to push or pull it — double-click repeats the last distance.`
     }
+    // A depth the kernel says cannot be built says why, in words as well as
+    // in the ghost's blocked color.
+    if (this._blockedReason !== null) return this._blockedReason
     if (this._latchedNewObject()) {
       return t`This face is locked, so this makes a NEW object. Move to extrude, click to commit — or type an exact distance.`
     }
@@ -286,6 +297,36 @@ export class PushPullTool implements Tool {
   }
 
   private stage: Stage = { kind: 'idle' }
+
+  /** Why the push at the depth now dragged (or typed) cannot be built, from
+   *  the kernel's dry run (`push_pull_verdict`), or null. While set, the
+   *  ghost is drawn in the blocked color and a click or Enter commits
+   *  nothing; the drag stays open so the person can back off. */
+  private _blockedReason: string | null = null
+
+  /** The verdict this drag already has for every depth past the point where
+   *  the sweep leaves nothing of the object beyond it (`same_from`): such a
+   *  push has one outcome however much farther it goes, so the through
+   *  boolean runs once per drag there, not on every pointer move. Distances
+   *  in the object's own units; `sign` is the push's direction. */
+  private _throughMemo: { sign: number; from: number; reason: string | null } | null = null
+
+  /** Why the number typed in the retype window cannot be built, or null
+   *  (see `_retypeVerdict`). Shown in place of the retype prompt; Enter then
+   *  changes nothing. */
+  private _retypeBlocked: string | null = null
+
+  /** The reach (`same_from`) the kernel last gave this drag, by direction:
+   *  where the push leaves nothing of the object beyond, so the depth to
+   *  ask about for the window's through verdict (`RetypeSpec.through`). */
+  private _reach: { sign: number; from: number } | null = null
+
+  /** `_retypeBlocked` while it still describes the document: the window is
+   *  open and nothing was recorded since its commit (a console, plugin or
+   *  history-panel edit makes the window stale, and Enter then says so). */
+  private _liveRetypeBlock(): string | null {
+    return this._retypeBlocked !== null && this.retype.isCurrent ? this._retypeBlocked : null
+  }
 
   /** What the push now previewed removes or leaves plain among the
    *  fillets on its object (shown beside the cursor), or null. */
@@ -342,6 +383,14 @@ export class PushPullTool implements Tool {
   private extrudeAsNewMode: boolean = false
   private onExtrudeAsNewModeChange: OnExtrudeAsNewModeChange
 
+  private onSharedShapeEdit: (instance: bigint) => void = () => {}
+
+  /** Hear of a commit through a placement (`push_pull_in_component` and
+   *  `thicken_sheet_in_instance`), before `onCommit` refreshes. */
+  setOnSharedShapeEdit(cb: (instance: bigint) => void): void {
+    this.onSharedShapeEdit = cb
+  }
+
   constructor(
     wasmScene: WasmScene,
     previewGroup: THREE.Group,
@@ -392,6 +441,7 @@ export class PushPullTool implements Tool {
       this._pickCache.clear()
     }
     this.retype.reset()
+    this._retypeBlocked = null
     this._clearZero()
     if (this.stage.kind === 'idle' && (this.typed !== '' || this._endedText !== '')) {
       this.typed = ''
@@ -406,10 +456,24 @@ export class PushPullTool implements Tool {
     if (this.stage.kind !== 'idle') return
     this._clearZero()
     this.retype.end()
+    this._retypeBlocked = null
     if (this.typed !== '') {
       this.typed = ''
       this.onMeasurementCb('')
     }
+  }
+
+  /** A plugin hold blanks the measurement box: the text it showed goes too,
+   *  so a later key cannot extend a value no one can see. The resize window
+   *  stays as it was. */
+  dropIdleEntry(): void {
+    if (this.capturingInput()) return
+    this._clearZero()
+    this._retypeBlocked = null
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- key name, not copy
+    if (this._endedText !== '') while (this.retype.endedKey('Backspace') !== null) { /* drain */ }
+    this.typed = ''
+    this._endedText = ''
   }
 
   /** The document changed: a window another write made stale ends now, with
@@ -499,8 +563,9 @@ export class PushPullTool implements Tool {
    * phantom pointerdown once a tool implements `onDoubleClick` (see the
    * Tool interface doc) — so this reuses that already-validated target
    * rather than re-picking. Always resets the phantom drag click one
-   * started, so it never lingers as a stray in-progress gesture regardless
-   * of the outcome.
+   * started, so it never lingers as a stray in-progress gesture — except when
+   * the repeated depth is blocked (see the last paragraph), where the drag
+   * deliberately stays open.
    *
    * Returns `false` — falling through to the Viewport's default "enter
    * context" gesture, exactly PushPullTool's behavior before this method
@@ -509,15 +574,33 @@ export class PushPullTool implements Tool {
    * been committed yet this tool activation. Once a repeat IS attempted,
    * returns `true` unconditionally (even on a refused commit) — a
    * double-click is a deliberate repeat attempt, not a fallback-worthy miss.
+   *
+   * The repeat is judged first, like any click: when the kernel says the
+   * repeated depth cannot be built, nothing is committed and the drag the
+   * first click opened stays open at that depth, its ghost in the blocked
+   * color and the reason in the status line, for the person to back off.
    */
   onDoubleClick(_snap: Snap | null, _ray: Ray): boolean {
     const stage = this.stage
-    this.stage = { kind: 'idle' }
     this._hoverTarget = null
     this.typed = ''
     this._clearZero()
-    clearPreview(this.preview)
     this.onMeasurementCb('')
+
+    if (stage.kind === 'dragging' && this.lastCommittedDistance !== null) {
+      const repeat = this.lastCommittedDistance
+      this.stage = { ...stage, distance: repeat }
+      const blocked = this._verdictAt(repeat, false)
+      if (blocked !== null) {
+        this._blockedReason = blocked
+        this._drawGhostPreview(stage.anchor, stage.target.normal, repeat)
+        this._reportMeasurement(repeat)
+        return true
+      }
+    }
+    this.stage = { kind: 'idle' }
+    this._blockedReason = null
+    clearPreview(this.preview)
 
     if (stage.kind !== 'dragging' || this.lastCommittedDistance === null) {
       return false
@@ -817,32 +900,9 @@ export class PushPullTool implements Tool {
     region: RegionPick | null
   } | null = null
 
-  /**
-   * Whether the picked region is inside the editing scope, or null when the
-   * question does not apply (Wireframe, or nothing is open for editing) or
-   * cannot be answered (the region is not in its plane's listing — then the
-   * plain depth rule stands). Only a non-Wireframe mode with a scope makes the kernel's
-   * picks prefer in-scope candidates, so only there can a region and a face
-   * differ in standing. A region picked through the entered instance
-   * (`_in_instance`) is in scope by construction; a world region is in scope
-   * when it is drawn on an eligible object's face, or is a free sketch of
-   * the open session.
-   */
+  /** `drawnRegionInScope` under this tool's own eligibility. */
   private _regionInScope(region: RegionPick | null, activeInstance: bigint | null): boolean | null {
-    if (region === null || pickRenderMode() === 'wireframe') return null
-    if (activeInstance !== null) return true
-    try {
-      if (!sessionIsOpen(this.wasmScene)) return null
-      const ctx = ctxOfSketch(this.wasmScene, region.sketch)
-      if (ctx === null) return null
-      const pu = readPlaneUnits(this.wasmScene as unknown as PlaneUnitsScene, ctx)
-      const hit = pu?.regions.find((r) => r.extrude?.sketch === region.sketch && r.extrude.region === region.region)
-      if (hit === undefined) return null
-      if (hit.over !== null) return this._isEligible(hit.over.object, undefined)
-      return Array.from(this.wasmScene.explode_session_sketches() ?? []).includes(region.sketch)
-    } catch {
-      return null
-    }
+    return drawnRegionInScope(this.wasmScene, region, activeInstance, (o, i) => this._isEligible(o, i))
   }
 
   private _pickRegionFor(ray: Ray, activeInstance: bigint | null): RegionPick | null {
@@ -854,33 +914,7 @@ export class PushPullTool implements Tool {
     ) {
       return this._regionPickCache.region
     }
-    const regionPick =
-      activeInstance !== null
-        ? this.wasmScene.pick_sketch_region_in_instance(
-            activeInstance,
-            ray.origin[0], ray.origin[1], ray.origin[2],
-            ray.direction[0], ray.direction[1], ray.direction[2],
-          )
-        : this.wasmScene.pick_sketch_region(
-            ray.origin[0], ray.origin[1], ray.origin[2],
-            ray.direction[0], ray.direction[1], ray.direction[2],
-          )
-    let region: RegionPick | null = null
-    if (regionPick !== undefined) {
-      try {
-        // `pick_sketch_region`'s depth is the ray parameter for the RAW
-        // direction; `pick_face`'s is metres along the normalized ray.
-        // Bring the world region's onto the same scale so the two compare.
-        // The `_in_instance` sibling already answers in world metres (it
-        // multiplies its definition-local parameter by the world
-        // direction's length itself) — scaling it again would double-count
-        // any non-unit direction.
-        const dirLen = activeInstance !== null ? 1 : Math.hypot(ray.direction[0], ray.direction[1], ray.direction[2])
-        region = { sketch: regionPick.sketch(), region: regionPick.region(), depth: regionPick.depth() * dirLen, detached: regionPick.detached() }
-      } finally {
-        regionPick.free()
-      }
-    }
+    const region = pickDrawnRegion(this.wasmScene, ray, activeInstance)
     this._regionPickCache = { ray, instance: activeInstance, gen: pickPolicyGeneration(), region }
     return region
   }
@@ -892,7 +926,10 @@ export class PushPullTool implements Tool {
       const { target, anchor } = this.stage
       const distance = this._axisDistance(snap, ray, anchor, target.normal)
       this.stage = { ...this.stage, distance }
-      this._drawGhostPreview(anchor, target.normal, distance)
+      // Judge the depth a click (or, with a typed entry, Enter) would
+      // commit now.
+      this._blockedReason = this._verdictAtPending(snap, distance)
+      this._drawGhostPreview(anchor, target.normal, this._ghostDepth(distance))
       this._reportMeasurement(distance)
     } else {
       this._updateHover(ray)
@@ -915,8 +952,12 @@ export class PushPullTool implements Tool {
   /** Cursor-side guidance (Tool.hoverHint): the same line the refused
    *  click would toast, shown while the face is merely hovered. */
   hoverHint(): string | null {
-    if (this.stage.kind === 'dragging') return this._effects === null ? null : effectsPreviewText(this._effects)
-    return this.stage.kind === 'idle' ? this._hoverRefusal : null
+    if (this.stage.kind === 'dragging') {
+      if (this._blockedReason !== null) return this._blockedReason
+      return this._effects === null ? null : effectsPreviewText(this._effects)
+    }
+    if (this.stage.kind !== 'idle') return null
+    return this._liveRetypeBlock() ?? this._hoverRefusal
   }
 
   /** The fillets the push of a face by `distance` removes or leaves plain,
@@ -924,12 +965,14 @@ export class PushPullTool implements Tool {
   private _blendEffectsAt(distance: number): BlendEffects | null {
     if (this.stage.kind !== 'dragging') return null
     const target = this.stage.target
-    if (target.kind !== 'face') return null
+    // A new object leaves the source, and its fillets, as they are.
+    if (target.kind !== 'face' || this._ghostMakesNewObject() || target.newObjectOnly === true) return null
     if (Math.abs(distance) < 1e-6) return null
     try {
-      const preview = this.wasmScene.push_pull_blend_preview(target.objectHandle, target.faceHandle, distance)
+      const local = this._localDistance(target.instance, distance)
+      const preview = this.wasmScene.push_pull_blend_preview(target.objectHandle, target.faceHandle, local)
       try {
-        const e = effectsOf(preview.removed_blends(), preview.converted_blends(), null)
+        const e = effectsOf(preview.removed_blends(), preview.converted_blends(), [], null)
         return e.removed.length === 0 && e.converted.length === 0 ? null : e
       } finally {
         preview.free()
@@ -1037,15 +1080,14 @@ export class PushPullTool implements Tool {
 
       this.typed = ''
       this._effects = null
+      this._blockedReason = null
+      this._throughMemo = null
+      this._reach = null
       this.stage = { kind: 'dragging', target, anchor, distance: 0 }
+      this._grabbedOutline = this._worldOutline(target)
     } else if (this.stage.kind === 'dragging') {
       // Second click: commit with current distance
       const { target, anchor, distance } = this.stage
-      this.stage = { kind: 'idle' }
-      this.typed = ''
-      this._clearZero()
-      clearPreview(this.preview)
-      this.onMeasurementCb('')
 
       // Final depth at the click — perpendicular to the face, projecting the
       // snapped reference point onto the axis when one is present (see
@@ -1053,11 +1095,38 @@ export class PushPullTool implements Tool {
       // depth rather than the cursor ray's diagonal closest-approach.
       const finalDistance = this._axisDistance(snap, ray, anchor, target.normal)
       const raw = finalDistance === 0 ? distance : finalDistance
+      // While a number is typed, the click commits the typed value exactly
+      // like Enter (the ghost and the cue already show the typed depth), the
+      // pointer only signing it. A typed 0 (or less than the commit
+      // threshold) is nothing typed: the click commits the pointer depth.
+      const typedMeters = this.typed === '' ? null : parseLengthToMeters(this.typed)
+      if (typedMeters !== null && Math.abs(typedMeters) >= 1e-6) {
+        this.stage = { ...this.stage, distance: raw }
+        this._commitTypedOrShowBlock(typedMeters)
+        return
+      }
       // A depth that follows the cursor (not borrowed from a hard snap)
       // commits the DISPLAYED distance through the typed path — sign rules
       // included — exactly as if typed. A hard-snap depth stays exact.
       const shown = displayedLength(Math.abs(raw))
-      if (!this._depthFromHardSnap(snap, anchor, target.normal) && shown > 0) {
+      const viaTyped = !this._depthFromHardSnap(snap, anchor, target.normal) && shown > 0
+      // A depth the kernel says cannot be built commits nothing: the drag
+      // stays open, showing why, for the person to back off. Asked afresh
+      // with the depth this click commits.
+      const blocked = this._verdictAt(this._clickDepth(snap, raw), false)
+      if (blocked !== null) {
+        this.stage = { ...this.stage, distance: raw }
+        this._blockedReason = blocked
+        this._drawGhostPreview(anchor, target.normal, raw)
+        return
+      }
+      this.stage = { kind: 'idle' }
+      this._blockedReason = null
+      this.typed = ''
+      this._clearZero()
+      clearPreview(this.preview)
+      this.onMeasurementCb('')
+      if (viaTyped) {
         this._commitFromTypedClick(target, raw, shown, anchor)
         return
       }
@@ -1105,6 +1174,9 @@ export class PushPullTool implements Tool {
           this._blockZero() // the entry stays, for Backspace to correct
           return
         }
+        // A retype the kernel says cannot be built changes nothing (no undo,
+        // no push); the reason stays shown and the entry stays for Backspace.
+        if (meters !== null && this._liveRetypeBlock() !== null) return
         this.typed = ''
         this._clearZero()
         this.onMeasurementCb('')
@@ -1118,6 +1190,10 @@ export class PushPullTool implements Tool {
       } else {
         this._typedEdited()
       }
+      // Judge the typed retype before Enter, as a drag's typed depth is. A
+      // stale window is not judged: Enter will say it is stale.
+      const meters = this.typed === '' ? null : parseLengthToMeters(this.typed)
+      this._retypeBlocked = meters === null || !this.retype.isCurrent ? null : this._retypeVerdict(meters)
       return
     }
 
@@ -1127,7 +1203,7 @@ export class PushPullTool implements Tool {
     if (ev.key === 'Enter') {
       const meters = parseLengthToMeters(this.typed)
       if (meters !== null && Math.abs(meters) < 1e-6) this._blockZero()
-      else if (meters !== null) this._commitFromTyped(meters)
+      else if (meters !== null) this._commitTypedOrShowBlock(meters)
       else if (this.typed !== '') this._refuse(this.typed)
       return
     }
@@ -1139,6 +1215,11 @@ export class PushPullTool implements Tool {
       // Report the typed buffer as the measurement readout, tagged with the
       // current display unit so the user knows what they're typing in.
       this._typedEdited()
+      // Ask about the depth Enter would commit, so a blocked one shows
+      // before Enter; an empty entry goes back to the dragged depth.
+      const { anchor, target, distance } = this.stage
+      this._blockedReason = this._verdictAtPending(this.lastSnap, distance)
+      this._drawGhostPreview(anchor, target.normal, this._ghostDepth(distance))
     }
   }
 
@@ -1167,6 +1248,13 @@ export class PushPullTool implements Tool {
     // refuses a push but gives a new object): re-resolve it, so the hint
     // and face cue the Viewport re-reads next are this mode's.
     if (this.stage.kind === 'idle' && this._lastHoverRay !== null) this._updateHover(this._lastHoverRay)
+    // Mid-drag, a new object from the face is never blocked and a push may
+    // be: judge the same depth again under the new mode.
+    if (this.stage.kind === 'dragging') {
+      const { anchor, target, distance } = this.stage
+      this._blockedReason = this._verdictAtPending(this.lastSnap, distance)
+      this._drawGhostPreview(anchor, target.normal, this._ghostDepth(distance))
+    }
   }
 
   /** The ray of the last idle hover, re-resolved when the mode flips. */
@@ -1174,11 +1262,15 @@ export class PushPullTool implements Tool {
 
   cancel(): void {
     this.retype.reset()
+    this._retypeBlocked = null
     this._clearZero()
     this._endedText = ''
     this.stage = { kind: 'idle' }
     this.typed = ''
     this._effects = null
+    this._blockedReason = null
+    this._throughMemo = null
+    this._reach = null
     clearPreview(this.preview)
     this.onMeasurementCb('')
     this.lastSnap = null
@@ -1190,10 +1282,233 @@ export class PushPullTool implements Tool {
     this._lastHoverRay = null
   }
 
+  /** A document was loaded in place: the handles a drag or a memo holds name
+   *  other things in the new one. */
+  onDocumentReset(): void {
+    this.cancel()
+    this._clearPickMemos()
+  }
+
+  /** Undo/redo changed the model under this tool. A drag goes on when what
+   *  it was started on is still there, judged afresh; otherwise it ends, as
+   *  a click could only be refused. */
+  onHistoryChanged(): void {
+    this._clearPickMemos()
+    if (this.stage.kind !== 'dragging') return
+    const target = this._stillGrabbed(this.stage.target, this.stage.anchor)
+    if (target === null) {
+      this.cancel()
+      return
+    }
+    this.stage = { ...this.stage, target }
+    this._throughMemo = null
+    this._reach = null
+    const { anchor, distance } = this.stage
+    this._blockedReason = this._verdictAtPending(this.lastSnap, distance)
+    this._drawGhostPreview(anchor, target.normal, this._ghostDepth(distance))
+  }
+
+  private _clearPickMemos(): void {
+    this._idleTargetCache = null
+    this._regionPickCache = null
+    this._pickCache.clear()
+  }
+
+  /** The dragged face's or region's outline at the first click (world), or
+   *  null when it could not be read. */
+  private _grabbedOutline: Float32Array | number[] | null = null
+
+  private _worldOutline(target: PushPullTarget): Float32Array | number[] | null {
+    try {
+      const loop = target.kind === 'region'
+        ? this.wasmScene.region_boundary(target.sketchHandle, target.regionHandle)
+        : this.wasmScene.face_boundary(target.objectHandle, target.faceHandle)
+      return target.instance !== null ? this._poseMapBoundary(loop, target.instance) : loop
+    } catch {
+      return null // a stale handle
+    }
+  }
+
+  /** `target` if the thing grabbed at `anchor` is still there, else null. A
+   *  region whose sketch was restored under a new handle is still there: it
+   *  is found again at the anchor by its outline. */
+  private _stillGrabbed(target: PushPullTarget, anchor: [number, number, number]): PushPullTarget | null {
+    const before = this._grabbedOutline
+    if (before === null) return target // nothing to judge by
+    const now = this._worldOutline(target)
+    if (now !== null) return stillUnderAnchor(before, now, anchor) ? target : null
+    if (target.kind !== 'region') return null
+    const hit = this._repickRegion(anchor, target.normal, target.instance)
+    if (hit === null) return null
+    const again: PushPullTarget = { ...target, sketchHandle: hit.sketch, regionHandle: hit.region }
+    const outline = this._worldOutline(again)
+    return outline !== null && sameOutline(before, outline) ? again : null
+  }
+
   /** The pointer left the canvas: nothing is hovered (Tool.onPointerLeave). */
   onPointerLeave(): void {
     this._hoverTarget = null
     this._lastHoverRay = null
+  }
+
+  /** Commit the typed `meters` (Enter, or a click while a number is typed),
+   *  unless the kernel says that depth cannot be built: then nothing is
+   *  committed, the entry stays for Backspace to correct, and the block is
+   *  shown (the pointer may have flipped the typed depth's sign since it was
+   *  last judged). */
+  private _commitTypedOrShowBlock(meters: number): void {
+    if (this.stage.kind !== 'dragging') return
+    if (Math.abs(meters) < 1e-6) {
+      // Enter on a typed 0: nothing to build. The drag stays open, so a
+      // click (for which a 0 is nothing typed) can still commit.
+      this.onToast(t`Move more before committing push/pull`)
+      return
+    }
+    const blocked = this._verdictAt(this._typedSigned(meters, this.stage.distance), false)
+    if (blocked !== null) {
+      this._blockedReason = blocked
+      this._drawGhostPreview(this.stage.anchor, this.stage.target.normal, this._ghostDepth(this.stage.distance))
+      return
+    }
+    this._commitFromTyped(meters)
+  }
+
+  /** The signed distance a typed `dist` commits with the live drag at
+   *  `dragDistance` (the direction rule of `_commitFromTyped`). */
+  private _typedSigned(dist: number, dragDistance: number): number {
+    const sign = dist < 0 || dragDistance < -MIN_INWARD_DRAG_M ? -1 : 1
+    return Math.abs(dist) * sign
+  }
+
+  /** The depth a click at `snap` would commit for the live drag depth
+   *  `raw`: the displayed (rounded) length with the typed sign rule, or the
+   *  exact depth of a hard snap (the click path in `onPointerDown`). */
+  private _clickDepth(snap: Snap | null, raw: number): number {
+    if (this.stage.kind !== 'dragging') return raw
+    const { anchor, target } = this.stage
+    const shown = displayedLength(Math.abs(raw))
+    const viaTyped = !this._depthFromHardSnap(snap, anchor, target.normal) && shown > 0
+    return viaTyped ? this._typedSigned(shown, raw) : raw
+  }
+
+  /** The depth the ghost shows: the typed depth while an entry holds a
+   *  number (what Enter commits, and what its verdict is about), else the
+   *  dragged one. */
+  private _ghostDepth(distance: number): number {
+    if (this.typed === '') return distance
+    const meters = parseLengthToMeters(this.typed)
+    return meters === null ? distance : this._typedSigned(meters, distance)
+  }
+
+  /** The verdict on what the person would commit now: the typed depth
+   *  (signed by the pointer unless a minus was typed) when an entry holds a
+   *  number, nothing while it holds none, else the click's depth. */
+  private _verdictAtPending(snap: Snap | null, distance: number): string | null {
+    if (this.typed !== '') {
+      const meters = parseLengthToMeters(this.typed)
+      return meters === null ? null : this._verdictAt(this._typedSigned(meters, distance), true)
+    }
+    return this._verdictAt(this._clickDepth(snap, distance), true)
+  }
+
+  /**
+   * The kernel's verdict on pushing the dragged face by `distance` (world),
+   * from its read-only dry run `push_pull_verdict`: the reason the push
+   * cannot be built, or null. Only a push of the face's own solid is asked
+   * about: a sketch region or a new object from the face makes no boolean
+   * through the solid. A verdict that cannot be had never blocks.
+   *
+   * `memo`: a pointer move or an edit reuses this drag's verdict past the
+   * reach (`_throughMemo`) instead of running the through boolean again; a
+   * click or Enter asks afresh.
+   */
+  private _verdictAt(distance: number, memo: boolean): string | null {
+    if (this.stage.kind !== 'dragging') return null
+    const target = this.stage.target
+    if (target.kind !== 'face' || this._ghostMakesNewObject() || target.newObjectOnly === true) return null
+    if (Math.abs(distance) < 1e-6) return null
+    const local = this._localDistance(target.instance, distance)
+    const sign = Math.sign(local)
+    const held = this._throughMemo
+    if (memo && held !== null && held.sign === sign && Math.abs(local) >= held.from - 1e-9) return held.reason
+    const answer = this._askVerdict(target.objectHandle, target.faceHandle, local)
+    if (answer === null) return null
+    const { reason, from } = answer
+    if (Number.isFinite(from)) this._reach = { sign, from }
+    // The kernel names the depth past which the verdict cannot change.
+    // A verdict without it (none known) is remembered only when blocked,
+    // for deeper depths the same way.
+    if (Number.isFinite(from)) {
+      if (Math.abs(local) >= from - 1e-9) this._throughMemo = { sign, from, reason }
+    } else if (reason !== null) {
+      this._throughMemo = { sign, from: Math.abs(local), reason }
+    }
+    return reason
+  }
+
+  /** One `push_pull_verdict` call for `local` (the object's own units): the
+   *  reason the push cannot be built (or null) and the depth from which the
+   *  answer holds (`NaN` when not given); null when no verdict can be had,
+   *  which never blocks. */
+  private _askVerdict(object: bigint, face: bigint, local: number): { reason: string | null; from: number } | null {
+    try {
+      const verdict = this.wasmScene.push_pull_verdict(object, face, local)
+      try {
+        let reason: string | null = null
+        if (verdict.blocked()) {
+          const code = verdict.code()
+          reason = code === undefined ? (verdict.reason() ?? null) : kernelErrorMessage(code, verdict.reason() ?? '')
+        }
+        const from = typeof verdict.same_from === 'function' ? verdict.same_from() : Number.NaN
+        return { reason, from }
+      } finally {
+        verdict.free()
+      }
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * The verdict on retyping the push just committed at the typed `meters`
+   * (the retype window's sign rule): the reason it cannot be built, or
+   * null. The retype undoes the commit and pushes the face again from where
+   * it was; the document now holds the committed push, whose moved face is
+   * that same face `spec.distance` along, so the kernel is asked about the
+   * rest of the way from there (`signed - spec.distance`). A size that goes
+   * all the way through is answered by the verdict cached before the first
+   * commit (`RetypeSpec.through`), since a through cut leaves no face to
+   * ask about. Only a push of the face's own solid is asked about; no
+   * answer never blocks.
+   */
+  private _retypeVerdict(meters: number): string | null {
+    const spec = this.retype.spec
+    if (spec === null) return null
+    const target = spec.target
+    if (target.kind !== 'face' || spec.extrudeAsNew || target.newObjectOnly === true) return null
+    const signed = (spec.distance < 0 ? -1 : 1) * meters
+    const rest = signed - spec.distance
+    if (Math.abs(signed) < 1e-6) return null
+    // A size at or past the reach goes through: the verdict cached before
+    // the first commit answers it (the committed document cannot).
+    const through = spec.through
+    if (through !== null) {
+      const local = this._localDistance(target.instance, signed)
+      if (Math.sign(local) === through.sign && Math.abs(local) >= through.from - 1e-9) return through.reason
+    }
+    if (Math.abs(rest) < 1e-6) return null
+    return this._askVerdict(target.objectHandle, target.faceHandle, this._localDistance(target.instance, rest))?.reason ?? null
+  }
+
+  /** A world drag distance in the member's own frame: `push_pull_in_component`
+   *  divides by the instance's uniform scale, and so does the dry run's
+   *  caller. A world face, or a pose that cannot be read, is unscaled. */
+  private _localDistance(instance: bigint | null, distance: number): number {
+    if (instance === null) return distance
+    const pose = this.wasmScene.instance_pose(instance)
+    if (pose === undefined) return distance
+    const scale = Math.hypot(pose[0], pose[4], pose[8])
+    return scale > 1e-12 ? distance / scale : distance
   }
 
   /**
@@ -1230,10 +1545,10 @@ export class PushPullTool implements Tool {
     // inward drag cleared the noise threshold; outward otherwise. The explicit
     // typed sign wins over the drag — a negative `dist` forces inward no matter
     // which way the live drag was pointing.
-    const sign = dist < 0 || distance < -MIN_INWARD_DRAG_M ? -1 : 1
-    const signed = Math.abs(dist) * sign
+    const signed = this._typedSigned(dist, distance)
 
     this.stage = { kind: 'idle' }
+    this._blockedReason = null
     this._hoverTarget = null
     this.typed = ''
     this._clearZero()
@@ -1401,11 +1716,29 @@ export class PushPullTool implements Tool {
   private _commitAndArm(target: PushPullTarget, distance: number, anchor: [number, number, number]): void {
     // The commit refreshes the document: that is not another write (D36).
     this.retype.ownWrite(() => {
+      const through = this._throughVerdict(target, distance)
       const genBefore = this.wasmScene.history_generation()
       if (this._commit(target, distance)) {
-        this.retype.armFrom({ target, distance, extrudeAsNew: this.extrudeAsNewMode, anchor }, genBefore)
+        this.retype.armFrom({ target, distance, extrudeAsNew: this._makesNewObject(), anchor, through }, genBefore)
       }
     })
+  }
+
+  /** The blocked verdict on pushing `target` all the way through in the
+   *  direction of `distance`, asked of the document before the commit (see
+   *  `RetypeSpec.through`), or null. Asked at the reach this drag's verdicts
+   *  reported (`_reach`), or taken from the drag's memo of it; nothing is
+   *  cached when the reach is unknown or the through push is not blocked. */
+  private _throughVerdict(target: PushPullTarget, distance: number): RetypeThrough | null {
+    if (target.kind !== 'face' || this._makesNewObject() || target.newObjectOnly === true) return null
+    const sign = Math.sign(this._localDistance(target.instance, distance))
+    if (sign === 0) return null
+    const held = this._throughMemo
+    if (held !== null && held.sign === sign) return held.reason === null ? null : { sign, from: held.from, reason: held.reason }
+    const reach = this._reach
+    if (reach === null || reach.sign !== sign) return null
+    const reason = this._askVerdict(target.objectHandle, target.faceHandle, sign * reach.from)?.reason ?? null
+    return reason === null ? null : { sign, from: reach.from, reason }
   }
 
   /**
@@ -1456,24 +1789,15 @@ export class PushPullTool implements Tool {
     }
   }
 
-  /** The sketch region under `anchor`, picked along −`normal` from just above
+  /** The sketch region under `anchor`, picked along −`normal` from just off
    *  the plane (instance-scoped like the first click's pick). */
   private _repickRegion(
     anchor: [number, number, number],
     normal: [number, number, number],
     instance: bigint | null,
   ): { sketch: bigint; region: bigint } | null {
-    const o: [number, number, number] = [anchor[0] + normal[0], anchor[1] + normal[1], anchor[2] + normal[2]]
-    const d: [number, number, number] = [-normal[0], -normal[1], -normal[2]]
-    const pick = instance !== null
-      ? this.wasmScene.pick_sketch_region_in_instance(instance, o[0], o[1], o[2], d[0], d[1], d[2])
-      : this.wasmScene.pick_sketch_region(o[0], o[1], o[2], d[0], d[1], d[2])
-    if (pick === undefined) return null
-    try {
-      return { sketch: pick.sketch(), region: pick.region() }
-    } finally {
-      pick.free()
-    }
+    const hit = pickRegionAt(this.wasmScene, rayOntoPlaneAt(anchor, normal), instance)
+    return hit === null ? null : { sketch: hit.sketchHandle, region: hit.regionHandle }
   }
 
   /** Whether `object` is a lone flat face (Model Health verdict `flat_sheet`,
@@ -1546,6 +1870,7 @@ export class PushPullTool implements Tool {
         // kernel's ordinary refusal below.
         if (target.instance !== null) {
           this.wasmScene.thicken_sheet_in_instance(target.instance, target.objectHandle, distance)
+          this.onSharedShapeEdit(target.instance)
         } else {
           this.wasmScene.thicken_sheet(target.objectHandle, 0, distance)
         }
@@ -1573,6 +1898,7 @@ export class PushPullTool implements Tool {
               distance,
             )
         try {
+          if (target.instance !== null) this.onSharedShapeEdit(target.instance)
           // A through-cut consumes the source object and replaces it with
           // one or more new objects; commit the first of those so selection/
           // highlight lands on real geometry instead of the now-gone source.
@@ -1582,7 +1908,7 @@ export class PushPullTool implements Tool {
           } else {
             this.onCommit(target.objectHandle)
           }
-          const effects = effectsOf(report.removed_blends(), report.converted_blends(), null)
+          const effects = effectsOf(report.removed_blends(), report.converted_blends(), [], null)
           const notice = effectsNoticeText(effects)
           if (notice !== null) this.onToast(notice)
         } finally {
@@ -1665,7 +1991,9 @@ export class PushPullTool implements Tool {
             worldBoundary,
             normal,
             distance,
-            this._ghostMakesNewObject()
+            this._blockedReason !== null
+              ? cueColors().blocked
+              : this._ghostMakesNewObject()
               ? readPreviewTint(PREVIEW_EXTRUDE_NEW_TOKEN, PREVIEW_EXTRUDE_NEW_FALLBACK)
               : distance > 0
                 ? readPreviewTint(PREVIEW_PUSHPULL_TOKEN, PREVIEW_PUSHPULL_FALLBACK)

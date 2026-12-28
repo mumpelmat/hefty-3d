@@ -43,6 +43,11 @@ All changes are the mechanical consequence of the quick-xml 0.41 API. See
     already ignores stray text).
   - Attribute values: deprecated `decode_and_unescape_value(decoder)` replaced
     with `decoded_and_normalized_value(XmlVersion::Implicit1_0, decoder)`.
+- `src/element.rs` — `impl Drop for Element` takes the descendants apart on
+  the heap, so a document nested a hundred thousand levels deep drops without
+  recursing (the reader already builds the tree on an explicit stack).
+- `src/element.rs` — `impl Clone for Element` copies the tree on the heap, for
+  the same reason (dae-parser clones `<technique>` content).
 - `src/error.rs` — added `From<quick_xml::encoding::EncodingError>` and
   `From<quick_xml::escape::EscapeError>` (both route through
   `quick_xml::Error`), since the new decode/resolve steps surface those types.

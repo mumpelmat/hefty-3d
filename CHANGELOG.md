@@ -16,6 +16,25 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Added, from Hew
+
+- `<hew-viewer>` shows SketchUp files. A `.skp` from SketchUp 3 through SketchUp 2027 appears with its materials, textures, groups, and components, read by the importer Hew itself uses. A large file shows a percentage while it loads. Two new files in the bundle, `hew-viewer-skp.js` and `hew-viewer-skp.wasm`, hold the importer; a page that shows only `.hew` files never downloads them.
+- `<hew-viewer>` takes a file the page already holds: `element.load(file)` accepts a `File`, a `Blob`, an `ArrayBuffer`, or a typed array and resolves to the outcome. The element has a `state` property and fires a `hew-viewer-state` event when the state changes. The file is read in the visitor's browser and uploaded nowhere.
+- Web: the protocol for a website to hand one `.skp` or `.hew` file to Hefty in a new tab, behind an "Open this file?" question. Hefty accepts files only from the sites on a list built into it. This release accepts only `https://skpwright.com`; adding a site takes a release. `docs/dev/SITE_HANDOFF.md` describes it.
+
+### Changed, from Hew
+
+- The `<hew-viewer>` bundle is nine files, up from seven. Replace the whole `hew-viewer` folder on your site when you update, and keep the files together.
+- `<hew-viewer>` says "This isn't a Hefty or SketchUp file." for a file it can't identify. It used to say "This isn't a Hefty file."
+
+### Fixed, from Hew
+
+- A length typed while `Shift` holds a direction is entered. The number row, decimal point, and minus used to arrive as shifted characters, such as `@` for 2, and nothing happened. The fraction slash, the foot mark from the US quote key, and the French comma are read too.
+- `Shift` holds the direction shown toward whatever the cursor has snapped to (a point, edge, guide, or tangent) instead of jumping to the nearest axis. Rectangle, Circle, Polygon, and Arc hold it too, and Rotate and Protractor hold the angle.
+- Importing a glTF or GLB file keeps its colors. They came in much darker than the file said, including from a GLB Hew had exported itself. A model already saved with the darker colors keeps them; import the file again to get the right ones.
+- A Save pressed while a file was still loading, or just as its name appeared, no longer writes the new document over the file that was open before it. The same holds for `hew.doc.save` with no path sent right after an open. Affects 1.5.2 and earlier.
+- Drawing a shape exactly over an identical one adds a second, separate shape with its own row in the outliner. The draw used to do nothing and say nothing. Paste In Place over the original does the same and no longer shows "Already here". With the Line tool the second shape appears when the chain ends, and only when every line in the chain went over an existing one.
+
 ## [1.7.0] (2026-12-28) - The "Styles" Release
 
 ### Added in Hefty

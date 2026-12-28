@@ -158,7 +158,7 @@ export async function runAssistantTurn(opts: {
 
     switch (reply.stop_reason) {
       case 'refusal':
-        return { kind: 'declined', explanation: reply.stop_details?.explanation ?? null }
+        return { kind: 'declined', explanation: reply.stop_details?.type === 'refusal' ? reply.stop_details.explanation : null }
       case 'max_tokens':
       case 'model_context_window_exceeded':
         return { kind: 'cut_off' }

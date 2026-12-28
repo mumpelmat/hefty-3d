@@ -56,7 +56,11 @@ import {
   PREVIEW_DRAW_JOINED_TOKEN,
   PREVIEW_DRAW_JOINED_FALLBACK,
 } from './previewTint'
+import { cueColors } from './FollowMeTool'
 import { regionUnderRay, regionOfFreeProfile, regionOfSegment, type PickedRegion } from './regionPick'
+import { sketchPickRadius } from './pickPolicy'
+import { regionInFrontOfFace } from './PushPullTool'
+import { drawnRegionInScope, pickDrawnRegion } from './drawnRegionPick'
 
 /** Snap kinds whose point is a deliberate reference for the offset distance
  * (mirrors PushPull's set). `on-face` is excluded: it fires continuously
@@ -82,6 +86,10 @@ export interface OffsetTarget {
   regionKey: string
   onFace: boolean
 }
+
+/** The distance of the one-time probe for a blocked region (the refusal
+ *  does not depend on it). */
+const PROBE_DISTANCE = 0.01
 
 /** World tolerance, as a fraction of the ray depth, within which a click
  *  counts as ON a drawn boundary line (about eight pixels at the default
@@ -114,6 +122,10 @@ type Stage =
        * precedent of caching the last valid cursor). Click commits never
        * read it — only typed entry does, for its sign. */
       lastValidDistance: number | null
+      /** Why the kernel cannot offset this region at any distance
+       * (`RegionTouchesHole`), or null. Asked once at the pick: the refusal
+       * does not depend on the distance. */
+      blocked: string | null
     }
 
 /**
@@ -123,6 +135,8 @@ type Stage =
  * one flips it.
  */
 type RetypeSpec = { target: OffsetTarget; distance: number }
+
+type FacePick = NonNullable<ReturnType<WasmScene['pick_face']>>
 
 export class OffsetTool implements Tool {
   readonly name = 'Offset'
@@ -134,6 +148,8 @@ export class OffsetTool implements Tool {
     // A face Offset cannot cut explains itself while hovered (the same line
     // the refused click toasts) — Push/Pull's posture.
     if (this.stage.kind === 'idle' && this._hoverRefusal !== null) return this._hoverRefusal
+    // A region the kernel cannot offset says why while its red ghost shows.
+    if (this._redReason !== null) return this._redReason
     if (this.stage.kind === 'idle' && this.retype.isOpen) {
       return t`Type an exact distance to redo the offset you just made — or click another face or profile.`
     }
@@ -147,8 +163,13 @@ export class OffsetTool implements Tool {
 
   /** Cursor-side guidance (Tool.hoverHint). */
   hoverHint(): string | null {
+    if (this._redReason !== null) return this._redReason
     return this.stage.kind === 'idle' ? this._hoverRefusal : null
   }
+
+  /** The blocked reason while the red ghost is on screen, else null. Set by
+   *  `_drawPreview`, cleared with the preview. */
+  private _redReason: string | null = null
 
   /** The pointer left the canvas: nothing is hovered (Tool.onPointerLeave). */
   onPointerLeave(): void {
@@ -172,8 +193,9 @@ export class OffsetTool implements Tool {
 
   /**
    * Resolves whether the face under `ray` would refuse a click, deciding
-   * exactly as `_pickTarget` does (same pick, same two refusal branches,
-   * same order), so the hover never says one thing and the click another.
+   * exactly as `_pickTarget` does (same pick, same `_faceRefusal`, same
+   * region-in-front rule), so the hover never says one thing and the click
+   * another.
    */
   private _updateHoverRefusal(ray: Ray): void {
     let next: string | null = null
@@ -183,12 +205,8 @@ export class OffsetTool implements Tool {
     )
     if (pick !== undefined) {
       try {
-        const objectHandle = pick.object()
-        const instanceHandle = pick.instance()
-        const locked = lockHintForPick(this.wasmScene, objectHandle, instanceHandle, { shape: true })
-        if (locked !== null) next = locked.message
-        else if (instanceHandle !== undefined) next = this._componentFaceHint()
-        else if (!this._isEligible(objectHandle, instanceHandle)) next = this._ineligibleFaceHint(instanceHandle)
+        const refusal = this._faceRefusal(pick.object(), pick.instance())
+        if (refusal !== null && !this._regionInFront(ray, pick)) next = refusal.message
       } catch {
         next = null
       } finally {
@@ -196,6 +214,39 @@ export class OffsetTool implements Tool {
       }
     }
     this._hoverRefusal = next
+  }
+
+  /** Why Offset will not act on a picked face, or null. A locked thing
+   *  refuses first, with the Unlock button (OW-1). A component member's face
+   *  and a face inside a group (not entered) or outside the editing scope get
+   *  a hint, whatever the context, never a silent no-op. */
+  private _faceRefusal(object: bigint, instance: bigint | undefined): { message: string; code: string } | null {
+    const locked = lockHintForPick(this.wasmScene, object, instance, { shape: true })
+    if (locked !== null) return locked
+    if (instance !== undefined) return { message: this._componentFaceHint(), code: EDIT_CONTEXT_HINT_CODE }
+    if (!this._isEligible(object, instance)) {
+      return { message: this._ineligibleFaceHint(instance), code: EDIT_CONTEXT_HINT_CODE }
+    }
+    return null
+  }
+
+  /** Whether a drawn region under `ray` takes the click over the face picked
+   *  on it, by Push/Pull's own rule. */
+  private _regionInFront(ray: Ray, face: FacePick): boolean {
+    if (this._activeContext !== null) return false
+    const region = pickDrawnRegion(this.wasmScene, ray, this._activeInstance)
+    if (region === null) return false
+    const object = face.object()
+    const instance = face.instance()
+    const eligible = this._isEligible(object, instance)
+    const locked = lockHintForPick(this.wasmScene, object, instance, { shape: true }) !== null
+    return regionInFrontOfFace(
+      region,
+      { object, face: face.face(), instance, depth: face.depth() },
+      eligible && !locked,
+      drawnRegionInScope(this.wasmScene, region, this._activeInstance, (o, i) => this._isEligible(o, i)),
+      eligible && locked,
+    )
   }
 
   private stage: Stage = { kind: 'idle' }
@@ -282,6 +333,18 @@ export class OffsetTool implements Tool {
       this.typed = ''
       this.onMeasurementCb('')
     }
+  }
+
+  /** A plugin hold blanks the measurement box: the text it showed goes too,
+   *  so a later key cannot extend a value no one can see. The resize window
+   *  stays as it was. */
+  dropIdleEntry(): void {
+    if (this.capturingInput()) return
+    this._clearZero()
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- key name, not copy
+    if (this._endedText !== '') while (this.retype.endedKey('Backspace') !== null) { /* drain */ }
+    this.typed = ''
+    this._endedText = ''
   }
 
   /** The document changed: a window another write made stale ends now, with
@@ -433,6 +496,9 @@ export class OffsetTool implements Tool {
       // stale loop or readout on screen: clear both, like CircleTool does,
       // and let the null stage.distance make a commit click a no-op.
       this._clearPreview()
+      // A blocked region keeps its red outline and reason: a click is a
+      // no-op for as long as the block holds, and the reason says why.
+      this._drawBlocked()
       if (this.typed === '') this.onMeasurementCb('')
       return
     }
@@ -452,7 +518,17 @@ export class OffsetTool implements Tool {
     // Second click: commit at the click's own distance. A click while the
     // cursor is off the plane (no live distance) commits nothing — the drag
     // stays open until the cursor is back over the plane or Esc cancels.
+    // A blocked region commits nothing: the red ghost and its reason stay.
+    if (this.stage.blocked !== null) return
     const fresh = this._dragDistance(snap, ray)
+    // While a number is typed, the click commits it exactly like Enter, the
+    // pointer only giving the side. A typed 0 is nothing typed.
+    const typedMeters = this.typed === '' ? null : parseLengthToMeters(this.typed)
+    if (typedMeters !== null && Math.abs(typedMeters) >= 1e-6) {
+      if (fresh !== null) this.stage = { ...this.stage, distance: fresh, lastValidDistance: fresh }
+      this._commitFromTyped(typedMeters)
+      return
+    }
     const final = fresh ?? this.stage.distance
     if (final === null) return
     // A distance that follows the cursor (not borrowed from a hard snap)
@@ -517,6 +593,7 @@ export class OffsetTool implements Tool {
     if (this.stage.kind !== 'dragging') return
 
     if (ev.key === 'Enter') {
+      if (this.stage.blocked !== null) return
       const meters = parseLengthToMeters(this.typed)
       if (meters !== null && Math.abs(meters) < 1e-6) this._blockZero()
       else if (meters !== null) this._commitFromTyped(meters)
@@ -554,36 +631,8 @@ export class OffsetTool implements Tool {
     )
     if (pick !== undefined) {
       try {
-        const objectHandle = pick.object()
-        const instanceHandle = pick.instance()
-        // A locked thing refuses first, with the Unlock button (OW-1).
-        const locked = lockHintForPick(this.wasmScene, objectHandle, instanceHandle, { shape: true })
-        if (locked !== null) {
-          this.onToast(locked.message, locked.code)
-          return
-        }
-        // A component member's face is refused with a hint rather than
-        // silently ignored — ALWAYS toast, regardless of context: the far
-        // more common case is a top-level click on an ordinary placed
-        // instance, which must not swallow the click with no feedback
-        // (PushPullTool's `_ineligibleFaceHint` is the precedent).
-        if (instanceHandle !== undefined) {
-          this.onToast(this._componentFaceHint(), EDIT_CONTEXT_HINT_CODE)
-          return
-        }
-        // The draw tools' and Push/Pull's eligibility policy: a face inside a
-        // group (not entered) or outside the editing scope refuses with the
-        // same hint, never a silent no-op.
-        if (!this._isEligible(objectHandle, instanceHandle)) {
-          this.onToast(this._ineligibleFaceHint(instanceHandle), EDIT_CONTEXT_HINT_CODE)
-          return
-        }
-        if (this._activeContext === null || objectHandle === this._activeContext) {
-          const ctx = ctxOfFace(this.wasmScene, objectHandle, pick.face(), null)
-          if (ctx !== null) {
-            const hit = regionUnderRay(scene, ctx, ray, EDGE_PICK_FRACTION * Math.max(pick.depth(), 0))
-            if (hit !== null) this._beginRegionDrag(hit)
-          }
+        if (!this._regionInFront(ray, pick)) {
+          this._pickFaceRegion(ray, pick)
           return
         }
       } finally {
@@ -591,11 +640,11 @@ export class OffsetTool implements Tool {
       }
     }
 
-    // Path B: no object face — a free sketch's region (top-level OR
-    // instance-context act — an instance context has its own def-owned
-    // regions too). `pick_sketch_region` only walks world-tree sketches, so an
-    // instance context calls the `_in_instance` sibling, exactly like
-    // `PushPullTool`'s Path B. The sketch names the plane (the ground for a
+    // Path B: no object face, or a drawing in front of it — a free sketch's
+    // region (top-level OR instance-context act — an instance context has its
+    // own def-owned regions too). `pick_sketch_region` only walks world-tree
+    // sketches, so an instance context calls the `_in_instance` sibling,
+    // exactly like `PushPullTool`'s Path B. The sketch names the plane (the ground for a
     // ground sketch); the listing names the region.
     if (this._activeContext !== null) return
     const activeInstance = this._activeInstance
@@ -633,6 +682,22 @@ export class OffsetTool implements Tool {
     }
   }
 
+  /** Path A: start the drag on the region of the picked face's plane, or say
+   *  why that face refuses. */
+  private _pickFaceRegion(ray: Ray, pick: FacePick): void {
+    const object = pick.object()
+    const refusal = this._faceRefusal(object, pick.instance())
+    if (refusal !== null) {
+      this.onToast(refusal.message, refusal.code)
+      return
+    }
+    if (this._activeContext !== null && object !== this._activeContext) return
+    const ctx = ctxOfFace(this.wasmScene, object, pick.face(), null)
+    if (ctx === null) return
+    const hit = regionUnderRay(this.wasmScene as unknown as PlaneUnitsScene, ctx, ray, EDGE_PICK_FRACTION * Math.max(pick.depth(), 0))
+    if (hit !== null) this._beginRegionDrag(hit)
+  }
+
   /** Resolve a click that landed on a free sketch EDGE to the region whose
    *  boundary carries it. Null when nothing usable is under the cursor
    *  (open-line edge, stale handles, no sketch at all). */
@@ -640,6 +705,7 @@ export class OffsetTool implements Tool {
     const edgePick = this.wasmScene.pick_sketch_edge(
       ray.origin[0], ray.origin[1], ray.origin[2],
       ray.direction[0], ray.direction[1], ray.direction[2],
+      sketchPickRadius(),
     )
     if (edgePick === undefined) return null
     try {
@@ -693,7 +759,46 @@ export class OffsetTool implements Tool {
       planeNormal,
       distance: null,
       lastValidDistance: null,
+      blocked: this._blockedReasonFor(region),
     }
+    // The probe already ran: show the red outline and the reason at the pick,
+    // so a click or Enter before any pointer move is not unexplained.
+    this._drawBlocked()
+  }
+
+  /** A document was loaded in place: a drag's region belongs to the old one. */
+  onDocumentReset(): void {
+    this.cancel()
+  }
+
+  /** Undo/redo changes what the picked region is: the probe and the rings
+   *  are a snapshot from the pick, so an open drag ends (a fresh pick
+   *  re-probes the real state) rather than keep a stuck red or a stale
+   *  pass-through. */
+  onHistoryChanged(): void {
+    if (this.stage.kind === 'dragging') this.cancel()
+  }
+
+  /** The kernel refuses a region whose rings touch at a point
+   *  (`RegionTouchesHole`) at every distance and sign, and its preview
+   *  throws exactly that. Read it once at the pick; any other error (a
+   *  stale handle, a collapse) is not a block. The kernel does not say
+   *  which rings touch, so the rings do: a hole sharing a vertex with the
+   *  outer ring is the outer-edge case, otherwise holes sharing a vertex. */
+  private _blockedReasonFor(hit: PickedRegion): string | null {
+    try {
+      this.wasmScene.offset_region_preview(hit.ctx, keyToId(hit.region.key), PROBE_DISTANCE)
+      return null
+    } catch (err) {
+      if (parseKernelErrorCode(err) !== 'RegionTouchesHole') return null
+    }
+    const { outer, holes } = hit.region
+    const vkey = (p: V3): string => `${p[0].toFixed(6)},${p[1].toFixed(6)},${p[2].toFixed(6)}`
+    const outerKeys = new Set(outer.map(vkey))
+    if (holes.some((h) => h.some((p) => outerKeys.has(vkey(p))))) {
+      return t`Offset can’t be used on a face where a hole touches the outer edge at a point. Move the hole away first.`
+    }
+    return t`Offset can’t be used on a face where two holes touch at a point. Move one hole away first.`
   }
 
   // ── Stage 2: drag ──────────────────────────────────────────────────────────
@@ -730,8 +835,15 @@ export class OffsetTool implements Tool {
 
   private _drawPreview(distance: number): void {
     this._clearPreview()
-    if (this.stage.kind !== 'dragging' || Math.abs(distance) < 1e-6) return
+    if (this.stage.kind !== 'dragging') return
     const { region } = this.stage
+
+    // A blocked region has no offset to show, at any distance.
+    if (this.stage.blocked !== null) {
+      this._drawBlocked()
+      return
+    }
+    if (Math.abs(distance) < 1e-6) return
 
     // The ghost is the kernel's own offset of the region (exact: arcs keep
     // their circle); an impossible distance (collapse, spiked corner) draws
@@ -763,7 +875,23 @@ export class OffsetTool implements Tool {
     }
   }
 
+  /** A blocked region's own outline in the blocked color, Push/Pull's red
+   *  cue, with the reason on the status line. No-op when not blocked. */
+  private _drawBlocked(): void {
+    if (this.stage.kind !== 'dragging' || this.stage.blocked === null) return
+    const { region } = this.stage
+    const style = { ...PREVIEW_LINE_STYLE, color: cueColors().blocked }
+    for (const ring of [region.region.outer, ...region.region.holes]) {
+      if (ring.length < 3) continue
+      const flat: number[] = []
+      for (const p of ring) flat.push(p[0], p[1], p[2])
+      this.preview.add(markSessionGhost(makeFatSegments(loopToSegmentPairs(flat), style)))
+    }
+    this._redReason = this.stage.blocked
+  }
+
   private _clearPreview(): void {
+    this._redReason = null
     this.preview.traverse((child) => {
       disposeFatSegments(child)
       if (child instanceof THREE.LineSegments) {
@@ -778,8 +906,9 @@ export class OffsetTool implements Tool {
 
   // ── Commit ─────────────────────────────────────────────────────────────────
 
-  /** Commit from the typed VCB buffer: magnitude from the typed length,
-   * sign from the drag direction — the live one, or the last valid one when
+  /** Commit from the typed VCB buffer: magnitude from the typed length. A
+   * typed minus is inward, as the readout shows it; otherwise the sign comes
+   * from the drag direction — the live one, or the last valid one when
    * the cursor happens to be off the plane at Enter (an excursion must not
    * discard the side the user already established). With no drag direction
    * at all (no movement yet), a face offset defaults inward (the only
@@ -790,7 +919,7 @@ export class OffsetTool implements Tool {
     const { target, distance, lastValidDistance } = this.stage
     const directional = distance ?? lastValidDistance
     const sign =
-      directional !== null && directional < 0
+      meters < 0 || (directional !== null && directional < 0)
         ? -1
         : directional !== null && directional > 0
           ? 1

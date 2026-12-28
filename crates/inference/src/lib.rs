@@ -747,6 +747,13 @@ pub struct SnapSource {
     /// instances of one definition coexist without colliding, and tells the UI
     /// which placement was hit (for selection/highlight).
     pub instance: Option<InstanceId>,
+    /// Which placement of `object` inside `instance` this candidate came
+    /// from: the index among ALL of the member's placements in the
+    /// instance's definition, in [`kernel::Document::member_placements`]
+    /// order, hidden ones counted. A member placed several times (four table
+    /// legs) reports a different index per placement, so a pick names the
+    /// one the person clicked. Always 0 for a world object.
+    pub occurrence: u32,
 }
 
 impl SnapSource {
@@ -835,6 +842,17 @@ pub struct Snap {
     /// line the point lies on, so a cue can draw the virtual edge and a
     /// tool can adopt either face's plane. `None` for every other snap.
     pub meeting_line: Option<MeetingLine>,
+    /// Set on a snap of a detached sketch edge when that edge tied an Object
+    /// edge in this query, and on a detached sketch's Endpoint snap that lies
+    /// on an Object edge; the snapped point lies on the Object edge named
+    /// here (with the twin absent the snap would have been a boundary snap
+    /// on it). Within the tie depth ([`PICK_TIE_DEPTH`]) only. Never set on
+    /// an ordinary sketch's endpoint on its own provenance, or under an axis
+    /// lock.
+    /// The snap's [`sketch_source`](Snap::sketch_source) still names the
+    /// twin, so a pick sees the separate shape, and this lets a draw tool
+    /// find the face the point belongs to. `None` for every other snap.
+    pub yielded_object_edge: Option<SnapSource>,
 }
 
 /// The line where two owners' faces meet (see [`Snap::meeting_line`]): the
@@ -1389,6 +1407,10 @@ pub(crate) struct DefMember {
     /// ([`Object::edge_polygon_centers`]) and of its sphere and torus claims
     /// ([`Object::analytic_centers`]), offered like rim centers.
     pub(crate) polygon_centers: Vec<(Point3, kernel::FaceId)>,
+    /// The member's planarity tolerance ([`Object::planarity_tol`]), in
+    /// definition space: how far its own vertices may sit off its faces'
+    /// fitted planes.
+    pub(crate) planarity_tol: f64,
     /// The member's candidates and trees, once extracted.
     geometry: OnceCell<DefGeometry>,
 }
@@ -1432,6 +1454,7 @@ impl DefMember {
                 .into_iter()
                 .chain(object.analytic_centers())
                 .collect(),
+            planarity_tol: object.planarity_tol(),
             geometry,
         }
     }
@@ -1457,6 +1480,7 @@ impl DefMember {
                     object: pl.member,
                     element: ElementRef::Face(face),
                     instance: pl.instance,
+                    occurrence: pl.occurrence,
                 },
             });
         }
@@ -1465,6 +1489,7 @@ impl DefMember {
                 object: pl.member,
                 element: ElementRef::Face(rim.rep),
                 instance: pl.instance,
+                occurrence: pl.occurrence,
             };
             centers.push(ScenePoint {
                 position: pl.pose.apply_point(rim.center),
@@ -1560,6 +1585,7 @@ impl DefGeometry {
                 object: pl.member,
                 element: ElementRef::Vertex(p.vertex),
                 instance: pl.instance,
+                occurrence: pl.occurrence,
             },
         }
     }
@@ -1574,6 +1600,7 @@ impl DefGeometry {
                 object: pl.member,
                 element: ElementRef::Edge(s.edge),
                 instance: pl.instance,
+                occurrence: pl.occurrence,
             },
         }
     }
@@ -1600,6 +1627,7 @@ impl DefGeometry {
                 object: pl.member,
                 element: ElementRef::Face(f.face),
                 instance: pl.instance,
+                occurrence: pl.occurrence,
             },
         })
     }
@@ -1627,6 +1655,9 @@ pub(crate) struct Placement {
     pub(crate) instance: Option<InstanceId>,
     pub(crate) member: ObjectId,
     pub(crate) pose: Transform,
+    /// Index of this placement among all placements of `member` inside
+    /// `instance` (see [`SnapSource::occurrence`]).
+    pub(crate) occurrence: u32,
 }
 
 /// A construction guide registered with the inference engine, in world
@@ -1771,6 +1802,10 @@ pub struct InferenceScene {
     /// sketches registers each once at open, and walking every vector
     /// for every one of them to remove nothing was quadratic.
     sketch_kinds: BTreeMap<SketchId, u8>,
+    /// Registered sketches that are detached shapes. A snap candidate of one
+    /// outranks a coincident ordinary sketch's (see `resolve_impl`'s
+    /// post-sort pass; docs/design/duplicate-draw-twin.md D12).
+    detached_sketches: BTreeSet<SketchId>,
     /// Committed sketch *vertices*, keyed by `SketchId`, carrying their
     /// `SketchVertexId` so the per-vertex edit tool (Phase D) can pick an exact
     /// vertex to drag. Registered/cleared alongside `sketch_segments`.
@@ -1861,6 +1896,11 @@ pub struct InferenceScene {
     /// once per object, and paying a full-scene scan for each never-present
     /// id made that accidentally quadratic.
     world_owners: BTreeSet<ObjectId>,
+    /// World-space planarity tolerance of each registered world object held
+    /// to a looser tolerance than [`tol::PLANE_DIST`] (imported geometry,
+    /// [`Object::planarity_tol`] scaled by its placement). Absent for native
+    /// objects, which use [`tol::PLANE_DIST`].
+    world_plane_tols: BTreeMap<ObjectId, (f64, Transform)>,
     /// Instance ids currently registered via
     /// [`InferenceScene::add_placement`] — exactly the ids for which
     /// placements can exist (across every definition member the instance
@@ -1913,6 +1953,7 @@ impl Default for InferenceScene {
             guides: Vec::new(),
             sketch_segments: Vec::new(),
             sketch_kinds: BTreeMap::new(),
+            detached_sketches: BTreeSet::new(),
             sketch_vertices: Vec::new(),
             sketch_rims: Vec::new(),
             sketch_polygon_centers: Vec::new(),
@@ -1926,6 +1967,7 @@ impl Default for InferenceScene {
             spatial: RefCell::new(None),
             occlusion_tests: Cell::new(0),
             world_owners: BTreeSet::new(),
+            world_plane_tols: BTreeMap::new(),
             instance_owners: BTreeSet::new(),
             member_owners: BTreeSet::new(),
             removal_visits: 0,
@@ -1935,6 +1977,27 @@ impl Default for InferenceScene {
             crossing_stats: Cell::new(CrossingStats::default()),
         }
     }
+}
+
+/// Two sketch picks tie when their angular distances differ by at most
+/// this many radians (1e-9: float noise between two draws of one shape
+/// is ~1e-12 m, i.e. ~1e-13 rad at a few meters; a real offset of
+/// 0.01 mm is ~1e-5 rad and does not tie).
+pub const PICK_TIE_ANGLE: f64 = 1e-9;
+/// ... and their depths by at most this many meters (1e-7, a tenth of a
+/// micrometer: far below `tol::MAKING`, far above float noise).
+pub const PICK_TIE_DEPTH: f64 = 1e-7;
+
+/// Whether candidate `(angle, depth, wins_ties)` outranks `best`: inside
+/// the tie window a candidate that wins ties beats one that does not;
+/// otherwise the smaller `(angle, depth)`. Equal candidates never
+/// outrank, so the first registered stays.
+fn pick_ranks_before(c: (f64, f64, bool), b: (f64, f64, bool)) -> bool {
+    let tie = (c.0 - b.0).abs() <= PICK_TIE_ANGLE && (c.1 - b.1).abs() <= PICK_TIE_DEPTH;
+    if tie && c.2 != b.2 {
+        return c.2;
+    }
+    (c.0, c.1) < (b.0, b.1)
 }
 
 impl InferenceScene {
@@ -2114,6 +2177,10 @@ impl InferenceScene {
         // object whose candidates carry `instance == None`, which is exactly
         // what `remove_object`'s fast path keys on.
         self.world_owners.insert(id);
+        if object.planarity_tol() > tol::PLANE_DIST {
+            self.world_plane_tols
+                .insert(id, (object.planarity_tol(), *placement));
+        }
         self.register(object, placement, id);
     }
 
@@ -2135,6 +2202,7 @@ impl InferenceScene {
                 instance: None,
                 member: id,
                 pose: Transform::IDENTITY,
+                occurrence: 0,
             },
         );
     }
@@ -2237,7 +2305,30 @@ impl InferenceScene {
     /// re-registering. The member's geometry should already be registered
     /// ([`InferenceScene::set_def_member`]); a placement of an unregistered
     /// member is inert (it emits no candidates) until the geometry arrives.
+    ///
+    /// The placement's [`SnapSource::occurrence`] is the number of placements
+    /// of `member` already registered for `instance`; a caller that skips
+    /// hidden entries names the true index with
+    /// [`InferenceScene::add_placement_at`].
     pub fn add_placement(&mut self, instance: InstanceId, member: ObjectId, pose: &Transform) {
+        let occurrence = self
+            .placements
+            .iter()
+            .filter(|p| p.instance == Some(instance) && p.member == member)
+            .count() as u32;
+        self.add_placement_at(instance, member, pose, occurrence);
+    }
+
+    /// [`InferenceScene::add_placement`] with the placement's occurrence
+    /// (index among all of the member's placements in the instance's
+    /// definition, hidden ones counted) given by the caller.
+    pub fn add_placement_at(
+        &mut self,
+        instance: InstanceId,
+        member: ObjectId,
+        pose: &Transform,
+        occurrence: u32,
+    ) {
         debug_assert!(
             self.has_def_member(member),
             "register the member's geometry before placing it"
@@ -2251,6 +2342,7 @@ impl InferenceScene {
             instance: Some(instance),
             member,
             pose: *pose,
+            occurrence,
         });
         *self.spatial.get_mut() = None;
     }
@@ -2274,6 +2366,7 @@ impl InferenceScene {
                     object: owner,
                     element: ElementRef::Vertex(vid),
                     instance: None,
+                    occurrence: 0,
                 },
             });
         }
@@ -2294,6 +2387,7 @@ impl InferenceScene {
                     object: owner,
                     element: ElementRef::Edge(eid),
                     instance: None,
+                    occurrence: 0,
                 },
             });
         }
@@ -2333,6 +2427,7 @@ impl InferenceScene {
                     object: owner,
                     element: ElementRef::Face(fid),
                     instance: None,
+                    occurrence: 0,
                 },
             });
         }
@@ -2362,6 +2457,7 @@ impl InferenceScene {
                     object: owner,
                     element: ElementRef::Face(face),
                     instance: None,
+                    occurrence: 0,
                 },
             });
         }
@@ -2380,6 +2476,7 @@ impl InferenceScene {
                 object: owner,
                 element: ElementRef::Face(rim.rep),
                 instance: None,
+                occurrence: 0,
             };
             self.centers.push(ScenePoint {
                 position: placement.apply_point(rim.center),
@@ -2423,6 +2520,7 @@ impl InferenceScene {
     /// call it freely, and the no-op never scans candidates (see
     /// [`InferenceScene::removal_candidates_visited`]).
     pub fn remove_object(&mut self, id: ObjectId) {
+        self.world_plane_tols.remove(&id);
         // Owner-set fast path: candidates matching `world` below exist only
         // for ids in `world_owners` (`register` emits `instance == None`
         // candidates solely on the `add_object` path, which inserts). For a
@@ -2516,6 +2614,7 @@ impl InferenceScene {
             }
         }
         self.world_owners.clear();
+        self.world_plane_tols.clear();
         self.instance_owners.clear();
         self.member_owners.clear();
         self.placements.clear();
@@ -2593,6 +2692,16 @@ impl InferenceScene {
         self.note_sketch_kind(id, SKETCH_SEGMENTS);
     }
 
+    /// Marks the registered sketch `id` as a detached shape (or not). Call
+    /// after registering it: [`InferenceScene::remove_sketch`] clears the mark.
+    pub fn set_sketch_detached(&mut self, id: SketchId, detached: bool) {
+        if detached {
+            self.detached_sketches.insert(id);
+        } else {
+            self.detached_sketches.remove(&id);
+        }
+    }
+
     pub fn add_sketch_vertices(&mut self, id: SketchId, vertices: &[(SketchVertexId, Point3)]) {
         if self.drop_sketch_kind(id, SKETCH_VERTICES) {
             self.sketch_vertices.retain(|(sid, _, _)| *sid != id);
@@ -2658,6 +2767,7 @@ impl InferenceScene {
     /// Unregisters every candidate of one sketch, walking only the vectors
     /// it has entries in (none, for a sketch never registered).
     pub fn remove_sketch(&mut self, id: SketchId) {
+        self.detached_sketches.remove(&id);
         let Some(kinds) = self.sketch_kinds.remove(&id) else {
             return;
         };
@@ -2676,6 +2786,16 @@ impl InferenceScene {
         if kinds & SKETCH_FACES != 0 {
             self.sketch_faces.retain(|(sid, ..)| *sid != id);
         }
+    }
+
+    /// Unregisters every sketch candidate of every sketch, world or posed.
+    pub fn clear_sketches(&mut self) {
+        self.sketch_kinds.clear();
+        self.sketch_segments.clear();
+        self.sketch_vertices.clear();
+        self.sketch_rims.clear();
+        self.sketch_polygon_centers.clear();
+        self.sketch_faces.clear();
     }
 
     /// Publishes one transient (in-progress) segment as a snap candidate —
@@ -2735,6 +2855,23 @@ impl InferenceScene {
         index: Option<&SceneIndex>,
         source: MemberSource<'_>,
     ) -> Option<Snap> {
+        // A query carrying a non-finite number has no meaningful answer.
+        // Refused here, before any of it reaches the candidate math (where
+        // a NaN reach bound would panic in `f64::clamp`).
+        let finite_point = |p: Point3| p.x.is_finite() && p.y.is_finite() && p.z.is_finite();
+        let finite_vec = |v: Vec3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
+        if !finite_point(query.ray.origin)
+            || !finite_vec(query.ray.direction)
+            || !query.anchor.is_none_or(finite_point)
+            || matches!(query.lock, Some(SnapLock::Direction(v)) if !finite_vec(v))
+            || !query.aperture.is_finite()
+            || !query.constraint_plane.is_none_or(|pl| {
+                finite_vec(pl.normal())
+                    && pl.signed_distance(Point3::new(0.0, 0.0, 0.0)).is_finite()
+            })
+        {
+            return None;
+        }
         // Normalize the ray direction; degenerate direction -> None.
         let dir = match query.ray.direction.normalized() {
             Ok(d) => d,
@@ -2747,9 +2884,8 @@ impl InferenceScene {
         // The soft-axis (anchor-relative `OnAxis`) candidate's own angular
         // tolerance, optionally scaled for this query (playtest-2 review
         // finding E — see `SnapQuery::soft_axis_aperture_scale`'s doc).
-        // Computed once here so BOTH the candidate-generation cone test and
-        // the ranking pass's "extended" (reach-never-steals) reference below
-        // agree on the same widened value.
+        // It decides admission only; ranking reads the on-screen distance,
+        // in the query's own units, like every other candidate.
         let soft_axis_aperture = match query.soft_axis_aperture_scale {
             Some(scale) if scale.is_finite() && scale > 0.0 => SOFT_AXIS_APERTURE * scale,
             _ => SOFT_AXIS_APERTURE,
@@ -3093,7 +3229,15 @@ impl InferenceScene {
         // --- Segment candidates: Midpoint and OnEdge (world, then placed) ---
         let world_segments = || segment_ids.iter().map(|&si| &self.segments[si]);
         let world_segment_count = segment_ids.len();
+        // For the yielded edge of a detached sketch's endpoint (below): the
+        // Object edges this query looked at, and the detached sketches'
+        // endpoint positions. Both stay empty without a detached sketch.
+        let mut object_edges: Vec<(Point3, Point3, SnapSource)> = Vec::new();
+        let mut detached_endpoints: Vec<Point3> = Vec::new();
         for (k, seg) in world_segments().chain(placed_segments.iter()).enumerate() {
+            if !self.detached_sketches.is_empty() {
+                object_edges.push((seg.a, seg.b, seg.source));
+            }
             let mid = midpoint(seg.a, seg.b);
 
             // Midpoint candidate: emitted when the midpoint itself is in the cone.
@@ -3162,8 +3306,15 @@ impl InferenceScene {
             })
             .chain(self.transient_segments.iter().map(|seg| (None, None, seg)));
         for (edge_prov, endpoint_prov, seg) in bare_segments {
+            let is_detached = matches!(
+                edge_prov,
+                Some(Provenance::SketchEdge(sid, _)) if self.detached_sketches.contains(&sid)
+            );
             for endpoint in [seg.a, seg.b] {
                 if let Some((ang, depth)) = wcone(endpoint, SnapKind::Endpoint) {
+                    if is_detached {
+                        detached_endpoints.push(endpoint);
+                    }
                     candidates.push((
                         SnapKind::Endpoint,
                         ang,
@@ -3870,8 +4021,7 @@ impl InferenceScene {
                     // overhead camera, `cone_test`'s eye-relative angle lets
                     // this candidate be admitted tens of degrees outside
                     // `SOFT_AXIS_APERTURE_DEG`).
-                    if let Some(ang) =
-                        soft_axis_deviation(anchor, adir, origin, dir, soft_axis_aperture)
+                    if soft_axis_deviation(anchor, adir, origin, dir, soft_axis_aperture).is_some()
                     {
                         // No reach reference: soft axes exist only when NO
                         // lock is active (the gate above), so there is no
@@ -3882,12 +4032,14 @@ impl InferenceScene {
                         // On-screen cap (`SOFT_AXIS_SCREEN_REACH`): the
                         // angle above is measured from the anchor, so on a
                         // long drag it alone would capture from far across
-                        // the screen.
-                        let on_screen =
+                        // the screen. The same test yields the candidate's
+                        // ranking distance, measured exactly as a drawing
+                        // axis measures its own: the anchor-relative angle
+                        // is another unit, and ranking the two against each
+                        // other would depend on the zoom.
+                        if let Some((ang, depth)) =
                             cone_test(origin, dir, pos, aperture * SOFT_AXIS_SCREEN_REACH, mode)
-                                .is_some();
-                        let depth = (pos - origin).dot(dir);
-                        if on_screen && depth > 0.0 {
+                        {
                             candidates.push((SnapKind::OnAxis, ang, depth, pos, None, Some(adir)));
                         }
                     }
@@ -3895,7 +4047,7 @@ impl InferenceScene {
             }
         }
 
-        // --- Axis × edge crossings ---
+        // --- Axis × edge and axis × guide crossings ---
         // Where an axis line — a drawing axis through the frame origin, or
         // (with an anchor and no hard lock) a soft axis through the anchor
         // — crosses an edge, the crossing itself is what the user is after:
@@ -3920,22 +4072,39 @@ impl InferenceScene {
         // geometry with no ray in it. Edge sets are the cone-pruned ones
         // the segment candidates above walked: a crossing outside the cone
         // could never be admitted, and its segment would have to pass
-        // through the cone to hold a point inside it. Suppressed with the
-        // axes hidden, like every other axis candidate.
+        // through the cone to hold a point inside it. Drawing and soft axes
+        // are suppressed with the axes hidden, like every other axis
+        // candidate.
+        //
+        // Under a lock the locked line through the anchor is crossed the
+        // same way: without it the edge under the cursor wins and its point
+        // is projected onto the lock line, off the edge. It is the gesture's
+        // own line, not an axis, so hiding the axes leaves it.
+        //
+        // A guide crossing any of these lines is the same point of
+        // interest; like a guide × guide crossing it has no provenance.
+        let mut axis_lines: Vec<(Point3, Vec3)> = Vec::new();
         if self.axes_enabled {
             let frame_origin = self.axes_frame.origin;
             let frame_axes = [self.axes_frame.x, self.axes_frame.y, self.axes_frame.z()];
-            let mut axis_lines: Vec<(Point3, Vec3)> =
-                frame_axes.iter().map(|&d| (frame_origin, d)).collect();
+            axis_lines.extend(frame_axes.iter().map(|&d| (frame_origin, d)));
             if let (Some(anchor), None) = (query.anchor, query.lock) {
                 axis_lines.extend(frame_axes.iter().map(|&d| (anchor, d)));
             }
+        }
+        if let (Some(anchor), Some(d)) = (query.anchor, locked_dir) {
+            axis_lines.push((anchor, d));
+        }
+        if !axis_lines.is_empty() {
             let world_segments_for_axes = world_segments();
-            let mut cross = |o: Point3, d: Vec3, a: Point3, b: Point3, prov: Option<Provenance>| {
-                if let Some(p) = line_segment_intersection(o, d, a, b)
-                    && let Some((ang, depth)) = wcone(p, SnapKind::Intersection)
-                {
+            let mut emit = |p: Point3, d: Vec3, prov: Option<Provenance>| {
+                if let Some((ang, depth)) = wcone(p, SnapKind::Intersection) {
                     candidates.push((SnapKind::Intersection, ang, depth, p, prov, Some(d)));
+                }
+            };
+            let mut cross = |o: Point3, d: Vec3, a: Point3, b: Point3, prov: Option<Provenance>| {
+                if let Some(p) = line_segment_intersection(o, d, a, b) {
+                    emit(p, d, prov);
                 }
             };
             for &(ao, ad) in &axis_lines {
@@ -3950,6 +4119,27 @@ impl InferenceScene {
                 }
                 for seg in &self.transient_segments {
                     cross(ao, ad, seg.a, seg.b, None);
+                }
+            }
+            if self.guides_enabled {
+                for &(ao, ad) in &axis_lines {
+                    for guide in &self.guides {
+                        if let SceneGuideGeom::Line {
+                            origin: go,
+                            direction: gd,
+                            span,
+                        } = guide.geom
+                            && let Some(p) = line_line_intersection(ao, ad, go, gd)
+                            && span.contains((p - go).dot(gd))
+                            // A guide through the anchor meets the anchor's
+                            // own axes at the anchor: not a crossing worth
+                            // offering, it would pull the cursor back to
+                            // where the gesture started.
+                            && query.anchor.is_none_or(|a| !p.approx_eq(a, 1e-7))
+                        {
+                            emit(p, ad, None);
+                        }
+                    }
                 }
             }
         }
@@ -3981,7 +4171,30 @@ impl InferenceScene {
                         // other guide keeps its own natural origin and bound
                         // (round-8 review MAJOR).
                         let pos = closest_point_on_line_to_ray(go, gd, reach_for(gd), origin, dir);
-                        // A ray or a segment snaps only where it exists.
+                        // A visible end of a ray or segment is a precise
+                        // snap from either side, as a sketch segment's end
+                        // is: the cursor just past it still means that end.
+                        // An end that sits on a model point (within
+                        // `tol::MAKING`) IS that point: the point's own
+                        // candidate, with its source, already stands for
+                        // it, and a sourceless duplicate must not win the
+                        // tie and drop that identity.
+                        for e in [span.from, span.to].into_iter().flatten() {
+                            let ep = go + gd * e;
+                            let on_model_point = candidates.iter().any(|c| {
+                                c.0 == SnapKind::Endpoint
+                                    && c.4.is_some()
+                                    && c.3.approx_eq(ep, tol::MAKING)
+                            });
+                            if on_model_point {
+                                continue;
+                            }
+                            if let Some((ang, depth)) = wcone(ep, SnapKind::Endpoint) {
+                                candidates.push((SnapKind::Endpoint, ang, depth, ep, None, None));
+                            }
+                        }
+                        // A ray or a segment snaps along its line only
+                        // where it exists.
                         if !span.contains((pos - go).dot(gd)) {
                             continue;
                         }
@@ -4089,7 +4302,18 @@ impl InferenceScene {
                         | SnapKind::Quadrant
                         | SnapKind::Intersection
                 );
-                plane.signed_distance(c.3).abs() <= tol::PLANE_DIST
+                // A candidate of an object held to a looser planarity
+                // tolerance (imported geometry) lies on the plane within
+                // that tolerance: its own face's corners, edges and fitted
+                // interior sit that far off any plane built from the face.
+                // Crossings, piercings and meetings take the looser of
+                // their two owners'.
+                let on_plane_tol = Self::provenance_owners(c.4)
+                    .iter()
+                    .flatten()
+                    .map(|src| self.owner_plane_tol(src, plane.normal(), Some(c.3)))
+                    .fold(tol::PLANE_DIST, f64::max);
+                plane.signed_distance(c.3).abs() <= on_plane_tol
                     || ((query.off_plane_points || see_through) && point_kind)
                     || (see_through
                         && matches!(c.0, SnapKind::OnEdge | SnapKind::OnIntersectionLine))
@@ -4125,26 +4349,7 @@ impl InferenceScene {
         //     The SnapKind tie-break sits *between* distance and depth so two
         //     candidates at equal weighted distance still resolve to the
         //     stronger kind — a real vertex exactly on a circle's center keeps
-        //     winning, as `SnapKind::Center`'s docs promise.
-        //
-        //     `OnAxis` measures "extended" against `soft_axis_aperture`
-        //     (§2c's fixed tolerance, optionally scaled — finding E) instead
-        //     of the query's own (typically far tighter, point-snap)
-        //     `aperture` — the ONE exception to "reach never steals" this
-        //     crate has. It is not a breach of that guard's purpose: the
-        //     guard exists so a gravity-WEIGHTED reach past the query's own
-        //     scale never outranks something genuinely inside it; OnAxis's
-        //     wider reach isn't gravity widening a shared scale, it is its
-        //     own dedicated directional tolerance (tool-parity playtest2
-        //     §2c) — comparing it against the *point* aperture would make
-        //     "extended" fire on nearly every soft-axis hit and demote it
-        //     behind anything else in view, defeating the ranking §2c asks
-        //     for (soft axis beats plain OnEdge/OnFace). A query that scales
-        //     `soft_axis_aperture` up (the hysteresis release query) still
-        //     marks anything beyond the UNSCALED tolerance as extended —
-        //     using the scaled value here, not the bare constant, so reach
-        //     the scale itself bought in still never steals from a candidate
-        //     genuinely inside the normal aperture either. ---
+        //     winning, as `SnapKind::Center`'s docs promise. ---
         // Two candidates whose weighted distances differ by less than
         // RANK_TIE_FRACTION of the aperture are the SAME distance for
         // ranking: the difference is float noise (a placed instance's
@@ -4171,12 +4376,7 @@ impl InferenceScene {
         // band is divided back down to one pixel of the unscaled radius.
         let tie = aperture / widening * RANK_TIE_FRACTION;
         let rank_key = |c: &Candidate| {
-            let ref_aperture = if c.0 == SnapKind::OnAxis {
-                soft_axis_aperture.max(aperture)
-            } else {
-                aperture * weights.base_reach(c.0, widening)
-            };
-            let extended = u8::from(c.1 > ref_aperture);
+            let extended = u8::from(c.1 > aperture * weights.base_reach(c.0, widening));
             (
                 extended,
                 c.0.rank_group(),
@@ -4185,15 +4385,91 @@ impl InferenceScene {
                 total_order(c.2),
             )
         };
+        // Coincident shapes from two separate draws: a detached sketch's
+        // candidate moves ahead of an ordinary sketch's one it ties with
+        // (same kind and rank key, angle within PICK_TIE_ANGLE, depth within
+        // PICK_TIE_DEPTH), as `pick_sketch_edge_tied` does. A post-pass, not
+        // a comparator term: that tie window is not transitive.
+        let mut yielded_edges: Vec<(Provenance, SnapSource)> = Vec::new();
+        let detached = !self.detached_sketches.is_empty();
+        if detached {
+            // The pass walks neighbours in rank order, so it needs the whole
+            // list sorted. A stable sort keeps emission order on a tie.
+            candidates.sort_by_cached_key(rank_key);
+            // What the pass calls a tie in rank: kind and depth are compared
+            // on their own.
+            let rank_tie = |c: &Candidate| {
+                let (extended, group, bucket, _, _) = rank_key(c);
+                (extended, group, bucket)
+            };
+            let sketch_of = |c: &Candidate| match c.4 {
+                Some(
+                    Provenance::SketchEdge(s, _)
+                    | Provenance::SketchCurve(s, _)
+                    | Provenance::SketchRegion(s, _),
+                ) => Some(s),
+                _ => None,
+            };
+            for j in 1..candidates.len() {
+                let Some(sj) = sketch_of(&candidates[j]) else {
+                    continue;
+                };
+                if !self.detached_sketches.contains(&sj) {
+                    continue;
+                }
+                let kj = rank_tie(&candidates[j]);
+                let mut at = None;
+                let mut yielded = None;
+                for i in (0..j).rev() {
+                    let ci = &candidates[i];
+                    if ci.0 != candidates[j].0 || rank_tie(ci) != kj {
+                        break;
+                    }
+                    let tied = (ci.1 - candidates[j].1).abs() <= PICK_TIE_ANGLE
+                        && (ci.2 - candidates[j].2).abs() <= PICK_TIE_DEPTH;
+                    // An ordinary sketch's candidate, or an Object's edge it
+                    // lies exactly on: the detached sketch is the shape the
+                    // person drew separately, so it is the one they mean.
+                    let yields = sketch_of(ci).map_or_else(
+                        || {
+                            matches!(
+                                ci.4,
+                                Some(Provenance::Object(SnapSource {
+                                    element: ElementRef::Edge(_),
+                                    ..
+                                }))
+                            )
+                        },
+                        |s| !self.detached_sketches.contains(&s),
+                    );
+                    if tied && yields {
+                        at = Some(i);
+                        if let Some(Provenance::Object(src)) = ci.4
+                            && matches!(src.element, ElementRef::Edge(_))
+                        {
+                            yielded = Some(src);
+                        }
+                    }
+                }
+                if let Some(i) = at {
+                    if let (Some(src), Some(prov)) = (yielded, candidates[j].4) {
+                        yielded_edges.push((prov, src));
+                    }
+                    candidates[i..=j].rotate_right(1);
+                }
+            }
+        }
+
         // The ranked list is only ever read from its strong end, and usually
         // no further than its first entry, so it is a heap and not a sort: a
         // cone through a dense model holds a hundred thousand candidates.
         // The candidate's own index is the last key, which is what a stable
-        // sort does with a tie: emission order.
+        // sort does with a tie: emission order. A list already sorted for the
+        // pass above is ranked by index alone.
         let mut ranked: BinaryHeap<Reverse<_>> = candidates
             .iter()
             .enumerate()
-            .map(|(i, c)| Reverse((rank_key(c), i)))
+            .map(|(i, c)| Reverse(((!detached).then(|| rank_key(c)), i)))
             .collect();
 
         // --- Resolve the lock (direction + anchor) BEFORE picking a winner:
@@ -4207,12 +4483,13 @@ impl InferenceScene {
         // Beyond the direction + anchor, a lock context carries the
         // gesture-side facts the winner cull and the fallback below need:
         //
-        //   `fall` — the directional fallback point itself: the locked
-        //   line's point nearest the ray, exactly what the no-winner
-        //   branch below returns. Computed once here because the winner
-        //   cull ALSO needs it: a ray-sliding candidate that resolves to
-        //   this same point is contributing nothing but the ray (see the
-        //   cull's noise bullet).
+        //   `nearest` / `fall` — the locked line's point nearest the ray,
+        //   and the directional fallback the no-winner branch below
+        //   returns: `nearest`, or the anchor where the lock is seen
+        //   end-on (`lock_fallback_point`). The winner cull needs
+        //   `nearest`: a ray-sliding candidate that resolves to that same
+        //   point is contributing nothing but the ray (see the cull's
+        //   noise bullet), whether or not the fallback was guarded.
         //
         //   `t_fallback` — `fall`'s signed station (along `lock_dir`, from
         //   the anchor): where the cursor itself is pointing along the
@@ -4268,7 +4545,8 @@ impl InferenceScene {
                 // behaviour — and the shared reference is what makes
                 // a collinear guide/axis candidate clamp to exactly
                 // this same point (the cull's noise-equality test).
-                let fall = closest_point_on_line_to_ray(anchor, d, Some(anchor), origin, dir);
+                let nearest = closest_point_on_line_to_ray(anchor, d, Some(anchor), origin, dir);
+                let fall = lock_fallback_point(anchor, d, nearest, origin, dir, mode);
                 let t_fallback = (fall - anchor).dot(d);
                 let on_lock_line = cone_test(origin, dir, fall, aperture, mode).is_some();
                 Some(LockCtx {
@@ -4278,6 +4556,8 @@ impl InferenceScene {
                     on_lock_line,
                     t_fallback,
                     fall,
+                    nearest,
+                    end_on: lock_seen_end_on(d, dir, mode),
                 })
             }
             _ => None,
@@ -4324,15 +4604,16 @@ impl InferenceScene {
         //
         //     * A ray-sliding candidate (`OnEdge`/`OnFace`/`OnAxis`/
         //       `OnGuide`, whose positions are computed FROM the ray) that
-        //       resolves to the SAME point the no-winner fallback would
-        //       return (`fall`, the locked line's ray-nearest point) is
+        //       resolves to the SAME point as the locked line's
+        //       ray-nearest point (`nearest`, what the no-winner fallback
+        //       returns unless the lock is seen end-on) is
         //       contributing nothing but the ray itself: its "station" is
         //       the ray's own sub-pixel reconstruction miss, verbatim — a
         //       noise-scale, noise-signed number that a typed Move/Line
         //       commit would amplify into a full move the wrong way (the
         //       Move+Alt donut repro: the world axis COLLINEAR with the
         //       lock line slides to exactly this point). The test is
-        //       equality with `fall` — deliberately not a proximity band
+        //       equality with `nearest` — deliberately not a proximity band
         //       around the anchor (a ray-based zone discards real geometry
         //       the cursor is squarely on) and not a depth-scaled station
         //       envelope (metres wide at depth, swallowing genuine far
@@ -4353,7 +4634,11 @@ impl InferenceScene {
         //       re-derived direction); a genuinely coincident candidate AT
         //       the fallback point is culled harmlessly (the fallback
         //       returns the identical position, only kind/provenance
-        //       differ).
+        //       differ; under an end-on lock it returns the anchor, which
+        //       is all such a candidate could indicate there). The test
+        //       is against `nearest`, not the guarded `fall`: with `fall`
+        //       moved to the anchor, the collinear axis or guide would
+        //       otherwise win with exactly the station the guard rejects.
         //       Point-kind candidates are never tested: their positions
         //       are geometry, not ray constructions (a real vertex
         //       nanometres along the lock must still resolve at its true
@@ -4390,7 +4675,24 @@ impl InferenceScene {
         let mut strongest_first =
             std::iter::from_fn(|| ranked.pop().map(|Reverse((_, i))| candidates[i]));
         let winner = strongest_first.find(|c| {
-            if occludes && self.is_occluded(origin, c.3, index, source, &mut occluders) {
+            // The candidate's own sight line: from the eye under a
+            // perspective cone, and under a parallel cylinder the line
+            // through it along the view direction, cast from where that
+            // line leaves the camera plane.
+            let eye = match mode {
+                ApertureMode::Cone => origin,
+                ApertureMode::Cylinder => c.3 - dir * (c.3 - origin).dot(dir).max(0.0),
+            };
+            if occludes
+                && self.is_occluded(
+                    eye,
+                    c.3,
+                    Self::provenance_owners(c.4),
+                    index,
+                    source,
+                    &mut occluders,
+                )
+            {
                 return false;
             }
             match lock_ctx {
@@ -4399,6 +4701,19 @@ impl InferenceScene {
                     if proj.approx_eq(lk.anchor, tol::POINT_MERGE) {
                         return false; // collapses onto the anchor: uncommittable
                     }
+                    // Under an end-on lock an axis or guide line running
+                    // along the lock (collinear or not) is seen end-on
+                    // too: its candidate's station is the ray's
+                    // construction (where the ray's origin plane meets
+                    // it), never geometry the cursor points at. The
+                    // end-on guard holds for it as for the fallback.
+                    if lk.end_on
+                        && matches!(c.0, SnapKind::OnAxis | SnapKind::OnGuide)
+                        && c.5
+                            .is_some_and(|cd| lock_seen_end_on(lk.lock_dir, cd, mode))
+                    {
+                        return false;
+                    }
                     if matches!(
                         c.0,
                         SnapKind::OnEdge
@@ -4406,9 +4721,15 @@ impl InferenceScene {
                             | SnapKind::OnFace
                             | SnapKind::OnAxis
                             | SnapKind::OnGuide
-                    ) && c.3.approx_eq(lk.fall, tol::POINT_MERGE)
+                    ) && c.3.approx_eq(lk.nearest, tol::POINT_MERGE)
                     {
-                        return false; // the candidate IS the fallback point: ray, not geometry
+                        // The candidate IS the lock line's ray-nearest point
+                        // (a collinear axis or guide computed the same way):
+                        // ray, not geometry. Compared against the UNGUARDED
+                        // point, so an end-on guard that moves `fall` to
+                        // the anchor cannot let that same station back in
+                        // as a candidate.
+                        return false;
                     }
                     if lk.on_lock_line
                         && !lk.on_anchor
@@ -4431,6 +4752,42 @@ impl InferenceScene {
             candidates = candidates.len(),
             winner = ?winner.as_ref().map(|c| c.0),
         );
+
+        let yielded_of = |prov: Option<Provenance>| {
+            let prov = prov?;
+            yielded_edges
+                .iter()
+                .find(|(p, _)| *p == prov)
+                .map(|(_, s)| *s)
+        };
+        // A detached sketch's Endpoint that wins on kind rank over an Object
+        // edge it lies on: the snapped point is on that edge (judged to the
+        // tie's depth tolerance), so a draw can still see the edge. Only this
+        // record changes; the snap's own provenance stays as it is.
+        let endpoint_yield = winner.as_ref().and_then(|w| {
+            if w.0 != SnapKind::Endpoint
+                || matches!(w.4, Some(Provenance::Object(_)))
+                || !detached_endpoints
+                    .iter()
+                    .any(|p| p.approx_eq(w.3, tol::POINT_MERGE))
+            {
+                return None;
+            }
+            object_edges.iter().find_map(|&(a, b, src)| {
+                if !matches!(src.element, ElementRef::Edge(_)) {
+                    return None;
+                }
+                let ab = b - a;
+                let len2 = ab.dot(ab);
+                let t = if len2 > 0.0 {
+                    ((w.3 - a).dot(ab) / len2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let nearest = a + ab * t;
+                ((w.3 - nearest).length() <= PICK_TIE_DEPTH).then_some(src)
+            })
+        });
 
         // --- Handle locking ---
         match lock_ctx {
@@ -4461,6 +4818,7 @@ impl InferenceScene {
                         crossed_edge,
                         pierced_face,
                         meeting_line,
+                        yielded_object_edge: yielded_of(*prov),
                     })
                 } else {
                     // Nothing snapped: the directional fallback (`fall`, the
@@ -4488,6 +4846,7 @@ impl InferenceScene {
                         crossed_edge: None,
                         pierced_face: None,
                         meeting_line: None,
+                        yielded_object_edge: None,
                     })
                 }
             }
@@ -4516,6 +4875,7 @@ impl InferenceScene {
                         crossed_edge,
                         pierced_face,
                         meeting_line,
+                        yielded_object_edge: yielded_of(prov).or(endpoint_yield),
                     }
                 })
             }
@@ -4711,6 +5071,93 @@ impl InferenceScene {
         out
     }
 
+    /// The placements of `member` by `instance` that may have produced a
+    /// candidate at `at`: all of them, unless there are several, when the
+    /// ones whose placed geometry contains `at` (all again if none does).
+    fn producing_placements(
+        &self,
+        m: &DefMember,
+        instance: Option<InstanceId>,
+        member: ObjectId,
+        at: Option<Point3>,
+    ) -> Vec<&Placement> {
+        let mine: Vec<&Placement> = self
+            .placements
+            .iter()
+            .filter(|p| p.instance == instance && p.member == member)
+            .collect();
+        match at {
+            Some(p) if mine.len() > 1 => {
+                let hit: Vec<&Placement> = mine
+                    .iter()
+                    .copied()
+                    .filter(|pl| m.bounds.covers(&pl.pose, p))
+                    .collect();
+                if hit.is_empty() { mine } else { hit }
+            }
+            _ => mine,
+        }
+    }
+
+    /// The world-space planarity tolerance of the object owning `src`, for a
+    /// face (or constraint plane) with world unit normal `normal`:
+    /// [`tol::PLANE_DIST`] for native geometry, the owner's looser
+    /// tolerance carried through its placement for imported geometry.
+    /// `at` is the candidate's position: when one instance places the
+    /// same member more than once, the placement that produced it is the
+    /// one whose placed geometry contains it.
+    fn owner_plane_tol(&self, src: &SnapSource, normal: Vec3, at: Option<Point3>) -> f64 {
+        // A world object registered eagerly keeps its tolerance in
+        // `world_plane_tols`; one registered deferred is a placement of
+        // itself by no instance, found below like an instance's.
+        if src.instance.is_none()
+            && let Some((t, pose)) = self.world_plane_tols.get(&src.object)
+        {
+            return placed_plane_tol(*t, pose, normal);
+        }
+        let Some(m) = self.def_members.get(&src.object) else {
+            return tol::PLANE_DIST;
+        };
+        if m.planarity_tol <= tol::PLANE_DIST {
+            return tol::PLANE_DIST;
+        }
+        // A deferred world object's own placement is its one placement by
+        // no instance, always at identity, and a candidate or face naming
+        // no instance outside the eager path only exists while it does: no
+        // scan of every placement is needed to find it.
+        if src.instance.is_none() {
+            return placed_plane_tol(m.planarity_tol, &Transform::IDENTITY, normal);
+        }
+        let producers = self.producing_placements(m, src.instance, src.object, at);
+        if producers.is_empty() {
+            return placed_plane_tol(m.planarity_tol, &Transform::IDENTITY, normal);
+        }
+        producers
+            .iter()
+            .map(|pl| placed_plane_tol(m.planarity_tol, &pl.pose, normal))
+            .fold(tol::PLANE_DIST, f64::max)
+    }
+
+    /// The Objects a candidate's provenance names: whose own geometry the
+    /// candidate is. Sketch provenances name none.
+    fn provenance_owners(prov: Option<Provenance>) -> [Option<SnapSource>; 2] {
+        let edge = |e: CrossedEdge| match e {
+            CrossedEdge::Object(s) => Some(s),
+            CrossedEdge::Sketch(..) => None,
+        };
+        let face = |f: PiercedFace| match f {
+            PiercedFace::Object(s) => Some(s),
+            PiercedFace::SketchRegion(..) => None,
+        };
+        match prov {
+            Some(Provenance::Object(s)) => [Some(s), None],
+            Some(Provenance::Crossing(a, b)) => [edge(a), edge(b)],
+            Some(Provenance::Pierce(e, f)) => [edge(e), face(f)],
+            Some(Provenance::Meeting(f, line)) => [face(f), face(line.face)],
+            _ => [None, None],
+        }
+    }
+
     /// Visibility test for snap occlusion: is `pos` hidden behind an opaque
     /// face, as seen from `origin`?
     ///
@@ -4737,6 +5184,7 @@ impl InferenceScene {
         &self,
         origin: Point3,
         pos: Point3,
+        owners: [Option<SnapSource>; 2],
         index: Option<&SceneIndex>,
         source: MemberSource<'_>,
         recent: &mut RecentOccluders,
@@ -4748,19 +5196,81 @@ impl InferenceScene {
             Err(_) => return false, // candidate at the eye — nothing can occlude it
         };
         let near_threshold = dist * (1.0 - tol::OCCLUSION_REL);
+        #[cfg(test)]
+        if OCCLUDER_CACHE_OFF.with(std::cell::Cell::get) {
+            recent.0.clear();
+        }
         // The exact hole-aware test, shared verbatim by the indexed and
         // linear paths and by every face kind (world, placed, sketch region).
         // The counter feeds `occlusion_face_tests` — the introspection the
         // perf-sanity spec uses to prove the index prunes.
-        let face_occludes = |plane: &Plane, boundary: &[Point3], holes: &[Vec<Point3>]| {
+        //
+        // A face held to a looser planarity tolerance (imported geometry)
+        // never hides a point of its OWN object lying on it within that
+        // tolerance: the object's vertices and edges sit up to that far off
+        // the face's fitted plane, on either side. Another object's point,
+        // within the face's own measured deviation (a warped face's real
+        // surface) is exempt; one further behind the plane is hidden like any
+        // other.
+        let face_occludes = |plane: &Plane,
+                             boundary: &[Point3],
+                             holes: &[Vec<Point3>],
+                             plane_tol: f64,
+                             own: bool| {
             self.occlusion_tests.set(self.occlusion_tests.get() + 1);
+            if plane_tol > tol::PLANE_DIST {
+                let d = plane.signed_distance(pos).abs();
+                if d <= plane_tol {
+                    if own {
+                        return false;
+                    }
+                    // Another object's point resting on the real surface of
+                    // a warped face lies off the fitted plane by no more
+                    // than the face's own measured deviation; a point
+                    // further behind (a thin plate's far side) stays hidden.
+                    let dev = boundary
+                        .iter()
+                        .map(|v| plane.signed_distance(*v).abs())
+                        .fold(0.0_f64, f64::max);
+                    if d <= (dev * (1.0 + 1e-6) + tol::PLANE_DIST).min(plane_tol) {
+                        return false;
+                    }
+                }
+            }
             // `face_cone_hit` ignores its aperture arg for faces (pure
             // ray-polygon containment); 0.0 is fine.
             face_cone_hit(origin, dir, plane, boundary, holes, 0.0)
                 .is_some_and(|(_pos, _ang, depth)| depth < near_threshold)
         };
-        let occludes = |face: &SceneFace| face_occludes(&face.plane, &face.boundary, &face.holes);
-        if recent.any(occludes) {
+        // Whether a face hides `pos` from this eye, for this candidate: its
+        // owners decide `own`, and `plane_tol` is the face's planarity
+        // tolerance for this candidate.
+        let own_face = |src: &SnapSource| {
+            owners
+                .iter()
+                .flatten()
+                .any(|o| o.object == src.object && o.instance == src.instance)
+        };
+        let occludes = |face: &SceneFace, plane_tol: f64| {
+            face_occludes(
+                &face.plane,
+                &face.boundary,
+                &face.holes,
+                plane_tol,
+                own_face(&face.source),
+            )
+        };
+        // A world face's tolerance depends on the candidate (which placement
+        // produced it); a placed face's is its own placement's.
+        let world_tol =
+            |face: &SceneFace| self.owner_plane_tol(&face.source, face.plane.normal(), Some(pos));
+        // The recent occluders only choose which faces are tried first. Each
+        // is tested again in full for this candidate: this eye, this `own`,
+        // and a world face's tolerance recomputed here. Nothing a previous
+        // candidate's test concluded is reused.
+        if recent
+            .any(|face, placed_tol| occludes(face, placed_tol.unwrap_or_else(|| world_tol(face))))
+        {
             return true;
         }
         // A placed face materializes on demand and skips singular poses,
@@ -4770,34 +5280,107 @@ impl InferenceScene {
             map: &self.def_members,
             geometry: &geom,
         };
-        let mut hit: Option<SceneFace> = None;
+        let mut hit: Option<(SceneFace, Option<f64>)> = None;
         let mut occludes_world = |fi: usize| {
             let face = &self.faces[fi];
-            let hides = occludes(face);
+            let hides = occludes(face, world_tol(face));
             if hides {
-                hit = Some(face.clone());
+                hit = Some((face.clone(), None));
             }
             hides
         };
-        let mut hit_placed: Option<SceneFace> = None;
+        let mut hit_placed: Option<(SceneFace, Option<f64>)> = None;
         let mut occludes_placed = |pi: usize, li: usize| {
             let pl = &self.placements[pi];
             let Some(face) = geom(pl.member).and_then(|g| g.face_at(li, pl)) else {
                 return false;
             };
-            let hides = occludes(&face);
+            let plane_tol = self
+                .def_members
+                .get(&pl.member)
+                .map_or(tol::PLANE_DIST, |m| {
+                    placed_plane_tol(m.planarity_tol, &pl.pose, face.plane.normal())
+                });
+            let hides = occludes(&face, plane_tol);
             if hides {
-                hit_placed = Some(face);
+                hit_placed = Some((face, Some(plane_tol)));
             }
             hides
         };
         // Sketch region faces occlude just like solid faces (a drawn region
         // hides what's behind it). Few per scene, so always a linear walk —
         // they're not in the spatial index (mirroring the candidate paths).
+        //
+        // A region drawn on an imported face is part of that face: it takes
+        // the face's planarity tolerance for the face's own object, so it
+        // never hides that object's points lying within it (the same
+        // exemption the solid face has). A region with no such link keeps
+        // `tol::PLANE_DIST`.
+        let region_own_tol = |f: &SketchRegionFace| -> Option<f64> {
+            let normal = f.plane.normal();
+            let on_face = |face_plane: &Plane, t: f64| {
+                face_plane.normal().dot(normal).abs() >= 1.0 - 1e-6
+                    && f.boundary
+                        .iter()
+                        .all(|v| face_plane.signed_distance(*v).abs() <= t)
+            };
+            owners.iter().flatten().find_map(|o| {
+                // An eagerly registered world object's faces are in
+                // `self.faces`.
+                if o.instance.is_none() && self.world_plane_tols.contains_key(&o.object) {
+                    let t = self.owner_plane_tol(o, normal, Some(pos));
+                    if t <= tol::PLANE_DIST {
+                        return None;
+                    }
+                    self.faces
+                        .iter()
+                        .any(|sf| {
+                            sf.source.object == o.object
+                                && sf.source.instance.is_none()
+                                && on_face(&sf.plane, t)
+                        })
+                        .then_some(t)
+                } else {
+                    // A placed member's face, through each placement of it
+                    // that the instance holds (or, for a world object
+                    // registered deferred, its own placement by no
+                    // instance), with that placement's own tolerance.
+                    let m = self.def_members.get(&o.object)?;
+                    if m.planarity_tol <= tol::PLANE_DIST {
+                        return None;
+                    }
+                    let g = geom(o.object)?;
+                    self.producing_placements(m, o.instance, o.object, Some(pos))
+                        .into_iter()
+                        .find_map(|pl| {
+                            let t = placed_plane_tol(m.planarity_tol, &pl.pose, normal);
+                            if t <= tol::PLANE_DIST {
+                                return None;
+                            }
+                            (0..g.faces.len())
+                                .filter_map(|li| g.face_at(li, pl))
+                                .any(|face| on_face(&face.plane, t))
+                                .then_some(t)
+                        })
+                }
+            })
+        };
         let sketch_occludes = || {
-            self.sketch_faces
-                .iter()
-                .any(|(_sid, f, _)| face_occludes(&f.plane, &f.boundary, &f.holes))
+            self.sketch_faces.iter().any(|(_sid, f, _)| {
+                // The cheap sight-line test first: no exemption can make
+                // a region hide more, so a region the ray misses (or hits
+                // beyond the candidate) needs no owner-tolerance scan.
+                let hit = face_cone_hit(origin, dir, &f.plane, &f.boundary, &f.holes, 0.0)
+                    .is_some_and(|(_p, _a, depth)| depth < near_threshold);
+                if !hit {
+                    self.occlusion_tests.set(self.occlusion_tests.get() + 1);
+                    return false;
+                }
+                match region_own_tol(f) {
+                    Some(t) => face_occludes(&f.plane, &f.boundary, &f.holes, t, true),
+                    None => face_occludes(&f.plane, &f.boundary, &f.holes, tol::PLANE_DIST, false),
+                }
+            })
         };
         // Sketch faces are linear-walked in both branches (they carry no index
         // membership); the boolean is order-independent, so testing them last
@@ -4828,8 +5411,8 @@ impl InferenceScene {
                     || sketch_occludes()
             }
         };
-        if let Some(face) = hit.or(hit_placed) {
-            recent.remember(face);
+        if let Some((face, placed_tol)) = hit.or(hit_placed) {
+            recent.remember(face, placed_tol);
         }
         hidden
     }
@@ -4875,6 +5458,40 @@ impl InferenceScene {
         aperture: f64,
         prefer: &dyn Fn(SketchId) -> bool,
     ) -> Option<(SketchId, SketchEdgeId)> {
+        self.pick_sketch_edge_tied(ray, aperture, prefer, &|_| false)
+    }
+
+    /// [`InferenceScene::pick_sketch_edge_preferring`] where, between two
+    /// edges that tie (angular distance within [`PICK_TIE_ANGLE`] and depth
+    /// within [`PICK_TIE_DEPTH`]: coincident shapes from two separate
+    /// draws), the sketch `tie_wins` accepts wins over one it does not.
+    /// Among equals the first registered stays, so the winner is the same
+    /// on every call for a given document.
+    pub fn pick_sketch_edge_tied(
+        &self,
+        ray: &PickRay,
+        aperture: f64,
+        prefer: &dyn Fn(SketchId) -> bool,
+        tie_wins: &dyn Fn(SketchId) -> bool,
+    ) -> Option<(SketchId, SketchEdgeId)> {
+        self.pick_sketch_edge_tied_in(ray, aperture, ApertureMode::Cone, prefer, tie_wins)
+    }
+
+    /// [`InferenceScene::pick_sketch_edge_tied`] with the aperture's meaning
+    /// chosen by `mode`: `Cone` is a half-angle in radians (the default),
+    /// `Cylinder` a world radius in meters around the ray, which is what a
+    /// screen-sized tolerance needs under a parallel projection (a cone
+    /// there grows with the distance to the near-plane origin, not with the
+    /// zoom). Under `Cylinder` the tie window's first component is that
+    /// perpendicular distance, so [`PICK_TIE_ANGLE`] bounds it in meters.
+    pub fn pick_sketch_edge_tied_in(
+        &self,
+        ray: &PickRay,
+        aperture: f64,
+        mode: ApertureMode,
+        prefer: &dyn Fn(SketchId) -> bool,
+        tie_wins: &dyn Fn(SketchId) -> bool,
+    ) -> Option<(SketchId, SketchEdgeId)> {
         let dir = ray.direction.normalized().ok()?;
         let origin = ray.origin;
         // (angular_dist, depth, sketch, edge)
@@ -4882,20 +5499,20 @@ impl InferenceScene {
         let mut best_preferred: Option<(f64, f64, SketchId, SketchEdgeId)> = None;
         for &(id, eid, _cid, ref seg) in &self.sketch_segments {
             let Some((_pos, ang, depth)) =
-                segment_cone_hit(origin, dir, seg.a, seg.b, aperture, ApertureMode::Cone)
+                segment_cone_hit(origin, dir, seg.a, seg.b, aperture, mode)
             else {
                 continue;
             };
-            if best
-                .as_ref()
-                .is_none_or(|&(a, d, _, _)| (ang, depth) < (a, d))
-            {
+            let wins = tie_wins(id);
+            if best.as_ref().is_none_or(|&(a, d, bid, _)| {
+                pick_ranks_before((ang, depth, wins), (a, d, tie_wins(bid)))
+            }) {
                 best = Some((ang, depth, id, eid));
             }
-            if best_preferred
-                .as_ref()
-                .is_none_or(|&(a, d, _, _)| (ang, depth) < (a, d))
-                && prefer(id)
+            if prefer(id)
+                && best_preferred.as_ref().is_none_or(|&(a, d, bid, _)| {
+                    pick_ranks_before((ang, depth, wins), (a, d, tie_wins(bid)))
+                })
             {
                 best_preferred = Some((ang, depth, id, eid));
             }
@@ -4928,26 +5545,51 @@ impl InferenceScene {
         aperture: f64,
         prefer: &dyn Fn(SketchId) -> bool,
     ) -> Option<(SketchId, SketchVertexId, Point3)> {
+        self.pick_sketch_vertex_tied(ray, aperture, prefer, &|_| false)
+    }
+
+    /// [`InferenceScene::pick_sketch_vertex_preferring`] with the tie rule
+    /// of [`InferenceScene::pick_sketch_edge_tied`].
+    pub fn pick_sketch_vertex_tied(
+        &self,
+        ray: &PickRay,
+        aperture: f64,
+        prefer: &dyn Fn(SketchId) -> bool,
+        tie_wins: &dyn Fn(SketchId) -> bool,
+    ) -> Option<(SketchId, SketchVertexId, Point3)> {
+        self.pick_sketch_vertex_tied_in(ray, aperture, ApertureMode::Cone, prefer, tie_wins)
+    }
+
+    /// [`InferenceScene::pick_sketch_vertex_tied`] with the aperture's
+    /// meaning chosen by `mode` (see
+    /// [`InferenceScene::pick_sketch_edge_tied_in`]).
+    pub fn pick_sketch_vertex_tied_in(
+        &self,
+        ray: &PickRay,
+        aperture: f64,
+        mode: ApertureMode,
+        prefer: &dyn Fn(SketchId) -> bool,
+        tie_wins: &dyn Fn(SketchId) -> bool,
+    ) -> Option<(SketchId, SketchVertexId, Point3)> {
         let dir = ray.direction.normalized().ok()?;
         let origin = ray.origin;
         // (angular_dist, depth, id, vertex, position)
         let mut best: Option<(f64, f64, SketchId, SketchVertexId, Point3)> = None;
         let mut best_preferred: Option<(f64, f64, SketchId, SketchVertexId, Point3)> = None;
         for &(id, vid, pos) in &self.sketch_vertices {
-            let Some((ang, depth)) = cone_test(origin, dir, pos, aperture, ApertureMode::Cone)
-            else {
+            let Some((ang, depth)) = cone_test(origin, dir, pos, aperture, mode) else {
                 continue;
             };
-            if best
-                .as_ref()
-                .is_none_or(|&(a, d, _, _, _)| (ang, depth) < (a, d))
-            {
+            let wins = tie_wins(id);
+            if best.as_ref().is_none_or(|&(a, d, bid, _, _)| {
+                pick_ranks_before((ang, depth, wins), (a, d, tie_wins(bid)))
+            }) {
                 best = Some((ang, depth, id, vid, pos));
             }
-            if best_preferred
-                .as_ref()
-                .is_none_or(|&(a, d, _, _, _)| (ang, depth) < (a, d))
-                && prefer(id)
+            if prefer(id)
+                && best_preferred.as_ref().is_none_or(|&(a, d, bid, _, _)| {
+                    pick_ranks_before((ang, depth, wins), (a, d, tie_wins(bid)))
+                })
             {
                 best_preferred = Some((ang, depth, id, vid, pos));
             }
@@ -4972,9 +5614,12 @@ impl InferenceScene {
 
 /// The faces that last hid a candidate in one query's winner search, the
 /// latest first (see [`InferenceScene::is_occluded`]). In world space, so a
-/// placed face is not posed again for every candidate behind it.
+/// placed face is not posed again for every candidate behind it. A placed
+/// face keeps its own placement's planarity tolerance beside it (`Some`); a
+/// world face's (`None`) is worked out again for each candidate. No verdict
+/// is kept: the faces are an order to try, nothing more.
 #[derive(Default)]
-struct RecentOccluders(Vec<SceneFace>);
+struct RecentOccluders(Vec<(SceneFace, Option<f64>)>);
 
 impl RecentOccluders {
     /// How many faces are kept. A pick cone is a few pixels wide, so what
@@ -4983,8 +5628,8 @@ impl RecentOccluders {
 
     /// Whether one of them satisfies `hides`; the one that does moves to
     /// the front.
-    fn any(&mut self, hides: impl Fn(&SceneFace) -> bool) -> bool {
-        match self.0.iter().position(hides) {
+    fn any(&mut self, hides: impl Fn(&SceneFace, Option<f64>) -> bool) -> bool {
+        match self.0.iter().position(|(face, tol)| hides(face, *tol)) {
             Some(i) => {
                 self.0[..=i].rotate_right(1);
                 true
@@ -4993,9 +5638,9 @@ impl RecentOccluders {
         }
     }
 
-    fn remember(&mut self, face: SceneFace) {
+    fn remember(&mut self, face: SceneFace, placed_tol: Option<f64>) {
         self.0.truncate(Self::KEPT - 1);
-        self.0.insert(0, face);
+        self.0.insert(0, (face, placed_tol));
     }
 }
 
@@ -5247,6 +5892,14 @@ thread_local! {
         const { std::cell::Cell::new((0, 0)) };
 }
 
+// Test support: with this set, `is_occluded` starts every question with no
+// recent occluders, so a winner search can be compared against one that
+// uses them (`the_occluder_cache_never_changes_the_winner`).
+#[cfg(test)]
+thread_local! {
+    static OCCLUDER_CACHE_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[cfg(test)]
 fn record_general_branch_hit() {
     SEGMENT_CONE_HIT_BRANCH_COUNTS.with(|c| {
@@ -5476,8 +6129,17 @@ struct LockCtx {
     on_lock_line: bool,
     /// `fall`'s signed station along `lock_dir` from `anchor`.
     t_fallback: f64,
-    /// The lock line's point nearest the ray: the no-winner fallback.
+    /// The no-winner fallback: `nearest`, or the anchor where the lock is
+    /// seen end-on ([`lock_fallback_point`]).
     fall: Point3,
+    /// The lock line's point nearest the ray, unguarded: what a collinear
+    /// axis or guide candidate computes bit for bit, and so what the winner
+    /// cull compares candidates against.
+    nearest: Point3,
+    /// The lock line runs along the view in a parallel projection
+    /// ([`lock_seen_end_on`]): no station along it is one the cursor
+    /// indicates.
+    end_on: bool,
 }
 
 /// Projects `point` onto the line `anchor + t * dir` (dir must be unit).
@@ -6206,6 +6868,27 @@ fn line_line_intersection(ao: Point3, ad: Vec3, bo: Point3, bd: Vec3) -> Option<
     ))
 }
 
+/// An object's planarity tolerance carried into the space `placement` maps
+/// it to, for a face or plane with world unit normal `normal`. A vertex
+/// `d` off its face's plane along the face normal ends up `d * |Mᵀ n|` off
+/// the placed face's plane (`M` the placement's linear part, `n` the placed
+/// unit normal), so a non-uniform stretch scales each face by its own normal
+/// stretch, which can be below 1. Native tolerances stay exactly
+/// [`tol::PLANE_DIST`].
+fn placed_plane_tol(planarity_tol: f64, placement: &Transform, normal: Vec3) -> f64 {
+    if planarity_tol <= tol::PLANE_DIST {
+        return tol::PLANE_DIST;
+    }
+    let col = |e: Vec3| placement.apply_vector(e);
+    let stretch = Vec3::new(
+        normal.dot(col(Vec3::new(1.0, 0.0, 0.0))),
+        normal.dot(col(Vec3::new(0.0, 1.0, 0.0))),
+        normal.dot(col(Vec3::new(0.0, 0.0, 1.0))),
+    )
+    .length();
+    (planarity_tol * stretch).max(tol::PLANE_DIST)
+}
+
 fn project_onto_line(anchor: Point3, dir: Vec3, point: Point3) -> Point3 {
     let t = (point - anchor).dot(dir);
     anchor + dir * t
@@ -6309,6 +6992,69 @@ fn closest_point_on_line_to_ray(
     let bound = w.length() * MAX_AXIS_REACH_FACTOR;
     let t = t.clamp(-bound, bound);
     origin + line_dir * t
+}
+
+/// How far off the view direction (degrees) a lock line may be, in a
+/// parallel projection, and still count as seen end-on by
+/// [`lock_fallback_point`]. Wider than the 0.001 rad tilt the app gives its
+/// Top view, narrower than anything a person would call a tilted view.
+const LOCK_END_ON_PARALLEL_DEG: f64 = 0.1;
+
+/// True when, in a parallel projection, `line_dir` runs along the view
+/// `dir` within [`LOCK_END_ON_PARALLEL_DEG`] (either way round): the line
+/// is seen end-on, every point of it under one pixel. Never true in
+/// perspective, where a line along the view still spreads from its
+/// vanishing point.
+fn lock_seen_end_on(line_dir: Vec3, dir: Vec3, mode: ApertureMode) -> bool {
+    match mode {
+        ApertureMode::Cylinder => {
+            let cos_end_on = trig::cos(LOCK_END_ON_PARALLEL_DEG * std::f64::consts::PI / 180.0);
+            line_dir.dot(dir).abs() >= cos_end_on
+        }
+        ApertureMode::Cone => false,
+    }
+}
+
+/// The least depth along the pick ray, as a fraction of the anchor's
+/// distance from the eye, that a perspective lock fallback must have for
+/// the cursor to be indicating it. Nearer than that the point sits beside
+/// the eye: a ray within about 1e-6 rad of the lock line takes the
+/// parallel branch of [`closest_point_on_line_to_ray`], which returns the
+/// eye's own foot on the line at a depth of micrometres.
+const LOCK_FALLBACK_MIN_DEPTH_FRACTION: f64 = 1e-3;
+
+/// The point a locked resolve falls back to when nothing else wins: the
+/// lock line's point nearest the pick ray (`nearest`), with two guards for a lock seen
+/// (nearly) end-on, where that nearest point says nothing about the cursor.
+///
+/// * Parallel projection, lock line along the view: every point of the
+///   line sits under the anchor's own pixel, so the cursor indicates zero
+///   displacement and the answer is the anchor (not wherever the ray's
+///   origin plane happens to cross the line).
+/// * Perspective, nearest point at or behind the eye: a cursor past the
+///   line's vanishing point aims at no point of it in front of the eye, and
+///   a station behind the camera, or beside the eye (closer than
+///   [`LOCK_FALLBACK_MIN_DEPTH_FRACTION`] of the anchor's distance), is
+///   never one the cursor indicates. The answer is the anchor.
+fn lock_fallback_point(
+    anchor: Point3,
+    lock_dir: Vec3,
+    nearest: Point3,
+    origin: Point3,
+    dir: Vec3,
+    mode: ApertureMode,
+) -> Point3 {
+    let fall = nearest;
+    if lock_seen_end_on(lock_dir, dir, mode) {
+        return anchor;
+    }
+    if let ApertureMode::Cone = mode {
+        let floor = (anchor - origin).length() * LOCK_FALLBACK_MIN_DEPTH_FRACTION;
+        if (fall - origin).dot(dir) <= floor {
+            return anchor;
+        }
+    }
+    fall
 }
 
 /// True iff `axis_dir` is too close to parallel with `ray_dir` for a
@@ -7362,6 +8108,222 @@ mod tests {
         }
     }
 
+    proptest! {
+        /// The recent occluders only change the order faces are tried in.
+        /// Scenes: an imported box member (bent, or a board thinner than its
+        /// tolerance), copied eagerly, deferred and as placements (one
+        /// instance placing it twice among them), stretched so tolerances
+        /// span centimeters; small native probes on and under the copies'
+        /// tops, some set on the sight line to a bottom corner at a depth
+        /// counted in that copy's tolerance. Every corner is aimed at from
+        /// every eye under both aperture modes, so candidates lie on their
+        /// own faces and one object's hidden point is asked about just
+        /// before another's; each winner must be the one a search with no
+        /// recent occluders finds.
+        #[test]
+        fn the_occluder_cache_never_changes_the_winner(
+            bend in prop_oneof![Just(0.0), Just(1e-4), Just(8e-4)],
+            thin in proptest::bool::ANY,
+            copies in proptest::collection::vec(
+                (0..4u8, (1.0f64..3.0, 1.0f64..3.0, 0.5f64..60.0), (-2i32..3, -2i32..3)),
+                1..4,
+            ),
+            probes in proptest::collection::vec(
+                (
+                    0..4usize,
+                    (0.05f64..0.95, 0.05f64..0.95),
+                    -2.0f64..0.5,
+                    proptest::option::of(0..4usize),
+                ),
+                0..5,
+            ),
+            eyes in proptest::collection::vec(
+                (-0.5f64..1.5, -0.5f64..1.5, 0.5f64..90.0),
+                1..4,
+            ),
+            stack in proptest::option::of((10.0f64..60.0, 0.5f64..8.0, 0.005f64..0.2)),
+            aperture in 0.002f64..0.06,
+        ) {
+            const FACES: [[usize; 4]; 6] = [
+                [0, 3, 2, 1],
+                [4, 5, 6, 7],
+                [0, 1, 5, 4],
+                [1, 2, 6, 5],
+                [2, 3, 7, 6],
+                [3, 0, 4, 7],
+            ];
+            let faces: Vec<Vec<usize>> = FACES.iter().map(|f| f.to_vec()).collect();
+            let (height, bend) = if thin { (5e-4, 0.0) } else { (1.0, bend) };
+            let corners = |lo: Point3, size: Vec3, bend: f64| -> Vec<Point3> {
+                let p = |x: f64, y: f64, z: f64| {
+                    Point3::new(lo.x + x * size.x, lo.y + y * size.y, lo.z + z * size.z)
+                };
+                vec![
+                    p(0.0, 0.0, 0.0),
+                    p(1.0, 0.0, 0.0),
+                    p(1.0, 1.0, 0.0),
+                    p(0.0, 1.0, 0.0),
+                    p(0.0, 0.0, 1.0),
+                    p(1.0, 0.0, 1.0),
+                    p(1.0, 1.0, 1.0) - Vec3::new(0.0, 0.0, bend),
+                    p(0.0, 1.0, 1.0),
+                ]
+            };
+            let unit = corners(Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 1.0, height), bend);
+            let member = Object::from_polygons_import_for_test(&unit, &faces).expect("import");
+            let mut ids: slotmap::SlotMap<ObjectId, ()> = slotmap::SlotMap::with_key();
+            let mut iids: slotmap::SlotMap<InstanceId, ()> = slotmap::SlotMap::with_key();
+            let member_id = ids.insert(());
+            let twin = iids.insert(());
+            let other = iids.insert(());
+            let mut scene = InferenceScene::new();
+            scene.set_axes_enabled(false);
+            scene.set_def_member(member_id, &member);
+            // Owned objects the deferred registrations read back.
+            let mut owned: Vec<(ObjectId, Object)> = Vec::new();
+            let mut targets: Vec<Point3> = Vec::new();
+            // Each copy: its footprint corner, extent and top height, and
+            // its world tolerance across the top.
+            let mut tops: Vec<(Point3, Vec3, f64)> = Vec::new();
+            for &(kind, (sx, sy, sz), (tx, ty)) in &copies {
+                let lo = Point3::new(f64::from(tx) * 3.0, f64::from(ty) * 3.0, 0.0);
+                let pose = Transform::scale(Vec3::new(sx, sy, sz))
+                    .then(&Transform::translation(lo.to_vec()));
+                let size = Vec3::new(sx, sy, sz * height);
+                let mut tol_z = tol::IMPORT_PLANE_DIST * sz;
+                match kind {
+                    0 => {
+                        let id = ids.insert(());
+                        scene.add_object(id, &member, &pose);
+                    }
+                    1 => {
+                        let pts = corners(lo, size, bend);
+                        let obj = Object::from_polygons_import_for_test(&pts, &faces)
+                            .expect("import");
+                        let id = ids.insert(());
+                        scene.add_object_deferred(id, &obj);
+                        owned.push((id, obj));
+                        tol_z = tol::IMPORT_PLANE_DIST;
+                    }
+                    2 => scene.add_placement(twin, member_id, &pose),
+                    _ => scene.add_placement(other, member_id, &pose),
+                }
+                targets.extend(corners(lo, size, bend * sz));
+                tops.push((lo, Vec3::new(sx, sy, size.z), tol_z));
+            }
+            let (lo0, ext0, _) = tops[0];
+            let eyes_uv = eyes.clone();
+            let eyes: Vec<Point3> = eyes
+                .iter()
+                .map(|&(u, v, z)| Point3::new(lo0.x + u * ext0.x, lo0.y + v * ext0.y, ext0.z + z))
+                .collect();
+            let s = 0.002;
+            for &(on, (u, v), f, sight) in &probes {
+                let (lo, ext, tol_z) = tops[on % tops.len()];
+                let depth = ext.z + f * tol_z;
+                // The probe's top corner `c`, and the way its body extends
+                // from it (away from the sight line's continuation).
+                let (c, away) = match sight {
+                    Some(k) => {
+                        // A bottom corner, a little inside the footprint.
+                        let (fx, fy) = ([0.01, 0.99, 0.99, 0.01][k], [0.01, 0.01, 0.99, 0.99][k]);
+                        let bottom = Point3::new(lo.x + fx * ext.x, lo.y + fy * ext.y, 0.0);
+                        let eye = eyes[0];
+                        let t = (eye.z - depth) / (eye.z - bottom.z);
+                        let c = eye + (bottom - eye) * t;
+                        let d = bottom - eye;
+                        (c, (d.x > 0.0, d.y > 0.0))
+                    }
+                    None => (
+                        Point3::new(lo.x + u * ext.x, lo.y + v * ext.y, depth),
+                        (true, true),
+                    ),
+                };
+                let lo = Point3::new(
+                    if away.0 { c.x - s } else { c.x },
+                    if away.1 { c.y - s } else { c.y },
+                    c.z - s,
+                );
+                let pts = corners(lo, Vec3::new(s, s, s), 0.0);
+                let obj = Object::from_polygons(&pts, &faces).expect("box");
+                scene.add_object(ids.insert(()), &obj, &Transform::IDENTITY);
+                targets.push(c);
+                targets.extend(pts);
+            }
+            // One instance placing the member twice, one copy over the other
+            // and the lower one inset, stretched apart so their tolerances
+            // differ: the upper copy's top hides the lower copy's corners,
+            // and its own bottom corners lie within its own tolerance.
+            let mut queries: Vec<(Point3, Point3)> = eyes
+                .iter()
+                .flat_map(|&e| targets.iter().map(move |&t| (e, t)))
+                .collect();
+            if let Some((sz_a, sz_b, inset)) = stack {
+                let stacked = iids.insert(());
+                let at = Point3::new(20.0, 20.0, 0.0);
+                let lift = sz_b * height + 1.0;
+                let upper = Transform::scale(Vec3::new(2.0, 2.0, sz_a))
+                    .then(&Transform::translation(at.to_vec() + Vec3::new(0.0, 0.0, lift)));
+                let lower = Transform::scale(Vec3::new(2.0 - 2.0 * inset, 2.0 - 2.0 * inset, sz_b))
+                    .then(&Transform::translation(at.to_vec() + Vec3::new(inset, inset, 0.0)));
+                scene.add_placement(stacked, member_id, &upper);
+                scene.add_placement(stacked, member_id, &lower);
+                let mut stack_targets: Vec<Point3> =
+                    unit.iter().map(|&p| upper.apply_point(p)).collect();
+                stack_targets.extend(unit.iter().map(|&p| lower.apply_point(p)));
+                let top = lift + sz_a * height;
+                for &(u, v, z) in &eyes_uv {
+                    let eye = Point3::new(at.x + 2.0 * u, at.y + 2.0 * v, top + z);
+                    queries.extend(stack_targets.iter().map(|&t| (eye, t)));
+                }
+            }
+            let source = |id: ObjectId| {
+                if id == member_id {
+                    return Some(&member);
+                }
+                owned.iter().find(|(i, _)| *i == id).map(|(_, o)| o)
+            };
+            let winners = |q: &SnapQuery, off: bool| {
+                OCCLUDER_CACHE_OFF.with(|c| c.set(off));
+                let r = (
+                    scene.resolve_from(q, &source),
+                    scene.resolve_impl(q, None, &source),
+                );
+                OCCLUDER_CACHE_OFF.with(|c| c.set(false));
+                r
+            };
+            for &(eye, at) in &queries {
+                {
+                    for mode in [ApertureMode::Cone, ApertureMode::Cylinder] {
+                        let q = SnapQuery {
+                            ray: PickRay { origin: eye, direction: at - eye },
+                            anchor: None,
+                            lock: None,
+                            aperture: match mode {
+                                ApertureMode::Cone => aperture,
+                                ApertureMode::Cylinder => aperture * 3.0,
+                            },
+                            aperture_mode: mode,
+                            constraint_plane: None,
+                            weights: SnapWeights::default(),
+                            soft_axis_aperture_scale: None,
+                            off_plane_points: false,
+                            see_through_points: false,
+                        };
+                        prop_assert_eq!(
+                            winners(&q, false),
+                            winners(&q, true),
+                            "{:?} at {:?} from {:?}",
+                            mode,
+                            at,
+                            eye
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     /// A random concave face with a hole, in a random plane through a point
     /// near the origin: a star-shaped outer loop (5 to 8 vertices at radii
     /// 0.6 to 1 around its center) and, half the time, a star-shaped hole
@@ -8395,6 +9357,7 @@ mod tests {
             instance: Some(InstanceId::default()),
             member: ObjectId::default(),
             pose,
+            occurrence: 0,
         };
         for (li, f) in geometry.faces.iter().enumerate() {
             let sf = geometry.face_at(li, &placement).expect("invertible pose");

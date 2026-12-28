@@ -42,7 +42,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
 use crate::geom2d::{interior_point_of_loops, point_near_segment};
-use crate::history::KernelOp;
+use crate::history::{History, KernelOp};
 use crate::retrace::RetracePath;
 use crate::sketch::{CurveGeom, SketchCurveKind, SketchEdgeId, SketchVertexId};
 use crate::tol;
@@ -1097,6 +1097,8 @@ impl Document {
         }
         let mut work = Sketch::on_plane(plane);
         let mut fixed: Vec<(Point3, Point3)> = Vec::new();
+        // Every face edge of every object, in object order, for the offset.
+        let mut face_edges: Vec<(Point3, Point3, Option<CurveGeom>)> = Vec::new();
         let mut stored: Vec<StoredEdge> = Vec::new();
         let mut claimed: Vec<(Point3, Point3, CurveGeom)> = Vec::new();
         let mut poly_claimed: Vec<(Point3, Point3, CurveGeom)> = Vec::new();
@@ -1124,6 +1126,22 @@ impl Document {
                         let other = he
                             .twin
                             .map(|t| obj.loops()[obj.half_edges()[t].loop_id].face);
+                        // For an offset: the edge as it runs round `f`, with
+                        // the circle it is a facet of, and the other way for
+                        // a face across it on the plane. (An edge can claim
+                        // a circle standing across the plane, a round end
+                        // cap's: not this face's shape.)
+                        let circle = crate::offset::rim_circle_of_piece(obj, f, h)
+                            .filter(|g| plane.signed_distance(g.center).abs() <= tol::PLANE_DIST);
+                        let (p, q) = if obj.vertices()[he.origin].position == a {
+                            (a, b)
+                        } else {
+                            (b, a)
+                        };
+                        face_edges.push((p, q, circle));
+                        if other.is_some_and(|g| on.contains(&g)) {
+                            face_edges.push((q, p, circle));
+                        }
                         // An edge between two faces on the plane is drawing,
                         // unless they are painted differently, carry different
                         // attribute dictionaries, or the edge is soft: that
@@ -1385,6 +1403,9 @@ impl Document {
         work.set_snap_to_existing(true);
         let seams = seams_of(&work, &fixed);
         work.set_seams(seams);
+        if face_edges.iter().any(|e| e.2.is_some()) {
+            work.set_face_edges(face_edges);
+        }
         // A foreign facet keeps its curve (§16 R30) but is another sketch's
         // or an object's line: drawing ending on its exact circle does not
         // bend it there, or it would no longer be drawn end to end.
@@ -1898,32 +1919,81 @@ impl Document {
         moved
     }
 
-    /// Moves the open draft's `edges` by `t`, the lines meeting them
-    /// stretching to follow ([`Sketch::move_edges_stretching`]): Move on
-    /// selected lines. A corner on one of the lift's fixed edges (a solid's
-    /// own boundary, or another plane's line) is pinned: no drawing move
-    /// reshapes those. `None` with no open draft; a refusal leaves the draft
-    /// as it was.
+    /// The open draft's fixed edges (the ones a drawing move never reshapes:
+    /// a solid's own boundary among them), as segments in the draft's frame.
+    /// Empty with no open draft. A preview reads it to leave those still, so
+    /// foreign edges are dropped from the lift first, as
+    /// [`Document::draft_stretch_edges`] drops them.
+    pub fn draft_fixed_segments(&mut self) -> &[(Point3, Point3)] {
+        self.draft_drop_foreign_edges();
+        self.current_draft().map_or(&[], |d| &d.lifted.fixed)
+    }
+
+    /// **Move on selected lines** in the open draft: the draft edges these
+    /// listing keys name move by `t`, the lines meeting them stretching to
+    /// follow ([`Sketch::move_edges_stretching`]). A corner on one of the
+    /// lift's fixed edges (a solid's own boundary) is pinned. Like a vertex
+    /// drag, this moves its plane's drawing and never another plane's line,
+    /// so foreign edges are dropped from the lift first.
+    ///
+    /// Returns `None` with no open draft. A refusal leaves the draft as it
+    /// was; so does a key no draft edge has (`Some(Err(UnknownEdge))`).
     pub fn draft_stretch_edges(
         &mut self,
-        edges: &[crate::sketch::SketchEdgeId],
+        keys: &[u64],
         t: &crate::Transform,
     ) -> Option<Result<(), SketchError>> {
+        self.current_draft()?;
+        let saved = self.pending_draft.clone();
+        self.draft_drop_foreign_edges();
+        let (edges, missing) = self.draft_edges_for_keys(keys);
         let fixed = self.current_draft()?.lifted.fixed.clone();
-        let pinned = move |p: Point3| {
-            fixed.iter().any(|&(a, b)| {
-                let ab = b - a;
-                let len2 = ab.dot(ab);
-                let u = if len2 > 0.0 {
-                    ((p - a).dot(ab) / len2).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                };
-                (p - (a + ab * u)).length() <= crate::tol::POINT_MERGE
-            })
+        let out = if missing.is_empty() {
+            let pinned = move |p: Point3| {
+                fixed
+                    .iter()
+                    .any(|&(a, b)| point_near_segment(p, a, b, tol::POINT_MERGE))
+            };
+            self.draft_sketch_mut()?
+                .move_edges_stretching(&edges, t, &pinned)
+        } else {
+            Err(SketchError::UnknownEdge)
         };
-        let work = self.draft_sketch_mut()?;
-        Some(work.move_edges_stretching(edges, t, &pinned))
+        self.draft_settle_drag(out.is_ok(), saved);
+        Some(out)
+    }
+
+    /// **A corner drag that always lands** (Move on a drawn corner): the
+    /// draft vertex at `at` moves to `to`, the lines there following
+    /// ([`Sketch::move_vertex_stretching`], the lift's fixed edges staying).
+    /// Returns and restores as [`Document::draft_drag_vertex`].
+    pub fn draft_stretch_vertex(
+        &mut self,
+        at: Point3,
+        to: Point3,
+    ) -> Option<Result<(), SketchError>> {
+        self.draft_vertex_at(at)?;
+        let saved = self.pending_draft.clone();
+        self.draft_drop_foreign_edges();
+        let fixed = self.current_draft()?.lifted.fixed.clone();
+        let moved = self.draft_vertex_at(at).and_then(|v| {
+            let is_fixed = |a: Point3, b: Point3| fixed.iter().any(|&(c, d)| along(a, b, c, d));
+            let work = self.draft_sketch_mut()?;
+            Some(work.move_vertex_stretching(v, to, &is_fixed))
+        });
+        self.draft_settle_drag(matches!(moved, Some(Ok(()))), saved);
+        moved
+    }
+
+    /// Ends a drag on the open draft: a landed one never closes against a
+    /// line it did not move, on its own plane (§13); a refused one puts the
+    /// draft back as it was, its lift included.
+    fn draft_settle_drag(&mut self, landed: bool, saved: Option<Box<PendingDraft>>) {
+        if !landed {
+            self.pending_draft = saved;
+        } else if let Some(d) = self.pending_draft.as_deref_mut() {
+            d.lifted.gather = Gather::No;
+        }
     }
 
     /// Lifts the open draft again without foreign edges, while nothing is
@@ -3211,21 +3281,43 @@ impl Document {
             creations.push((None, fresh));
         }
 
-        // ---- commit (nothing below can fail: every op was rehearsed) ----
+        // ---- stage the topology ops, then commit ----
+        // Every op was rehearsed on a copy, so the replay below matches the
+        // rehearsal. It runs on copies of each object and its history first,
+        // so a replay that nevertheless diverges is a typed refusal that
+        // leaves the document untouched, never a panic or a half-applied
+        // edit. The staged history starts empty (a replay does not read the
+        // entries before it) and is appended to the real one on commit.
+        let mut staged: Vec<(ObjectId, Object, History, usize)> = Vec::new();
+        for (o, ops) in &object_ops {
+            let rec = &self.objects[*o];
+            let (mut object, mut history) = (rec.object.clone(), History::new());
+            for (op_index, op) in ops.iter().enumerate() {
+                let _ = op_index;
+                #[cfg(test)]
+                if tests::replay_should_diverge(*o, staged.len(), op_index) {
+                    return Err(DocumentError::RetraceReplayDiverged);
+                }
+                history
+                    .apply(&mut object, op.clone())
+                    .map_err(|_| DocumentError::RetraceReplayDiverged)?;
+            }
+            staged.push((*o, object, history, ops.len()));
+        }
+        // ---- commit (nothing below can fail) ----
         let mut actions: Vec<DocAction> = Vec::new();
         let mut on_plane: Vec<SketchId> = Vec::new();
         // The objects this edit draws on: a shape in a face, or drawing
         // over a face kept as the object's own sketch (a dangling line).
         let mut drawn_on: BTreeSet<ObjectId> = BTreeSet::new();
-        for (o, ops) in object_ops {
+        for ((o, ops), (_, object, history, count)) in object_ops.into_iter().zip(staged) {
             if ops.iter().any(draws_on_face) {
                 drawn_on.insert(o);
             }
-            for op in ops {
-                let rec = &mut self.objects[o];
-                rec.history
-                    .apply(&mut rec.object, op)
-                    .expect("a rehearsed re-trace replays identically");
+            let rec = &mut self.objects[o];
+            rec.object = object;
+            rec.history.append_staged(history);
+            for _ in 0..count {
                 actions.push(match frame {
                     Some(component) => DocAction::DefObjectOp {
                         component: *component,
@@ -6251,6 +6343,34 @@ impl Document {
 mod tests {
     use super::*;
 
+    thread_local! {
+        /// Makes the commit-stage replay of a rehearsed re-trace diverge:
+        /// the number of replayed ops that still succeed first.
+        static FORCE_REPLAY_DIVERGENCE: std::cell::Cell<Option<usize>> =
+            const { std::cell::Cell::new(None) };
+    }
+
+    thread_local! {
+        /// Every replayed op the hook has seen: the object, how many
+        /// objects were already staged, and the op's index within its
+        /// object. The last entry is the op that diverged, if any.
+        static REPLAY_LOG: std::cell::RefCell<Vec<(ObjectId, usize, usize)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    /// Counts one replayed op down; true when it is the one to diverge.
+    pub(super) fn replay_should_diverge(object: ObjectId, staged: usize, op_index: usize) -> bool {
+        REPLAY_LOG.with(|l| l.borrow_mut().push((object, staged, op_index)));
+        FORCE_REPLAY_DIVERGENCE.with(|f| match f.get() {
+            Some(0) => true,
+            Some(n) => {
+                f.set(Some(n - 1));
+                false
+            }
+            None => false,
+        })
+    }
+
     /// Sketches lifted in runs that lie apart make the arrangement lifting
     /// them one at a time makes: the same edges in the same order with the
     /// same handles, and the same loops with a face.
@@ -6405,5 +6525,140 @@ mod tests {
         doc.redo().expect("redo the close");
         assert_eq!(doc.sketch_owner_object(line), Some(outside));
         Document::load(&doc.save()).expect("the redone close reopens");
+    }
+
+    /// A re-trace that replays differently from its rehearsal is refused
+    /// typed, with the document untouched (it used to panic). The failure
+    /// is forced: no real input is known to reach it.
+    #[test]
+    fn a_diverging_retrace_replay_is_a_typed_refusal_and_changes_nothing() {
+        let mut doc = Document::new();
+        let o = build_box(&mut doc, 0.0, 0.0, 2.0, 2.0);
+        let top = Plane::from_point_normal(Point3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 0.0, 1.0))
+            .expect("plane");
+        let draw = |w: &mut Sketch| {
+            let c = [
+                Point3::new(0.5, 0.5, 1.0),
+                Point3::new(1.5, 0.5, 1.0),
+                Point3::new(1.5, 1.5, 1.0),
+                Point3::new(0.5, 1.5, 1.0),
+            ];
+            for i in 0..4 {
+                w.add_segment(c[i], c[(i + 1) % 4])?;
+            }
+            Ok(())
+        };
+        // Unforced, the same drawing succeeds and changes the solid.
+        let faces = doc.object(o).unwrap().faces().len();
+        let mut control = Document::load(&doc.save()).expect("copy");
+        control
+            .draft(top, None, &[o], "Draw", draw)
+            .expect("the drawing is valid");
+        assert_ne!(control.object(o).unwrap().faces().len(), faces);
+
+        let before = doc.save();
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(Some(0)));
+        let err = doc.draft(top, None, &[o], "Draw", draw).unwrap_err();
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(None));
+        assert_eq!(err, DocumentError::RetraceReplayDiverged);
+        assert_eq!(doc.object(o).unwrap().faces().len(), faces);
+        assert_eq!(
+            doc.save(),
+            before,
+            "the refusal left the document untouched"
+        );
+    }
+
+    /// The divergence strikes at a later op, with several objects and a
+    /// history already under them: nothing staged on the earlier objects
+    /// leaks, and the undo stack, redo stack and history still work.
+    #[test]
+    fn a_late_replay_divergence_leaves_objects_and_undo_state_untouched() {
+        let mut doc = Document::new();
+        let a = build_box(&mut doc, 0.0, 0.0, 2.0, 2.0);
+        let b = build_box(&mut doc, 2.0, 0.0, 4.0, 2.0);
+        let top = Plane::from_point_normal(Point3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 0.0, 1.0))
+            .expect("plane");
+        // A first drawing gives the objects some history.
+        doc.draft(top, None, &[a, b], "Seed", |w: &mut Sketch| {
+            w.add_segment(Point3::new(0.2, 0.2, 1.0), Point3::new(0.2, 1.8, 1.0))?;
+            Ok(())
+        })
+        .expect("seed drawing");
+        let draw = |w: &mut Sketch| {
+            let c = [
+                Point3::new(1.0, 0.5, 1.0),
+                Point3::new(3.0, 0.5, 1.0),
+                Point3::new(3.0, 1.5, 1.0),
+                Point3::new(1.0, 1.5, 1.0),
+            ];
+            for i in 0..4 {
+                w.add_segment(c[i], c[(i + 1) % 4])?;
+            }
+            Ok(())
+        };
+        // Unforced, the rectangle crosses both objects.
+        let mut control = Document::load(&doc.save()).expect("copy");
+        let (fa, fb) = (
+            control.object(a).unwrap().faces().len(),
+            control.object(b).unwrap().faces().len(),
+        );
+        control
+            .draft(top, None, &[a, b], "Draw", draw)
+            .expect("valid");
+        assert_ne!(control.object(a).unwrap().faces().len(), fa);
+        assert_ne!(control.object(b).unwrap().faces().len(), fb);
+
+        let before = doc.save();
+        let (depth, redo, generation) =
+            (doc.undo_depth(), doc.redo_depth(), doc.history_generation());
+        // Learn the replay order from a copy: how many ops the first object
+        // replays before the second begins.
+        REPLAY_LOG.with(|l| l.borrow_mut().clear());
+        let mut probe = Document::load(&before).expect("copy");
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(Some(usize::MAX)));
+        probe
+            .draft(top, None, &[a, b], "Draw", draw)
+            .expect("valid");
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(None));
+        let log = REPLAY_LOG.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        let first = log[0].0;
+        let first_ops = log.iter().filter(|e| e.0 == first).count();
+        assert!(
+            first_ops >= 1 && first_ops < log.len(),
+            "two objects replay"
+        );
+        // Let every op of the first object through, so it is already staged
+        // when the second object's first op diverges.
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(Some(first_ops)));
+        let err = doc.draft(top, None, &[a, b], "Draw", draw).unwrap_err();
+        FORCE_REPLAY_DIVERGENCE.with(|f| f.set(None));
+        assert_eq!(err, DocumentError::RetraceReplayDiverged);
+        let log = REPLAY_LOG.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        let (diverged, staged, op_index) = *log.last().expect("the hook ran");
+        assert_ne!(diverged, first, "the second object diverged");
+        assert_eq!(staged, 1, "the first object was already staged");
+        assert_eq!(op_index, 0, "its first op diverged");
+        assert_eq!(doc.object(a).unwrap().faces().len(), fa);
+        assert_eq!(doc.object(b).unwrap().faces().len(), fb);
+        assert_eq!(
+            doc.save(),
+            before,
+            "the refusal left the document untouched"
+        );
+        assert_eq!(doc.undo_depth(), depth);
+        assert_eq!(doc.redo_depth(), redo);
+        assert_eq!(doc.history_generation(), generation);
+
+        // One undo/redo round trip still works on the untouched history.
+        doc.undo().expect("undo");
+        assert_eq!(doc.undo_depth(), depth - 1);
+        doc.redo().expect("redo");
+        assert_eq!(doc.undo_depth(), depth);
+        assert_eq!(doc.save(), before, "the round trip restores the document");
+        // And the drawing now goes through.
+        doc.draft(top, None, &[a, b], "Draw", draw)
+            .expect("unforced");
+        assert_ne!(doc.object(a).unwrap().faces().len(), fa);
     }
 }

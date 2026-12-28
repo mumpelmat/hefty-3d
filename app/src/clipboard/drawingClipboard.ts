@@ -225,9 +225,3 @@ export function copiedForOthers(n: number): string {
 export function nothingToCopyToast(): string {
   return t`Nothing to copy`
 }
-
-/** The toast for a paste that drew nothing new: the pasted drawing lies
- *  exactly over what is drawn (Paste In Place right after Copy). */
-export function alreadyHereToast(): string {
-  return t`Already here: the pasted drawing matches what is drawn`
-}

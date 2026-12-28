@@ -105,20 +105,25 @@ impl Document {
     /// definition-side twin of [`Document::leaf_objects_under`], which lists
     /// world objects only.
     fn collect_member_leaves(&self, node: NodeId, out: &mut Vec<ObjectId>) {
-        match node {
-            NodeId::Object(id) => {
-                if self.objects.get(id).is_some_and(|r| !r.hidden) {
-                    out.push(id);
-                }
-            }
-            NodeId::Group(id) => {
-                if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden) {
-                    for &m in &rec.members {
-                        self.collect_member_leaves(m, out);
+        // Explicit stack, pre-order: depth must not overflow the call stack.
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            match node {
+                NodeId::Object(id) => {
+                    if self.objects.get(id).is_some_and(|r| !r.hidden) {
+                        out.push(id);
                     }
                 }
+                NodeId::Group(id) => {
+                    if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden)
+                        && budget.spend(id)
+                    {
+                        stack.extend(rec.members.iter().rev().copied());
+                    }
+                }
+                NodeId::Instance(_) => {}
             }
-            NodeId::Instance(_) => {}
         }
     }
 
@@ -617,7 +622,12 @@ impl Document {
         // Keep the coplanar edges either operand already had (imprints), in
         // the definition's frame; dissolve the seams the boolean added.
         let mut tidy = crate::ops::BooleanTidy::default();
-        let tool_object = self.keeping_textures(&rec_host.object, tool_object, &to_def);
+        let tool_object = self.keeping_textures(
+            &rec_host.object,
+            tool_object,
+            &to_def,
+            op == BooleanOp::Subtract,
+        );
         let result = Object::boolean_product_reported(
             op,
             &rec_host.object,
@@ -660,6 +670,12 @@ impl Document {
         self.components[component].members.push(NodeId::Object(id));
         let reanchored = self.reevaluate_liveness_recorded(&consumed);
         let mut carried = self.carry_owned_sketches(&[host], &[id]);
+        // The consumed tool's drawing is world-frame and part of no solid in
+        // the definition: it stays as free drawing, as the world Boolean
+        // keeps both operands' (a transient cutter has none).
+        if let Some(tool) = tool_id {
+            carried.extend(self.carry_owned_sketches(&[tool], &[]));
+        }
         // The host's Smooth level carries to the result (true-curves.md §6.2).
         carried.extend(self.carry_smooth_level(&[host], &[id]));
         let carried_sketches: Vec<SketchId> = carried

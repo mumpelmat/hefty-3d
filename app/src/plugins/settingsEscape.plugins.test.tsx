@@ -104,9 +104,15 @@ describe('Escape in the Fluent Settings page on the Plugins section', () => {
     vi.resetModules()
     localStorage.setItem('hew.settings.preview', JSON.stringify({ off: [], on: ['plugins'] }))
     const { FluentSettingsPage: Page } = await import('../settings/FluentSettingsPage')
+    // The section is a lazy chunk. Load it before the page renders, so the
+    // wait below covers the section's mount and not the first evaluation of
+    // its modules, which takes seconds on a busy machine.
+    await import('./PluginsSettings')
     const onBack = vi.fn()
     render(<Page onBack={onBack} />)
-    await screen.findByRole('button', { name: 'Manage plugins…' })
+    // Mounting the whole page and querying it by role is CPU work, several
+    // seconds of it on a busy machine: more than the default wait.
+    await screen.findByRole('button', { name: 'Manage plugins…' }, { timeout: 15_000 })
     const sw = screen.getByRole('switch', { name: 'Developer mode' })
     act(() => sw.focus())
     escape()

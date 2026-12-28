@@ -244,6 +244,98 @@ fn reinstalling_rotates_previous_and_drops_the_older_one() {
     assert_eq!(tree(&dir.root().join(".staging")), Vec::<String>::new());
 }
 
+/// 1.0.0 installed, 2.0.0 kept above it with its record saved `kept_on`.
+fn behind_the_kept_version(dir: &PluginDir, kept_on: bool) {
+    install(dir, package(ID, "1.0.0", json!({}), &[]));
+    install(dir, package(ID, "2.0.0", json!({}), &[]));
+    store::set_enabled(dir, ID, kept_on).unwrap();
+    let back = store::rollback(dir, ID, &running()).unwrap();
+    assert_eq!(back.version.to_string(), "1.0.0");
+}
+
+/// Swaps with the kept copy while the plugin is `on`, and answers the
+/// version and enabled state that result.
+fn swap_while(dir: &PluginDir, on: bool) -> (String, bool) {
+    store::set_enabled(dir, ID, on).unwrap();
+    let record = store::rollback(dir, ID, &running()).unwrap();
+    let stored = store::installed(dir, ID).unwrap().0;
+    assert_eq!(stored.enabled, record.enabled);
+    (record.version.to_string(), record.enabled)
+}
+
+#[test]
+fn updating_from_the_kept_copy_leaves_a_switched_off_plugin_off() {
+    let scratch = Scratch::new("kept-update-off");
+    let dir = scratch.store();
+    behind_the_kept_version(&dir, true);
+    assert_eq!(swap_while(&dir, false), ("2.0.0".into(), false));
+}
+
+#[test]
+fn updating_from_the_kept_copy_leaves_a_switched_on_plugin_on() {
+    let scratch = Scratch::new("kept-update-on");
+    let dir = scratch.store();
+    behind_the_kept_version(&dir, false);
+    assert_eq!(swap_while(&dir, true), ("2.0.0".into(), true));
+}
+
+#[test]
+fn rolling_back_restores_the_kept_enabled_state() {
+    for kept_on in [false, true] {
+        let scratch = Scratch::new("rollback-enabled");
+        let dir = scratch.store();
+        install(&dir, package(ID, "1.0.0", json!({}), &[]));
+        store::set_enabled(&dir, ID, kept_on).unwrap();
+        install(&dir, package(ID, "2.0.0", json!({}), &[]));
+        assert_eq!(swap_while(&dir, !kept_on), ("1.0.0".into(), kept_on));
+    }
+}
+
+/// The version Roll back would name, as the installed row says it.
+fn roll_back_offer(dir: &PluginDir) -> Option<String> {
+    match store::list(dir).into_iter().next() {
+        Some(Listed::Installed {
+            previous_version, ..
+        }) => previous_version,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_rolled_back_plugin_is_not_offered_a_roll_back_to_the_newer_version() {
+    let scratch = Scratch::new("rollback-newer");
+    let dir = scratch.store();
+    for v in ["0.1.0", "0.1.1", "0.1.2"] {
+        install(&dir, package(ID, v, json!({}), &[]));
+    }
+    assert_eq!(roll_back_offer(&dir).as_deref(), Some("0.1.1"));
+    let back = store::rollback(&dir, ID, &running()).unwrap();
+    assert_eq!(back.version.to_string(), "0.1.1");
+    assert_eq!(
+        roll_back_offer(&dir),
+        None,
+        "0.1.2 is not earlier than 0.1.1"
+    );
+}
+
+#[test]
+fn an_older_package_installed_over_a_newer_one_offers_no_roll_back() {
+    let scratch = Scratch::new("rollback-downgrade");
+    let dir = scratch.store();
+    install(&dir, package(ID, "0.1.2", json!({}), &[]));
+    install(&dir, package(ID, "0.1.1", json!({}), &[]));
+    assert_eq!(roll_back_offer(&dir), None);
+}
+
+#[test]
+fn the_same_version_installed_again_offers_no_roll_back() {
+    let scratch = Scratch::new("rollback-same");
+    let dir = scratch.store();
+    install(&dir, package(ID, "0.1.2", json!({}), &[]));
+    install(&dir, package(ID, "0.1.2", json!({}), &[]));
+    assert_eq!(roll_back_offer(&dir), None);
+}
+
 #[test]
 fn an_update_shows_what_changed_and_keeps_the_users_choices() {
     let scratch = Scratch::new("update");
@@ -400,12 +492,6 @@ fn disabling_cascades_to_dependents() {
         store::dependents_of(&dir, "com.example.base"),
         ["com.example.mid"]
     );
-    assert_eq!(
-        store::uninstall(&dir, "com.example.base"),
-        Err(InstallError::DependencyMissing(vec![
-            "com.example.mid".into()
-        ]))
-    );
     let (base, also) = store::set_enabled(&dir, "com.example.base", false).unwrap();
     assert!(!base.enabled);
     assert_eq!(also, ["com.example.mid", "com.example.top"]);
@@ -419,7 +505,7 @@ fn disabling_cascades_to_dependents() {
             .enabled
     );
     assert!(store::dependents_of(&dir, "com.example.base").is_empty());
-    store::uninstall(&dir, "com.example.base").expect("no enabled dependents now");
+    store::uninstall(&dir, "com.example.base").expect("removes it");
 }
 
 #[test]
@@ -847,7 +933,7 @@ fn hew_plugin_dir_overrides_the_store_location() {
 
 /// The example at `plugins/examples/manifest-only` (what the install flow
 /// is tried with by hand) is a valid package, as a folder and zipped, and
-/// its consent shows the model-reading line and the network warning.
+/// its consent shows the model-reading line and no warning.
 #[test]
 fn the_manifest_only_example_installs() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/examples/manifest-only");
@@ -869,10 +955,7 @@ fn the_manifest_only_example_installs() {
         consent.permissions[0].text,
         "Read the model: every object, component, material, tag, and attribute"
     );
-    assert_eq!(
-        consent.warnings,
-        ["Can send what it reads from your model to api.example.com."]
-    );
+    assert!(consent.warnings.is_empty(), "{:?}", consent.warnings);
     let scratch = Scratch::new("example");
     let record = install(&scratch.store(), package);
     assert!(record.enabled);
@@ -1075,7 +1158,7 @@ fn too_many_permissions_are_refused_in_a_folder() {
     let src = scratch.0.join("src");
     std::fs::create_dir_all(src.join("dist")).unwrap();
     let permissions: Vec<String> = (0..=plugin_host::MAX_PERMISSIONS)
-        .map(|i| format!("network:h{i}.example.com"))
+        .map(|i| format!("attributes.write:com.example.h{i}"))
         .collect();
     let refs: Vec<&str> = permissions.iter().map(String::as_str).collect();
     std::fs::write(src.join("hew-plugin.json"), manifest_json(ID, &refs)).unwrap();
@@ -1409,4 +1492,73 @@ fn a_rollback_follows_the_install_rules_and_moves_nothing_when_refused() {
         "dependency_missing"
     );
     assert_eq!(tree(dir.root()), before, "nothing moved");
+}
+
+// ---- the kept copy that is newer than the installed one ----
+
+/// The row's two kept-version fields, as it is serialized for the shell:
+/// `(previous_version, kept_newer_version)`.
+fn kept(dir: &PluginDir) -> (serde_json::Value, serde_json::Value) {
+    let row = serde_json::to_value(&store::list(dir)[0]).unwrap();
+    (
+        row["previous_version"].clone(),
+        row["kept_newer_version"].clone(),
+    )
+}
+
+fn after_installing(name: &str, versions: &[&str]) -> (Scratch, PluginDir) {
+    let scratch = Scratch::new(name);
+    let dir = scratch.store();
+    for v in versions {
+        install(&dir, package(ID, v, json!({}), &[]));
+    }
+    (scratch, dir)
+}
+
+#[test]
+fn a_roll_back_names_the_newer_copy_it_keeps() {
+    let (_s, dir) = after_installing("kept-after-rollback", &["0.1.1", "0.1.2"]);
+    assert_eq!(kept(&dir), (json!("0.1.1"), json!(null)));
+    store::rollback(&dir, ID, &running()).unwrap();
+    assert_eq!(kept(&dir), (json!(null), json!("0.1.2")));
+    store::rollback(&dir, ID, &running()).unwrap();
+    assert_eq!(kept(&dir), (json!("0.1.1"), json!(null)));
+}
+
+#[test]
+fn an_older_package_over_a_newer_one_names_the_newer_copy() {
+    let (_s, dir) = after_installing("kept-older-over", &["0.1.2", "0.1.1"]);
+    assert_eq!(kept(&dir), (json!(null), json!("0.1.2")));
+}
+
+#[test]
+fn the_same_precedence_fills_neither_field() {
+    for (name, versions) in [
+        ("kept-same", ["0.1.2", "0.1.2"]),
+        ("kept-build", ["1.0.0+one", "1.0.0+two"]),
+    ] {
+        let (_s, dir) = after_installing(name, &versions);
+        let row = serde_json::to_value(&store::list(&dir)[0]).unwrap();
+        assert!(
+            row.as_object().unwrap().contains_key("kept_newer_version"),
+            "{name}"
+        );
+        assert_eq!(kept(&dir), (json!(null), json!(null)), "{name}");
+    }
+}
+
+#[test]
+fn a_release_kept_behind_its_pre_release_is_newer() {
+    let (_s, dir) = after_installing("kept-pre", &["1.0.0", "1.0.0-rc.1"]);
+    assert_eq!(kept(&dir), (json!(null), json!("1.0.0")));
+}
+
+#[test]
+fn an_unreadable_kept_copy_fills_neither_field() {
+    let (_s, dir) = after_installing("kept-unreadable", &["0.1.2", "0.1.1"]);
+    assert_eq!(kept(&dir).1, json!("0.1.2"));
+    std::fs::remove_file(dir.root().join(ID).join("previous/installed.json")).unwrap();
+    let row = serde_json::to_value(&store::list(&dir)[0]).unwrap();
+    assert!(row.as_object().unwrap().contains_key("kept_newer_version"));
+    assert_eq!(kept(&dir), (json!(null), json!(null)));
 }

@@ -20,9 +20,10 @@ pub mod texture;
 
 pub use texture::{Image, TextureSet};
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use kernel::{Point3, Transform, Vec3};
+use kernel::{MaterialId, MaterialPalette, Point3, Transform, Vec3};
 
 /// Camera projection.
 #[derive(Debug, Clone, Copy)]
@@ -106,7 +107,7 @@ impl Camera {
             StandardView::Left => (Vec3::new(-1.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0)),
             StandardView::Right => (Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0)),
             StandardView::Top => (Vec3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 1.0, 0.0)),
-            StandardView::Bottom => (Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 1.0, 0.0)),
+            StandardView::Bottom => (Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, -1.0, 0.0)),
         };
         let dirn = dir.normalized().expect("standard view dirs are non-zero");
         Camera {
@@ -158,7 +159,10 @@ pub struct Rendered {
     pub height: u32,
     /// RGBA8, row-major, top row first.
     pub rgba: Vec<u8>,
-    /// Per-pixel index into `id_palette_sids`; 0 = background.
+    /// Per-pixel index into `id_palette_sids`; 0 = background. A pixel that
+    /// shows an edge line reports the edge's item, also where the line lies
+    /// over another item's face. Where two edge lines lie at exactly the
+    /// same depth, the later item's.
     pub ids: Vec<u16>,
     /// `id_palette_sids[index - 1]` is the stable id under that pixel.
     pub id_palette_sids: Vec<u64>,
@@ -168,7 +172,12 @@ pub struct Rendered {
     pub depth: Vec<f32>,
     /// Per-pixel camera-space surface normal, RGB8, `(n * 0.5 + 0.5) * 255`
     /// per axis with x right, y up, z toward the viewer; background pixels
-    /// are `(128, 128, 255)`, a normal facing the viewer straight on.
+    /// are `(128, 128, 255)`, a normal facing the viewer straight on. A
+    /// triangle seen from behind (judged along the eye's own ray to it) has
+    /// its normals turned around. The normals are interpolated vertex
+    /// normals and are reported as they are: on a softened shape z can be
+    /// well below zero, in parallel projection as well as perspective, and
+    /// under perspective a grazing flat face can report z just below zero.
     pub normals: Vec<u8>,
 }
 
@@ -258,8 +267,53 @@ const EDGE_DEPTH_BIAS: f32 = 2e-3;
 const BACK_DEPTH_BIAS: f32 = 1e-5;
 
 /// Perspective near plane, metres from the eye: geometry nearer than this is
-/// cut away (and a triangle straddling it is clipped to it).
+/// cut away (and a triangle straddling it is clipped to it). Content smaller
+/// than [`SMALL_CONTENT`] can have a nearer one (see [`near_plane`]), so a
+/// view fitted to a part a few millimetres across still shows it.
 const NEAR_PLANE: f64 = 0.01;
+/// Content with a bounding-box diagonal under this, in metres, is small.
+/// Larger content always clips at [`NEAR_PLANE`]: a vertex clipped much
+/// nearer than its distance from the view axis projects so far off the image
+/// that `f32` screen coordinates lose whole pixels.
+const SMALL_CONTENT: f64 = 2.0;
+/// Small content's near plane as a fraction of the eye-target distance. The
+/// fraction is `hlr::NEAR_REL`'s; hlr applies it at every size, with no
+/// [`NEAR_PLANE`] cap, so the two do not clip alike.
+const NEAR_REL: f64 = 1e-3;
+/// Small content's near plane is never under this fraction of its diagonal,
+/// however close the eye is to its target.
+const NEAR_SIZE_REL: f64 = 5e-4;
+
+/// The near plane for a view of `items`.
+fn near_plane(camera: &Camera, items: &[RenderItem]) -> f64 {
+    let by_distance = (camera.target - camera.eye).length() * NEAR_REL;
+    if by_distance >= NEAR_PLANE {
+        return NEAR_PLANE;
+    }
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for item in items {
+        let mesh = item.mesh;
+        for c in
+            (mesh.positions.as_chunks::<3>().0.iter()).chain(mesh.edge_positions.as_chunks::<3>().0)
+        {
+            let p = item
+                .pose
+                .apply_point(Point3::new(c[0] as f64, c[1] as f64, c[2] as f64));
+            for (k, v) in [p.x, p.y, p.z].into_iter().enumerate() {
+                lo[k] = lo[k].min(v);
+                hi[k] = hi[k].max(v);
+            }
+        }
+    }
+    let size = Vec3::new(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).length();
+    // Nothing drawn, or a single point, has no size to scale by.
+    if size > 0.0 && size < SMALL_CONTENT {
+        by_distance.max(size * NEAR_SIZE_REL).min(NEAR_PLANE)
+    } else {
+        NEAR_PLANE
+    }
+}
 
 /// A vertex lies ON the section plane when its distance from it is within
 /// this fraction of the scene's largest absolute coordinate. Copied from
@@ -279,6 +333,35 @@ struct Frame {
     /// A point within this distance of the section plane counts as on it
     /// (kept); see [`SECTION_TOL_REL`].
     section_tol: f64,
+    /// Perspective near plane, camera-space z (see [`NEAR_PLANE`]).
+    near: f64,
+}
+
+/// `(right, up)` of a view along the unit vector `f`: the rule of
+/// `hlr::view_basis` (softrender does not depend on hlr). An `up` that names
+/// no direction across the view takes world +X as "right" (else +Y when the
+/// view runs along X), orthogonalized against `f`.
+fn view_basis(f: Vec3, up: Vec3) -> (Vec3, Vec3) {
+    let longest = up.x.abs().max(up.y.abs()).max(up.z.abs());
+    let up = if longest > 0.0 && longest.is_finite() {
+        Vec3::new(up.x / longest, up.y / longest, up.z / longest)
+    } else {
+        up
+    };
+    let cross = f.cross(up);
+    let across = (cross.length() >= 1e-9)
+        .then(|| cross.normalized().ok())
+        .flatten();
+    let r = across.unwrap_or_else(|| {
+        let seed = if f.x.abs() < 0.9 {
+            Vec3::new(1.0, 0.0, 0.0)
+        } else {
+            Vec3::new(0.0, 1.0, 0.0)
+        };
+        let right = seed - f * seed.dot(f);
+        right * (1.0 / right.length())
+    });
+    (r, r.cross(f))
 }
 
 impl Frame {
@@ -286,12 +369,7 @@ impl Frame {
         let f = (camera.target - camera.eye)
             .normalized()
             .unwrap_or(Vec3::new(0.0, -1.0, 0.0));
-        let up0 = camera.up;
-        let r = f
-            .cross(up0)
-            .normalized()
-            .unwrap_or(Vec3::new(1.0, 0.0, 0.0));
-        let u = r.cross(f);
+        let (r, u) = view_basis(f, camera.up);
         let e = camera.eye.to_vec();
         // Camera space: x right, y up, z forward (into the scene).
         let view = [
@@ -321,6 +399,7 @@ impl Frame {
             focal,
             section: None,
             section_tol: 0.0,
+            near: NEAR_PLANE,
         }
     }
 
@@ -360,7 +439,7 @@ impl Frame {
 
     /// Cuts the triangles at the section plane (Sutherland-Hodgman, then a
     /// fan); every extra component is interpolated with the position.
-    fn clip_section(&self, tris: Vec<[[f64; 5]; 3]>) -> Vec<[[f64; 5]; 3]> {
+    fn clip_section<const N: usize>(&self, tris: Vec<[[f64; N]; 3]>) -> Vec<[[f64; N]; 3]> {
         if self.section.is_none() {
             return tris;
         }
@@ -374,7 +453,7 @@ impl Frame {
                 out.push(tri);
                 continue;
             }
-            let mut poly: Vec<[f64; 5]> = Vec::with_capacity(4);
+            let mut poly: Vec<[f64; N]> = Vec::with_capacity(4);
             for i in 0..3 {
                 let j = (i + 1) % 3;
                 let (cur_in, next_in) = (d[i] <= 0.0, d[j] <= 0.0);
@@ -432,7 +511,7 @@ impl Frame {
     fn screen(&self, c: [f64; 3]) -> (f32, f32, f32) {
         let (sx, sy) = match self.proj {
             Projection::Perspective { .. } => {
-                let z = c[2].max(NEAR_PLANE);
+                let z = c[2].max(self.near);
                 (c[0] / z * self.focal, c[1] / z * self.focal)
             }
             Projection::Parallel { .. } => (c[0] * self.focal, c[1] * self.focal),
@@ -445,26 +524,25 @@ impl Frame {
     }
 
     /// The part of a camera-space triangle in front of the near plane, as
-    /// 0, 1 or 2 triangles (Sutherland–Hodgman against `z >= NEAR_PLANE`,
+    /// 0, 1 or 2 triangles (Sutherland–Hodgman against `z >= self.near`,
     /// then a fan). A triangle with a vertex behind the eye — a long
     /// ceiling sheet in a close view — is CUT at the plane, not dropped:
     /// dropping it made whatever lay behind it show through. Parallel
     /// projection has no behind-the-eye, so nothing is clipped there.
-    fn clip_triangle(&self, tri: [[f64; 5]; 3]) -> Vec<[[f64; 5]; 3]> {
-        if matches!(self.proj, Projection::Parallel { .. })
-            || tri.iter().all(|v| v[2] >= NEAR_PLANE)
+    fn clip_triangle<const N: usize>(&self, tri: [[f64; N]; 3]) -> Vec<[[f64; N]; 3]> {
+        if matches!(self.proj, Projection::Parallel { .. }) || tri.iter().all(|v| v[2] >= self.near)
         {
             return vec![tri];
         }
-        let mut poly: Vec<[f64; 5]> = Vec::with_capacity(4);
+        let mut poly: Vec<[f64; N]> = Vec::with_capacity(4);
         for i in 0..3 {
             let (cur, next) = (tri[i], tri[(i + 1) % 3]);
-            let (cur_in, next_in) = (cur[2] >= NEAR_PLANE, next[2] >= NEAR_PLANE);
+            let (cur_in, next_in) = (cur[2] >= self.near, next[2] >= self.near);
             if cur_in {
                 poly.push(cur);
             }
             if cur_in != next_in {
-                poly.push(lerp_to_plane(cur, next));
+                poly.push(lerp_to_plane(cur, next, self.near));
             }
         }
         match poly.len() {
@@ -479,25 +557,25 @@ impl Frame {
         if matches!(self.proj, Projection::Parallel { .. }) {
             return Some((a, b));
         }
-        match (a[2] >= NEAR_PLANE, b[2] >= NEAR_PLANE) {
+        match (a[2] >= self.near, b[2] >= self.near) {
             (true, true) => Some((a, b)),
-            (true, false) => Some((a, lerp_to_plane(a, b))),
-            (false, true) => Some((lerp_to_plane(a, b), b)),
+            (true, false) => Some((a, lerp_to_plane(a, b, self.near))),
+            (false, true) => Some((lerp_to_plane(a, b, self.near), b)),
             (false, false) => None,
         }
     }
 }
 
-/// Where the segment `a → b` crosses `z = NEAR_PLANE`.
-/// Every extra component (the UV a clipped triangle carries) is
+/// Where the segment `a → b` crosses `z = near`.
+/// Every extra component (the UV and normal a clipped triangle carries) is
 /// interpolated along with the position.
-fn lerp_to_plane<const N: usize>(a: [f64; N], b: [f64; N]) -> [f64; N] {
-    let t = (NEAR_PLANE - a[2]) / (b[2] - a[2]);
+fn lerp_to_plane<const N: usize>(a: [f64; N], b: [f64; N], near: f64) -> [f64; N] {
+    let t = (near - a[2]) / (b[2] - a[2]);
     let mut out = a;
     for i in 0..N {
         out[i] = a[i] + (b[i] - a[i]) * t;
     }
-    out[2] = NEAR_PLANE;
+    out[2] = near;
     out
 }
 
@@ -526,7 +604,7 @@ pub fn render_with_background(
     height: u32,
     background: [u8; 4],
 ) -> Result<Rendered, RenderError> {
-    render_section(items, camera, width, height, background, None)
+    render_section(items, camera, width, height, background, None, None)
 }
 
 /// [`render_with_background`] with an optional section cut `(origin,
@@ -535,6 +613,14 @@ pub fn render_with_background(
 /// convention of `hlr::Section`: points with `(p - origin) . normal <= 0`
 /// are kept). No cap face is drawn. `None` renders exactly as
 /// [`render_with_background`].
+///
+/// With `see_through`, the palette the meshes' materials come from, a
+/// surface whose material has alpha below 255 is blended in the color
+/// buffer: opaque surfaces and every item's edges first, then the
+/// see-through surfaces back to front, pixel by pixel and across items.
+/// Texture alpha is not sampled. The id, depth and normals passes report
+/// the nearest surface, see-through or not. `None` draws every surface
+/// opaque.
 pub fn render_section(
     items: &[RenderItem],
     camera: &Camera,
@@ -542,22 +628,13 @@ pub fn render_section(
     height: u32,
     background: [u8; 4],
     section: Option<(Point3, Vec3)>,
+    see_through: Option<&MaterialPalette>,
 ) -> Result<Rendered, RenderError> {
     if items.len() > u16::MAX as usize {
         // One past this and `palette.len() as u16` would wrap to the
         // background sentinel — refuse typed instead.
         return Err(RenderError::TooManyItems);
     }
-    let n = (width as usize) * (height as usize);
-    let mut rgba = Vec::with_capacity(n * 4);
-    for _ in 0..n {
-        rgba.extend_from_slice(&background);
-    }
-    let mut depth = vec![f32::INFINITY; n];
-    let mut surface_depth = vec![f32::INFINITY; n];
-    let mut normals: Vec<u8> = [128u8, 128, 255].repeat(n);
-    let mut ids = vec![0u16; n];
-    let mut palette: Vec<u64> = Vec::with_capacity(items.len());
     let scene_scale = if section.is_some() {
         let mut m = 0.0f64;
         for item in items {
@@ -572,166 +649,75 @@ pub fn render_section(
     } else {
         0.0
     };
-    let frame = Frame::new(camera, width, height).with_section(section, scene_scale);
 
-    for item in items {
-        palette.push(item.sid);
-        let id_index = palette.len() as u16; // 0 is background
+    let mut frame = Frame::new(camera, width, height).with_section(section, scene_scale);
+    frame.near = near_plane(camera, items);
+    let palette: Vec<u64> = items.iter().map(|item| item.sid).collect();
+
+    let mut out = draw_surfaces(items, camera, &frame, background, see_through, false);
+    // The passes above are the nearest surface's, see-through or not; only
+    // the picture is drawn again when something in it is see-through.
+    if let Some(materials) = see_through
+        && items.iter().any(|item| has_see_through(item, materials))
+    {
+        let mut picture = draw_surfaces(items, camera, &frame, background, see_through, true);
+        blend_see_through(items, camera, &frame, materials, &mut picture);
+        out.rgba = picture.rgba;
+    }
+
+    Ok(Rendered {
+        width,
+        height,
+        rgba: out.rgba,
+        ids: out.ids,
+        id_palette_sids: palette,
+        depth: out.surface_depth,
+        normals: out.normals,
+    })
+}
+
+/// The buffers of one drawing of the items.
+struct Buffers {
+    rgba: Vec<u8>,
+    /// The depth test's buffer: faces and edge lines.
+    depth: Vec<f32>,
+    surface_depth: Vec<f32>,
+    normals: Vec<u8>,
+    ids: Vec<u16>,
+    /// Where the surface drawn is a face's painted back.
+    painted_back: Vec<bool>,
+}
+
+/// Draws every item's faces and edge lines. `opaque_only` leaves out the
+/// see-through surfaces of `see_through`.
+fn draw_surfaces(
+    items: &[RenderItem],
+    camera: &Camera,
+    frame: &Frame,
+    background: [u8; 4],
+    see_through: Option<&MaterialPalette>,
+    opaque_only: bool,
+) -> Buffers {
+    let (width, height) = (frame.width, frame.height);
+    let n = (width as usize) * (height as usize);
+    let mut out = Buffers {
+        rgba: background.repeat(n),
+        depth: vec![f32::INFINITY; n],
+        surface_depth: vec![f32::INFINITY; n],
+        normals: [128u8, 128, 255].repeat(n),
+        ids: vec![0u16; n],
+        painted_back: vec![false; n],
+    };
+    let perspective = matches!(frame.proj, Projection::Perspective { .. });
+    for (index, item) in items.iter().enumerate() {
+        let id_index = index as u16 + 1; // 0 is background
         let mesh = item.mesh;
-
-        // Pose every vertex into camera space once.
-        let mut cams: Vec<[f64; 3]> = Vec::with_capacity(mesh.positions.len() / 3);
-        let mut world_normals: Vec<Vec3> = Vec::with_capacity(mesh.normals.len() / 3);
-        for i in (0..mesh.positions.len()).step_by(3) {
-            let p = item.pose.apply_point(Point3::new(
-                mesh.positions[i] as f64,
-                mesh.positions[i + 1] as f64,
-                mesh.positions[i + 2] as f64,
-            ));
-            cams.push(frame.camera(p));
-        }
-        for i in (0..mesh.normals.len()).step_by(3) {
-            // Inverse-transpose, so a group or instance posed with a
-            // non-uniform scale keeps normals perpendicular to its faces.
-            let v = item.pose.apply_normal(Vec3::new(
-                mesh.normals[i] as f64,
-                mesh.normals[i + 1] as f64,
-                mesh.normals[i + 2] as f64,
-            ));
-            world_normals.push(v.normalized().unwrap_or(Vec3::new(0.0, 0.0, 1.0)));
-        }
-        let view_dir = (camera.target - camera.eye)
-            .normalized()
-            .unwrap_or(Vec3::new(0.0, -1.0, 0.0));
-        let perspective = matches!(frame.proj, Projection::Perspective { .. });
-
-        // A Smooth surface (the only mesh with a cage wire) is made of child
-        // quads that are not flat, each fanned from its first corner.
-        let smoothed = !mesh.cage_edge_positions.is_empty();
-
-        // Painted backs follow the faces they lie on (tessellate orders the
-        // groups so), and win the depth tie with them where they are seen.
-        for group in &mesh.groups {
-            // A textured material's decoded image, sampled by UV below.
-            let texture = group
-                .material
-                .and_then(|m| item.textures.and_then(|t| t.get(m)));
-            let tris = mesh.indices[group.start as usize..(group.start + group.count) as usize]
-                .as_chunks::<3>()
-                .0
-                .iter();
-            for tri in tris {
-                let (a, b, c) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
-                let uv_of = |i: usize| -> [f64; 2] {
-                    match (mesh.uvs.get(i * 2), mesh.uvs.get(i * 2 + 1)) {
-                        (Some(&u), Some(&v)) => [u as f64, v as f64],
-                        _ => [0.0, 0.0],
-                    }
-                };
-                let with_uv = |i: usize| {
-                    let uv = uv_of(i);
-                    [cams[i][0], cams[i][1], cams[i][2], uv[0], uv[1]]
-                };
-                let clipped =
-                    frame.clip_section(frame.clip_triangle([with_uv(a), with_uv(b), with_uv(c)]));
-                if clipped.is_empty() {
-                    continue; // wholly behind the near plane
-                }
-                // The triangle's own normal, so the triangles of one flat
-                // facet shade alike whatever their corners' vertex normals.
-                // A Smooth surface's quad takes its first corner's normal
-                // instead, which both its triangles share; so does a
-                // triangle too thin to have a normal of its own.
-                let local = |i: usize| {
-                    Point3::new(
-                        mesh.positions[i * 3] as f64,
-                        mesh.positions[i * 3 + 1] as f64,
-                        mesh.positions[i * 3 + 2] as f64,
-                    )
-                };
-                let own = || {
-                    let u = (local(b) - local(a)).normalized().ok()?;
-                    let v = (local(c) - local(a)).normalized().ok()?;
-                    item.pose.apply_normal(u.cross(v)).normalized().ok()
-                };
-                let nrm = (!smoothed).then(own).flatten().unwrap_or(world_normals[a]);
-                // A painted back draws one-sided: only where its own winding
-                // faces the viewer. Faces themselves are two-sided.
-                if group.back {
-                    let toward = if perspective {
-                        item.pose.apply_point(local(a)) - camera.eye
-                    } else {
-                        view_dir
-                    };
-                    if nrm.dot(toward) >= 0.0 {
-                        continue;
-                    }
-                }
-                // Two-sided flat shade from the face normal (headlight).
-                let lambert = nrm.dot(view_dir).abs() as f32;
-                let shade = AMBIENT + (1.0 - AMBIENT) * lambert.clamp(0.0, 1.0);
-                let color = [
-                    (mesh.colors[a * 3] * shade * 255.0).clamp(0.0, 255.0) as u8,
-                    (mesh.colors[a * 3 + 1] * shade * 255.0).clamp(0.0, 255.0) as u8,
-                    (mesh.colors[a * 3 + 2] * shade * 255.0).clamp(0.0, 255.0) as u8,
-                    255,
-                ];
-                // Camera-space normal for the normals pass: x right, y up, z
-                // toward the viewer, flipped to face the viewer like the
-                // two-sided shading above.
-                let (mut nx, mut ny, mut nz) = (
-                    frame.view[0][0] * nrm.x + frame.view[0][1] * nrm.y + frame.view[0][2] * nrm.z,
-                    frame.view[1][0] * nrm.x + frame.view[1][1] * nrm.y + frame.view[1][2] * nrm.z,
-                    -(frame.view[2][0] * nrm.x
-                        + frame.view[2][1] * nrm.y
-                        + frame.view[2][2] * nrm.z),
-                );
-                if nz < 0.0 {
-                    (nx, ny, nz) = (-nx, -ny, -nz);
-                }
-                let to_byte = |v: f64| ((v * 0.5 + 0.5) * 255.0).round().clamp(0.0, 255.0) as u8;
-                let normal_rgb = [to_byte(nx), to_byte(ny), to_byte(nz)];
-                for piece in &clipped {
-                    let (pa, pb, pc) = (
-                        frame.screen([piece[0][0], piece[0][1], piece[0][2]]),
-                        frame.screen([piece[1][0], piece[1][1], piece[1][2]]),
-                        frame.screen([piece[2][0], piece[2][1], piece[2][2]]),
-                    );
-                    let sampler = texture.map(|image| TextureFill {
-                        image,
-                        uv: [
-                            [piece[0][3] as f32, piece[0][4] as f32],
-                            [piece[1][3] as f32, piece[1][4] as f32],
-                            [piece[2][3] as f32, piece[2][4] as f32],
-                        ],
-                        // Material color × headlight shade, 0..=1.
-                        tint: [
-                            mesh.colors[a * 3] * shade,
-                            mesh.colors[a * 3 + 1] * shade,
-                            mesh.colors[a * 3 + 2] * shade,
-                        ],
-                    });
-                    fill_triangle(
-                        pa,
-                        pb,
-                        pc,
-                        color,
-                        sampler.as_ref(),
-                        id_index,
-                        perspective,
-                        width,
-                        height,
-                        &mut rgba,
-                        &mut depth,
-                        &mut ids,
-                        &mut surface_depth,
-                        &mut normals,
-                        normal_rgb,
-                        if group.back { BACK_DEPTH_BIAS } else { 0.0 },
-                    );
-                }
-            }
-        }
+        let mut target = Target::Surfaces {
+            opaque_only,
+            id_index,
+            out: &mut out,
+        };
+        draw_faces(item, camera, frame, see_through, &mut target);
 
         // Hard-edge overlay (soft edges deliberately suppressed).
         for seg in item_edges(mesh) {
@@ -742,28 +728,274 @@ pub fn render_section(
                 .clip_segment(c0, c1)
                 .and_then(|(a, b)| frame.clip_segment_section(a, b));
             if let Some((c0, c1)) = cut {
-                draw_line(
+                draw_edge(
                     frame.screen(c0),
                     frame.screen(c1),
                     perspective,
                     width,
                     height,
-                    &mut rgba,
-                    &mut depth,
+                    &mut out.rgba,
+                    &mut out.depth,
+                    &mut out.ids,
+                    id_index,
                 );
             }
         }
     }
+    out
+}
 
-    Ok(Rendered {
-        width,
-        height,
-        rgba,
-        ids,
-        id_palette_sids: palette,
-        depth: surface_depth,
-        normals,
-    })
+/// The alpha of a material that lets what lies behind it show.
+fn see_through_alpha(materials: &MaterialPalette, material: Option<MaterialId>) -> Option<u8> {
+    let alpha = materials.get(material?)?.color.a;
+    (alpha < u8::MAX).then_some(alpha)
+}
+
+fn has_see_through(item: &RenderItem, materials: &MaterialPalette) -> bool {
+    item.mesh
+        .groups
+        .iter()
+        .any(|g| see_through_alpha(materials, g.material).is_some())
+}
+
+/// One see-through surface's share of one pixel.
+struct Fragment {
+    pixel: u32,
+    z: f32,
+    color: [u8; 3],
+    alpha: u8,
+    /// A face's painted back.
+    back: bool,
+}
+
+/// The pixels [`blend_see_through`] holds fragments for at a time, which
+/// bounds its memory at any picture size.
+const BLEND_BAND_PIXELS: u32 = 1 << 18;
+
+/// Blends the see-through surfaces over `picture`, which holds the opaque
+/// ones and the edge lines: in each pixel, those nearer than what is there,
+/// farthest first. Nothing writes depth.
+fn blend_see_through(
+    items: &[RenderItem],
+    camera: &Camera,
+    frame: &Frame,
+    materials: &MaterialPalette,
+    picture: &mut Buffers,
+) {
+    let (width, height) = (frame.width, frame.height);
+    let band = (BLEND_BAND_PIXELS / width.max(1)).max(1);
+    let mut fragments: Vec<Fragment> = Vec::new();
+    for first_row in (0..height).step_by(band as usize) {
+        fragments.clear();
+        for item in items.iter().filter(|i| has_see_through(i, materials)) {
+            let mut target = Target::Glass {
+                opaque: &picture.depth,
+                opaque_back: &picture.painted_back,
+                first_row,
+                end_row: first_row.saturating_add(band).min(height),
+                alpha: u8::MAX,
+                back: false,
+                fragments: &mut fragments,
+            };
+            draw_faces(item, camera, frame, Some(materials), &mut target);
+        }
+        // Stable: surfaces at one depth blend in the order drawn.
+        fragments.sort_by(|a, b| a.pixel.cmp(&b.pixel).then(b.z.total_cmp(&a.z)));
+        for pixel in fragments.chunk_by(|a, b| a.pixel == b.pixel) {
+            let idx = pixel[0].pixel as usize;
+            let out = &mut picture.rgba[idx * 4..idx * 4 + 4];
+            for f in pixel {
+                // A painted back stands in for the face's own back side.
+                let covered = !f.back
+                    && pixel.iter().any(|b| {
+                        b.back && (b.z - f.z).abs() <= BACK_DEPTH_BIAS * (1.0 + f.z.abs())
+                    });
+                if !covered {
+                    blend_over(out, f.color, f.alpha);
+                }
+            }
+        }
+    }
+}
+
+/// `color` at `alpha` (above 0) over one straight-alpha RGBA pixel.
+fn blend_over(under: &mut [u8], color: [u8; 3], alpha: u8) {
+    let a = f32::from(alpha) / 255.0;
+    let kept = f32::from(under[3]) / 255.0 * (1.0 - a);
+    let total = a + kept;
+    for i in 0..3 {
+        under[i] = ((f32::from(color[i]) * a + f32::from(under[i]) * kept) / total).round() as u8;
+    }
+    under[3] = (total * 255.0).round() as u8;
+}
+
+/// Fills one item's triangles into `target`.
+fn draw_faces(
+    item: &RenderItem,
+    camera: &Camera,
+    frame: &Frame,
+    see_through: Option<&MaterialPalette>,
+    target: &mut Target,
+) {
+    let (width, height) = (frame.width, frame.height);
+    let mesh = item.mesh;
+    // Pose every vertex into camera space once.
+    let mut cams: Vec<[f64; 3]> = Vec::with_capacity(mesh.positions.len() / 3);
+    let mut world_normals: Vec<Vec3> = Vec::with_capacity(mesh.normals.len() / 3);
+    for i in (0..mesh.positions.len()).step_by(3) {
+        let p = item.pose.apply_point(Point3::new(
+            mesh.positions[i] as f64,
+            mesh.positions[i + 1] as f64,
+            mesh.positions[i + 2] as f64,
+        ));
+        cams.push(frame.camera(p));
+    }
+    for i in (0..mesh.normals.len()).step_by(3) {
+        // Inverse-transpose, so a group or instance posed with a
+        // non-uniform scale keeps normals perpendicular to its faces.
+        let v = item.pose.apply_normal(Vec3::new(
+            mesh.normals[i] as f64,
+            mesh.normals[i + 1] as f64,
+            mesh.normals[i + 2] as f64,
+        ));
+        world_normals.push(v.normalized().unwrap_or(Vec3::new(0.0, 0.0, 1.0)));
+    }
+    let view_dir = (camera.target - camera.eye)
+        .normalized()
+        .unwrap_or(Vec3::new(0.0, -1.0, 0.0));
+    let perspective = matches!(frame.proj, Projection::Perspective { .. });
+
+    // A Smooth surface (the only mesh with a cage wire) is made of child
+    // quads that are not flat.
+    let smoothed = !mesh.cage_edge_positions.is_empty();
+
+    // Painted backs follow the faces they lie on (tessellate orders the
+    // groups so), and win the depth tie with them where they are seen.
+    for group in &mesh.groups {
+        let alpha = see_through.and_then(|p| see_through_alpha(p, group.material));
+        match target {
+            Target::Surfaces {
+                opaque_only: true, ..
+            } if alpha.is_some() => continue,
+            Target::Glass { .. } if alpha.is_none_or(|a| a == 0) => continue,
+            _ => {}
+        }
+        // A textured material's decoded image, sampled by UV below.
+        let texture = group
+            .material
+            .and_then(|m| item.textures.and_then(|t| t.get(m)));
+        let tris = mesh.indices[group.start as usize..(group.start + group.count) as usize]
+            .as_chunks::<3>()
+            .0
+            .iter();
+        for tri in tris {
+            let (a, b, c) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
+            let uv_of = |i: usize| -> [f64; 2] {
+                match (mesh.uvs.get(i * 2), mesh.uvs.get(i * 2 + 1)) {
+                    (Some(&u), Some(&v)) => [u as f64, v as f64],
+                    _ => [0.0, 0.0],
+                }
+            };
+            // Camera-space position, UV and world normal: whatever the
+            // clips interpolate stays with its corner.
+            let corner = |i: usize| {
+                let uv = uv_of(i);
+                let n = world_normals[i];
+                [
+                    cams[i][0], cams[i][1], cams[i][2], uv[0], uv[1], n.x, n.y, n.z,
+                ]
+            };
+            let clipped =
+                frame.clip_section(frame.clip_triangle([corner(a), corner(b), corner(c)]));
+            if clipped.is_empty() {
+                continue; // wholly behind the near plane
+            }
+            let local = |i: usize| {
+                Point3::new(
+                    mesh.positions[i * 3] as f64,
+                    mesh.positions[i * 3 + 1] as f64,
+                    mesh.positions[i * 3 + 2] as f64,
+                )
+            };
+            // The triangle's own normal, from its winding: it says which
+            // side the viewer sees. A triangle too thin to have one takes
+            // its first corner's.
+            let own = || {
+                let u = (local(b) - local(a)).normalized().ok()?;
+                let v = (local(c) - local(a)).normalized().ok()?;
+                item.pose.apply_normal(u.cross(v)).normalized().ok()
+            };
+            let geom = own().unwrap_or(world_normals[a]);
+            let toward = if perspective {
+                item.pose.apply_point(local(a)) - camera.eye
+            } else {
+                view_dir
+            };
+            // A painted back draws one-sided: only where its own winding
+            // faces the viewer. Faces themselves are two-sided. A Smooth
+            // surface's quad is judged by its first corner's normal,
+            // which both its triangles share.
+            if group.back {
+                let facing = if smoothed { world_normals[a] } else { geom };
+                if facing.dot(toward) >= 0.0 {
+                    continue;
+                }
+            }
+            let surface = Surface {
+                color: [
+                    mesh.colors[a * 3],
+                    mesh.colors[a * 3 + 1],
+                    mesh.colors[a * 3 + 2],
+                ],
+                view: &frame.view,
+                view_dir,
+                // Seen from behind, the whole triangle's normals turn to
+                // the viewer together.
+                side: if geom.dot(toward) > 0.0 { -1.0 } else { 1.0 },
+            };
+            // Equal corner normals (a flat face) give one value for the
+            // whole triangle, exact in every pixel.
+            let flat = (world_normals[a] == world_normals[b]
+                && world_normals[a] == world_normals[c])
+                .then(|| surface.lit(world_normals[a], true));
+            for piece in &clipped {
+                let (pa, pb, pc) = (
+                    frame.screen([piece[0][0], piece[0][1], piece[0][2]]),
+                    frame.screen([piece[1][0], piece[1][1], piece[1][2]]),
+                    frame.screen([piece[2][0], piece[2][1], piece[2][2]]),
+                );
+                let shading = Shading {
+                    surface: &surface,
+                    flat,
+                    normals: piece.map(|v| Vec3::new(v[5], v[6], v[7])),
+                    fallback: geom,
+                };
+                let sampler = texture.map(|image| TextureFill {
+                    image,
+                    uv: piece.map(|v| [v[3] as f32, v[4] as f32]),
+                });
+                if let Target::Glass {
+                    alpha: a, back: b, ..
+                } = target
+                {
+                    *a = alpha.unwrap_or(u8::MAX);
+                    *b = group.back;
+                }
+                fill_triangle(
+                    pa,
+                    pb,
+                    pc,
+                    &shading,
+                    sampler.as_ref(),
+                    perspective,
+                    width,
+                    height,
+                    target,
+                    if group.back { BACK_DEPTH_BIAS } else { 0.0 },
+                );
+            }
+        }
+    }
 }
 
 fn item_edges(mesh: &tessellate::RenderMesh) -> impl Iterator<Item = (Point3, Point3)> + '_ {
@@ -780,8 +1012,92 @@ struct TextureFill<'a> {
     image: &'a Image,
     /// UV of the (possibly clipped) triangle's three corners.
     uv: [[f32; 2]; 3],
-    /// Material color times the headlight shade.
+}
+
+/// What one triangle's pixels share: its material color and how a normal
+/// is seen.
+struct Surface<'a> {
+    color: [f32; 3],
+    /// World to camera.
+    view: &'a [[f64; 4]; 3],
+    view_dir: Vec3,
+    /// `-1` when the triangle is seen from behind.
+    side: f64,
+}
+
+/// One pixel's light: the material color times the headlight shade
+/// (0..=1), and the normals pass's bytes.
+#[derive(Clone, Copy)]
+struct Lit {
     tint: [f32; 3],
+    normal: [u8; 3],
+}
+
+impl Surface<'_> {
+    /// Lights a unit world normal. `flat` says the whole triangle has it.
+    fn lit(&self, n: Vec3, flat: bool) -> Lit {
+        // Headlight shade. A flat face is lit from whichever side shows. An
+        // interpolated normal turned from the viewer takes no headlight:
+        // mirroring it back would band the inside of a face.
+        let toward = -self.side * n.dot(self.view_dir);
+        let lambert = if flat { toward.abs() } else { toward.max(0.0) } as f32;
+        let shade = AMBIENT + (1.0 - AMBIENT) * lambert.clamp(0.0, 1.0);
+        // Camera space for the normals pass: x right, y up, z toward the
+        // viewer.
+        let row = |r: usize| {
+            self.side * (self.view[r][0] * n.x + self.view[r][1] * n.y + self.view[r][2] * n.z)
+        };
+        let to_byte = |v: f64| ((v * 0.5 + 0.5) * 255.0).round().clamp(0.0, 255.0) as u8;
+        Lit {
+            tint: self.color.map(|c| c * shade),
+            normal: [to_byte(row(0)), to_byte(row(1)), to_byte(-row(2))],
+        }
+    }
+}
+
+/// The smooth shading of one (possibly clipped) triangle.
+struct Shading<'a> {
+    surface: &'a Surface<'a>,
+    /// Set when every pixel is lit alike.
+    flat: Option<Lit>,
+    /// World normals of the three corners.
+    normals: [Vec3; 3],
+    /// Used where the corner normals cancel out.
+    fallback: Vec3,
+}
+
+impl Shading<'_> {
+    /// The light at a pixel with these corner weights (summing to 1).
+    fn at(&self, w: [f32; 3]) -> Lit {
+        self.flat.unwrap_or_else(|| {
+            let [a, b, c] = self.normals;
+            let n = a * w[0] as f64 + b * w[1] as f64 + c * w[2] as f64;
+            self.surface
+                .lit(n.normalized().unwrap_or(self.fallback), false)
+        })
+    }
+}
+
+/// Where [`fill_triangle`]'s pixels go.
+enum Target<'a> {
+    /// Depth tested and written, with every pass.
+    Surfaces {
+        opaque_only: bool,
+        id_index: u16,
+        out: &'a mut Buffers,
+    },
+    /// See-through: tested against the opaque depth in rows
+    /// `first_row..end_row`, and kept to be blended.
+    Glass {
+        opaque: &'a [f32],
+        /// Where that opaque surface is a face's painted back.
+        opaque_back: &'a [bool],
+        first_row: u32,
+        end_row: u32,
+        alpha: u8,
+        back: bool,
+        fragments: &'a mut Vec<Fragment>,
+    },
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -789,24 +1105,27 @@ fn fill_triangle(
     a: (f32, f32, f32),
     b: (f32, f32, f32),
     c: (f32, f32, f32),
-    color: [u8; 4],
+    shading: &Shading,
     texture: Option<&TextureFill>,
-    id_index: u16,
     perspective: bool,
     width: u32,
     height: u32,
-    rgba: &mut [u8],
-    depth: &mut [f32],
-    ids: &mut [u16],
-    surface_depth: &mut [f32],
-    normals: &mut [u8],
-    normal_rgb: [u8; 3],
+    target: &mut Target,
     depth_bias: f32,
 ) {
     let min_x = a.0.min(b.0).min(c.0).floor().max(0.0) as i64;
     let max_x = (a.0.max(b.0).max(c.0).ceil() as i64).min(width as i64 - 1);
     let min_y = a.1.min(b.1).min(c.1).floor().max(0.0) as i64;
     let max_y = (a.1.max(b.1).max(c.1).ceil() as i64).min(height as i64 - 1);
+    let (min_y, max_y) = match target {
+        Target::Surfaces { .. } => (min_y, max_y),
+        Target::Glass {
+            first_row, end_row, ..
+        } => (
+            min_y.max(i64::from(*first_row)),
+            max_y.min(i64::from(*end_row) - 1),
+        ),
+    };
     if min_x > max_x || min_y > max_y {
         return;
     }
@@ -832,39 +1151,70 @@ fn fill_triangle(
                 w0 * a.2 + w1 * b.2 + w2 * c.2
             };
             let idx = (y as usize) * (width as usize) + (x as usize);
-            if z - depth_bias * (1.0 + z.abs()) < depth[idx] {
-                depth[idx] = z;
-                ids[idx] = id_index;
-                match texture {
-                    None => rgba[idx * 4..idx * 4 + 4].copy_from_slice(&color),
-                    Some(t) => {
-                        // UV is affine in 1/z under perspective: weight each
-                        // corner by w/z, then renormalize.
-                        let (u, v) = if perspective {
-                            let (k0, k1, k2) = (w0 / a.2, w1 / b.2, w2 / c.2);
-                            let inv = 1.0 / (k0 + k1 + k2);
-                            (
-                                (k0 * t.uv[0][0] + k1 * t.uv[1][0] + k2 * t.uv[2][0]) * inv,
-                                (k0 * t.uv[0][1] + k1 * t.uv[1][1] + k2 * t.uv[2][1]) * inv,
-                            )
-                        } else {
-                            (
-                                w0 * t.uv[0][0] + w1 * t.uv[1][0] + w2 * t.uv[2][0],
-                                w0 * t.uv[0][1] + w1 * t.uv[1][1] + w2 * t.uv[2][1],
-                            )
-                        };
-                        let texel = t.image.sample(u, v);
-                        let px = [
-                            (texel[0] * t.tint[0] * 255.0).clamp(0.0, 255.0) as u8,
-                            (texel[1] * t.tint[1] * 255.0).clamp(0.0, 255.0) as u8,
-                            (texel[2] * t.tint[2] * 255.0).clamp(0.0, 255.0) as u8,
-                            255,
-                        ];
-                        rgba[idx * 4..idx * 4 + 4].copy_from_slice(&px);
-                    }
+            let (limit, bias) = match target {
+                Target::Surfaces { out, .. } => (out.depth[idx], depth_bias),
+                Target::Glass {
+                    opaque,
+                    opaque_back,
+                    back,
+                    ..
+                } => {
+                    // An opaque painted back stands in for the back of the
+                    // face it lies on, so that face's glass front must be
+                    // clearly in front of it to show.
+                    let under_back = opaque_back[idx] && !*back;
+                    let bias = if under_back {
+                        -BACK_DEPTH_BIAS
+                    } else {
+                        depth_bias
+                    };
+                    (opaque[idx], bias)
                 }
-                surface_depth[idx] = z;
-                normals[idx * 3..idx * 3 + 3].copy_from_slice(&normal_rgb);
+            };
+            if z - bias * (1.0 + z.abs()) < limit {
+                // Corner values are affine in 1/z under perspective: weight
+                // each corner by w/z, then renormalize.
+                let k = if perspective {
+                    let (k0, k1, k2) = (w0 / a.2, w1 / b.2, w2 / c.2);
+                    let inv = 1.0 / (k0 + k1 + k2);
+                    [k0 * inv, k1 * inv, k2 * inv]
+                } else {
+                    [w0, w1, w2]
+                };
+                let lit = shading.at(k);
+                let base = match texture {
+                    None => [1.0; 3],
+                    Some(t) => {
+                        let u = k[0] * t.uv[0][0] + k[1] * t.uv[1][0] + k[2] * t.uv[2][0];
+                        let v = k[0] * t.uv[0][1] + k[1] * t.uv[1][1] + k[2] * t.uv[2][1];
+                        let texel = t.image.sample(u, v);
+                        [texel[0], texel[1], texel[2]]
+                    }
+                };
+                let px = [0, 1, 2].map(|i| (base[i] * lit.tint[i] * 255.0).clamp(0.0, 255.0) as u8);
+                match target {
+                    Target::Surfaces { id_index, out, .. } => {
+                        out.depth[idx] = z;
+                        out.ids[idx] = *id_index;
+                        out.rgba[idx * 4..idx * 4 + 4].copy_from_slice(&[px[0], px[1], px[2], 255]);
+                        out.surface_depth[idx] = z;
+                        // Only a painted back is drawn with a bias.
+                        out.painted_back[idx] = depth_bias > 0.0;
+                        out.normals[idx * 3..idx * 3 + 3].copy_from_slice(&lit.normal);
+                    }
+                    Target::Glass {
+                        alpha,
+                        back,
+                        fragments,
+                        ..
+                    } => fragments.push(Fragment {
+                        pixel: idx as u32,
+                        z,
+                        color: px,
+                        alpha: *alpha,
+                        back: *back,
+                    }),
+                }
             }
         }
     }
@@ -910,6 +1260,8 @@ fn visible_span(
     (t0 <= t1).then_some((t0, t1))
 }
 
+/// [`draw_edge`] over a picture with no id-buffer.
+#[cfg(test)]
 fn draw_line(
     a: (f32, f32, f32),
     b: (f32, f32, f32),
@@ -918,6 +1270,22 @@ fn draw_line(
     height: u32,
     rgba: &mut [u8],
     depth: &mut [f32],
+) {
+    let mut ids = vec![1; depth.len()];
+    draw_edge(a, b, perspective, width, height, rgba, depth, &mut ids, 1);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_edge(
+    a: (f32, f32, f32),
+    b: (f32, f32, f32),
+    perspective: bool,
+    width: u32,
+    height: u32,
+    rgba: &mut [u8],
+    depth: &mut [f32],
+    ids: &mut [u16],
+    id_index: u16,
 ) {
     let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs()).ceil().max(1.0) as usize;
     // Visit only the steps whose point can land on the image. A segment
@@ -955,6 +1323,10 @@ fn draw_line(
         if z <= depth[idx] {
             depth[idx] = z;
             rgba[idx * 4..idx * 4 + 4].copy_from_slice(&EDGE_COLOR);
+            // The line is what shows here, so the pixel is its item's. A
+            // face nearer than the line fails the depth test above, or
+            // overwrites both when it is drawn later.
+            ids[idx] = id_index;
         }
     }
 }
@@ -995,7 +1367,12 @@ fn node_or_ancestor_hidden(doc: &kernel::Document, node: kernel::NodeId) -> bool
         return true;
     }
     let mut cursor = doc.node_parent(node);
+    // A parent cycle (malformed data) ends the climb: a group met twice.
+    let mut seen = std::collections::BTreeSet::new();
     while let Some(group) = cursor {
+        if !seen.insert(group) {
+            break;
+        }
         if doc.node_user_hidden(kernel::NodeId::Group(group)) {
             return true;
         }
@@ -1054,23 +1431,93 @@ pub fn document_items(doc: &kernel::Document) -> Vec<DocumentItem> {
 /// not applied on top (build it with [`HiddenLeaves::of_document`] for the
 /// live view).
 pub fn document_items_hiding(doc: &kernel::Document, hidden: &HiddenLeaves) -> Vec<DocumentItem> {
-    let mut items: Vec<DocumentItem> = Vec::new();
+    let mut items = document_geometry_hiding(doc, hidden);
+    attach_textures(doc, &mut items);
+    items
+}
+
+/// [`document_items_hiding`] without decoding any texture, for callers that
+/// never sample one (line drawings, ghost meshes).
+pub fn document_geometry_hiding(
+    doc: &kernel::Document,
+    hidden: &HiddenLeaves,
+) -> Vec<DocumentItem> {
+    let mut items = Vec::new();
+    document_placements(doc, hidden, &mut |p| items.extend(p.item(doc)));
+    items
+}
+
+/// Whether [`document_items_hiding`] would give more than `limit` items,
+/// found without building them.
+pub fn document_items_exceed(doc: &kernel::Document, hidden: &HiddenLeaves, limit: usize) -> bool {
+    let mut count = 0usize;
+    document_placements(doc, hidden, &mut |_| count += 1);
+    if count <= limit {
+        return false;
+    }
+    // An object that fails to tessellate gives no item: count again, trying
+    // each object once.
+    let mut draws = BTreeMap::new();
+    let mut drawn = 0usize;
+    document_placements(doc, hidden, &mut |p| {
+        drawn += usize::from(p.draws(doc, &mut draws));
+    });
+    drawn > limit
+}
+
+/// One leaf placement a render draws, before it is tessellated.
+struct Placement {
+    object: kernel::ObjectId,
+    pose: Transform,
+    sid: u64,
+    /// The material the placements pass down; `None` for a world object.
+    inherited: Option<kernel::FaceMaterial>,
+}
+
+impl Placement {
+    fn mesh(&self, doc: &kernel::Document) -> Option<tessellate::RenderMesh> {
+        let obj = doc.object(self.object)?;
+        match self.inherited {
+            Some(inherited) => tessellate::render_mesh_with(doc, self.object, obj, inherited).ok(),
+            None => tessellate::render_mesh(doc, self.object, obj).ok(),
+        }
+    }
+
+    /// The placement's item, or `None` when it fails to tessellate.
+    fn item(&self, doc: &kernel::Document) -> Option<DocumentItem> {
+        Some(DocumentItem {
+            mesh: self.mesh(doc)?,
+            pose: self.pose,
+            sid: self.sid,
+            textures: Arc::default(),
+        })
+    }
+
+    /// Whether [`Placement::item`] gives one, remembered per object.
+    fn draws(&self, doc: &kernel::Document, memo: &mut BTreeMap<kernel::ObjectId, bool>) -> bool {
+        *memo
+            .entry(self.object)
+            .or_insert_with(|| self.mesh(doc).is_some())
+    }
+}
+
+fn document_placements(
+    doc: &kernel::Document,
+    hidden: &HiddenLeaves,
+    visit: &mut dyn FnMut(Placement),
+) {
     for id in doc.visible_object_ids() {
         if hidden.objects.contains(&id) {
             continue;
         }
-        let Some(obj) = doc.object(id) else { continue };
-        let Ok(mesh) = tessellate::render_mesh(doc, id, obj) else {
-            continue;
-        };
         let Some(sid) = doc.sid_of(&kernel::EntityRef::Object(id)) else {
             continue;
         };
-        items.push(DocumentItem {
-            mesh,
+        visit(Placement {
+            object: id,
             pose: Transform::IDENTITY,
             sid,
-            textures: Arc::default(),
+            inherited: None,
         });
     }
     for instance in doc.instance_ids() {
@@ -1103,27 +1550,20 @@ pub fn document_items_hiding(doc: &kernel::Document, hidden: &HiddenLeaves) -> V
             if !shown || hidden.objects.contains(&member) {
                 continue;
             }
-            let Some(obj) = doc.object(member) else {
-                continue;
-            };
-            let Ok(mesh) = tessellate::render_mesh_with(doc, member, obj, inherited) else {
-                continue;
-            };
-            items.push(DocumentItem {
-                mesh,
+            visit(Placement {
+                object: member,
                 pose: local.then(&pose),
                 sid,
-                textures: Arc::default(),
+                inherited: Some(inherited),
             });
         }
     }
-    attach_textures(doc, &mut items);
-    items
 }
 
 /// Decode each textured material `items` actually draw, once, and share
-/// the set across every item.
-fn attach_textures(doc: &kernel::Document, items: &mut [DocumentItem]) {
+/// the set across every item. For a renderer that samples them, over items
+/// built by [`document_geometry_hiding`].
+pub fn attach_textures(doc: &kernel::Document, items: &mut [DocumentItem]) {
     let used = items
         .iter()
         .flat_map(|it| it.mesh.groups.iter().filter_map(|g| g.material));
@@ -1155,7 +1595,55 @@ pub fn selection_items_hiding(
     roots: &[kernel::RenderRoot],
     hidden: &HiddenLeaves,
 ) -> Result<Vec<DocumentItem>, kernel::DocumentError> {
+    let mut items = selection_geometry_hiding(doc, roots, hidden)?;
+    attach_textures(doc, &mut items);
+    Ok(items)
+}
+
+/// [`selection_items_hiding`] without decoding any texture.
+///
+/// # Errors
+/// As [`selection_items_hiding`].
+pub fn selection_geometry_hiding(
+    doc: &kernel::Document,
+    roots: &[kernel::RenderRoot],
+    hidden: &HiddenLeaves,
+) -> Result<Vec<DocumentItem>, kernel::DocumentError> {
     let mut items = Vec::new();
+    selection_placements(doc, roots, hidden, &mut |p| items.extend(p.item(doc)))?;
+    Ok(items)
+}
+
+/// Whether [`selection_items_hiding`] would give more than `limit` items,
+/// found without building them.
+///
+/// # Errors
+/// As [`selection_items_hiding`].
+pub fn selection_items_exceed(
+    doc: &kernel::Document,
+    roots: &[kernel::RenderRoot],
+    hidden: &HiddenLeaves,
+    limit: usize,
+) -> Result<bool, kernel::DocumentError> {
+    let mut count = 0usize;
+    selection_placements(doc, roots, hidden, &mut |_| count += 1)?;
+    if count <= limit {
+        return Ok(false);
+    }
+    let mut draws = BTreeMap::new();
+    let mut drawn = 0usize;
+    selection_placements(doc, roots, hidden, &mut |p| {
+        drawn += usize::from(p.draws(doc, &mut draws));
+    })?;
+    Ok(drawn > limit)
+}
+
+fn selection_placements(
+    doc: &kernel::Document,
+    roots: &[kernel::RenderRoot],
+    hidden: &HiddenLeaves,
+    visit: &mut dyn FnMut(Placement),
+) -> Result<(), kernel::DocumentError> {
     let mut seen = std::collections::BTreeSet::new();
     for root in roots {
         let marker = match root {
@@ -1174,7 +1662,7 @@ pub fn selection_items_hiding(
                 node_or_ancestor_hidden(doc, kernel::NodeId::Object(object))
                     || path
                         .iter()
-                        .any(|&i| doc.node_user_hidden(kernel::NodeId::Instance(i)))
+                        .any(|&i| node_or_ancestor_hidden(doc, kernel::NodeId::Instance(i)))
             } else {
                 hidden.objects.contains(&object)
                     || path.first().is_some_and(|i| hidden.instances.contains(i))
@@ -1190,23 +1678,15 @@ pub fn selection_items_hiding(
             let Some(sid) = doc.sid_of(&owner) else {
                 continue;
             };
-            let Some(obj) = doc.object(object) else {
-                continue;
-            };
-            let inherited = doc.inherited_material(&path);
-            let Ok(mesh) = tessellate::render_mesh_with(doc, object, obj, inherited) else {
-                continue;
-            };
-            items.push(DocumentItem {
-                mesh,
+            visit(Placement {
+                object,
                 pose,
                 sid,
-                textures: Arc::default(),
+                inherited: Some(doc.inherited_material(&path)),
             });
         }
     }
-    attach_textures(doc, &mut items);
-    Ok(items)
+    Ok(())
 }
 
 /// The world-space bounds of `items`' vertices, or `None` when empty.
@@ -1291,6 +1771,9 @@ pub fn document_bbox_hiding(doc: &kernel::Document, hidden: &HiddenLeaves) -> (P
 /// background-only image passed off as one) or when the scene exceeds the
 /// renderer's item budget.
 pub fn render_document_thumbnail(doc: &kernel::Document, size: u32) -> Option<Vec<u8>> {
+    if document_items_exceed(doc, &HiddenLeaves::of_document(doc), usize::from(u16::MAX)) {
+        return None;
+    }
     let items = document_items(doc);
     if items.is_empty() {
         return None;

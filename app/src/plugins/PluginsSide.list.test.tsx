@@ -10,6 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import * as LogStore from '../log/LogStore'
 import { requiresPreview } from '../test/requiresPreview'
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { activateLocale } from '../i18n/activate'
 import { getCheckSources, setCheckSources } from '../settings/checkSources'
 import { ConsentSheet } from './ConsentSheet'
 import { installedRecord, installedRow, indexView, listedPlugin, MINUTE, offer } from './indexViewKit'
@@ -105,13 +108,17 @@ function fake(initial: { rows?: Listed[]; view?: IndexView; tier?: 'desktop' | '
 }
 
 /** Mounts the side and opens the plugin list view. */
+const HEW_PLUGIN_LIST = msg`Hew plugin list`
+
 function show(inst: PluginInstaller) {
   const r = mountSide({ installer: inst })
-  fireEvent.click(sideRow('Hew plugin list'))
+  // Looked up through the catalog, so the row is found under any active language.
+  fireEvent.click(sideRow(i18n._(HEW_PLUGIN_LIST)))
   return r
 }
 
-const section = async () => within(center()).findByRole('region', { name: 'Get plugins' })
+const GET_PLUGINS = msg`Get plugins`
+const section = async () => within(center()).findByRole('region', { name: i18n._(GET_PLUGINS) })
 
 async function listedRow(id: string): Promise<HTMLElement> {
   const region = await section()
@@ -422,7 +429,7 @@ describe('selection and the detail pane (D24, listed)', () => {
     const { inst } = fake({ view: indexView({ plugins: [full()] }) })
     show(inst)
     const p = await selectListed(ALPHA)
-    for (const text of ['Alpha', '1.2.0 · By Alpha Author · MIT', 'Alpha does things.', 'What it can do', 'Read the whole model', 'May ask for later:', 'Pick and save files', 'It can change your model.']) {
+    for (const text of ['Alpha', '1.2.0 · By Alpha Author · MIT', 'Alpha does things.', 'What it can do', 'Read the model: every object, component, material, tag, and attribute', 'May ask for later:', 'Ask you to pick files, and save files you choose', 'It can change your model.']) {
       expect(p).toHaveTextContent(text)
     }
     expect(within(p).getByRole('link', { name: 'Homepage' })).toHaveAttribute('href', 'https://example.com/alpha')
@@ -443,6 +450,31 @@ describe('selection and the detail pane (D24, listed)', () => {
     fireEvent.click(within(await selectListed(ALPHA)).getByRole('button', { name: 'Install' }))
     await waitFor(() => expect(inst.stageIndex).toHaveBeenCalledWith(ALPHA, '1.2.0'))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('the footer and the notice read times in the app language (T2)', () => {
+  beforeEach(async () => {
+    await activateLocale('de')
+  })
+  afterEach(async () => {
+    await activateLocale('en')
+  })
+
+  it('the footer\'s Last checked time is German, not the machine\'s locale', async () => {
+    const fetchedAt = Date.now() - 2 * MINUTE
+    const { inst } = fake({ view: indexView({ fetchedAt, plugins: [alpha()] }) })
+    show(inst)
+    await listedRow(ALPHA)
+    expect(footer()).toHaveTextContent(new Date(fetchedAt).toLocaleString('de'))
+  })
+
+  it('the stale notice names the list\'s time in German', async () => {
+    const fetchedAt = Date.now() - 11 * MINUTE
+    const { inst } = fake({ view: indexView({ fetchedAt, stale: true, plugins: [alpha()] }) })
+    show(inst)
+    await listedRow(ALPHA)
+    expect(await screen.findByRole('status')).toHaveTextContent(new Date(fetchedAt).toLocaleString('de'))
   })
 })
 
@@ -637,8 +669,8 @@ describe('one entry per listed plugin (I49)', () => {
     expect(row.querySelector('img')).toBeNull()
     expect(inst.indexIcon).not.toHaveBeenCalled()
     const p = await selectListed(ALPHA)
-    expect(p).toHaveTextContent('Read the whole model')
-    expect(p).toHaveTextContent('Pick and save files')
+    expect(p).toHaveTextContent('Read the model: every object, component, material, tag, and attribute')
+    expect(p).toHaveTextContent('Ask you to pick files, and save files you choose')
     expect(p).toHaveTextContent('It can change your model.')
   })
 
@@ -739,6 +771,20 @@ describe('the notice strip and states (I49)', () => {
     const { inst } = fake()
     show(inst)
     expect(await within(await section()).findByText('No plugins are listed yet.')).toBeInTheDocument()
+  })
+
+  it('a developer-folder copy keeps its row: says where it is from, has no button, is not under Not installed', async () => {
+    // The host leaves a developer folder out of `installed` and gives its listed row the folder offer.
+    const { inst } = fake({ view: indexView({ plugins: [alpha({ offer: offer('folder') })] }) })
+    show(inst)
+    const row = await listedRow(ALPHA)
+    expect(row).toHaveTextContent('Installed from a developer folder')
+    expect(within(row).queryByRole('button')).toBeNull()
+    const region = await section()
+    expect(region).not.toHaveTextContent('No plugins are listed yet.')
+    expect(footer()).toHaveTextContent('1 listed · 1 installed')
+    fireEvent.click(chip('Not installed'))
+    await waitFor(() => expect(region.querySelector(`[data-plugin-listed="${ALPHA}"]`)).toBeNull())
   })
 
   it('stale: the line with the time, the rows, controls enabled', async () => {

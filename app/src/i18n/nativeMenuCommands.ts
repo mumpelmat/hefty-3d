@@ -156,6 +156,7 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'win-object-info': 'toggle-object-info',
   'win-library': 'toggle-library',
   'win-plugins': 'open-plugins',
+  'win-more-plugin-commands': 'open-palette',
   'win-debug-log': 'toggle-debug-log',
   'help-report-bug': 'report-bug',
   'help-sent-reports': 'sent-reports',
@@ -166,7 +167,9 @@ export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
 /** Items the shell never greys on macOS: the clipboard items and Select
  *  All keep their key equivalents for text fields. Settings
  *  stays reachable on every platform. Off macOS the clipboard and select
- *  items are gated like any other, so App applies this list per platform. */
+ *  items are gated like any other, so App applies this list per platform.
+ *  Cut has one exception App makes itself: a plugin window's control has the
+ *  keyboard. */
 export const NATIVE_MENU_NEVER_GREYED: ReadonlySet<string> = new Set([
   'app-settings',
   'edit-cut',

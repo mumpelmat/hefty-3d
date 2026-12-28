@@ -65,6 +65,20 @@ use wasm_bindgen::prelude::*;
 /// deliberate click without competing with nearby solid geometry.
 const SKETCH_PICK_APERTURE: f64 = 0.02;
 
+/// The sketch-pick tolerance and how to read it: the fixed cone when the
+/// caller passes no `world_radius`, else a cylinder of that radius in meters
+/// around the ray. A parallel (orthographic) view needs the cylinder: its ray
+/// origin is the near-plane point, so the cone's reach grows with that
+/// depth, not with the zoom. The caller derives the radius from its pixel
+/// size (pixels x world units per pixel). A non-finite or non-positive value
+/// is treated as omitted.
+fn sketch_pick_tolerance(world_radius: Option<f64>) -> (f64, ApertureMode) {
+    match world_radius {
+        Some(r) if r.is_finite() && r > 0.0 => (r, ApertureMode::Cylinder),
+        _ => (SKETCH_PICK_APERTURE, ApertureMode::Cone),
+    }
+}
+
 /// The most hits one top-level placement contributes to
 /// [`Scene::pick_instance_sketch_edge`] and
 /// [`Scene::pick_instance_sketch_region`], its best-ranked first. Enough
@@ -620,6 +634,9 @@ pub const BUSY_EXEMPT: &[&str] = &[
     // the inference scene's guide candidates (crate-internal, run by the
     // rebuild after every compound end and abort);
     "reregister_guides",
+    // the inference scene's sketch candidates (crate-internal, run by
+    // `set_hidden` and the guarded visibility setters);
+    "reregister_shown_sketches",
     // the inference scene's view switches.
     "set_guides_snappable",
     "set_axes_snappable",
@@ -1012,11 +1029,26 @@ fn skp_report_to_js(
 }
 
 /// Serialize a kernel `ImportReport` to the plain JS object the import UI
-/// consumes: `{ objects_created, watertight, leaky, skipped: [{name, reason}],
-/// textures_missing: [string], warnings: [string] }`. Shared by `import_dae`,
+/// consumes: `{ objects_created, watertight, leaky, faces_split,
+/// skipped: [{name, reason, code?}], textures_missing: [string], warnings: [string] }`
+/// (`faces_split`: imported faces past the import flatness gate that were
+/// split into flat pieces along their own points; `code`: the cause of a
+/// skip when it is one of `non_manifold_edge`, `split_too_complex` and
+/// `non_planar_face`, absent otherwise). Shared by `import_dae`,
 /// `import_gltf`, and `import_skp`; `warnings` carries each importer's
 /// conversion notes (non-manifold split decompositions, plus `.skp` parser
 /// recovery notes).
+/// The import report's `skipped` list, built natively so it can be
+/// tested off the wasm target.
+fn skipped_json(report: &kernel::ImportReport) -> serde_json::Value {
+    report
+        .skipped
+        .iter()
+        .map(api::skipped_mesh_json)
+        .collect::<Vec<_>>()
+        .into()
+}
+
 fn import_report_to_js(report: &kernel::ImportReport, warnings: &[String]) -> JsValue {
     let js_report = JsObject::new();
     Reflect::set(
@@ -1043,25 +1075,19 @@ fn import_report_to_js(report: &kernel::ImportReport, warnings: &[String]) -> Js
         &JsValue::from_f64(report.leaky as f64),
     )
     .unwrap();
+    Reflect::set(
+        &js_report,
+        &JsValue::from_str("faces_split"),
+        &JsValue::from_f64(report.faces_split as f64),
+    )
+    .unwrap();
 
-    let skipped_arr = js_sys::Array::new();
-    for s in &report.skipped {
-        let entry = JsObject::new();
-        Reflect::set(
-            &entry,
-            &JsValue::from_str("name"),
-            &JsValue::from_str(&s.name),
-        )
-        .unwrap();
-        Reflect::set(
-            &entry,
-            &JsValue::from_str("reason"),
-            &JsValue::from_str(&s.reason),
-        )
-        .unwrap();
-        skipped_arr.push(&entry);
-    }
-    Reflect::set(&js_report, &JsValue::from_str("skipped"), &skipped_arr).unwrap();
+    // One shape for every host: the same entries hew-cli and the live
+    // connection send (`api::skipped_mesh_json`: name, reason, and code
+    // when the cause is one of three).
+    let skipped =
+        js_sys::JSON::parse(&skipped_json(report).to_string()).expect("serde_json output is JSON");
+    Reflect::set(&js_report, &JsValue::from_str("skipped"), &skipped).unwrap();
 
     let missing_arr = js_sys::Array::new();
     for uri in &report.textures_missing {
@@ -1090,6 +1116,51 @@ fn import_report_to_js(report: &kernel::ImportReport, warnings: &[String]) -> Js
     Reflect::set(&js_report, &JsValue::from_str("health"), &health).unwrap();
 
     js_report.into()
+}
+
+#[cfg(test)]
+mod skipped_json_tests {
+    /// The `skipped` list the browser host's import report carries: a
+    /// code when the cause has one, no `code` key when it has none, the
+    /// same entries the other hosts send.
+    #[test]
+    fn the_skipped_list_carries_a_code_only_when_there_is_one() {
+        let scene = kernel::ImportScene {
+            materials: vec![],
+            defs: vec![],
+            roots: vec![],
+            guides: Vec::new(),
+            tags: Vec::new(),
+            camera: None,
+            scenes: Vec::new(),
+            section: None,
+            view_style: None,
+            extra: Default::default(),
+            geo: None,
+        };
+        let (mut report, _) = kernel::Document::new().ingest(scene, vec![]).unwrap();
+        report.skipped.push(kernel::SkippedMesh {
+            name: "warped".to_string(),
+            reason: "face 0 is not planar".to_string(),
+            code: kernel::SKIP_SPLIT_TOO_COMPLEX,
+        });
+        report.skipped.push(kernel::SkippedMesh {
+            name: "other".to_string(),
+            reason: "something else".to_string(),
+            code: "",
+        });
+        let json = super::skipped_json(&report);
+        assert_eq!(
+            json,
+            serde_json::json!([
+                { "name": "warped", "reason": "face 0 is not planar", "code": "split_too_complex" },
+                { "name": "other", "reason": "something else" },
+            ])
+        );
+        for (entry, s) in json.as_array().unwrap().iter().zip(&report.skipped) {
+            assert_eq!(*entry, api::skipped_mesh_json(s));
+        }
+    }
 }
 
 /// The app's length format name as the units a `.skp` opens in.
@@ -1205,12 +1276,6 @@ fn insert_report_to_js(report: &kernel::InsertReport) -> JsValue {
     );
     let drawn = js_sys::JSON::parse(&drawn.to_string()).unwrap_or(JsValue::NULL);
     Reflect::set(&js, &JsValue::from_str("drawn"), &drawn).unwrap();
-    Reflect::set(
-        &js,
-        &JsValue::from_str("drawingUnchanged"),
-        &JsValue::from_bool(report.drawing_unchanged),
-    )
-    .unwrap();
     js.into()
 }
 
@@ -1787,7 +1852,7 @@ impl Scene {
         hidden
             .instances
             .extend(hidden_instances.iter().map(|&h| instance_id(h)));
-        let doc_items = softrender::document_items_hiding(&self.doc, &hidden);
+        let doc_items = softrender::document_geometry_hiding(&self.doc, &hidden);
         let items: Vec<hlr::Item> = doc_items
             .iter()
             .map(|it| hlr::Item {
@@ -2273,7 +2338,8 @@ fn parse_vec3(v: &serde_json::Value, what: &str) -> Result<kernel::Vec3, JsError
 #[wasm_bindgen]
 pub fn item_ghost_mesh(bytes: &[u8]) -> Result<GhostMeshJs, JsError> {
     let doc = Document::load(bytes).map_err(|e| JsError::new(&api_err(&e, &e).0))?;
-    let items = softrender::document_items(&doc);
+    let items =
+        softrender::document_geometry_hiding(&doc, &softrender::HiddenLeaves::of_document(&doc));
     let mut positions: Vec<f32> = Vec::new();
     let mut normals: Vec<f32> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
@@ -2858,6 +2924,42 @@ impl RegionOffsetJs {
     }
 }
 
+/// What [`Scene::push_pull_verdict`] says about a Push/Pull before the click:
+/// whether the push is blocked, and if so its error code and the sentence
+/// the person reads.
+#[wasm_bindgen]
+pub struct PushPullVerdictJs {
+    blocked: Option<(String, String)>,
+    same_from: f64,
+}
+
+#[wasm_bindgen]
+impl PushPullVerdictJs {
+    /// True when the push at this distance has no valid result and commits
+    /// nothing.
+    pub fn blocked(&self) -> bool {
+        self.blocked.is_some()
+    }
+    /// The error code of a blocked push (`TouchingHolesThrough` or
+    /// `NonManifoldResult`), else
+    /// `undefined`.
+    pub fn code(&self) -> Option<String> {
+        self.blocked.as_ref().map(|(c, _)| c.clone())
+    }
+    /// The sentence that says why a blocked push cannot be made, else
+    /// `undefined`.
+    pub fn reason(&self) -> Option<String> {
+        self.blocked.as_ref().map(|(_, r)| r.clone())
+    }
+    /// The distance (the object's own units, unsigned) from which on every
+    /// push or pull of the same sign has this same verdict: how far the
+    /// sweep must go to leave nothing of the object beyond its end. `NaN`
+    /// for an unknown object or face.
+    pub fn same_from(&self) -> f64 {
+        self.same_from
+    }
+}
+
 /// What `push_pull` did. A normal translate carries a [`kernel::PushPullReport`]
 /// (`inner`); a **through-cut** ( — push past the opposite wall becomes a
 /// subtract) instead carries the resulting object handles in `through`, since
@@ -3082,6 +3184,7 @@ pub struct FacePickJs {
     object: u64,
     face: u64,
     instance: Option<u64>,
+    occurrence: u32,
     depth: f64,
 }
 
@@ -3102,6 +3205,15 @@ impl FacePickJs {
     /// geometry; `undefined` for a world object.
     pub fn instance(&self) -> Option<u64> {
         self.instance
+    }
+
+    /// Which placement of the picked member inside `instance` was hit: the
+    /// index among all of the member's placements in the instance's
+    /// definition, hidden ones counted (a table's four legs are 0..3). Pass
+    /// it as the `occurrence` of `follow_me_around_instance_face`. 0 for a
+    /// world object.
+    pub fn occurrence(&self) -> u32 {
+        self.occurrence
     }
 
     /// Ray-distance (meters) from the ray origin to the hit. Lets a caller
@@ -3434,6 +3546,37 @@ impl SnapJs {
             .map(|i| i.data().as_ffi())
     }
 
+    /// Set on a snap of a detached sketch edge whose edge tied an Object
+    /// edge in this query; the point lies on the Object edge named here.
+    /// Also set on a detached-sketch Endpoint snap that lies on an Object
+    /// edge (within the tie depth). Never set on an ordinary sketch's
+    /// endpoint on its own provenance, or under an axis lock.
+    /// `undefined` on every other snap. Read with `yielded_element` /
+    /// `yielded_instance`.
+    pub fn yielded_object(&self) -> Option<u64> {
+        self.snap
+            .yielded_object_edge
+            .map(|s| s.object.data().as_ffi())
+    }
+
+    /// The edge handle of the Object edge beneath a twin; see
+    /// `yielded_object`.
+    pub fn yielded_element(&self) -> Option<u64> {
+        self.snap.yielded_object_edge.and_then(|s| match s.element {
+            ElementRef::Edge(e) => Some(e.data().as_ffi()),
+            _ => None,
+        })
+    }
+
+    /// The placing instance of the Object edge beneath a twin, if it is
+    /// instanced geometry; see `yielded_object`.
+    pub fn yielded_instance(&self) -> Option<u64> {
+        self.snap
+            .yielded_object_edge
+            .and_then(|s| s.instance)
+            .map(|i| i.data().as_ffi())
+    }
+
     /// Source element handle: within the object for Object provenance, or
     /// the sketch-edge handle for sketch provenance (see `element_kind`).
     pub fn element(&self) -> Option<u64> {
@@ -3613,6 +3756,10 @@ pub struct Scene {
     /// while set, inference snaps and locks to them instead of the
     /// document's drawing axes. Window state, never saved or undone.
     context_axes: Option<kernel::AxesFrame>,
+    /// How many sketches have been registered with the inference scene by
+    /// the visibility paths ([`Scene::reregister_shown_sketches`] and the
+    /// per-group refresh). Observed only by the sync specs.
+    sketch_registrations: u64,
     /// Whether the innermost open session frame's own drawing
     /// ([`Document::session_frame_sketches`]) is in the editing scope the
     /// sketch picks favor — the `frame_sketches` argument of
@@ -3981,8 +4128,14 @@ impl Scene {
     }
 
     fn refresh_active_definition_inference(&mut self) {
-        for sid in self.active_inference_sketches.drain(..) {
-            self.inference.remove_sketch(sid);
+        let drained: Vec<SketchId> = std::mem::take(&mut self.active_inference_sketches);
+        for sid in drained {
+            // A drained sketch that is a world sketch again (an undo
+            // returned it from the definition) was just registered at its
+            // world place by `reconcile`; registering it again replaces the
+            // posed candidates with those instead of leaving it unsnappable.
+            // A definition's sketch is only removed, and re-posed below.
+            self.inference.register_sketch(&self.doc, sid);
         }
         let Some(instance) = self.active_inference_instance else {
             return;
@@ -3998,6 +4151,11 @@ impl Scene {
             return;
         };
         for sid in self.doc.def_member_sketches(component).unwrap_or_default() {
+            // Same filter as `component_member_sketches`: a drawing on a
+            // hidden tag is not drawn in any placement, so it does not snap.
+            if self.doc.sketch_tags_hidden(sid) {
+                continue;
+            }
             let Some(source) = self.doc.sketch(sid) else {
                 continue;
             };
@@ -4023,6 +4181,8 @@ impl Scene {
                 }
             }
             self.inference.add_sketch_edges(sid, &segments);
+            // `add_sketch_edges` clears the mark with `remove_sketch`.
+            self.inference.set_sketch_detached(sid, source.detached());
             self.inference.add_sketch_vertices(sid, &vertices);
             if let Some(scale) = pose.similarity_scale() {
                 let rims: Vec<SketchCurveRim> = source
@@ -4170,6 +4330,7 @@ impl Scene {
             active_inference_instance: None,
             active_inference_sketches: Vec::new(),
             context_axes: None,
+            sketch_registrations: 0,
             pick_scope_frame_sketches: false,
             api_connections: std::collections::HashMap::new(),
             api_registry: api::Registry::protocol_1(),
@@ -4463,7 +4624,15 @@ impl Scene {
         let calls = recording::pop_buffer();
         let ended = self.doc.end_compound(top.kernel_token);
         self.full_resync();
-        let outcome = ended.map_err(doc_err)?;
+        let outcome = match ended {
+            Ok(outcome) => outcome,
+            Err(e) => {
+                // The refusal restored the document as at begin; the view
+                // mirrors go back with it.
+                self.restore_view_mirrors(top.selection_at_begin, top.isolation_at_begin);
+                return Err(doc_err(e));
+            }
+        };
         // Recorded whether or not an undo entry landed: a compound whose
         // children were only registry writes (a material, a tag) still
         // changed the document.
@@ -4510,16 +4679,28 @@ impl Scene {
         recording::pop_buffer();
         self.doc.abort_compound(top.kernel_token).map_err(doc_err)?;
         self.full_resync();
-        if self.ui_selection != top.selection_at_begin {
-            self.ui_selection = top.selection_at_begin;
+        self.restore_view_mirrors(top.selection_at_begin, top.isolation_at_begin);
+        Ok(())
+    }
+
+    /// Puts the selection and isolation mirrors back to what they were at a
+    /// compound's begin, and queues the view directives that show them again
+    /// for each that differed.
+    fn restore_view_mirrors(
+        &mut self,
+        selection: Vec<live::UiSelectionEntry>,
+        isolation: Option<Vec<live::UiIsolationEntry>>,
+    ) {
+        if self.ui_selection != selection {
+            self.ui_selection = selection;
             self.pending_view_directives
                 .push(live::ViewDirective::Selection {
                     entries: self.ui_selection.clone(),
                     mode: "replace".to_string(),
                 });
         }
-        if self.ui_isolation != top.isolation_at_begin {
-            self.ui_isolation = top.isolation_at_begin;
+        if self.ui_isolation != isolation {
+            self.ui_isolation = isolation;
             self.pending_view_directives.push(match &self.ui_isolation {
                 Some(entries) => live::ViewDirective::Isolate {
                     entries: entries.clone(),
@@ -4528,7 +4709,6 @@ impl Scene {
                 None => live::ViewDirective::ClearIsolation,
             });
         }
-        Ok(())
     }
 
     fn api_dispatch_tagged(
@@ -6644,7 +6824,12 @@ impl Scene {
     /// (design §2e): the definition face's loop rides the instance's pose
     /// into world space and the profile region sweeps around it. The
     /// instance and its definition are untouched; a reflected pose
-    /// refuses typed.
+    /// refuses typed. `occurrence` names which placement of the leaf inside
+    /// the instance's definition to sweep around (the `FacePickJs`
+    /// `occurrence` of the pick; index over all of the member's placements,
+    /// hidden ones counted); omitted, a leaf placed at one pose resolves and
+    /// a repeated one refuses typed.
+    #[allow(clippy::too_many_arguments)]
     pub fn follow_me_around_instance_face(
         &mut self,
         sketch: u64,
@@ -6653,6 +6838,7 @@ impl Scene {
         path_object: u64,
         path_face: u64,
         stop_len: Option<f64>,
+        occurrence: Option<u32>,
     ) -> Result<u64, ApiError> {
         self.ensure_not_busy()?;
         self.follow_me_around_instance_face_opts(
@@ -6663,6 +6849,7 @@ impl Scene {
             path_face,
             stop_len,
             kernel::SweepOptions::default(),
+            occurrence,
         )
     }
 
@@ -6678,6 +6865,7 @@ impl Scene {
         path_face: u64,
         stop_len: Option<f64>,
         opts: kernel::SweepOptions,
+        occurrence: Option<u32>,
     ) -> Result<u64, ApiError> {
         self.ensure_not_busy()?;
         let region_id = SketchRegionId::from(KeyData::from_ffi(region));
@@ -6685,6 +6873,7 @@ impl Scene {
             instance: InstanceId::from(KeyData::from_ffi(instance)),
             object: object_id(path_object),
             face: FaceId::from(KeyData::from_ffi(path_face)),
+            occurrence,
         };
         let sid = sketch_id(sketch);
         let (id, change) = self
@@ -6703,6 +6892,7 @@ impl Scene {
             twist,
             end_scale,
             stations,
+            occurrence,
         });
         Ok(id.data().as_ffi())
     }
@@ -9602,9 +9792,14 @@ impl Scene {
     pub fn set_tag_hidden(&mut self, path: String, hidden: bool) -> Result<(), ApiError> {
         self.ensure_not_busy()?;
         let segments: Vec<String> = path.split('/').map(str::to_string).collect();
+        let changed = self.doc.tag_hidden(&segments) != hidden;
         self.doc.set_tag_hidden(segments, hidden);
-        // A guide hides with its tags: what snaps follows at once.
-        self.reregister_guides();
+        // A guide or a drawing hides with its tags: what snaps follows at
+        // once. A toggle to the value the tag already has changes nothing.
+        if changed {
+            self.reregister_guides();
+            self.reregister_shown_sketches();
+        }
         recording::record(recording::RecordedCall::SetTagHidden { path, hidden });
         Ok(())
     }
@@ -9733,6 +9928,23 @@ impl Scene {
         .to_string()
     }
 
+    /// What Hew changed while opening the current file, as JSON with exactly
+    /// two number keys: `{ "groups_untangled": n, "items_in_two_groups": n }`.
+    /// `groups_untangled` counts the group member entries the load removed
+    /// to break groups nested inside themselves; `items_in_two_groups`
+    /// counts the items (objects, groups, instances) the file listed in two
+    /// groups at once, or twice in one, that the load kept in one group only
+    /// (`docs/dev/HEW_FILE_FORMAT.md` §4.4). Both are 0 for a clean file, a
+    /// new document, and a file saved after such a load. Session-only: set
+    /// by [`Scene::load`], never saved, unchanged by edits. Read-only.
+    pub fn load_notes_json(&self) -> String {
+        serde_json::json!({
+            "groups_untangled": self.doc.groups_untangled_on_load(),
+            "items_in_two_groups": self.doc.items_in_two_groups_on_load(),
+        })
+        .to_string()
+    }
+
     /// Removes the leftover data `newer_data_json` lists
     /// (future-proof-files D27) and marks the document changed. Not
     /// undoable. Returns how many items were removed; with none, nothing
@@ -9816,7 +10028,15 @@ impl Scene {
     ) -> Result<(), ApiError> {
         self.ensure_not_busy()?;
         let node = node_id(kind, id)?;
+        let changed = self.doc.node_user_hidden(node) != hidden;
         self.doc.set_node_user_hidden(node, hidden);
+        // A hidden group's drawing stops snapping at once. Only the
+        // sketches the group (or a group inside it) holds change, and only
+        // when the flag did: a batch of toggles costs the drawings it
+        // touches, not every drawing once per toggle.
+        if kind == 1 && changed {
+            self.reregister_group_sketches(id);
+        }
         recording::record(recording::RecordedCall::SetNodeUserHidden { kind, id, hidden });
         Ok(())
     }
@@ -11230,6 +11450,82 @@ impl Scene {
         Some(vec![a.x, a.y, a.z, b.x, b.y, b.z])
     }
 
+    /// Whether pushing `face` of `object` by `distance` is blocked before the
+    /// click: a read-only dry run of [`Scene::push_pull`]
+    /// ([`kernel::Document::push_pull_check`]) that changes nothing and
+    /// records nothing. Two cases block: a push all the way through that
+    /// would make two holes touch along a line (`TouchingHolesThrough`),
+    /// and a push short of the far side that would leave a sliver joined
+    /// to the solid only along lines (`NonManifoldResult`). `object` may be a component member, named
+    /// by its own handle. Every other answer, refusals included, is
+    /// unblocked: the push itself reports those as before.
+    ///
+    /// # Errors
+    /// None today: an unknown object or face is an unblocked verdict.
+    pub fn push_pull_verdict(
+        &self,
+        object: u64,
+        face: u64,
+        distance: f64,
+    ) -> Result<PushPullVerdictJs, ApiError> {
+        let face_id = FaceId::from(KeyData::from_ffi(face));
+        let blocked = match self
+            .doc
+            .push_pull_check(object_id(object), face_id, distance)
+        {
+            Err(e @ kernel::PushPullError::TouchingHolesThrough) => {
+                let code = format!("{e:?}");
+                let reason = api::refusal::explanation_for(&api::refusal::snake_case(&code))
+                    .map_or_else(|| e.to_string(), str::to_owned);
+                Some((code, reason))
+            }
+            // A cylinder wall's push offsets the wall; the check refuses a
+            // rim that would touch another loop at a point neither holds.
+            // That is the offset's own refusal, with its own sentence, never
+            // the sliver's. A sub-face drawn on a wall facet, or a blend
+            // facet, is not a wall offset: the kernel judges it as the push
+            // it is.
+            Err(e @ kernel::PushPullError::NonManifoldResult)
+                if self.doc.object(object_id(object)).is_some_and(|o| {
+                    o.faces().get(face_id).is_some_and(|f| {
+                        matches!(f.surface, Some(kernel::SurfaceRef::Cylinder { .. }))
+                            && o.blend_of_face(face_id).is_none()
+                            && !o.is_flat_sub_face(face_id)
+                    })
+                }) =>
+            {
+                let code = format!("{e:?}");
+                let reason = api::refusal::explanation_for(&api::refusal::snake_case(&code))
+                    .map_or_else(|| e.to_string(), str::to_owned);
+                Some((code, reason))
+            }
+            // Short of the far side the check refuses only the sliver a
+            // blind sweep would leave beside a hole; its copy is the
+            // `NonManifoldResult/sliver` entry of the UI table.
+            Err(e @ kernel::PushPullError::NonManifoldResult)
+                if self
+                    .doc
+                    .object(object_id(object))
+                    .is_some_and(|o| !o.push_pull_overshoots(face_id, distance)) =>
+            {
+                let code = format!("{e:?}");
+                let reason = api::refusal::explanation_for(&format!(
+                    "{}/sliver",
+                    api::refusal::snake_case(&code)
+                ))
+                .map_or_else(|| e.to_string(), str::to_owned);
+                Some((code, reason))
+            }
+            _ => None,
+        };
+        let same_from = self
+            .doc
+            .object(object_id(object))
+            .and_then(|o| o.push_pull_reach(face_id, distance))
+            .unwrap_or(f64::NAN);
+        Ok(PushPullVerdictJs { blocked, same_from })
+    }
+
     /// Push/pull a face (recorded in the object's undo history). A flat imprinted
     /// sub-face (drawn inside an Object) auto-routes to wall-generating
     /// extrude (boss/recess); any other face uses the translate-mode push/pull.
@@ -11791,6 +12087,7 @@ impl Scene {
                 object: source.object.data().as_ffi(),
                 face: f.data().as_ffi(),
                 instance: source.instance.map(|i| i.data().as_ffi()),
+                occurrence: source.occurrence,
                 depth,
             }),
             // pick_face only ever yields faces; anything else is a bug.
@@ -11811,16 +12108,31 @@ impl Scene {
     /// With an editing scope set ([`Scene::set_pick_scope`]), Shaded or
     /// X-ray, a sketch inside the scope wins over a nearer one outside it,
     /// as [`Scene::pick_face`] does for faces. Wireframe ignores the scope.
-    pub fn pick_sketch(&self, ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64) -> Option<u64> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn pick_sketch(
+        &self,
+        ox: f64,
+        oy: f64,
+        oz: f64,
+        dx: f64,
+        dy: f64,
+        dz: f64,
+        world_radius: Option<f64>,
+    ) -> Option<u64> {
+        let (aperture, mode) = sketch_pick_tolerance(world_radius);
         let ray = PickRay {
             origin: Point3::new(ox, oy, oz),
             direction: kernel::Vec3::new(dx, dy, dz),
         };
         let scope = self.sketch_pick_scope();
         self.inference
-            .pick_sketch_edge_preferring(&ray, SKETCH_PICK_APERTURE, &|s| {
-                scope.as_ref().is_some_and(|sc| sc.contains(s))
-            })
+            .pick_sketch_edge_tied_in(
+                &ray,
+                aperture,
+                mode,
+                &|s| scope.as_ref().is_some_and(|sc| sc.contains(s)),
+                &|s| self.doc.sketch(s).is_some_and(kernel::Sketch::detached),
+            )
             .map(|(id, _)| id.data().as_ffi())
     }
 
@@ -11828,6 +12140,7 @@ impl Scene {
     /// ranking as `pick_sketch`), returning both the owning sketch and the
     /// edge — the Select tool's per-edge pick. `undefined` on a miss. Scoped
     /// like [`Scene::pick_sketch`].
+    #[allow(clippy::too_many_arguments)]
     pub fn pick_sketch_edge(
         &self,
         ox: f64,
@@ -11836,16 +12149,22 @@ impl Scene {
         dx: f64,
         dy: f64,
         dz: f64,
+        world_radius: Option<f64>,
     ) -> Option<SketchEdgePickJs> {
+        let (aperture, mode) = sketch_pick_tolerance(world_radius);
         let ray = PickRay {
             origin: Point3::new(ox, oy, oz),
             direction: kernel::Vec3::new(dx, dy, dz),
         };
         let scope = self.sketch_pick_scope();
         self.inference
-            .pick_sketch_edge_preferring(&ray, SKETCH_PICK_APERTURE, &|s| {
-                scope.as_ref().is_some_and(|sc| sc.contains(s))
-            })
+            .pick_sketch_edge_tied_in(
+                &ray,
+                aperture,
+                mode,
+                &|s| scope.as_ref().is_some_and(|sc| sc.contains(s)),
+                &|s| self.doc.sketch(s).is_some_and(kernel::Sketch::detached),
+            )
             .and_then(|(sid, eid)| {
                 let sketch = self.doc.sketch(sid)?;
                 let edge = sketch.edges().get(eid)?;
@@ -11939,6 +12258,7 @@ impl Scene {
                 object: source.object.data().as_ffi(),
                 face: f.data().as_ffi(),
                 instance: source.instance.map(|i| i.data().as_ffi()),
+                occurrence: source.occurrence,
                 depth,
             }),
             _ => None,
@@ -11975,6 +12295,14 @@ impl SketchPickScope<'_> {
 }
 
 impl Scene {
+    /// Sketches the visibility paths have registered so far (test
+    /// observation, not part of the JS surface): two reads around an
+    /// operation say how much drawing it registered again.
+    #[doc(hidden)]
+    pub fn sketch_registration_count(&self) -> u64 {
+        self.sketch_registrations
+    }
+
     /// The sketch membership test for the sketch picks, when they are
     /// scoped: wherever faces are targets ([`FacePolicy::Opaque`] and
     /// [`FacePolicy::SeeThrough`], as for [`Scene::pick_face`]) with an
@@ -12012,9 +12340,26 @@ impl Scene {
         let dir = kernel::Vec3::new(dx, dy, dz);
         let mut best: Option<(f64, f64, SketchId, SketchRegionId)> = None;
         let mut best_in_scope: Option<(f64, f64, SketchId, SketchRegionId)> = None;
-        let beats = |best: &Option<(f64, f64, SketchId, SketchRegionId)>, t: f64, area: f64| {
-            best.is_none_or(|(best_t, best_area, _, _)| {
-                t < best_t || ((t - best_t).abs() < kernel::tol::PLANE_DIST && area < best_area)
+        // A tie (depths within `PICK_TIE_DEPTH`, float noise between two
+        // draws) goes to a detached sketch over a non-detached one, then to
+        // the smaller region; between equals the first visited stays.
+        let beats = |best: &Option<(f64, f64, SketchId, SketchRegionId)>,
+                     t: f64,
+                     area: f64,
+                     sid: SketchId| {
+            let detached = |s: SketchId| self.doc.sketch(s).is_some_and(kernel::Sketch::detached);
+            best.is_none_or(|(best_t, best_area, best_sid, _)| {
+                let tie =
+                    (t - best_t).abs() <= kernel::tol::PLANE_DIST.max(::inference::PICK_TIE_DEPTH);
+                // Coincident shapes (same depth, same area within float
+                // noise) go to the detached one; a clearly smaller region
+                // still wins whatever it is.
+                let same_area =
+                    (area - best_area).abs() <= 1e-9 * area.abs().max(best_area.abs()).max(1.0);
+                if tie && same_area && detached(sid) != detached(best_sid) {
+                    return detached(sid);
+                }
+                t < best_t || (tie && area < best_area)
             })
         };
         for sid in self.doc.visible_sketch_ids() {
@@ -12039,10 +12384,10 @@ impl Scene {
                     continue;
                 }
                 let area = sketch.region_area(rid).unwrap_or(f64::INFINITY);
-                if beats(&best, t, area) {
+                if beats(&best, t, area, sid) {
                     best = Some((t, area, sid, rid));
                 }
-                if beats(&best_in_scope, t, area) && scope.is_some_and(|sc| sc.contains(sid)) {
+                if beats(&best_in_scope, t, area, sid) && scope.is_some_and(|sc| sc.contains(sid)) {
                     best_in_scope = Some((t, area, sid, rid));
                 }
             }
@@ -12072,6 +12417,24 @@ impl Scene {
             })
             .filter_map(|i| Some((i, self.doc.instance_pose(i)?, self.doc.instance_def(i)?)))
             .collect()
+    }
+}
+
+/// Within each run of ranked hits that tie with the run's first, moves the
+/// hits `wins` accepts ahead of the rest, keeping the order otherwise (a
+/// stable partition, so the winner is the same on every call).
+fn promote_detached_ties<T>(
+    hits: &mut [T],
+    tied: impl Fn(&T, &T) -> bool,
+    wins: impl Fn(&T) -> bool,
+) {
+    let mut start = 0;
+    while start < hits.len() {
+        let end = (start + 1..hits.len())
+            .find(|&k| !tied(&hits[start], &hits[k]))
+            .unwrap_or(hits.len());
+        hits[start..end].sort_by_key(|h| !wins(h));
+        start = end;
     }
 }
 
@@ -12127,6 +12490,7 @@ fn ray_meets_posed_box(
     (lo, hi): (Point3, Point3),
     pose: &Transform,
     aperture: f64,
+    mode: ApertureMode,
 ) -> bool {
     let mut wlo = [f64::INFINITY; 3];
     let mut whi = [f64::NEG_INFINITY; 3];
@@ -12143,7 +12507,10 @@ fn ray_meets_posed_box(
         }
         reach = reach.max((p - origin).length());
     }
-    let margin = reach * trig::tan(aperture) + kernel::tol::POINT_MERGE;
+    let margin = match mode {
+        ApertureMode::Cone => reach * trig::tan(aperture),
+        ApertureMode::Cylinder => aperture,
+    } + kernel::tol::POINT_MERGE;
     let o = [origin.x, origin.y, origin.z];
     let d = [dir.x, dir.y, dir.z];
     let (mut t0, mut t1) = (0.0_f64, f64::INFINITY);
@@ -12226,8 +12593,18 @@ impl Scene {
                     continue;
                 }
                 let area = sketch.region_area(rid).unwrap_or(f64::INFINITY);
-                if best.is_none_or(|(best_t, best_area, _, _)| {
-                    t < best_t || ((t - best_t).abs() < kernel::tol::PLANE_DIST && area < best_area)
+                // Detached wins a tie, as in the world pick.
+                let detached =
+                    |s: SketchId| self.doc.sketch(s).is_some_and(kernel::Sketch::detached);
+                if best.is_none_or(|(best_t, best_area, best_sid, _)| {
+                    let tie = (t - best_t).abs()
+                        <= kernel::tol::PLANE_DIST.max(::inference::PICK_TIE_DEPTH);
+                    let same_area =
+                        (area - best_area).abs() <= 1e-9 * area.abs().max(best_area.abs()).max(1.0);
+                    if tie && same_area && detached(sid) != detached(best_sid) {
+                        return detached(sid);
+                    }
+                    t < best_t || (tie && area < best_area)
                 }) {
                     best = Some((t, area, sid, rid));
                 }
@@ -12262,7 +12639,9 @@ impl Scene {
         dx: f64,
         dy: f64,
         dz: f64,
+        world_radius: Option<f64>,
     ) -> Option<SketchEdgePickJs> {
+        let (aperture, mode) = sketch_pick_tolerance(world_radius);
         let iid = instance_id(instance);
         let pose = self.doc.instance_pose(iid)?;
         let component = self.doc.instance_def(iid)?;
@@ -12289,7 +12668,9 @@ impl Scene {
             local.add_sketch(sid, &segments);
         }
         local
-            .pick_sketch_edge(&ray, SKETCH_PICK_APERTURE)
+            .pick_sketch_edge_tied_in(&ray, aperture, mode, &|_| false, &|s| {
+                self.doc.sketch(s).is_some_and(kernel::Sketch::detached)
+            })
             .and_then(|(sid, eid)| {
                 let sketch = self.doc.sketch(sid)?;
                 let edge = sketch.edges().get(eid)?;
@@ -12337,6 +12718,7 @@ impl Scene {
     /// of the line the cone ranked it by (its smallest angle from the ray,
     /// always in front of the eye) with that point's depth along the
     /// normalized ray. Empty on a miss. Never throws. Read-only.
+    #[allow(clippy::too_many_arguments)]
     pub fn pick_instance_sketch_edge(
         &self,
         ox: f64,
@@ -12345,7 +12727,9 @@ impl Scene {
         dx: f64,
         dy: f64,
         dz: f64,
+        world_radius: Option<f64>,
     ) -> InstanceSketchHitsJs {
+        let (aperture, mode) = sketch_pick_tolerance(world_radius);
         let mut out = InstanceSketchHitsJs::default();
         if !self.doc.has_definition_drawing() {
             return out;
@@ -12359,18 +12743,25 @@ impl Scene {
         // the one in front wins (the snap ranking's rule): a bucket is an
         // integer, so the order is total and a hair of pose noise between
         // two placements never decides it.
-        let tie = SKETCH_PICK_APERTURE * inference::RANK_TIE_FRACTION;
+        let tie = aperture * inference::RANK_TIE_FRACTION;
         // (angle bucket, depth, placement, sketch, cone point): every line
         // in the cone, at the point and depth it ranks by.
-        type Hit = (i64, f64, InstanceId, SketchId, Point3);
+        type Hit = (i64, f64, InstanceId, SketchId, Point3, f64);
         let rank = |x: &Hit, y: &Hit| x.0.cmp(&y.0).then(x.1.total_cmp(&y.1));
+        // A tie (angle and depth within the world pick's windows) goes to
+        // a detached sketch; among equals the walk order stays.
+        let detached = |s: SketchId| self.doc.sketch(s).is_some_and(kernel::Sketch::detached);
+        let tied = |x: &Hit, y: &Hit| {
+            (x.5 - y.5).abs() <= inference::PICK_TIE_ANGLE
+                && (x.1 - y.1).abs() <= inference::PICK_TIE_DEPTH
+        };
         let mut ranked: Vec<Hit> = Vec::new();
         for (root, pose, def) in self.instance_sketch_roots() {
             let entry = lines.get(&self.doc, def);
             let Some(bounds) = entry.bounds else {
                 continue;
             };
-            if !ray_meets_posed_box(origin, unit, bounds, &pose, SKETCH_PICK_APERTURE) {
+            if !ray_meets_posed_box(origin, unit, bounds, &pose, aperture, mode) {
                 continue;
             }
             let mut hits: Vec<Hit> = Vec::new();
@@ -12382,27 +12773,24 @@ impl Scene {
                 for (_, edge) in sketch.edges().iter() {
                     let a = to_world.apply_point(sketch.vertices()[edge.from].position);
                     let b = to_world.apply_point(sketch.vertices()[edge.to].position);
-                    let Some((point, ang, depth)) = inference::segment_cone_hit(
-                        origin,
-                        unit,
-                        a,
-                        b,
-                        SKETCH_PICK_APERTURE,
-                        ApertureMode::Cone,
-                    ) else {
+                    let Some((point, ang, depth)) =
+                        inference::segment_cone_hit(origin, unit, a, b, aperture, mode)
+                    else {
                         continue;
                     };
                     let bucket = inference::rank_distance_bucket(ang, tie);
-                    hits.push((bucket, depth, root, sid, point));
+                    hits.push((bucket, depth, root, sid, point, ang));
                 }
             }
             hits.sort_by(rank);
+            promote_detached_ties(&mut hits, tied, |h| detached(h.3));
             hits.truncate(INSTANCE_PICK_HITS_PER_PLACEMENT);
             ranked.extend(hits);
         }
         // Stable: equal ranks keep their placement's walk order.
         ranked.sort_by(rank);
-        for (_, depth, root, sid, point) in ranked {
+        promote_detached_ties(&mut ranked, tied, |h| detached(h.3));
+        for (_, depth, root, sid, point, _) in ranked {
             out.push(root, sid, depth, point);
         }
         out
@@ -12460,6 +12848,13 @@ impl Scene {
                 start = end;
             }
         };
+        let detached = |s: SketchId| self.doc.sketch(s).is_some_and(kernel::Sketch::detached);
+        // Coincident fills (same depth, same area within float noise) are
+        // a tie, which a detached sketch wins, as in the world pick.
+        let tied = |x: &Hit, y: &Hit| {
+            (x.0 - y.0).abs() <= kernel::tol::PLANE_DIST.max(inference::PICK_TIE_DEPTH)
+                && (x.1 - y.1).abs() <= 1e-9 * x.1.abs().max(y.1.abs()).max(1.0)
+        };
         let mut lines = DefLinesMemo::default();
         // (depth, world area, placement, sketch, world point): one per
         // sketch whose fill the ray enters, its smallest region there.
@@ -12470,7 +12865,7 @@ impl Scene {
             let Some(bounds) = entry.bounds else {
                 continue;
             };
-            if !ray_meets_posed_box(origin, unit, bounds, &pose, 0.0) {
+            if !ray_meets_posed_box(origin, unit, bounds, &pose, 0.0, ApertureMode::Cone) {
                 continue;
             }
             let mut hits: Vec<Hit> = Vec::new();
@@ -12515,10 +12910,12 @@ impl Scene {
                 }
             }
             rank(&mut hits);
+            promote_detached_ties(&mut hits, tied, |h| detached(h.3));
             hits.truncate(INSTANCE_PICK_HITS_PER_PLACEMENT);
             ranked.extend(hits);
         }
         rank(&mut ranked);
+        promote_detached_ties(&mut ranked, tied, |h| detached(h.3));
         for (depth, _, root, sid, point) in ranked {
             out.push(root, sid, depth, point);
         }
@@ -12568,6 +12965,7 @@ impl Scene {
     /// would be unhittable). Returns the sketch, the vertex handle to drag, and
     /// its world position, or `undefined` if no vertex is within the aperture.
     /// Scoped like [`Scene::pick_sketch`].
+    #[allow(clippy::too_many_arguments)]
     pub fn pick_sketch_vertex(
         &self,
         ox: f64,
@@ -12576,16 +12974,22 @@ impl Scene {
         dx: f64,
         dy: f64,
         dz: f64,
+        world_radius: Option<f64>,
     ) -> Option<SketchVertexPickJs> {
+        let (aperture, mode) = sketch_pick_tolerance(world_radius);
         let ray = PickRay {
             origin: Point3::new(ox, oy, oz),
             direction: kernel::Vec3::new(dx, dy, dz),
         };
         let scope = self.sketch_pick_scope();
         self.inference
-            .pick_sketch_vertex_preferring(&ray, SKETCH_PICK_APERTURE, &|s| {
-                scope.as_ref().is_some_and(|sc| sc.contains(s))
-            })
+            .pick_sketch_vertex_tied_in(
+                &ray,
+                aperture,
+                mode,
+                &|s| scope.as_ref().is_some_and(|sc| sc.contains(s)),
+                &|s| self.doc.sketch(s).is_some_and(kernel::Sketch::detached),
+            )
             .map(|(sid, vid, pos)| SketchVertexPickJs {
                 sketch: sid.data().as_ffi(),
                 vertex: vid.data().as_ffi(),
@@ -12626,11 +13030,53 @@ impl Scene {
         self.doc
             .set_view_hidden_objects(self.hidden_objects.iter().copied());
 
-        // Rebuild inference registration to match the new sets. Guides and
-        // sketches are unaffected by visibility sets and survive it.
+        // Rebuild inference registration to match the new sets. The app
+        // pushes the sets after every user hide, tag toggle and Scene, so
+        // the drawing a hidden group holds is re-synced here too. Guides
+        // are unaffected by visibility sets and survive it.
         self.inference
             .reregister_solids(&self.doc, &self.hidden_objects, &self.hidden_instances);
+        self.reregister_shown_sketches();
+    }
+
+    /// Snap registration for every sketch, after anything that changes
+    /// which sketches are shown outside a `DocChange` (a node hidden or
+    /// shown, a tag toggled, a Scene applied): a sketch hidden by its tags
+    /// or a holding group is not a snap target, a shown one is.
+    pub(crate) fn reregister_shown_sketches(&mut self) {
+        self.sketch_registrations += self.doc.visible_sketch_ids().len() as u64;
+        self.inference.reregister_sketches(&self.doc);
+        // The clear also dropped the active instance's posed drawing.
+        self.active_inference_sketches.clear();
         self.refresh_active_definition_inference();
+    }
+
+    /// Registers again just the sketches drawn into group `group` or a group
+    /// inside it, after its user-hidden flag changed: nothing else's
+    /// visibility moved. A group with no drawing in it costs nothing.
+    fn reregister_group_sketches(&mut self, group: u64) {
+        let Ok(NodeId::Group(root)) = node_id(1, group) else {
+            return;
+        };
+        let held: Vec<SketchId> = self
+            .doc
+            .sketch_ids()
+            .into_iter()
+            .filter(|&s| {
+                let mut at = self.doc.sketch_owner_group(s);
+                while let Some(g) = at {
+                    if g == root {
+                        return true;
+                    }
+                    at = self.doc.node_parent(NodeId::Group(g));
+                }
+                false
+            })
+            .collect();
+        for sid in held {
+            self.sketch_registrations += 1;
+            self.inference.register_sketch(&self.doc, sid);
+        }
     }
 
     // ------------------------------------------------------- materials
@@ -14181,8 +14627,9 @@ impl Scene {
     /// Import COLLADA bytes (+ host-resolved images) into the current document.
     /// Additive: existing geometry is untouched. Returns the `ImportReport` as a
     /// JS object with fields:
-    ///   `{ objects_created, watertight, leaky, skipped: [{name, reason}],
-    ///      textures_missing: [string], warnings: [string] }`.
+    ///   `{ objects_created, watertight, leaky, faces_split,
+    ///      skipped: [{name, reason, code?}], textures_missing: [string],
+    ///      warnings: [string] }`.
     /// `warnings` carries conversion notes — non-manifold meshes import as
     /// open shells split at their non-manifold edges, said out loud.
     ///
@@ -14539,7 +14986,8 @@ impl Scene {
     /// as a blob and not as a raw file); `""` when the blob does not parse.
     pub fn skp_source_container(blob: &[u8]) -> String {
         match skp_export::SkpSource::from_blob(blob) {
-            Some(source) => Scene::skp_container(&source.bytes),
+            // The version last saved to, which the bytes held need not be in.
+            Some(source) => skp_export::target_name(source.target()),
             None => String::new(),
         }
     }
@@ -15192,13 +15640,12 @@ impl Scene {
     /// Returns `{ rootKinds: number[], rootIds: string[] (decimal u64),
     /// definitionsAdded, definitionsReused, definitionsLinked,
     /// materialsAdded, materialsReused, objectsAdded, guidesAdded,
-    /// worldSketchesSkipped, annotationsSkipped, drawn, drawingUnchanged }`,
+    /// worldSketchesSkipped, annotationsSkipped, drawn }`,
     /// where `drawn` is one `{ plane: [px,py,pz,nx,ny,nz], detached: string
     /// (decimal sketch id) | null, anchors: [[[x,y,z],[x,y,z]],..] }` per
     /// pasted sketch (world coordinates; every pasted segment, for finding
-    /// the pasted shapes again by geometry) and `drawingUnchanged` is true
-    /// when every draw drew nothing new (Paste In Place exactly over the
-    /// original, which records no step when no node was pasted either).
+    /// the pasted shapes again by geometry). A sketch pasted exactly over
+    /// its original comes back as a detached twin (`detached` set).
     pub fn insert_item(
         &mut self,
         bytes: &[u8],
@@ -16150,6 +16597,7 @@ impl Scene {
                     twist,
                     end_scale,
                     stations,
+                    occurrence,
                 } => {
                     self.follow_me_around_instance_face_opts(
                         sketch,
@@ -16159,6 +16607,7 @@ impl Scene {
                         path_face,
                         stop_len,
                         recording::sweep_from(twist, end_scale, stations),
+                        occurrence,
                     )?;
                 }
                 FollowMeMergedAroundFace {
@@ -17269,6 +17718,9 @@ impl Scene {
                 DraftBeginCurve { draft } => {
                     self.draft_begin_curve(draft)?;
                 }
+                DraftTwinIfUnchanged { draft } => {
+                    self.draft_twin_if_unchanged(draft)?;
+                }
                 HistoryBracketOpen => {
                     self.history_bracket_open()?;
                 }
@@ -17307,6 +17759,9 @@ impl Scene {
                 }
                 DraftMoveVertex { draft, at, to } => {
                     self.draft_move_vertex(draft, at[0], at[1], at[2], to[0], to[1], to[2])?;
+                }
+                DraftStretchVertex { draft, at, to } => {
+                    self.draft_stretch_vertex(draft, at[0], at[1], at[2], to[0], to[1], to[2])?;
                 }
                 DraftOffsetRegion {
                     draft,
@@ -17709,6 +18164,9 @@ impl Scene {
         self.inference.set_pick_scope(None);
         self.pick_scope_frame_sketches = false;
         self.open_draft = None;
+        // A history bracket's snapshot is the old document; aborting or
+        // committing it here would put that document back.
+        self.open_bracket = None;
         self.active_inference_instance = None;
         self.active_inference_sketches.clear();
         // The part open for editing belonged to the old document.
@@ -17838,8 +18296,15 @@ mod node_for_public_id_tests;
 #[cfg(test)]
 mod open_swap_tests;
 
+// Oracle for `load_notes_json`.
+#[cfg(test)]
+mod load_notes_tests;
+
 #[cfg(test)]
 mod tests {
+    mod offset_touch_verdict;
+    mod push_verdict_cache_oracle;
+
     /// The refusal a Push/Pull returns after a blend fallback: the blend's
     /// cause only when it names the obstacle.
     #[test]
@@ -18994,7 +19459,9 @@ mod tests {
             "region-interior on both sides of the partition"
         );
         assert!(
-            scene.pick_sketch_edge(ox, oy, oz, dx, dy, dz).is_some(),
+            scene
+                .pick_sketch_edge(ox, oy, oz, dx, dy, dz, None)
+                .is_some(),
             "the partition edge is also under the ray"
         );
 
@@ -19603,7 +20070,7 @@ mod tests {
         // A world sketch corner.
         let (sketch, _region) = ground_unit_square_at(&mut scene, 5.0, 0.0);
         let hit = scene
-            .pick_sketch_vertex(5.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_vertex(5.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
             .expect("a vertex sits under the corner");
         let corner = scene
             .sketch_blendable_corner_at(sketch, 5.01, 0.01, 0.0, 0.1)
@@ -19703,6 +20170,39 @@ mod tests {
 
         // One undo takes the drafted corner back out; another the sketch's.
         scene.scene_undo().unwrap();
+    }
+
+    /// The edge pick's reach is a world distance on a placement scaled
+    /// unevenly, along both the stretched and the squashed direction.
+    #[test]
+    fn pick_solid_edge_reach_is_in_world_units_on_an_uneven_placement() {
+        let mut scene = Scene::new();
+        let (s, r) = ground_unit_square(&mut scene);
+        let obj = scene.extrude_region(s, r, 1.0).unwrap();
+        scene.make_component(&[0], &[obj]).unwrap();
+        let instance = scene.instance_ids()[0];
+        scene
+            .transform_instance(
+                instance,
+                &[
+                    20.0, 0.0, 0.0, 0.0, //
+                    0.0, 0.5, 0.0, 0.0, //
+                    0.0, 0.0, 1.0, 0.0,
+                ],
+            )
+            .unwrap();
+        // The top face is 20 x 0.5. `x` in from the short edge, `y` in from
+        // the long one.
+        let hit = |x: f64, y: f64, reach: f64| {
+            scene
+                .pick_solid_edge(x, y, 10.0, 0.0, 0.0, -1.0, reach)
+                .unwrap()
+                .is_some()
+        };
+        assert!(!hit(4.0, 0.25, 0.2), "4 m from the short edge");
+        assert!(hit(0.15, 0.25, 0.2), "0.15 m from the short edge");
+        assert!(hit(4.0, 0.15, 0.2), "0.15 m from the long edge");
+        assert!(!hit(4.0, 0.15, 0.1), "out of reach of the long edge");
     }
 
     /// The Fillet tool's wasm surface end to end: pick an edge, expand it,
@@ -22224,7 +22724,7 @@ mod tests {
                 .unwrap();
         }
         let wall = scene
-            .pick_sketch_edge(1.0, 0.5, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_edge(1.0, 0.5, 5.0, 0.0, 0.0, -1.0, None)
             .expect("shared wall is pickable");
         scene.sketch_begin_gesture(s).unwrap();
         scene
@@ -22289,7 +22789,7 @@ mod tests {
 
         // Eraser: open the first square, then extrude the second.
         let edge = scene
-            .pick_sketch_edge(0.5, 0.0, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_edge(0.5, 0.0, 5.0, 0.0, 0.0, -1.0, None)
             .expect("first square's bottom edge");
         scene
             .sketch_remove_edge(edge.sketch(), edge.edge())
@@ -22318,6 +22818,224 @@ mod tests {
             final_hash, golden,
             "replaying an undo/redo session reproduces the golden state_hash"
         );
+        assert_eq!(replayed.save(), scene.save(), "byte-identical document");
+    }
+
+    /// A merged Follow Me that severs its solid (a profile cutting through
+    /// a square tube's wall, swept around the top face) commits one Object
+    /// per piece. Recorded with an undo and a redo, it replays to the same
+    /// pieces under the same handles: the returned host id and the state
+    /// hash match, and the saved bytes are identical.
+    #[test]
+    fn record_then_replay_reproduces_a_severing_follow_me_merge() {
+        recording::reset();
+
+        let mut scene = Scene::new();
+        scene.start_recording();
+
+        let outer = scene_box(&mut scene, 0.0, 0.0, 4.0, 4.0, 3.0);
+        let hole = scene_box(&mut scene, 1.0, 1.0, 3.0, 3.0, 3.0);
+        let tube = scene.boolean(1, outer, hole).unwrap();
+        let top = scene
+            .pick_face(0.5, 0.5, 10.0, 0.0, 0.0, -1.0)
+            .expect("the tube's top face");
+        assert_eq!(top.object(), tube);
+        let sketch = scene
+            .begin_sketch_on_plane(2.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+            .unwrap();
+        scene.sketch_begin_gesture(sketch).unwrap();
+        let corners = [(-0.2, 1.0), (1.4, 1.0), (1.4, 2.0), (-0.2, 2.0)];
+        for i in 0..4 {
+            let (ay, az) = corners[i];
+            let (by, bz) = corners[(i + 1) % 4];
+            scene
+                .sketch_add_segment(sketch, 2.0, ay, az, 2.0, by, bz)
+                .unwrap();
+        }
+        scene.sketch_end_gesture(sketch).unwrap();
+        let region = scene.sketch_regions(sketch).unwrap()[0];
+        let host = scene
+            .follow_me_merged_around_face(sketch, region, tube, top.face(), None)
+            .unwrap();
+        let pieces = scene.object_ids();
+        assert_eq!(pieces.len(), 2, "the sever leaves two Objects");
+        assert!(pieces.contains(&host), "the returned id is a piece");
+        scene.scene_undo().unwrap();
+        assert_eq!(scene.object_ids(), vec![tube], "one undo restores the tube");
+        scene.scene_redo().unwrap();
+        assert_eq!(scene.object_ids(), pieces, "redo re-splits");
+
+        scene.stop_recording();
+        let golden = scene.state_hash();
+        let json = scene.take_recording();
+
+        let mut replayed = Scene::new();
+        assert_eq!(replayed.replay(&json).unwrap(), golden);
+        assert_eq!(replayed.object_ids(), pieces, "same pieces, same handles");
+        assert_eq!(replayed.save(), scene.save(), "byte-identical document");
+    }
+
+    /// A four-legged table: one 4 x 2 x 1 leg component at (0,0), (10,0),
+    /// (0,10), (10,10) inside a table component placed at (100, 50).
+    /// Returns the scene, the table instance and the leg's top face.
+    fn occurrence_table(scene: &mut Scene) -> u64 {
+        let translate = |x: f64, y: f64| [1.0, 0.0, 0.0, x, 0.0, 1.0, 0.0, y, 0.0, 0.0, 1.0, 0.0];
+        let leg = scene_box(scene, 0.0, 0.0, 4.0, 2.0, 1.0);
+        let first = scene.make_component(&[0], &[leg]).unwrap();
+        let def = scene.instance_def(first).unwrap();
+        let mut legs = vec![first];
+        for (x, y) in [(10.0, 0.0), (0.0, 10.0), (10.0, 10.0)] {
+            legs.push(scene.place_instance(def, &translate(x, y)).unwrap());
+        }
+        let table = scene.make_component(&[2, 2, 2, 2], &legs).unwrap();
+        scene
+            .transform_instance(table, &translate(100.0, 50.0))
+            .unwrap();
+        table
+    }
+
+    /// A small profile standing on the y = `y` rim of a leg footprint whose
+    /// x starts at `ox`, at x = `ox` + 2.
+    fn occurrence_profile(scene: &mut Scene, ox: f64, y: f64) -> (u64, u64) {
+        let x = ox + 2.0;
+        let sketch = scene
+            .begin_sketch_on_plane(x, 0.0, 0.0, 1.0, 0.0, 0.0)
+            .unwrap();
+        scene.sketch_begin_gesture(sketch).unwrap();
+        let c = [(y - 0.3, 1.0), (y, 1.0), (y, 1.3), (y - 0.3, 1.3)];
+        for i in 0..4 {
+            let (ay, az) = c[i];
+            let (by, bz) = c[(i + 1) % 4];
+            scene
+                .sketch_add_segment(sketch, x, ay, az, x, by, bz)
+                .unwrap();
+        }
+        scene.sketch_end_gesture(sketch).unwrap();
+        (sketch, scene.sketch_regions(sketch).unwrap()[0])
+    }
+
+    fn object_xy_bounds(scene: &Scene, id: u64) -> ([f64; 2], [f64; 2]) {
+        let o = scene.doc.object(object_id(id)).expect("object live");
+        let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for v in o.vertices().values() {
+            lo = [lo[0].min(v.position.x), lo[1].min(v.position.y)];
+            hi = [hi[0].max(v.position.x), hi[1].max(v.position.y)];
+        }
+        (lo, hi)
+    }
+
+    /// A pick on the third leg of a four-legged table reports occurrence 2.
+    #[test]
+    fn a_face_pick_reports_the_occurrence_of_the_leg_it_hit() {
+        let mut scene = Scene::new();
+        let table = occurrence_table(&mut scene);
+        for (k, (x, y)) in [(0.0, 0.0), (10.0, 0.0), (0.0, 10.0), (10.0, 10.0)]
+            .into_iter()
+            .enumerate()
+        {
+            let pick = scene
+                .pick_face(100.0 + x + 2.0, 50.0 + y + 1.0, 10.0, 0.0, 0.0, -1.0)
+                .expect("a leg top");
+            assert_eq!(pick.instance(), Some(table));
+            assert_eq!(pick.occurrence(), k as u32, "leg {k}");
+        }
+        let ground = scene_box(&mut scene, 300.0, 0.0, 301.0, 1.0, 1.0);
+        let world = scene.pick_face(300.5, 0.5, 10.0, 0.0, 0.0, -1.0).unwrap();
+        assert_eq!(
+            (world.object(), world.instance(), world.occurrence()),
+            (ground, None, 0)
+        );
+    }
+
+    /// `Some(2)` sweeps around the third leg; without an occurrence the
+    /// four-legged leaf still refuses typed. The recorded call carries the
+    /// occurrence and replays to a byte-identical document.
+    #[test]
+    fn follow_me_around_instance_face_sweeps_the_picked_occurrence_and_replays() {
+        recording::reset();
+        let mut scene = Scene::new();
+        scene.start_recording();
+        let table = occurrence_table(&mut scene);
+        let pick = scene
+            .pick_face(102.0, 50.0 + 10.0 + 1.0, 10.0, 0.0, 0.0, -1.0)
+            .expect("the third leg");
+        assert_eq!(pick.occurrence(), 2);
+        // The third leg stands at world (100, 60); its y = 60 rim.
+        let (sketch, region) = occurrence_profile(&mut scene, 100.0, 60.0);
+        assert!(
+            scene
+                .follow_me_around_instance_face(
+                    sketch,
+                    region,
+                    table,
+                    pick.object(),
+                    pick.face(),
+                    None,
+                    None,
+                )
+                .is_err(),
+            "a repeated leaf without an occurrence refuses typed"
+        );
+        let swept = scene
+            .follow_me_around_instance_face(
+                sketch,
+                region,
+                table,
+                pick.object(),
+                pick.face(),
+                None,
+                Some(pick.occurrence()),
+            )
+            .unwrap();
+        let (lo, hi) = object_xy_bounds(&scene, swept);
+        assert!(
+            lo[0] > 99.5 && hi[0] < 104.5 && lo[1] > 59.5 && hi[1] < 62.5,
+            "sweep {lo:?}..{hi:?} hugs the third leg at (100, 60)"
+        );
+
+        scene.stop_recording();
+        let golden = scene.state_hash();
+        let json = scene.take_recording();
+        assert!(
+            json.contains("\"occurrence\":2"),
+            "the occurrence is recorded"
+        );
+        let mut replayed = Scene::new();
+        assert_eq!(replayed.replay(&json).unwrap(), golden);
+        assert_eq!(replayed.save(), scene.save(), "byte-identical document");
+    }
+
+    /// An old recording of the call has no `occurrence` field: it parses,
+    /// replays as `None` and a `None` call writes none, so old records stay
+    /// byte-identical.
+    #[test]
+    fn a_recorded_instance_face_follow_me_without_an_occurrence_still_replays() {
+        recording::reset();
+        let mut scene = Scene::new();
+        scene.start_recording();
+        // One leg only: the unique leaf resolves with no occurrence.
+        let leg = scene_box(&mut scene, 0.0, 0.0, 4.0, 2.0, 1.0);
+        let inst = scene.make_component(&[0], &[leg]).unwrap();
+        let pick = scene.pick_face(2.0, 1.0, 10.0, 0.0, 0.0, -1.0).unwrap();
+        let (sketch, region) = occurrence_profile(&mut scene, 0.0, 0.0);
+        scene
+            .follow_me_around_instance_face(
+                sketch,
+                region,
+                inst,
+                pick.object(),
+                pick.face(),
+                None,
+                None,
+            )
+            .unwrap();
+        scene.stop_recording();
+        let golden = scene.state_hash();
+        let json = scene.take_recording();
+        assert!(json.contains("follow_me_around_instance_face"));
+        assert!(!json.contains("occurrence"), "None writes no field");
+        let mut replayed = Scene::new();
+        assert_eq!(replayed.replay(&json).unwrap(), golden);
         assert_eq!(replayed.save(), scene.save(), "byte-identical document");
     }
 
@@ -25589,7 +26307,7 @@ mod tests {
 
         // The shared wall survives the extrusion (the neighbor needs it).
         let wall = scene
-            .pick_sketch_edge(1.0, 0.5, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_edge(1.0, 0.5, 5.0, 0.0, 0.0, -1.0, None)
             .expect("shared wall is pickable");
         scene.sketch_begin_gesture(s).unwrap();
         scene
@@ -25758,7 +26476,7 @@ mod tests {
         let (s, _r) = ground_unit_square(&mut scene);
         // Ray straight down onto the (1,1) corner picks that exact vertex.
         let pick = scene
-            .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0, None)
             .expect("a vertex sits under the (1,1) ray");
         assert_eq!(pick.sketch(), s);
         assert!((pick.x() - 1.0).abs() < 1e-9 && (pick.y() - 1.0).abs() < 1e-9);
@@ -25771,19 +26489,19 @@ mod tests {
         // The vertex is now pickable at its new spot, not the old one.
         assert!(
             scene
-                .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_none()
         );
         assert!(
             scene
-                .pick_sketch_vertex(1.4, 0.8, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(1.4, 0.8, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
 
         scene.scene_undo().unwrap();
         assert!(
             scene
-                .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(1.0, 1.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
     }
@@ -25793,7 +26511,7 @@ mod tests {
         let mut scene = Scene::new();
         let (s, _r) = ground_unit_square(&mut scene);
         let pick = scene
-            .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+            .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
             .expect("a vertex sits under the (0,0) ray");
         // Drag corner (0,0) across to (2, 0.5): its edges sweep over the far
         // side. The drag now ARRANGES (lines split, regions re-derive).
@@ -25802,13 +26520,13 @@ mod tests {
             .expect("an arranging drag is accepted");
         assert!(
             scene
-                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_none(),
             "the corner left (0,0)"
         );
         assert!(
             scene
-                .pick_sketch_vertex(2.0, 0.5, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(2.0, 0.5, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some(),
             "the corner landed at (2, 0.5)"
         );
@@ -25816,13 +26534,13 @@ mod tests {
         scene.scene_undo().unwrap();
         assert!(
             scene
-                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some(),
             "undo restores the dragged corner"
         );
         assert!(
             scene
-                .pick_sketch_vertex(2.0, 0.5, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(2.0, 0.5, 5.0, 0.0, 0.0, -1.0, None)
                 .is_none()
         );
     }
@@ -25870,23 +26588,23 @@ mod tests {
         assert_eq!(scene.sketch_island_ids(s).len(), 2);
         assert!(
             scene
-                .pick_sketch_vertex(0.0, 5.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(0.0, 5.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
         assert!(
             scene
-                .pick_sketch_vertex(3.0, 5.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(3.0, 5.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
         scene.scene_undo().unwrap();
         assert!(
             scene
-                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(0.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
         assert!(
             scene
-                .pick_sketch_vertex(3.0, 0.0, 5.0, 0.0, 0.0, -1.0)
+                .pick_sketch_vertex(3.0, 0.0, 5.0, 0.0, 0.0, -1.0, None)
                 .is_some()
         );
     }
@@ -29127,7 +29845,7 @@ mod tests {
 
     /// The best line under a straight-down ray at world (x, y) from z = 10.
     fn down_edge_pick(scene: &Scene, x: f64, y: f64) -> Option<(u64, u64, f64, Point3)> {
-        hit_rows(&scene.pick_instance_sketch_edge(x, y, 10.0, 0.0, 0.0, -1.0))
+        hit_rows(&scene.pick_instance_sketch_edge(x, y, 10.0, 0.0, 0.0, -1.0, None))
             .into_iter()
             .next()
     }
@@ -29156,7 +29874,7 @@ mod tests {
         assert!(!scene.doc.has_definition_drawing());
         assert!(
             scene
-                .pick_instance_sketch_edge(0.5, 0.0, 10.0, 0.0, 0.0, -1.0)
+                .pick_instance_sketch_edge(0.5, 0.0, 10.0, 0.0, 0.0, -1.0, None)
                 .is_empty()
         );
 
@@ -29167,7 +29885,7 @@ mod tests {
 
         assert!(
             scene
-                .pick_sketch_edge(6.3, 2.5, 10.0, 0.0, 0.0, -1.0)
+                .pick_sketch_edge(6.3, 2.5, 10.0, 0.0, 0.0, -1.0, None)
                 .is_none(),
             "the world sketch pick leaves definition sketches out"
         );
@@ -29348,7 +30066,7 @@ mod tests {
             .place_instance(comp, &kernel::Transform::IDENTITY.to_affine())
             .unwrap();
 
-        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.3, 0.5, 10.0, 0.0, 0.0, -1.0));
+        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.3, 0.5, 10.0, 0.0, 0.0, -1.0, None));
         assert_eq!(
             rows.iter().map(|r| (r.0, r.1)).collect::<Vec<_>>(),
             vec![(inst, h), (inst, v)],
@@ -29396,7 +30114,8 @@ mod tests {
             let inst = scene
                 .place_instance(comp, &kernel::Transform::IDENTITY.to_affine())
                 .unwrap();
-            let rows = hit_rows(&scene.pick_instance_sketch_edge(0.0, 0.0, 10.0, 0.0, 0.0, -1.0));
+            let rows =
+                hit_rows(&scene.pick_instance_sketch_edge(0.0, 0.0, 10.0, 0.0, 0.0, -1.0, None));
             assert_eq!(rows.len(), 1, "{label}: {rows:?}");
             let (i, s, depth, at) = rows[0];
             assert_eq!((i, s), (inst, sk[0]), "{label}");
@@ -29462,7 +30181,7 @@ mod tests {
         scene
             .place_instance(comp, &kernel::Transform::IDENTITY.to_affine())
             .unwrap();
-        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.0, 0.5, 10.0, 0.0, 0.0, -1.0));
+        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.0, 0.5, 10.0, 0.0, 0.0, -1.0, None));
         assert_eq!(rows.len(), INSTANCE_PICK_HITS_PER_PLACEMENT, "{rows:?}");
         for (k, row) in rows.iter().enumerate() {
             let z = 0.1 * (11 - k) as f64;
@@ -29514,7 +30233,8 @@ mod tests {
             )
             .unwrap();
 
-        let edges = hit_rows(&scene.pick_instance_sketch_edge(3.0, 0.5, 10.0, 0.0, 0.0, -1.0));
+        let edges =
+            hit_rows(&scene.pick_instance_sketch_edge(3.0, 0.5, 10.0, 0.0, 0.0, -1.0, None));
         assert_eq!(
             edges.iter().map(|h| h.0).collect::<Vec<_>>(),
             vec![high, low]
@@ -29565,7 +30285,7 @@ mod tests {
                 &kernel::Transform::translation(kernel::Vec3::new(0.0, 0.0, 3.0)).to_affine(),
             )
             .unwrap();
-        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.3, 0.5, 10.0, 0.0, 0.0, -1.0));
+        let rows = hit_rows(&scene.pick_instance_sketch_edge(1.3, 0.5, 10.0, 0.0, 0.0, -1.0, None));
         assert_eq!(
             rows.iter().map(|h| (h.0, h.1)).collect::<Vec<_>>(),
             vec![(near, near_line), (far, far_line)]
@@ -33060,12 +33780,12 @@ mod tests {
             region: scene
                 .pick_sketch_region(o[0], o[1], o[2], d[0], d[1], d[2])
                 .map(|p| (p.sketch(), p.region(), p.depth().to_bits())),
-            sketch: scene.pick_sketch(o[0], o[1], o[2], d[0], d[1], d[2]),
+            sketch: scene.pick_sketch(o[0], o[1], o[2], d[0], d[1], d[2], None),
             edge: scene
-                .pick_sketch_edge(o[0], o[1], o[2], d[0], d[1], d[2])
+                .pick_sketch_edge(o[0], o[1], o[2], d[0], d[1], d[2], None)
                 .map(|p| (p.sketch(), p.edge())),
             vertex: scene
-                .pick_sketch_vertex(o[0], o[1], o[2], d[0], d[1], d[2])
+                .pick_sketch_vertex(o[0], o[1], o[2], d[0], d[1], d[2], None)
                 .map(|p| (p.sketch(), p.vertex())),
         }
     }
@@ -33199,13 +33919,13 @@ mod tests {
         let (ey, ez) = (1.0, 0.4);
         let edge_sketch = |scene: &Scene| {
             scene
-                .pick_sketch_edge(RAY_X0, ey, ez, -1.0, 0.0, 0.0)
+                .pick_sketch_edge(RAY_X0, ey, ez, -1.0, 0.0, 0.0, None)
                 .map(|p| p.sketch())
         };
-        let whole = |scene: &Scene| scene.pick_sketch(RAY_X0, ey, ez, -1.0, 0.0, 0.0);
+        let whole = |scene: &Scene| scene.pick_sketch(RAY_X0, ey, ez, -1.0, 0.0, 0.0, None);
         let vertex_sketch = |scene: &Scene| {
             scene
-                .pick_sketch_vertex(RAY_X0, 0.6, 0.4, -1.0, 0.0, 0.0)
+                .pick_sketch_vertex(RAY_X0, 0.6, 0.4, -1.0, 0.0, 0.0, None)
                 .map(|p| p.sketch())
         };
         for mode in modes {
@@ -33382,7 +34102,7 @@ mod tests {
         let (y, z) = (1.0, 0.5);
         let edge_sketch = |scene: &Scene| {
             scene
-                .pick_sketch_edge(RAY_X0, 1.0, 0.4, -1.0, 0.0, 0.0)
+                .pick_sketch_edge(RAY_X0, 1.0, 0.4, -1.0, 0.0, 0.0, None)
                 .map(|p| p.sketch())
         };
 
@@ -33668,6 +34388,249 @@ mod tests {
         scene.clear_pick_scope();
         let region = pick_region_x(&scene, y, z).unwrap();
         assert!((region.depth() - 5.5).abs() < 1e-9, "top level");
+    }
+
+    // ---- push_pull_verdict (touching holes) ----------------------------
+
+    /// The 24-gon of the circle about `(cx, cy)` on the plane `z`, flat xyz.
+    fn ring_xyz(cx: f64, cy: f64, z: f64, r: f64, n: usize) -> Vec<f64> {
+        let mut pts = Vec::with_capacity(n * 3);
+        for i in 0..n {
+            let a = 2.0 * std::f64::consts::PI * (i as f64) / (n as f64);
+            pts.extend([cx + r * trig::cos(a), cy + r * trig::sin(a), z]);
+        }
+        pts
+    }
+
+    /// A unit box with two circles sharing one rim vertex on its top, the
+    /// first tunneled through. Returns the scene, the holed object and the
+    /// second disc's face on it.
+    fn two_touching_discs_first_tunneled() -> (Scene, u64, u64) {
+        let mut scene = Scene::new();
+        let (sketch, region) = ground_unit_square(&mut scene);
+        let obj = scene.extrude_region(sketch, region, 1.0).unwrap();
+        let top = wasm_face_matching(&scene, obj, kernel::Vec3::new(0.0, 0.0, 1.0));
+        let (r, n) = (0.15, 24usize);
+        let a = ring_xyz(0.3, 0.5, 1.0, r, n);
+        let mut b = ring_xyz(0.6, 0.5, 1.0, r, n);
+        // B's vertex 12 is A's vertex 0: the shared rim point.
+        b[12 * 3..12 * 3 + 3].copy_from_slice(&a[0..3]);
+        let disc_a = draft_loop_on_face(
+            &mut scene,
+            None,
+            obj,
+            top,
+            &a,
+            Some(([0.3, 0.5, 1.0], r, n)),
+        )
+        .unwrap();
+        let top = wasm_face_matching(&scene, obj, kernel::Vec3::new(0.0, 0.0, 1.0));
+        let seed = {
+            // the face of the top that holds neither disc
+            let o = scene.doc.object(object_id(obj)).unwrap();
+            let p = kernel::Point3::new(0.9, 0.9, 1.0);
+            o.faces()
+                .iter()
+                .find(|(f, fc)| fc.plane.normal().z > 0.9 && o.face_contains_point(*f, p))
+                .map(|(f, _)| f.data().as_ffi())
+                .unwrap_or(top)
+        };
+        draft_loop_on_face(
+            &mut scene,
+            None,
+            obj,
+            seed,
+            &b,
+            Some(([0.6, 0.5, 1.0], r, n)),
+        )
+        .unwrap();
+        let tunnel = scene.push_pull(obj, disc_a, -1.0).unwrap();
+        let holed = tunnel.through[0];
+        let face_b = {
+            let o = scene.doc.object(object_id(holed)).unwrap();
+            let p = kernel::Point3::new(0.65, 0.5, 1.0);
+            o.faces()
+                .iter()
+                .find(|(f, fc)| fc.plane.normal().z > 0.9 && o.face_contains_point(*f, p))
+                .map(|(f, _)| f.data().as_ffi())
+                .expect("the second disc's face")
+        };
+        (scene, holed, face_b)
+    }
+
+    /// The verdict follows the depth: blind pockets and pulls pass, the
+    /// through depths of the touching second disc are blocked with the
+    /// ledger's code and sentence; the query changes nothing and records
+    /// nothing; a push that really commits is exactly the unblocked ones.
+    #[test]
+    fn touching_holes_verdict_follows_the_depth_and_is_pure() {
+        const REASON: &str = "Pushing all the way through here would leave walls that touch along a single line, which a solid can’t have. Push less than the full thickness.";
+        recording::reset();
+        let (scene, obj, face) = two_touching_discs_first_tunneled();
+        scene.start_recording();
+        let bytes = scene.save();
+        let generation = scene.history_generation();
+        for d in [-0.05, -0.5, -0.99, -0.99999, 0.25, 0.5] {
+            let v = scene.push_pull_verdict(obj, face, d).unwrap();
+            assert!(!v.blocked(), "d={d}");
+            assert_eq!(v.code(), None, "d={d}");
+            assert_eq!(v.reason(), None, "d={d}");
+        }
+        for d in [-1.0, -1.00001, -1.01, -5.0] {
+            let v = scene.push_pull_verdict(obj, face, d).unwrap();
+            assert!(v.blocked(), "d={d}");
+            assert_eq!(v.code().as_deref(), Some("TouchingHolesThrough"), "d={d}");
+            assert_eq!(v.reason().as_deref(), Some(REASON), "d={d}");
+        }
+        assert_eq!(scene.save(), bytes, "the query changed the document");
+        assert_eq!(scene.history_generation(), generation);
+        scene.stop_recording();
+        let rec: serde_json::Value = serde_json::from_str(&scene.take_recording()).unwrap();
+        assert!(
+            rec["calls"].as_array().unwrap().is_empty(),
+            "the query recorded a call"
+        );
+    }
+
+    /// The verdict is a read: a stale face is an ordinary error or an
+    /// unblocked verdict, never the touching-holes code; and it is
+    /// consistent with the real push (blocked iff `push_pull` dies
+    /// `NonManifoldResult`).
+    #[test]
+    fn touching_holes_verdict_agrees_with_the_real_push() {
+        for d in [-0.5, -1.0, -1.01, 0.25] {
+            let (scene, obj, face) = two_touching_discs_first_tunneled();
+            let blocked = scene.push_pull_verdict(obj, face, d).unwrap().blocked();
+            let mut real = scene;
+            let outcome = real.push_pull(obj, face, d);
+            match outcome {
+                Ok(_) => assert!(!blocked, "d={d}: blocked but the push commits"),
+                Err(e) => {
+                    assert_eq!(
+                        code_of(&e.0) == "NonManifoldResult",
+                        blocked,
+                        "d={d}: {}",
+                        e.0
+                    )
+                }
+            }
+        }
+        let (scene, obj, _) = two_touching_discs_first_tunneled();
+        match scene.push_pull_verdict(obj, u64::MAX, -1.0) {
+            Ok(v) => assert!(!v.blocked()),
+            Err(e) => assert_ne!(code_of(&e.0), "TouchingHolesThrough"),
+        }
+    }
+
+    /// The overlap-sliver scene on the top of a unit box: A and B drawn as
+    /// plain lines, B overlapping A in a small triangle (the polygons of the
+    /// old c6 builder on a bottom face, lifted to the top), A's rest tunneled.
+    /// Returns the scene, the holed object and B's rest face.
+    fn sliver_scene_a_tunneled() -> (Scene, u64, u64) {
+        use std::f64::consts::TAU;
+        let mut scene = Scene::new();
+        let (sketch, region) = ground_unit_square(&mut scene);
+        let obj = scene.extrude_region(sketch, region, 1.0).unwrap();
+        let top = wasm_face_matching(&scene, obj, kernel::Vec3::new(0.0, 0.0, 1.0));
+        let r = 0.15;
+        let n = 24usize;
+        // Frame (u, v) of a bottom face is (x, -y): world = (x, 1 - y).
+        let to_world = |(x, y): (f64, f64)| (x, 1.0 - y);
+        let a_frame: Vec<(f64, f64)> = (0..n)
+            .map(|k| {
+                let t = TAU * k as f64 / n as f64;
+                (0.3 + r * trig::cos(t), 0.5 + r * trig::sin(t))
+            })
+            .collect();
+        let a_world: Vec<(f64, f64)> = a_frame.iter().copied().map(to_world).collect();
+        let m = (
+            (a_world[0].0 + a_world[1].0) / 2.0,
+            (a_world[0].1 + a_world[1].1) / 2.0,
+        );
+        let d = (m.0 - 0.3, m.1 - 0.5);
+        let len = (d.0 * d.0 + d.1 * d.1).sqrt();
+        let (cx, cy) = (m.0 + r * d.0 / len, m.1 + r * d.1 / len);
+        let phase = trig::atan2(m.1 - cy, m.0 - cx);
+        let mut b_world: Vec<(f64, f64)> = (0..n)
+            .map(|k| {
+                let t = phase + TAU * k as f64 / n as f64;
+                to_world((cx + r * trig::cos(t), cy + r * trig::sin(t)))
+            })
+            .collect();
+        b_world[0] = m;
+        // Wound counter-clockwise seen from +z.
+        let flat = |poly: &[(f64, f64)]| -> Vec<f64> {
+            poly.iter().rev().flat_map(|&(x, y)| [x, y, 1.0]).collect()
+        };
+        let face_at = |scene: &Scene, o: u64, x: f64, y: f64| -> u64 {
+            let o = scene.doc.object(object_id(o)).unwrap();
+            let p = kernel::Point3::new(x, y, 1.0);
+            o.faces()
+                .iter()
+                .find(|(f, fc)| fc.plane.normal().z > 0.9 && o.face_contains_point(*f, p))
+                .map(|(f, _)| f.data().as_ffi())
+                .expect("a top face holds the point")
+        };
+        draft_loop_on_face(&mut scene, None, obj, top, &flat(&a_world), None).unwrap();
+        let seed = face_at(&scene, obj, 0.95, 0.95);
+        draft_loop_on_face(&mut scene, None, obj, seed, &flat(&b_world), None).unwrap();
+        let a_rest = face_at(&scene, obj, 0.3, 0.5);
+        let tunnel = scene.push_pull(obj, a_rest, -1.0).unwrap();
+        let holed = tunnel.through[0];
+        // B's rest: the frame point (cx, cy) is world (cx, 1 - cy).
+        let face_b = face_at(&scene, holed, cx, 1.0 - cy);
+        (scene, holed, face_b)
+    }
+
+    /// The overlap-sliver scene is blocked before the click, at blind depths
+    /// as well as through depths, and the real push refuses it too. The error
+    /// code is pinned by the sibling test below; only `blocked` and a
+    /// non-empty reason are required here.
+    #[test]
+    fn overlap_sliver_verdict_blocks_blind_and_through_depths() {
+        for d in [-0.001, -0.1, -0.5, -0.99, -1.0, -1.01] {
+            let (scene, obj, face) = sliver_scene_a_tunneled();
+            let v = scene.push_pull_verdict(obj, face, d).unwrap();
+            assert!(v.blocked(), "d={d}: not blocked");
+            assert!(
+                v.reason().is_some_and(|r| !r.is_empty()),
+                "d={d}: blocked without a reason"
+            );
+            let mut real = scene;
+            assert!(
+                real.push_pull(obj, face, d).is_err(),
+                "d={d}: the push commits"
+            );
+        }
+    }
+
+    /// At and beyond the far side the sliver scene reports the through
+    /// reason (`TouchingHolesThrough`, the ledger sentence), never the
+    /// sliver sentence meant for blind depths.
+    #[test]
+    fn overlap_sliver_through_verdict_names_the_through_reason() {
+        const THROUGH_REASON: &str = "Pushing all the way through here would leave walls that touch along a single line, which a solid can’t have. Push less than the full thickness.";
+        for d in [-1.0, -1.01, -1.5] {
+            let (scene, obj, face) = sliver_scene_a_tunneled();
+            let v = scene.push_pull_verdict(obj, face, d).unwrap();
+            assert_eq!(v.code().as_deref(), Some("TouchingHolesThrough"), "d={d}");
+            assert_eq!(v.reason().as_deref(), Some(THROUGH_REASON), "d={d}");
+        }
+    }
+
+    /// At a blind depth the sliver verdict names `NonManifoldResult` and
+    /// carries the sliver sentence of the UI table.
+    #[test]
+    fn overlap_sliver_blind_verdict_names_the_sliver() {
+        let (scene, obj, face) = sliver_scene_a_tunneled();
+        let v = scene.push_pull_verdict(obj, face, -0.5).unwrap();
+        assert_eq!(v.code().as_deref(), Some("NonManifoldResult"));
+        assert_eq!(
+            v.reason().as_deref(),
+            Some(
+                "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
+            )
+        );
     }
 }
 

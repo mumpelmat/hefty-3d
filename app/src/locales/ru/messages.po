@@ -30,6 +30,18 @@ msgstr "· зелёный"
 msgid "· red"
 msgstr "· красный"
 
+#: src/plugins/errorCopy.ts
+msgid "\"{id}\" has no change waiting for review."
+msgstr "Для «{id}» нет изменений, ожидающих проверки."
+
+#: src/plugins/errorCopy.ts
+msgid "\"{id}\" has no earlier version to go back to."
+msgstr "У «{id}» нет более ранней версии, к которой можно вернуться."
+
+#: src/plugins/errorCopy.ts
+msgid "\"{id}\" is not installed."
+msgstr "«{id}» не установлен."
+
 #: src/App.tsx
 msgid "\"{itemName}\" can't be edited in place because it has no Library identity. Use Open as document, then Save to Library."
 msgstr "«{itemName}» нельзя редактировать на месте: у него нет идентификатора в библиотеке. Используйте «Открыть как документ», затем «Сохранить в библиотеку»."
@@ -48,7 +60,7 @@ msgstr "«{matDeleteName}» — используется на {matDeleteUsage, p
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” comes from a newer Hew and was not updated. Update Hefty to change it."
-msgstr "«{name}» создан в более новой версии Hew и не был обновлён. Обновите Hew, чтобы изменить его."
+msgstr "«{name}» создан в более новой версии Hew и не был обновлён. Обновите Hefty, чтобы изменить его."
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "“{name}” has a newer version at its source. Taking it replaces the changes you made."
@@ -72,7 +84,7 @@ msgstr "«{name}» использует ту же форму, что и забл
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” shares its shape with a part from a newer Hew and was not updated. Update Hefty to change it."
-msgstr "«{name}» использует ту же форму, что и часть из более новой версии Hew, и не был обновлён. Обновите Hew, чтобы изменить его."
+msgstr "«{name}» использует ту же форму, что и часть из более новой версии Hew, и не был обновлён. Обновите Hefty, чтобы изменить его."
 
 #: src/library/libraryUpdates.ts
 msgid "“{name}” was left as it is because it was changed here or is locked; the updated “{parentName}” got its own copy of the new “{name}”."
@@ -113,6 +125,10 @@ msgstr "«{name}» не был обновлён: новая версия сод�
 #: src/library/libraryUpdates.ts
 msgid "“{name}” was not updated."
 msgstr "«{name}» не был обновлён."
+
+#: src/plugins/errorCopy.ts
+msgid "\"{path}\" changed while Hefty was reading the folder. Try again."
+msgstr "«{path}» изменился, пока Hefty читал папку. Попробуйте ещё раз."
 
 #: src/tools/typedEntry.ts
 msgid "“{value}” needs a size greater than zero, so nothing was changed."
@@ -165,6 +181,11 @@ msgstr "{0, plural, one {# другую форму нельзя закрыть �
 msgid "{0, plural, one {# part} other {# parts}}"
 msgstr "{0, plural, one {# часть} few {# части} many {# частей} other {# части}}"
 
+#. placeholder {0}: items.length
+#: src/plugins/PluginsSettings.tsx
+msgid "{0, plural, one {# plugin installed} other {# plugins installed}}"
+msgstr "{0, plural, one {Установлен # плагин} few {Установлено # плагина} many {Установлено # плагинов} other {Установлено # плагина}}"
+
 #. placeholder {0}: item.summary.objects
 #: src/library/libraryModel.ts
 msgid "{0, plural, one {# solid} other {# solids}}"
@@ -210,9 +231,29 @@ msgstr "{0, plural, one {Ничего не связано: # объект выг
 msgid "{0, plural, one {paint on the faces of # copy was dropped} other {paint on the faces of # copies was dropped}}"
 msgstr "{0, plural, one {заливка на гранях # копии сброшена} few {заливка на гранях # копии сброшена} many {заливка на гранях # копий сброшена} other {заливка на гранях # копии сброшена}}"
 
+#: src/plugins/updateMark.ts
+msgid "{a} and {b}"
+msgstr "{a} и {b}"
+
+#: src/plugins/updateMark.ts
+msgid "{a}, {b} and {c}"
+msgstr "{a}, {b} и {c}"
+
+#: src/plugins/updateMark.ts
+msgid "{a}, {b}, {c} and {rest, plural, one {# more} other {# more}}"
+msgstr "{a}, {b}, {c} и ещё {rest, plural, one {#} few {#} many {#} other {#}}"
+
 #: src/panels/library/SourceBrowser.tsx
 msgid "{added} added, {failed} failed"
 msgstr "Добавлено: {added}, с ошибкой: {failed}"
+
+#: src/plugins/PluginsSide.tsx
+msgid "{all, plural, one {# plugin} other {# plugins}}"
+msgstr "{all, plural, one {# плагин} few {# плагина} many {# плагинов} other {# плагина}}"
+
+#: src/plugins/PluginsSide.tsx
+msgid "{allText} · {on} on · {updateText}"
+msgstr "{allText} · включено: {on} · {updateText}"
 
 #: src/health/healthCopy.ts
 msgid "{base}. The distance you typed is used where it fits; other objects use their own."
@@ -246,6 +287,18 @@ msgstr "{chordLabel} закреплено за {ownerLabel} на этом Mac и
 #: src/health/healthCopy.ts
 msgid "{copies, plural, one {# copy} other {# copies}}"
 msgstr "{copies, plural, one {# копия} few {# копии} many {# копий} other {# копии}}"
+
+#: src/useLinkedCopyNotices.ts
+msgid "{copies, plural, one {Painted all # copy.} other {Painted all # copies.}}"
+msgstr "{copies, plural, one {Окрашены все копии (#).} few {Окрашены все копии (#).} many {Окрашены все копии (#).} other {Окрашены все копии (#).}}"
+
+#: src/useLinkedCopyNotices.ts
+msgid "{copies, plural, one {Renamed all # copy.} other {Renamed all # copies.}}"
+msgstr "{copies, plural, one {Переименованы все копии (#).} few {Переименованы все копии (#).} many {Переименованы все копии (#).} other {Переименованы все копии (#).}}"
+
+#: src/i18n/dialogText.ts
+msgid "{count, plural, one {…and # more} other {…and # more}}"
+msgstr "{count, plural, one {…и ещё #} few {…и ещё #} many {…и ещё #} other {…и ещё #}}"
 
 #: src/panels/changesModel.ts
 msgid "{count, plural, one {{count} change since last save.} other {{count} changes since last save.}}"
@@ -399,6 +452,10 @@ msgid "{eventCount, plural, one {# event recorded} other {# events recorded}}"
 msgstr "{eventCount, plural, one {# событие записано} few {# события записано} many {# событий записано} other {# события записано}}"
 
 #: src/health/healthCopy.ts
+msgid "{faces, plural, one {# face wasn’t flat, so Hefty split it into flat pieces. Its corners didn’t move.} other {# faces weren’t flat, so Hefty split them into flat pieces. Their corners didn’t move.}}"
+msgstr "{faces, plural, one {# грань была не плоской, поэтому Hefty разбил её на плоские части. Её углы не сдвинулись.} few {# грани были не плоскими, поэтому Hefty разбил их на плоские части. Их углы не сдвинулись.} many {# граней были не плоскими, поэтому Hefty разбил их на плоские части. Их углы не сдвинулись.} other {# грани были не плоскими, поэтому Hefty разбил их на плоские части. Их углы не сдвинулись.}}"
+
+#: src/health/healthCopy.ts
 msgid "{failed, plural, one {# couldn't be cleaned; see the list.} other {# couldn't be cleaned; see the list.}}"
 msgstr "{failed, plural, one {# не удалось очистить; см. список.} few {# не удалось очистить; см. список.} many {# не удалось очистить; см. список.} other {# не удалось очистить; см. список.}}"
 
@@ -446,6 +503,10 @@ msgstr "{fill} (плоских: {flat})"
 msgid "{fps} fps"
 msgstr "{fps} кадр/с"
 
+#: src/shop/ReceiveConfirmSheet.tsx
+msgid "{from} wants to open {name}."
+msgstr "{from} хочет открыть {name}."
+
 #: src/health/healthCopy.ts
 msgid "{gaps, plural, one {# gap couldn't be filled; see the list.} other {# gaps couldn't be filled; see the list.}}"
 msgstr "{gaps, plural, one {# зазор не удалось заполнить; см. список.} few {# зазора не удалось заполнить; см. список.} many {# зазоров не удалось заполнить; см. список.} other {# зазора не удалось заполнить; см. список.}}"
@@ -490,6 +551,10 @@ msgstr "{host} сейчас ограничивает запросы. Повто�
 msgid "{host} keeps sending Hefty somewhere else. Check the address and try again."
 msgstr "{host} постоянно перенаправляет Hefty в другое место. Проверьте адрес и повторите попытку."
 
+#: src/App.tsx
+msgid "{host} wants to open {name} ({size}) in Hefty."
+msgstr "{host} хочет открыть {name} ({size}) в Hefty."
+
 #: src/library/sourceModel.ts
 msgid "{hours, plural, one {Checked # hour ago} other {Checked # hours ago}}"
 msgstr "{hours, plural, one {Проверено # час назад} few {Проверено # часа назад} many {Проверено # часов назад} other {Проверено # часа назад}}"
@@ -507,7 +572,7 @@ msgid "{itemName} actions"
 msgstr "Действия: {itemName}"
 
 #. Compact count in thousands, e.g. 56.8k triangles
-#: src/log/RenderStatsReadout.tsx
+#: src/i18n/format.ts
 msgid "{k}k"
 msgstr "{k}к"
 
@@ -557,8 +622,24 @@ msgstr "{lines_added, plural, one {Импортирована также {lines_
 msgid "{lines_added, plural, one {No objects were created. {lines_added} line of drawing came in.} other {No objects were created. {lines_added} lines of drawing came in.}}"
 msgstr "{lines_added, plural, one {Объекты не созданы. Импортирована {lines_added} линия чертежа.} few {Объекты не созданы. Импортировано {lines_added} линии чертежа.} many {Объекты не созданы. Импортировано {lines_added} линий чертежа.} other {Объекты не созданы. Импортировано {lines_added} линии чертежа.}}"
 
+#: src/plugins/updateMark.ts
+msgid "{list} {count, plural, one {is} other {are}} available. Update in Library > Plugins."
+msgstr "{count, plural, one {Можно обновить} few {Можно обновить} many {Можно обновить} other {Можно обновить}}: {list}. Откройте Библиотека > Плагины."
+
+#: src/plugins/updateMark.ts
+msgid "{list} {count, plural, one {is} other {are}} available. Update in Settings > Plugins."
+msgstr "{count, plural, one {Можно обновить} few {Можно обновить} many {Можно обновить} other {Можно обновить}}: {list}. Откройте Настройки > Плагины."
+
+#: src/plugins/PluginsSide.tsx
+msgid "{listed} listed · {installed} installed"
+msgstr "В списке: {listed} · установлено: {installed}"
+
+#: src/plugins/PluginsSide.tsx
+msgid "{listed} listed · {installed} installed · Last checked {when}"
+msgstr "В списке: {listed} · установлено: {installed} · проверено: {when}"
+
 #. Compact count in millions, e.g. 1.23M triangles
-#: src/log/RenderStatsReadout.tsx
+#: src/i18n/format.ts
 msgid "{m}M"
 msgstr "{m}М"
 
@@ -632,6 +713,10 @@ msgstr "{n, plural, one {# захваченный объект больше не
 msgid "{n, plural, one {# gap will stay open.} other {# gaps will stay open.}}"
 msgstr "{n, plural, one {# зазор останется открытым.} few {# зазора останутся открытыми.} many {# зазоров останутся открытыми.} other {# зазора останется открытым.}}"
 
+#: src/newer/loadNotes.ts
+msgid "{n, plural, one {# group was nested inside itself, so Hefty moved it to the top level. Nothing was deleted.} other {# groups were nested inside themselves, so Hefty moved them to the top level. Nothing was deleted.}}"
+msgstr "{n, plural, one {# группа была вложена в саму себя, поэтому Hefty переместил её на верхний уровень. Ничего не удалено.} few {# группы были вложены в самих себя, поэтому Hefty переместил их на верхний уровень. Ничего не удалено.} many {# групп были вложены в самих себя, поэтому Hefty переместил их на верхний уровень. Ничего не удалено.} other {# группы были вложены в самих себя, поэтому Hefty переместил их на верхний уровень. Ничего не удалено.}}"
+
 #: src/panels/selectionCounts.ts
 msgid "{n, plural, one {# group} other {# groups}}"
 msgstr "{n, plural, one {# Группа} few {# Группы} many {# Групп} other {# Группы}}"
@@ -651,6 +736,10 @@ msgstr ""
 #: src/library/sourceModel.ts
 msgid "{n, plural, one {# item has a newer version at its source.} other {# items have newer versions at their sources.}}"
 msgstr "{n, plural, one {# элемент имеет более новую версию в источнике.} few {# элемента имеют более новые версии в источниках.} many {# элементов имеют более новые версии в источниках.} other {# элемента имеют более новые версии в источниках.}}"
+
+#: src/newer/loadNotes.ts
+msgid "{n, plural, one {# item was listed more than once in the file’s groups, so Hefty kept it in one place. Nothing was deleted.} other {# items were listed more than once in the file’s groups, so Hefty kept each in one place. Nothing was deleted.}}"
+msgstr "{n, plural, one {# элемент был указан более одного раза в группах файла, поэтому Hefty оставил его в одном месте. Ничего не удалено.} few {# элемента были указаны более одного раза в группах файла, поэтому Hefty оставил каждый в одном месте. Ничего не удалено.} many {# элементов были указаны более одного раза в группах файла, поэтому Hefty оставил каждый в одном месте. Ничего не удалено.} other {# элемента были указаны более одного раза в группах файла, поэтому Hefty оставил каждый в одном месте. Ничего не удалено.}}"
 
 #: src/panels/LibraryDialog.tsx
 msgid "{n, plural, one {# item} other {# items}}"
@@ -675,6 +764,14 @@ msgstr "{n, plural, one {# эскиз} few {# эскиза} many {# эскизо
 #: src/health/healthCopy.ts
 msgid "{n, plural, one {# zero-area face} other {# zero-area faces}}"
 msgstr "{n, plural, one {# грань нулевой площади} few {# грани нулевой площади} many {# граней нулевой площади} other {# грани нулевой площади}}"
+
+#: src/plugins/printStore.ts
+msgid "{n, plural, one {1 page} other {# pages}}"
+msgstr "{n, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}"
+
+#: src/plugins/sheetModel.ts
+msgid "{n, plural, one {1 row} other {# rows}}"
+msgstr "{n, plural, one {# строка} few {# строки} many {# строк} other {# строки}}"
 
 #: src/i18n/historyLabels.ts
 msgid "{n, plural, one {Close an opening} other {Close # openings}}"
@@ -820,6 +917,22 @@ msgstr "{name} · в {parentLabel}"
 msgid "{name} ({copy})"
 msgstr "{name} ({copy})"
 
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} cannot open a window in Shop Mode."
+msgstr "Плагин «{name}» не может открыть окно в режиме мастерской."
+
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} cannot run right now. {why}"
+msgstr "Плагин «{name}» сейчас не может работать. {why}"
+
+#: src/plugins/sheetStore.ts
+msgid "{name} could not make this list"
+msgstr "Плагин «{name}» не смог составить этот список"
+
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} did not start, so this did not run. Try again."
+msgstr "Плагин «{name}» не запустился, поэтому действие не выполнено. Попробуйте ещё раз."
+
 #: src/library/sourceModel.ts
 msgid "{name} has {fresh} new and {changed} changed items"
 msgstr "{name}: новых — {fresh}, изменённых — {changed}"
@@ -832,9 +945,49 @@ msgstr "{name}: {what}"
 msgid "{name} is added"
 msgstr "{name} добавлен"
 
+#: src/plugins/DevRequestNotice.tsx
+msgid "{name} is installed."
+msgstr "Плагин «{name}» установлен."
+
 #: src/panels/BusyNotice.tsx
 msgid "{name} is working…"
 msgstr "{name} работает…"
+
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} stopped working. Reload the page to start it again."
+msgstr "Плагин «{name}» перестал работать. Перезагрузите страницу, чтобы запустить его снова."
+
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} stopped working. To start it again, turn it off and on in Library > Plugins."
+msgstr "Плагин «{name}» перестал работать. Чтобы запустить его снова, выключите и включите его в Библиотека > Плагины."
+
+#: src/plugins/hostCoreCopy.ts
+msgid "{name} was updated before this finished. Try it again."
+msgstr "Плагин «{name}» обновился раньше, чем это завершилось. Попробуйте ещё раз."
+
+#: src/plugins/confirmSheets.tsx
+msgid "{name} will run in a sandbox. It will be able to:"
+msgstr "Плагин «{name}» будет работать в песочнице. Он сможет:"
+
+#: src/plugins/PluginSheet.tsx
+msgid "{name}: {heading}"
+msgstr "{name}: {heading}"
+
+#: src/plugins/errorCopy.ts
+msgid "{name}: {text}"
+msgstr "{name}: {text}"
+
+#: src/i18n/dialogText.ts
+msgid "{name}: open a file"
+msgstr "{name}: открыть файл"
+
+#: src/i18n/dialogText.ts
+msgid "{name}: open files"
+msgstr "{name}: открыть файлы"
+
+#: src/i18n/dialogText.ts
+msgid "{name}: save a file"
+msgstr "{name}: сохранить файл"
 
 #: src/tools/fillet/effectsText.ts
 msgid "{nc, plural, one {# fillet beside it becomes plain geometry} other {# fillets beside it become plain geometry}}"
@@ -843,6 +996,14 @@ msgstr "{nc, plural, one {# скругление рядом становится
 #: src/tools/fillet/effectsText.ts
 msgid "{nc, plural, one {# fillet is now plain geometry and can't be edited as a fillet. Undo brings it back.} other {# fillets are now plain geometry and can't be edited as fillets. Undo brings them back.}}"
 msgstr "{nc, plural, one {# скругление теперь является простой геометрией и не может редактироваться как скругление. Отмена возвращает его.} few {# скругления теперь являются простой геометрией и не могут редактироваться как скругления. Отмена возвращает их.} many {# скруглений теперь являются простой геометрией и не могут редактироваться как скругления. Отмена возвращает их.} other {# скругления теперь является простой геометрией и не может редактироваться как скругление. Отмена возвращает его.}}"
+
+#: src/tools/fillet/effectsText.ts
+msgid "{ne, plural, one {Also extends # fillet along the next edge} other {Also extends # fillets along the next edge}}"
+msgstr ""
+
+#: src/tools/fillet/effectsText.ts
+msgid "{ne, plural, one {Extended # fillet along the next edge.} other {Extended # fillets along the next edge.}}"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "{needing} mending: Mend can merge points, separate parts and fill gaps."
@@ -972,6 +1133,10 @@ msgstr "{ok, plural, one {Исправлен # объект.} few {Исправ�
 msgid "{ok, plural, one {Rejoined # object.} other {Rejoined # objects.}}"
 msgstr "{ok, plural, one {Объединено # тело.} few {Объединено # тела.} many {Объединено # тел.} other {Объединено # тела.}}"
 
+#: src/plugins/PluginsSettings.tsx
+msgid "{on} turned on · {updateCount}"
+msgstr "Включено: {on} · {updateCount}"
+
 #: src/health/healthCopy.ts
 msgid "{openings, plural, one {# opening} other {# openings}}"
 msgstr "{openings, plural, one {# проём} few {# проёма} many {# проёмов} other {# проёма}}"
@@ -1061,6 +1226,14 @@ msgstr "{placements, plural, one {Показывать снова во всех 
 #: src/health/healthCopy.ts
 msgid "{placements, plural, one {Merge nearby points, separate parts that touch at a single point, and fill small gaps in one step in all # copy} other {Merge nearby points, separate parts that touch at a single point, and fill small gaps in one step in all # copies}}"
 msgstr "{placements, plural, one {Объединить близкие точки, разделить части, касающиеся в одной точке, и заполнить небольшие зазоры за один шаг во всех # копии} few {Объединить близкие точки, разделить части, касающиеся в одной точке, и заполнить небольшие зазоры за один шаг во всех # копиях} many {Объединить близкие точки, разделить части, касающиеся в одной точке, и заполнить небольшие зазоры за один шаг во всех # копиях} other {Объединить близкие точки, разделить части, касающиеся в одной точке, и заполнить небольшие зазоры за один шаг во всех # копиях}}"
+
+#: src/plugins/printStore.ts
+msgid "{plugin} could not make these pages"
+msgstr "Плагин {plugin} не смог сделать эти страницы"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "{pluginName}, version {pluginVersion}"
+msgstr "{pluginName}, версия {pluginVersion}"
 
 #: src/App.tsx
 msgid "{purgeDefinitionCount, plural, one {# definition} other {# definitions}}: {purgeDefinitionList}"
@@ -1236,6 +1409,11 @@ msgstr ""
 msgid "{unitLabel} (default)"
 msgstr "{unitLabel} (по умолчанию)"
 
+#: src/plugins/PluginsSettings.tsx
+#: src/plugins/PluginsSide.tsx
+msgid "{updates, plural, one {# update} other {# updates}}"
+msgstr "{updates, plural, one {# обновление} few {# обновления} many {# обновлений} other {# обновления}}"
+
 #: src/i18n/historyLabels.ts
 msgid "{verb} instance"
 msgstr "{verb} экземпляр"
@@ -1267,6 +1445,14 @@ msgstr "{what} (+{more} ещё)"
 #: src/i18n/historyLabels.ts
 msgid "{what} ×{n}"
 msgstr "{what} ×{n}"
+
+#: src/plugins/paneData.ts
+msgid "{windows, plural, one {Stopped in {stopped} of # window: {why}. Turn it off and on to start it again.} other {Stopped in {stopped} of # windows: {why}. Turn it off and on to start it again.}}"
+msgstr "{windows, plural, one {Остановлен в {stopped} из # окна: {why}. Выключите и снова включите его, чтобы запустить.} few {Остановлен в {stopped} из # окон: {why}. Выключите и снова включите его, чтобы запустить.} many {Остановлен в {stopped} из # окон: {why}. Выключите и снова включите его, чтобы запустить.} other {Остановлен в {stopped} из # окон: {why}. Выключите и снова включите его, чтобы запустить.}}"
+
+#: src/plugins/paneData.ts
+msgid "{windows, plural, one {Stopped in {stopped} of # window. Turn it off and on to start it again.} other {Stopped in {stopped} of # windows. Turn it off and on to start it again.}}"
+msgstr "{windows, plural, one {Остановлен в {stopped} из # окна. Выключите и снова включите его, чтобы запустить.} few {Остановлен в {stopped} из # окон. Выключите и снова включите его, чтобы запустить.} many {Остановлен в {stopped} из # окон. Выключите и снова включите его, чтобы запустить.} other {Остановлен в {stopped} из # окон. Выключите и снова включите его, чтобы запустить.}}"
 
 #: src/io/documentSession.ts
 msgid "• {name} — Hefty"
@@ -1413,6 +1599,29 @@ msgstr "Для скругления нужны два параллельных �
 msgid "A circle needs at least 24 segments — below that it stops being a circle and becomes a polygon. Use the Polygon tool for a coarser shape."
 msgstr "Окружности нужно не менее 24 сегментов — при меньшем числе она перестаёт быть окружностью и становится многоугольником. Для более грубой формы используйте инструмент «Многоугольник»."
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "A command in this plugin has the same name as one in another plugin."
+msgstr "Команда этого плагина называется так же, как команда другого плагина."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "A command in this plugin has the same name as one in another plugin.\n"
+"Command:\n"
+"{command}\n"
+"Other plugin:\n"
+"{other}"
+msgstr "Команда этого плагина называется так же, как команда другого плагина.\n"
+"Команда:\n"
+"{command}\n"
+"Другой плагин:\n"
+"{other}"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "A command in this plugin now needs different permission."
+msgstr "Команде этого плагина теперь нужно другое разрешение."
+
 #: src/kernelErrors.ts
 msgid "A component can't be turned back into linked copies. Copy one of its parts to start a new set."
 msgstr "Компонент нельзя снова превратить в связанные копии. Скопируйте одну из его частей, чтобы начать новый набор."
@@ -1448,6 +1657,10 @@ msgstr "Ручка грани масштабирует одну ось: введ
 #: src/kernelErrors.ts
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "Грань здесь перекрыла бы другую часть этого объекта. Закройте все отверстия объекта вместе или нарисуйте грани поперёк этого вручную."
+
+#: src/plugins/errorCopy.ts
+msgid "A file is too large."
+msgstr "Файл слишком большой."
 
 #: src/kernelErrorCopy/blend.ts
 msgid "A fillet that runs into this one can't be rebuilt after that change. Change or remove that fillet first."
@@ -1497,6 +1710,18 @@ msgstr "В библиотеке есть более новая версия эт
 msgid "A partial sweep can't cut open this shape — its profile touches the turning axis, so the pole only exists in the full revolution. Sweep the whole path, or move the profile off the axis."
 msgstr "Частичное ведение не может вскрыть эту форму — её профиль касается оси вращения, поэтому полюс существует только при полном обороте. Выполните ведение по всему пути или отведите профиль от оси."
 
+#: src/plugins/errorCopy.ts
+msgid "A PDF may be at most 64 MiB."
+msgstr "Размер PDF не должен превышать 64 МиБ."
+
+#: src/plugins/errorCopy.ts
+msgid "A picked file could not be read."
+msgstr "Не удалось прочитать выбранный файл."
+
+#: src/plugins/pluginToast.ts
+msgid "A plugin"
+msgstr "Плагин"
+
 #: src/kernelErrors.ts
 msgid "A plugin command's answer could not be delivered. If this keeps happening, use Report Bug."
 msgstr "Ответ команды плагина не удалось доставить. Если это повторяется, воспользуйтесь пунктом «Сообщить об ошибке»."
@@ -1509,6 +1734,10 @@ msgstr "Не удалось подключить плагин: его разре
 msgid "A plugin is still working on this model. Wait for it to finish, or cancel it from the notice at the top of the window."
 msgstr "Плагин ещё работает с этой моделью. Дождитесь завершения или отмените его из уведомления вверху окна."
 
+#: src/plugins/errorCopy.ts
+msgid "A plugin is working on this document. Try again when it is done."
+msgstr "Плагин сейчас работает с этим документом. Попробуйте ещё раз, когда он закончит."
+
 #: src/panels/BusyNotice.tsx
 msgid "A plugin is working…"
 msgstr "Плагин работает…"
@@ -1516,6 +1745,10 @@ msgstr "Плагин работает…"
 #: src/kernelErrors.ts
 msgid "A plugin's commands could not be added: its manifest declares a command Hefty cannot accept. Update or reinstall the plugin."
 msgstr "Не удалось добавить команды плагина: его манифест объявляет команду, которую Hefty не может принять. Обновите или переустановите плагин."
+
+#: src/plugins/DevRequestNotice.tsx
+msgid "A program on this computer asked to load a plugin from this folder:"
+msgstr "Программа на этом компьютере просит загрузить плагин из этой папки:"
 
 #: src/panels/WelcomeScreen.tsx
 msgid "A round table with a textured oak top, walnut cylinder legs, crossed stretchers, and a resting pen cup."
@@ -1553,6 +1786,10 @@ msgstr "Разделяющая линия должна начинаться и �
 msgid "A stop or radius point has to sit on the edge, farther from its end than the radius."
 msgstr "Точка остановки или радиусная точка должна лежать на ребре, дальше от его конца, чем радиус."
 
+#: src/tools/followMeStart.ts
+msgid "A sweep along the whole path will be refused: the last leg is too short for the profile to turn onto it. Make the last leg longer or the profile smaller, or drag to stop the sweep before the last corner."
+msgstr "Ведение по всему пути будет отклонено: последний участок слишком короток, чтобы профиль мог повернуть на него. Сделайте последний участок длиннее или профиль меньше, либо перетащите, чтобы остановить ведение до последнего угла."
+
 #: src/kernelErrors.ts
 msgid "A tag with that name already exists. Choose a different name."
 msgstr "Тег с таким именем уже существует. Выберите другое имя."
@@ -1564,6 +1801,10 @@ msgstr ""
 #: src/panels/MaterialPalette.tsx
 msgid "A tile side must be a length above zero."
 msgstr ""
+
+#: src/plugins/folderParts.tsx
+msgid "A window's page points outside the plugin's package. Windows load nothing from there."
+msgstr "Страница окна ссылается за пределы пакета плагина. Окна ничего оттуда не загружают."
 
 #: src/palette/registry.ts
 msgid "about"
@@ -1583,6 +1824,11 @@ msgstr "О программе Hefty"
 #: src/health/healthCopy.ts
 msgid "Accept"
 msgstr "Принять"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Act on every open document, not only the current one"
+msgstr "Действовать во всех открытых документах, а не только в текущем"
 
 #: src/palette/registry.ts
 msgid "action bar"
@@ -1620,6 +1866,14 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "active cut"
 msgstr "активный разрез"
+
+#: src/plugins/PluginDetail.tsx
+msgid "Activity"
+msgstr "История"
+
+#: src/plugins/PluginDetail.tsx
+msgid "Activity, newest first"
+msgstr "История, сначала новое"
 
 #: src/palette/registry.ts
 msgid "add"
@@ -1728,6 +1982,11 @@ msgstr "Добавить толщину…"
 msgid "Add this source"
 msgstr "Добавить этот источник"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Add to and change your Library"
+msgstr "Добавлять элементы в вашу библиотеку и изменять её"
+
 #: src/panels/library/LibraryMenu.tsx
 msgid "Add to collection"
 msgstr "Добавить в коллекцию"
@@ -1765,6 +2024,10 @@ msgstr "Добавление {done} из {total}…"
 #~ msgid "Adding…"
 #~ msgstr ""
 
+#: src/plugins/folderParts.tsx
+msgid "Address"
+msgstr "Адрес"
+
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Address of the source"
 msgstr "Адрес источника"
@@ -1789,6 +2052,9 @@ msgstr "Выровнено"
 #: src/i18n/nativeMenu.ts
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSidebar.tsx
 msgid "All"
 msgstr "Все"
 
@@ -1813,9 +2079,28 @@ msgstr "Все примечания к выпуску ↗"
 msgid "All supported files"
 msgstr "Все поддерживаемые файлы"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/ConsentSheet.tsx
+msgid "Allow"
+msgstr "Разрешить"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/ConsentSheet.tsx
+msgid "Allow more for this plugin?"
+msgstr "Разрешить этому плагину больше?"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/ConsentSheet.tsx
+msgid "Allow this plugin's changes?"
+msgstr "Разрешить изменения этого плагина?"
+
+#: src/plugins/PluginDetail.tsx
+msgid "Allow: {text}"
+msgstr "Разрешить: {text}"
+
 #: src/clipboard/drawingClipboard.ts
-msgid "Already here: the pasted drawing matches what is drawn"
-msgstr "Уже здесь: вставленный чертёж совпадает с нарисованным"
+#~ msgid "Already here: the pasted drawing matches what is drawn"
+#~ msgstr "Уже здесь: вставленный чертёж совпадает с нарисованным"
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Also open a public GitHub issue"
@@ -1863,6 +2148,10 @@ msgstr "Ручка на ребре масштабирует две оси: вв�
 msgid "An item with the same file name is already in your Library."
 msgstr "Элемент с таким же именем файла уже есть в вашей библиотеке."
 
+#: src/plugins/folderParts.tsx
+msgid "And {more} more."
+msgstr "И ещё {more}."
+
 #: src/palette/registry.ts
 msgid "angle"
 msgstr "угол"
@@ -1895,6 +2184,10 @@ msgstr "Аннотация"
 msgid "Another change is still running. Press Enter or click again when it finishes."
 msgstr "Другое изменение ещё выполняется. Нажмите Enter или щёлкните снова, когда оно завершится."
 
+#: src/plugins/errorCopy.ts
+msgid "Another confirmation is already open. Answer it first, then try again."
+msgstr "Уже открыт другой запрос на подтверждение. Сначала ответьте на него и повторите попытку."
+
 #: src/kernelErrors.ts
 msgid "Another drawing step is still in progress. Finish or cancel it first."
 msgstr "Другой шаг рисования ещё выполняется. Сначала завершите или отмените его."
@@ -1903,6 +2196,10 @@ msgstr "Другой шаг рисования ещё выполняется. С
 msgid "Another file is still opening; try again in a moment."
 msgstr "Другой файл ещё открывается; повторите попытку через мгновение."
 
+#: src/plugins/errorCopy.ts
+msgid "Another installed plugin already has a command named \"{command}\". Rename this plugin's command."
+msgstr "У другого установленного плагина уже есть команда «{command}». Переименуйте команду этого плагина."
+
 #: src/library/sourceMessages.ts
 msgid "Another window is already working on this source."
 msgstr "Другое окно уже работает с этим источником."
@@ -1910,6 +2207,10 @@ msgstr "Другое окно уже работает с этим источни
 #: src/library/starterMaterials.ts
 msgid "Anthracite"
 msgstr ""
+
+#: src/plugins/PluginDetail.tsx
+msgid "Anything this plugin saves stays on this device. It does not travel with a model file, and it is not part of Undo. Removing the plugin removes what it saved."
+msgstr "Всё, что сохраняет этот плагин, остаётся на этом устройстве. Эти данные не переносятся вместе с файлом модели и не участвуют в отмене действий. При удалении плагина они удаляются."
 
 #: src/palette/registry.ts
 msgid "AO"
@@ -2028,6 +2329,11 @@ msgstr "Спросить снова…"
 msgid "Ask Claude about your model"
 msgstr ""
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Ask you to pick files, and save files you choose"
+msgstr "Просить вас выбрать файлы и сохранять выбранные вами файлы"
+
 #: src/library/starterMaterials.ts
 #: src/panels/StylesPanel.tsx
 msgid "Asphalt"
@@ -2093,6 +2399,10 @@ msgstr "Автоматически скачивать и устанавлива�
 msgid "Automatically download and install updates in the future"
 msgstr "Автоматически скачивать и устанавливать обновления в дальнейшем"
 
+#: src/plugins/contributionView.ts
+msgid "Available with plugin tools"
+msgstr "Доступно с инструментами плагина"
+
 #: src/io/docFormat.ts
 #~ msgid "Avoid features older SketchUp versions cannot open"
 #~ msgstr "Избегать возможностей, которые не открываются в старых версиях SketchUp"
@@ -2117,6 +2427,8 @@ msgid "axis"
 msgstr "ось"
 
 #: src/health/healthCopy.ts
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/PluginsSide.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Back"
 msgstr "Назад"
@@ -2367,6 +2679,10 @@ msgstr "Просматривайте и вставляйте сохранённ�
 msgid "Browse the catalog"
 msgstr "Открыть каталог"
 
+#: src/plugins/InstalledView.tsx
+msgid "Browse the Hew plugin list"
+msgstr "Открыть список плагинов Hew"
+
 #: src/io/webLibraryStore.ts
 msgid "Browser storage"
 msgstr "Хранилище браузера"
@@ -2402,6 +2718,16 @@ msgstr "Встроенный"
 #: src/panels/library/SourceBrowser.tsx
 msgid "by {author}"
 msgstr "автор: {author}"
+
+#: src/plugins/listedState.ts
+#: src/plugins/sideItems.ts
+msgid "By {author}"
+msgstr "Автор: {author}"
+
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/listedState.ts
+msgid "By {author} · {license}"
+msgstr "Автор: {author} · {license}"
 
 #: src/panels/StylesPanel.tsx
 msgid "By axis"
@@ -2451,6 +2777,7 @@ msgid "cancel"
 msgstr "отмена"
 
 #: src/health/healthCopy.ts
+#: src/i18n/dialogText.ts
 #: src/panels/BusyNotice.tsx
 #: src/panels/ConfirmDialog.tsx
 #: src/panels/CutScopeStrip.tsx
@@ -2472,11 +2799,51 @@ msgstr "отмена"
 #: src/panels/StlUnitsDialog.tsx
 #: src/panels/TextDialog.tsx
 #: src/panels/UnsavedChangesDialog.tsx
+#: src/plugins/AskSheet.tsx
+#: src/plugins/confirmSheets.tsx
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/OpenUrlSheet.tsx
 #: src/settings/ControlsPane.tsx
 #: src/shop/ReceiveConfirmSheet.tsx
 #: src/shop/ScanSheet.tsx
 msgid "Cancel"
 msgstr "Отмена"
+
+#: src/plugins/folderState.ts
+msgid "Cannot accept the change: command name \"{name}\" is taken."
+msgstr "Нельзя принять изменение: имя команды «{name}» уже занято."
+
+#: src/plugins/folderState.ts
+msgid "Cannot accept the change: needs {names}."
+msgstr "Нельзя принять изменение: требуется {names}."
+
+#: src/plugins/folderState.ts
+msgid "Cannot accept the change: needs a newer Hew."
+msgstr "Нельзя принять изменение: требуется более новая версия Hew."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot roll back: command name \"{name}\" is taken."
+msgstr "Нельзя откатить: имя команды «{name}» уже занято."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot roll back: its earlier version and another plugin need each other."
+msgstr "Нельзя откатить: прежней версии этого плагина и другому плагину нужны друг друга."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot roll back: needs {names}."
+msgstr "Нельзя откатить: требуется {names}."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot roll back: needs a newer Hew."
+msgstr "Нельзя откатить: требуется более новая версия Hew."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot update: command name \"{name}\" is taken."
+msgstr "Нельзя обновить: имя команды «{name}» уже занято."
+
+#: src/plugins/cardParts.tsx
+msgid "Cannot update: its newer version and another plugin need each other."
+msgstr "Нельзя обновить: новой версии этого плагина и другому плагину нужны друг друга."
 
 #: src/panels/StylesPanel.tsx
 msgid "Canvas"
@@ -2572,10 +2939,24 @@ msgstr "Изменение поверхности материала"
 msgid "Change tags"
 msgstr "Изменение тегов"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Change the model: draw, move, delete, and edit geometry"
+msgstr "Изменять модель: рисовать, перемещать, удалять и редактировать геометрию"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Change the selection, hide and show parts, and move the camera"
+msgstr "Менять выделение, скрывать и показывать детали и управлять камерой"
+
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx
 msgid "Change…"
 msgstr "Изменить…"
+
+#: src/plugins/contributionView.ts
+msgid "Changed by the plugin {text} ({shownId})"
+msgstr "Изменено плагином {text} ({shownId})"
 
 #: src/settings/ControlsPane.tsx
 msgid "Changed from the default"
@@ -2589,6 +2970,10 @@ msgstr "Изменено здесь"
 #: src/library/libraryUpdates.ts
 msgid "Changed here and in the Library"
 msgstr "Изменено здесь и в библиотеке"
+
+#: src/plugins/paneData.ts
+msgid "Changed state"
+msgstr "Состояние изменилось"
 
 #: src/io/documentSession.ts
 msgid "Changed while saving"
@@ -2612,6 +2997,10 @@ msgstr "проверить"
 msgid "Check again"
 msgstr ""
 
+#: src/settings/checkSources.ts
+msgid "Check for new and changed items"
+msgstr "Проверять наличие новых и изменённых элементов"
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/SentReportsDialog.tsx
@@ -2619,13 +3008,14 @@ msgid "Check for Updates…"
 msgstr "Проверить обновления…"
 
 #: src/panels/SentReportsDialog.tsx
+#: src/plugins/GetPlugins.tsx
 msgid "Check now"
 msgstr "Проверить сейчас"
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx
-msgid "Check sources for new and changed items"
-msgstr "Проверить источники на новые и изменённые элементы"
+#~ msgid "Check sources for new and changed items"
+#~ msgstr "Проверить источники на новые и изменённые элементы"
 
 #: src/viewport/gpuCapability.ts
 msgid "Check that 'Use graphics acceleration when available' is turned on in the browser's system settings, then relaunch it."
@@ -2696,6 +3086,10 @@ msgstr "Выбрать цвет"
 msgid "Choose color…"
 msgstr "Выбрать цвет…"
 
+#: src/plugins/DevRequestNotice.tsx
+msgid "Choose Folder…"
+msgstr "Выбрать папку…"
+
 #: src/health/healthCopy.ts
 msgid "Choose for each item"
 msgstr "Выберите для каждого элемента"
@@ -2708,6 +3102,10 @@ msgstr "Выбрать папку библиотеки"
 #: src/panels/TagField.tsx
 msgid "Choose or type a tag"
 msgstr ""
+
+#: src/plugins/errorCopy.ts
+msgid "Choose the plugin again with the Install button."
+msgstr "Выберите плагин ещё раз с помощью кнопки «Установить»."
 
 #: src/viewport/FilletOptions.tsx
 msgid "Choose the shape of the edge"
@@ -2865,6 +3263,10 @@ msgstr "Очистить недавние"
 msgid "clear selection"
 msgstr "снять выделение"
 
+#: src/plugins/PluginDetail.tsx
+msgid "Clear view"
+msgstr "Очистить список"
+
 #: src/tools/MoveTool.ts
 msgid "Click a base point to start the move."
 msgstr "Щёлкните базовую точку, чтобы начать перемещение."
@@ -3001,6 +3403,10 @@ msgstr "Щёлкните центр окружности — на плоскос
 msgid "Click the destination — type an exact distance, arrow keys lock an axis, tap {COPY_MODIFIER_LABEL} to place a copy."
 msgstr "Щёлкните точку назначения — введите точное расстояние, стрелки фиксируют ось, нажмите {COPY_MODIFIER_LABEL}, чтобы разместить копию."
 
+#: src/tools/MoveTool.ts
+msgid "Click the destination — type an exact distance, arrow keys lock an axis."
+msgstr "Щёлкните точку назначения — введите точное расстояние, стрелки фиксируют ось."
+
 #: src/tools/RectangleTool.ts
 msgid "Click the first corner — on the ground plane or any face or sketch."
 msgstr "Щёлкните первый угол — на плоскости земли, любой грани или эскизе."
@@ -3119,7 +3525,7 @@ msgstr ""
 
 #: src/tools/MoveTool.ts
 msgid "Click to pick up this point — its lines follow."
-msgstr ""
+msgstr "Щёлкните, чтобы подхватить эту точку — её линии следуют за ней."
 
 #: src/tools/TextPlaceTool.ts
 msgid "Click to place — 3D Text places at the top level while editing a component."
@@ -3223,6 +3629,7 @@ msgstr "обрезать"
 #: src/panels/PhoneShareDialog.tsx
 #: src/panels/ReportBugDialog.tsx
 #: src/panels/SentReportsDialog.tsx
+#: src/plugins/PluginsSide.tsx
 #: src/TitleBar.tsx
 #: src/updater/UpdateWindow.tsx
 msgid "Close"
@@ -3243,6 +3650,15 @@ msgstr "Закрыть список"
 #: src/palette/registry.ts
 msgid "close openings"
 msgstr "закрыть отверстия"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Close or revert documents"
+msgstr "Закрывать документы и отменять в них несохранённые изменения"
+
+#: src/plugins/ShopPluginManager.tsx
+msgid "Close plugins"
+msgstr "Закрыть плагины"
 
 #: src/App.tsx
 msgid "Close settings"
@@ -3514,6 +3930,14 @@ msgstr ""
 msgid "Connecting…"
 msgstr ""
 
+#: src/plugins/PluginDetail.tsx
+msgid "Console"
+msgstr "Консоль"
+
+#: src/plugins/PluginDetail.tsx
+msgid "Console lines, newest first"
+msgstr "Строки консоли, сначала новые"
+
 #: src/styles/builtinStyles.ts
 msgid "Construction plan"
 msgstr ""
@@ -3559,6 +3983,12 @@ msgstr "Система координат"
 msgid "Copied"
 msgstr "Скопировано"
 
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/sideItems.ts
+msgid "Copied from a folder"
+msgstr "Скопирован из папки"
+
 #: src/settings/EditingPane.tsx
 msgid "Copies"
 msgstr "Копии"
@@ -3568,6 +3998,7 @@ msgid "copies along path"
 msgstr "копии вдоль пути"
 
 #: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
 msgid "Copies are linked"
 msgstr "Копии связаны"
 
@@ -3647,6 +4078,14 @@ msgstr "Не удалось подключиться к {where} — провер
 msgid "Could not reach {where} (status {status})."
 msgstr "Не удалось подключиться к {where} (статус {status})."
 
+#: src/plugins/PluginsSide.tsx
+msgid "Could not reach the plugin list. Showing the list from {staleWhen}."
+msgstr "Не удалось получить список плагинов. Показан список от {staleWhen}."
+
+#: src/plugins/GetPlugins.tsx
+msgid "Could not reach the plugin list. Showing the list from {when}."
+msgstr "Не удалось получить список плагинов. Показан список от {when}."
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Could not reach the report service — check your internet connection."
 msgstr "Не удалось подключиться к службе отчётов — проверьте подключение к интернету."
@@ -3716,6 +4155,10 @@ msgstr "Не удалось создать направляющую: {raw}"
 #: src/tools/DimensionTool.ts
 msgid "Couldn't create radial dimension: {reason}"
 msgstr "Не удалось создать радиальный размер: {reason}"
+
+#: src/panels/LibraryDialog.tsx
+msgid "Couldn't delete the item: {errorText}"
+msgstr "Не удалось удалить элемент: {errorText}"
 
 #: src/kernelErrorCopy/blend.ts
 msgid "Couldn't draw the preview picture. Try again."
@@ -4309,13 +4752,51 @@ msgstr "Отсоединено · {text}"
 msgid "Detached applies to the next line."
 msgstr "Отсоединение применится к следующей линии."
 
+#: src/plugins/InstalledPane.tsx
+#: src/plugins/PluginsSide.tsx
+msgid "Details"
+msgstr "Подробности"
+
 #: src/health/healthCopy.ts
 msgid "Details ({details})"
 msgstr "Подробности ({details})"
 
+#: src/plugins/InstalledPane.tsx
+#: src/plugins/PluginDetail.tsx
+msgid "Details of {name}"
+msgstr "Подробности: {name}"
+
 #: src/App.tsx
 msgid "Detected width"
 msgstr "Обнаруженная ширина"
+
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/sideItems.ts
+msgid "Developer folder"
+msgstr "Папка разработчика"
+
+#: src/i18n/dialogText.ts
+msgid "Developer folder:\n"
+"{folder}"
+msgstr "Папка разработчика:\n"
+"{folder}"
+
+#: src/plugins/PluginsSide.tsx
+msgid "Developer folder…"
+msgstr "Папка разработчика…"
+
+#: src/plugins/PluginsSidebar.tsx
+msgid "Developer folders"
+msgstr "Папки разработчика"
+
+#: src/plugins/PluginsSettings.tsx
+msgid "Developer mode"
+msgstr "Режим разработчика"
+
+#: src/plugins/errorCopy.ts
+msgid "Developer mode is off for now, but Hefty could not save that, so it may be on again the next time Hefty starts."
+msgstr "Режим разработчика пока выключен, но Hefty не смог сохранить эту настройку, поэтому при следующем запуске он может снова оказаться включён."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Diagnostic log"
@@ -4379,7 +4860,9 @@ msgid "Disconnect"
 msgstr ""
 
 #: src/panels/NewerDataBar.tsx
+#: src/panels/OpenNoticeBar.tsx
 #: src/panels/SkpLossNotice.tsx
+#: src/plugins/DevRequestNotice.tsx
 #: src/viewport/Viewport.tsx
 msgid "Dismiss"
 msgstr "Закрыть"
@@ -4784,6 +5267,7 @@ msgstr "Изменено {when}"
 msgid "editing"
 msgstr "редактирование"
 
+#: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "Editing"
 msgstr "Редактирование"
@@ -4898,6 +5382,10 @@ msgstr "Esc — закрыть"
 #: src/settings/ControlsPane.tsx
 msgid "Esc, Enter, Tab and the arrow keys stay with the tools (cancel, commit, axis lock), and so does the Measurements box while you type a value."
 msgstr "Esc, Enter, Tab и стрелки остаются за инструментами (отмена, подтверждение, фиксация оси), как и поле «Размеры», пока вы вводите значение."
+
+#: src/plugins/ShopPluginManager.tsx
+msgid "Every listed plugin is installed."
+msgstr "Все плагины из списка уже установлены."
 
 #: src/health/healthCopy.ts
 msgid "Every object here is solid."
@@ -5103,6 +5591,10 @@ msgstr "Плоскость {axis} — щёлкните, чтобы начать 
 msgid "Factor"
 msgstr "Коэффициент"
 
+#: src/plugins/PluginDetail.tsx
+msgid "Failed commands: {failures}"
+msgstr "Команды с ошибкой: {failures}"
+
 #: src/panels/library/LibraryListRow.tsx
 #: src/panels/library/LibraryTile.tsx
 msgid "Failed to load"
@@ -5129,6 +5621,10 @@ msgstr "обратная связь"
 msgid "Field of View"
 msgstr "Угол обзора"
 
+#: src/plugins/fileRules.ts
+msgid "file"
+msgstr "файл"
+
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 msgid "File"
@@ -5141,6 +5637,10 @@ msgstr "Файл прикреплён"
 #: src/panels/SaveFormatDialog.tsx
 msgid "File format"
 msgstr "Формат файла"
+
+#: src/panels/OpenNoticeBar.tsx
+msgid "File notice"
+msgstr "Уведомление о файле"
 
 #: src/panels/ReportBugDialog.tsx
 msgid "File that didn’t open"
@@ -5430,6 +5930,17 @@ msgstr ""
 msgid "Folded paper"
 msgstr ""
 
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/DevRequestNotice.tsx
+#: src/plugins/PluginDetail.tsx
+msgid "Folder"
+msgstr "Папка"
+
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/PluginDetail.tsx
+msgid "Folder name"
+msgstr "Имя папки"
+
 #: src/settings/SettingsWindow.tsx
 msgid "Folders"
 msgstr "Папки"
@@ -5538,6 +6049,12 @@ msgstr "свободная камера"
 msgid "freeze"
 msgstr "заморозить"
 
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/sideItems.ts
+msgid "From {kind}"
+msgstr "Источник: {kind}"
+
 #: src/library/sourceModel.ts
 msgid "From {name} · {license}"
 msgstr "От {name} · {license}"
@@ -5562,6 +6079,26 @@ msgstr "Из более новой версии Hew. Только для чте�
 msgid "From a source that is not in your list"
 msgstr "Из источника, которого нет в вашем списке"
 
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/sideItems.ts
+msgid "From file"
+msgstr "Из файла"
+
+#: src/i18n/dialogText.ts
+msgid "From file:\n"
+"{file}"
+msgstr "Из файла:\n"
+"{file}"
+
+#: src/plugins/PluginsSide.tsx
+msgid "From file…"
+msgstr "Из файла…"
+
+#: src/plugins/PluginsSide.tsx
+msgid "From folder…"
+msgstr "Из папки…"
+
 #: src/lock/lockModel.ts
 msgid "From Hew {label}"
 msgstr "Из Hew {label}"
@@ -5581,6 +6118,15 @@ msgstr "От точки"
 #: src/panels/StylesPanel.tsx
 msgid "From the file"
 msgstr ""
+
+#: src/plugins/pluginText.ts
+msgid "From the Hew plugin list. Published at {address}."
+msgstr "Из списка плагинов Hew. Опубликовано по адресу {address}."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "From the Hew plugin list. Published at:"
+msgstr "Из списка плагинов Hew. Опубликовано по адресу:"
 
 #: src/shop/ShopApp.tsx
 msgid "From your desktop…"
@@ -5633,6 +6179,20 @@ msgstr ""
 #: src/panels/ClaudeDesktopSection.tsx
 msgid "Get Claude Desktop"
 msgstr ""
+
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSidebar.tsx
+msgid "Get plugins"
+msgstr "Найти плагины"
+
+#: src/plugins/sheetStore.ts
+msgid "Getting list…"
+msgstr "Получаем список…"
+
+#: src/plugins/printStore.ts
+msgid "Getting pages…"
+msgstr "Получаем страницы…"
 
 #: src/panels/ImportingOverlay.tsx
 msgid "Getting ready to save back to the file"
@@ -5691,6 +6251,14 @@ msgstr "glTF модель"
 msgid "glTF model (.glb/.gltf)"
 msgstr "glTF модель (.glb/.gltf)"
 
+#: src/plugins/confirmSheets.tsx
+msgid "Go back to {version}?"
+msgstr "Вернуться к версии {version}?"
+
+#: src/plugins/confirmSheets.tsx
+msgid "Go back to {version}? It will be able to:"
+msgstr "Вернуться к версии {version}? Плагин сможет:"
+
 #: src/health/healthCopy.ts
 msgid "Go step by step"
 msgstr "Действуйте по шагам"
@@ -5698,6 +6266,10 @@ msgstr "Действуйте по шагам"
 #: src/panels/StylesPanel.tsx
 msgid "Go to the view the picture was taken from"
 msgstr ""
+
+#: src/i18n/dialogText.ts
+msgid "Goes back from v{from} to v{to}."
+msgstr "Возврат с версии v{from} на v{to}."
 
 #: src/library/starterMaterials.ts
 msgid "Gold"
@@ -5770,6 +6342,8 @@ msgstr "Сетка и оси"
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ListedView.tsx
 msgid "Grid view"
 msgstr "Сетка"
 
@@ -5827,8 +6401,8 @@ msgid "Group: {label}"
 msgstr "Группа: {label}"
 
 #: src/App.tsx
-msgid "Grouping needs two or more, so nothing was grouped."
-msgstr "Для группировки нужно два или более объектов, поэтому ничего не сгруппировано."
+#~ msgid "Grouping needs two or more, so nothing was grouped."
+#~ msgstr "Для группировки нужно два или более объектов, поэтому ничего не сгруппировано."
 
 #: src/palette/registry.ts
 msgid "guide"
@@ -5836,6 +6410,7 @@ msgstr "направляющая"
 
 #: src/i18n/historyLabels.ts
 #: src/panels/ObjectInfoPanel.tsx
+#: src/tools/TapeMeasureTool.ts
 msgid "Guide"
 msgstr "Направляющая"
 
@@ -5853,6 +6428,10 @@ msgstr "Направляющая точка"
 #: src/panels/PrintDialog.tsx
 msgid "Guides"
 msgstr "Направляющие"
+
+#: src/print/usePrintController.ts
+msgid "Guides are not drawn in line art."
+msgstr "Направляющие не наносятся на контурный рисунок."
 
 #: src/tools/FlipTool.ts
 msgid "Guides can't be flipped on their own. Select an object or a drawing with them."
@@ -5976,9 +6555,31 @@ msgstr "Hefty пока не умеет добавлять толщину изо�
 msgid "Hefty can't close these with flat faces. Most are open on purpose, like a pipe fitting or an electrical box, and work as they are. Click one to see its open edges and why."
 msgstr "Hefty не может закрыть их плоскими гранями. Большинство открыты намеренно, как фитинг трубы или электрощит, и работают как есть. Щёлкните один, чтобы увидеть его открытые рёбра и причину."
 
+#: src/plugins/folderState.ts
+#: src/plugins/pluginText.ts
+msgid "Hefty can't find this plugin's folder."
+msgstr "Hefty не может найти папку этого плагина."
+
+#: src/plugins/folderState.ts
+#: src/plugins/pluginText.ts
+msgid "Hefty can't find this plugin's main file."
+msgstr "Hefty не может найти главный файл этого плагина."
+
 #: src/kernelErrors.ts
 msgid "Hefty can't read that picture. Save it as a PNG or JPEG and place it again."
 msgstr "Hefty не может прочитать это изображение. Сохраните его как PNG или JPEG и разместите снова."
+
+#: src/plugins/folderState.ts
+msgid "Hefty can't read this plugin's folder: a name in it isn't allowed, or it holds a link."
+msgstr "Hefty не может прочитать папку этого плагина: в ней есть недопустимое имя или ссылка."
+
+#: src/plugins/folderState.ts
+msgid "Hefty can't read this plugin's hew-plugin.json. Fix the file and it starts again."
+msgstr "Hefty не может прочитать hew-plugin.json этого плагина. Исправьте файл, и плагин запустится снова."
+
+#: src/plugins/PluginWindow.tsx
+msgid "Hefty can't run this plugin right now."
+msgstr "Сейчас Hefty не может запустить этот плагин."
 
 #: src/App.tsx
 msgid "Hefty can’t save over the original file after this recovery. Save will ask you where to put it."
@@ -5992,14 +6593,58 @@ msgstr "Hefty не может показать 3D-вид"
 msgid "Hefty can’t tell which one is newer. Updating would replace what is here."
 msgstr "Hefty не может определить, какая версия новее. Обновление заменит то, что здесь есть."
 
+#: src/plugins/errorCopy.ts
+msgid "Hefty can't use this folder because its name, or the name of a folder it is in, has characters Hefty can't use. Rename it, then choose it again."
+msgstr "Hefty не может использовать эту папку: в её имени или в имени папки, в которой она находится, есть недопустимые для Hefty символы. Переименуйте папку и выберите её снова."
+
+#: src/plugins/folderState.ts
+msgid "Hefty can't watch this plugin's folder right now."
+msgstr "Сейчас Hefty не может следить за папкой этого плагина."
+
+#: src/plugins/errorCopy.ts
+msgid "Hefty cannot open the plugin's folder \"{path}\". It may have been moved or deleted."
+msgstr "Hefty не может открыть папку плагина «{path}». Возможно, её переместили или удалили."
+
 #: src/App.tsx
 #: src/shop/ShopApp.tsx
 msgid "Hefty cannot open this kind of file."
 msgstr "Hefty не может открыть файл этого типа."
 
+#: src/plugins/indexList.ts
+msgid "Hefty cannot read the installed copy. Remove it first."
+msgstr "Hefty не может прочитать установленную копию. Сначала удалите её."
+
+#: src/plugins/errorCopy.ts
+msgid "Hefty cannot read the record of \"{id}\" ({reason}). A newer Hew may have written it; it is left as it is."
+msgstr "Hefty не может прочитать запись «{id}» ({reason}). Возможно, её сделала более новая версия Hefty; запись оставлена как есть."
+
+#: src/plugins/cardParts.tsx
+msgid "Hefty cannot read this plugin ({why}). It is left as it is. You can remove it."
+msgstr "Hefty не может прочитать этот плагин ({why}). Он оставлен как есть. Его можно удалить."
+
+#: src/i18n/dialogText.ts
+msgid "Hefty cannot read this plugin's record. Removes the plugin and everything it saved."
+msgstr "Hefty не может прочитать запись об этом плагине. Будут удалены плагин и всё, что он сохранил."
+
+#: src/plugins/errorCopy.ts
+msgid "Hefty cannot read this plugin's saved data; it is left as it is."
+msgstr "Hefty не может прочитать сохранённые данные этого плагина; они оставлены как есть."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Hefty checks the plugin list when it starts. You can turn that off in Settings > Plugins."
+msgstr "Hefty проверяет список плагинов при запуске. Это можно отключить в Настройки > Плагины."
+
+#: src/settings/checkSources.ts
+msgid "Hefty checks your Library sources and the plugin list when it starts and when you open the Library. Turn this off and Hefty checks only when you press Refresh."
+msgstr "Hefty проверяет источники вашей библиотеки и список плагинов при запуске и при открытии библиотеки. Выключите этот параметр, и Hefty будет проверять их только по кнопке «Обновить»."
+
 #: src/panels/library/AddSourceDialog.tsx
 msgid "Hefty could not check whether this source is in the Hefty catalog."
 msgstr "Hefty не смог проверить, есть ли этот источник в каталоге Hefty."
+
+#: src/plugins/errorCopy.ts
+msgid "Hefty could not find a folder to keep plugins in."
+msgstr "Hefty не нашёл папку, в которой можно хранить плагины."
 
 #: src/library/sourceMessages.ts
 msgid "Hefty could not find this item."
@@ -6013,6 +6658,11 @@ msgstr "Hefty не удалось связаться с {host}. Проверьт
 msgid "Hefty could not reach Claude. Check the internet connection."
 msgstr ""
 
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "Hefty could not reach the server."
+msgstr "Hefty не смог связаться с сервером."
+
 #: src/library/sourceMessages.ts
 msgid "Hefty could not reach this site. Check your connection and try again."
 msgstr "Hefty не удалось связаться с этим сайтом. Проверьте подключение и повторите попытку."
@@ -6024,6 +6674,19 @@ msgstr "При последней проверке Hefty не удалось с�
 #: src/library/sourceMessages.ts
 msgid "Hefty could not read the catalog right now."
 msgstr "Hefty не удалось прочитать каталог."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "Hefty could not read the plugin list."
+msgstr "Hefty не смог прочитать список плагинов."
+
+#: src/plugins/PluginDetail.tsx
+msgid "Hefty could not read this plugin's activity."
+msgstr "Hefty не смог прочитать историю этого плагина."
+
+#: src/plugins/PluginDetail.tsx
+msgid "Hefty could not read this plugin's console."
+msgstr "Hefty не смог прочитать консоль этого плагина."
 
 #: src/library/sourceMessages.ts
 msgid "Hefty could not read this site from the browser. The site may be down, or it may not allow web apps to read it. The desktop app can read it either way."
@@ -6037,6 +6700,10 @@ msgstr "Hefty не удалось сохранить в библиотеку. П
 msgid "Hefty could not write Claude Desktop’s settings file. Check that you may change it, then try again."
 msgstr ""
 
+#: src/plugins/errorCopy.ts
+msgid "Hefty could not write this plugin's saved data. The disk or browser storage may be full or unavailable."
+msgstr "Hefty не смог записать сохраняемые данные этого плагина. Возможно, диск или хранилище браузера переполнено или недоступно."
+
 #: src/App.tsx
 msgid "Hefty couldn't check this drawing, so \"{replacingName}\" was left as it was. Try again; if it keeps happening, use Report Bug."
 msgstr "Hefty не удалось проверить этот чертёж, поэтому «{replacingName}» остался без изменений. Повторите попытку; если это повторяется, воспользуйтесь командой «Сообщить об ошибке»."
@@ -6048,6 +6715,14 @@ msgstr "Hefty не удалось проверить этот чертёж, по
 #: src/kernelErrors.ts
 msgid "Hefty couldn't complete that ({code}: {rawMsg}). If this keeps happening, use Report Bug."
 msgstr "Hefty не удалось выполнить это действие ({code}: {rawMsg}). Если это повторяется, воспользуйтесь командой «Сообщить об ошибке»."
+
+#: src/plugins/DevRequestNotice.tsx
+msgid "Hefty couldn't dismiss the request. Try again, or let it expire in a few minutes."
+msgstr "Hefty не смог отклонить запрос. Попробуйте ещё раз или дождитесь, пока он истечёт через несколько минут."
+
+#: src/kernelErrors.ts
+msgid "Hefty couldn't finish that drawing on the face, and nothing was changed. If this keeps happening, use Report Bug."
+msgstr "Hefty не удалось завершить этот чертёж на грани, и ничего не изменилось. Если это повторяется, воспользуйтесь командой «Сообщить об ошибке»."
 
 #: src/tools/FollowMeTool.ts
 msgid "Hefty couldn't join the sweep to the solid where they meet — left as a separate object."
@@ -6109,6 +6784,10 @@ msgstr "Hefty нашёл автосохранённые версии этих д
 msgid "Hefty found nothing to mend in these."
 msgstr "Hefty не нашёл, что исправлять в этих объектах."
 
+#: src/plugins/GetPlugins.tsx
+msgid "Hefty has not checked the plugin list yet."
+msgstr "Hefty ещё не проверял список плагинов."
+
 #: src/library/sourceMessages.ts
 msgid "Hefty has not read this source yet. Press Refresh to check it."
 msgstr "Hefty ещё не прочитал этот источник. Нажмите «Обновить», чтобы проверить его."
@@ -6123,6 +6802,10 @@ msgstr "Справка Hefty"
 msgid "Hefty hit an error"
 msgstr "В Hefty произошла ошибка"
 
+#: src/plugins/errorCopy.ts
+msgid "Hefty installs plugins from .hewplugin files."
+msgstr "Hefty устанавливает плагины из файлов .hewplugin."
+
 #: src/i18n/nativeMenu.ts
 msgid "Hefty is already checking for updates."
 msgstr "Hefty уже проверяет обновления."
@@ -6131,6 +6814,14 @@ msgstr "Hefty уже проверяет обновления."
 msgid "Hefty is based on Hew by Kurt Granroth and its contributors: <0>hew3d.com</0>"
 msgstr ""
 
+#: src/plugins/pluginPaneState.ts
+msgid "Hefty is holding this plugin back, so what it may ask for cannot change right now."
+msgstr "Hefty приостановил этот плагин, поэтому изменить, что ему разрешено запрашивать, сейчас нельзя."
+
+#: src/plugins/paneData.ts
+msgid "Hefty is not running this plugin right now."
+msgstr "Сейчас Hefty не запускает этот плагин."
+
 #: src/i18n/nativeMenu.ts
 msgid "Hefty is running the latest version."
 msgstr "Hefty работает в последней версии."
@@ -6138,6 +6829,10 @@ msgstr "Hefty работает в последней версии."
 #: src/panels/ClaudeDesktopSection.tsx
 msgid "Hefty is set up in Claude Desktop. Restart Claude Desktop if it is open, then ask it about your model there."
 msgstr ""
+
+#: src/plugins/folderState.ts
+msgid "Hefty is still checking this plugin's folder. It starts once the check is done. If this stays, the folder may be on a drive that isn't answering."
+msgstr "Hefty всё ещё проверяет папку этого плагина. Плагин запустится, когда проверка закончится. Если это сообщение не исчезает, возможно, папка находится на диске, который не отвечает."
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Hefty keeps a private key for this report on this computer and checks for a reply when it starts. No account, no email. You can stop any time under Help ▸ Sent Reports."
@@ -6164,6 +6859,10 @@ msgstr "Hefty потерял след незавершённой работы п
 #: src/io/webFileHost.ts
 msgid "Hefty model"
 msgstr "Модель Hefty"
+
+#: src/i18n/dialogText.ts
+msgid "Hefty plugin"
+msgstr "Плагин Hefty"
 
 #: src/App.tsx
 msgid "Hefty ran out of memory opening {fileName} ({size}). Hefty can use up to 4 GB of memory, and this model needs more. A lighter copy may open: in SketchUp, run Purge Unused and remove or simplify the heaviest components. Reload to keep working."
@@ -6201,17 +6900,37 @@ msgstr "Hefty попытался превратить этот размер ил
 msgid "Hefty tries to stand the profile up automatically, but couldn't square it to the path here. Move the profile closer to where the sweep should start — on a drawn circle, near the rim, in line with the circle's center."
 msgstr "Hefty пытается автоматически поставить профиль вертикально, но не смог выровнять его по пути. Переместите профиль ближе к месту, откуда должно начинаться ведение, — на нарисованную окружность, рядом с её краем, на линии с центром окружности."
 
+#: src/plugins/hostCoreCopy.ts
+msgid "Hefty turned off {name}."
+msgstr "Hefty выключил плагин «{name}»."
+
+#: src/plugins/hostCoreCopy.ts
+msgid "Hefty turned off {name}. {reason}"
+msgstr "Hefty выключил плагин «{name}». {reason}"
+
 #: src/updater/UpdateWindow.tsx
 msgid "Hefty will close to finish installing."
 msgstr "Hefty закроется, чтобы завершить установку."
+
+#: src/i18n/dialogText.ts
+msgid "Hefty will run plugin code straight from a folder, where the files can change at any time. Turn this on only if you are writing a plugin."
+msgstr "Hefty будет запускать код плагина прямо из папки, файлы в которой могут измениться в любой момент. Включайте это, только если вы сами пишете плагин."
 
 #: src/panels/MakeSolidSketches.tsx
 msgid "Hefty will turn the closed shapes you selected into solids."
 msgstr "Hefty превратит выбранные замкнутые фигуры в тела."
 
+#: src/plugins/folderState.ts
+msgid "Hefty won't accept hew-plugin.json as it is. Fix the file and it is checked again."
+msgstr "Hefty не принимает hew-plugin.json в таком виде. Исправьте файл, и он будет проверен снова."
+
 #: src/panels/ImportReportDialog.tsx
 msgid "Hefty won’t save over the original file. Save will ask where to put this document."
 msgstr "Hefty не будет сохранять поверх исходного файла. При сохранении будет предложено выбрать место для этого документа."
+
+#: src/panels/ImportReportDialog.tsx
+msgid "Hefty won’t save over the original file. Use Save a copy to keep this document."
+msgstr "Hefty не будет сохранять поверх исходного файла. Чтобы сохранить этот документ, используйте «Сохранить копию»."
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Hefty’s developer"
@@ -6325,6 +7044,10 @@ msgstr "Высота"
 msgid "Height ({unit})"
 msgstr "Высота ({unit})"
 
+#: src/plugins/paneData.ts
+msgid "Held back by Hefty"
+msgstr "Приостановлен Hefty"
+
 #: src/panels/TagsPanel.tsx
 msgid "Held open while filtering"
 msgstr "Остаётся открытым при фильтрации"
@@ -6350,6 +7073,12 @@ msgstr ""
 #: src/io/docFormat.ts
 msgid "Hew document (.hew)"
 msgstr "Документ Hew (.hew)"
+
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSidebar.tsx
+#: src/plugins/sideItems.ts
+msgid "Hew plugin list"
+msgstr "Список плагинов Hew"
 
 #: src/App.tsx
 msgid "hew-cli, a command-line program that comes with the Hefty desktop app, isn't held to that limit and can convert this file to a .hew file to open here."
@@ -6492,6 +7221,7 @@ msgid "Home view"
 msgstr "Главный вид"
 
 #: src/panels/library/SourceBrowser.tsx
+#: src/plugins/ListedPane.tsx
 msgid "Homepage"
 msgstr "Главная страница"
 
@@ -6530,6 +7260,15 @@ msgstr "только значки"
 #: src/panels/SectionPlaneInfo.tsx
 msgid "ID"
 msgstr ""
+
+#: src/i18n/dialogText.ts
+#: src/plugins/confirmSheets.tsx
+msgid "ID: {id}"
+msgstr "Идентификатор: {id}"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "ID: {pluginId}"
+msgstr "ID: {pluginId}"
 
 #: src/log/RenderStatsReadout.tsx
 msgid "idle"
@@ -6663,8 +7402,8 @@ msgid "In the snow"
 msgstr ""
 
 #: src/kernelErrors.ts
-msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
-msgstr "В этом компоненте Hefty пока не может вынести эти линии из их плоскости, не потеряв теги чертежа. Вы по-прежнему можете перемещать целые фигуры или работать в плоскости."
+#~ msgid "In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane."
+#~ msgstr "В этом компоненте Hefty пока не может вынести эти линии из их плоскости, не потеряв теги чертежа. Вы по-прежнему можете перемещать целые фигуры или работать в плоскости."
 
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/LibraryDialog.tsx
@@ -6769,6 +7508,33 @@ msgstr "Инспекция"
 msgid "inspector"
 msgstr "инспектор"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/ListedPane.tsx
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSide.tsx
+msgid "Install"
+msgstr "Установить"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Install {pluginName} again?"
+msgstr "Установить «{pluginName}» заново?"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Install {pluginName}?"
+msgstr "Установить «{pluginName}»?"
+
+#: src/plugins/indexList.ts
+#: src/plugins/listedState.ts
+#: src/plugins/sideItems.ts
+msgid "Install {version}"
+msgstr "Установить {version}"
+
+#: src/i18n/dialogText.ts
+msgid "Install a Plugin"
+msgstr "Установка плагина"
+
 #: src/updater/UpdateReadyBar.tsx
 #: src/updater/UpdateWindow.tsx
 msgid "Install and Restart"
@@ -6778,9 +7544,47 @@ msgstr "Установить и перезапустить"
 msgid "Install cancelled. Hefty {version} is downloaded and ready when you are."
 msgstr "Установка отменена. Hefty {version} загружен и готов к установке."
 
+#: src/i18n/dialogText.ts
+msgid "Install from a Developer Folder"
+msgstr "Установка из папки разработчика"
+
+#: src/plugins/InstalledView.tsx
+#: src/plugins/PluginsSidebar.tsx
+msgid "Install from a file…"
+msgstr "Установить из файла…"
+
+#: src/plugins/ShopPluginManager.tsx
+msgid "Install from file"
+msgstr "Установить из файла"
+
+#: src/i18n/dialogText.ts
+msgid "Install this plugin again?"
+msgstr "Установить этот плагин заново?"
+
+#: src/i18n/dialogText.ts
+msgid "Install this plugin?"
+msgstr "Установить этот плагин?"
+
 #: src/updater/UpdateWindow.tsx
 msgid "Install Update"
 msgstr "Установить обновление"
+
+#: src/plugins/InstalledView.tsx
+msgid "Install…"
+msgstr "Установить…"
+
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSidebar.tsx
+msgid "Installed"
+msgstr "Установлен"
+
+#: src/plugins/indexList.ts
+msgid "Installed from a developer folder"
+msgstr "Установлен из папки разработчика"
+
+#: src/plugins/PluginsSidebar.tsx
+msgid "Installed plugins"
+msgstr "Установленные плагины"
 
 #: src/updater/UpdateWindow.tsx
 msgid "Installing Hefty {version}…"
@@ -6887,21 +7691,113 @@ msgstr "Изолировано"
 msgid "Isolated · {label}"
 msgstr "Изолировано · {label}"
 
+#: src/plugins/cardParts.tsx
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/InstalledPane.tsx
+#: src/plugins/ListedPane.tsx
+#: src/plugins/PluginDetail.tsx
+msgid "It asks for no permissions."
+msgstr "Разрешения не запрашиваются."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "It asks for nothing new."
+msgstr "Ничего нового не запрашивается."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "It asks to run whenever Hefty starts."
+msgstr "Плагин просит запускаться при каждом запуске Hefty."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "It can"
+msgstr "Он может"
+
+#: src/i18n/dialogText.ts
+msgid "It can:"
+msgstr "Он может:"
+
+#: src/plugins/paneData.ts
+msgid "it could not start"
+msgstr "он не смог запуститься"
+
 #: src/health/healthCopy.ts
 msgid "It is solid."
 msgstr "Это тело."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "It keeps"
+msgstr "По-прежнему может"
+
+#: src/i18n/dialogText.ts
+msgid "It keeps:"
+msgstr "По-прежнему может:"
 
 #: src/library/sourceModel.ts
 msgid "It matches the source."
 msgstr "Совпадает с источником."
 
+#: src/plugins/PluginDetail.tsx
+msgid "It may ask for more"
+msgstr "Может запросить больше"
+
+#: src/plugins/ConsentSheet.tsx
+#: src/plugins/folderState.ts
+msgid "It now asks to start whenever Hefty starts."
+msgstr "Теперь плагин просит запускаться при каждом запуске Hefty."
+
+#: src/plugins/folderState.ts
+msgid "It now needs a Hew version or other plugins that aren't here."
+msgstr "Теперь нужна версия Hew или другие плагины, которых здесь нет."
+
+#: src/plugins/paneData.ts
+msgid "it ran into an error"
+msgstr "в нём произошла ошибка"
+
+#: src/plugins/paneData.ts
+msgid "it stopped answering"
+msgstr "он перестал отвечать"
+
+#: src/plugins/pluginText.ts
+msgid "It took the keyboard while you were typing."
+msgstr "Он перехватил клавиатуру, пока вы печатали."
+
+#: src/plugins/paneData.ts
+msgid "it took too long to answer"
+msgstr "он слишком долго не отвечал"
+
+#: src/plugins/paneData.ts
+msgid "it tried to do something it was not allowed to"
+msgstr "он пытался сделать то, что ему не разрешено"
+
 #: src/health/healthCopy.ts
 msgid "It was left open."
 msgstr "Оставлено открытым."
 
+#: src/plugins/ConsentSheet.tsx
+msgid "It was named"
+msgstr "Раньше назывался"
+
+#: src/i18n/dialogText.ts
+msgid "It was named:\n"
+"{name}"
+msgstr "Раньше назывался:\n"
+"{name}"
+
+#: src/i18n/dialogText.ts
+msgid "It will also be able to:"
+msgstr "Он также сможет:"
+
+#: src/i18n/dialogText.ts
+msgid "It will be able to:"
+msgstr "Он сможет:"
+
 #: src/tools/FollowMeTool.ts
 msgid "It will land at the top level, not inside the group you’re editing."
 msgstr "Он окажется на верхнем уровне, а не внутри редактируемой группы."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "It would also be able to"
+msgstr "Он также смог бы"
 
 #: src/health/healthCopy.ts
 msgid "It's solid now."
@@ -6935,6 +7831,26 @@ msgstr "Элементы сохраняются этим браузером на
 #: src/panels/library/SourceBrowser.tsx
 msgid "Items in {headName}"
 msgstr "Элементы в {headName}"
+
+#: src/health/healthCopy.ts
+msgid "Its faces don’t close up into a solid."
+msgstr "Его грани не замыкаются в тело."
+
+#: src/plugins/folderState.ts
+msgid "Its hew-plugin.json now names a different plugin."
+msgstr "Теперь в hew-plugin.json указан другой плагин."
+
+#: src/plugins/folderState.ts
+msgid "Its name, or the reason it gives for starting with Hefty, changed."
+msgstr "Изменилось название плагина или причина, по которой он запускается вместе с Hefty."
+
+#: src/plugins/windowWarningParts.tsx
+msgid "Its window can send what it reads to the internet without asking you."
+msgstr "Его окно может отправить то, что он читает, в интернет, не спрашивая вас."
+
+#: src/plugins/windowWarningParts.tsx
+msgid "Its window may be able to send what it reads to the internet without asking you."
+msgstr "Его окно, возможно, способно отправить то, что он читает, в интернет, не спрашивая вас."
 
 #: src/palette/registry.ts
 msgid "join"
@@ -6976,6 +7892,10 @@ msgstr "Оставить все"
 msgid "Keep as is"
 msgstr "Оставить как есть"
 
+#: src/plugins/confirmSheets.tsx
+msgid "Keep it"
+msgstr "Оставить"
+
 #: src/panels/library/SourceConfirm.tsx
 #: src/panels/SourceUpdateReview.tsx
 msgid "Keep mine"
@@ -7004,6 +7924,10 @@ msgstr ""
 #: src/panels/StylesPanel.tsx
 msgid "Keep this style for other models"
 msgstr ""
+
+#: src/plugins/confirmSheets.tsx
+msgid "Keep this version"
+msgstr "Оставить эту версию"
 
 #: src/panels/StylesPanel.tsx
 msgid "Keep transparent materials"
@@ -7062,6 +7986,10 @@ msgstr "метка"
 msgid "Lacquer"
 msgstr ""
 
+#: src/plugins/printStore.ts
+msgid "landscape"
+msgstr "альбомная"
+
 #: src/panels/PrintDialog.tsx
 #: src/styles/builtinStyles.ts
 msgid "Landscape"
@@ -7088,6 +8016,10 @@ msgstr "Наибольший стандартный масштаб, помеща
 #: src/palette/registry.ts
 msgid "laser"
 msgstr "лазер"
+
+#: src/plugins/GetPlugins.tsx
+msgid "Last checked <0>{when}</0>"
+msgstr "Последняя проверка: <0>{when}</0>"
 
 #: src/health/healthCopy.ts
 msgid "Last import"
@@ -7403,6 +8335,8 @@ msgstr "Перечислить снова"
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ListedView.tsx
 msgid "List view"
 msgstr "Список"
 
@@ -7426,9 +8360,17 @@ msgstr "Загрузка ядра…"
 msgid "Loading system fonts…"
 msgstr "Загрузка системных шрифтов…"
 
+#: src/plugins/GetPlugins.tsx
+msgid "Loading..."
+msgstr "Загрузка…"
+
 #: src/panels/library/CatalogView.tsx
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/PluginDetail.tsx
+#: src/plugins/PluginsSettings.tsx
+#: src/plugins/ShopPluginManager.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/viewer/LibraryViewer.tsx
 msgid "Loading…"
@@ -7591,6 +8533,10 @@ msgstr ""
 msgid "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgstr ""
 
+#: src/plugins/folderState.ts
+msgid "Main file"
+msgstr "Главный файл"
+
 #: src/panels/StylesPanel.tsx
 msgid "Make a copy of this style in the model"
 msgstr ""
@@ -7695,6 +8641,14 @@ msgstr "Сделать уникальным"
 msgid "Make Unique"
 msgstr "Сделать уникальным"
 
+#: src/palette/librarySideEntries.ts
+msgid "Manage installed plugins and get new ones"
+msgstr "Управлять установленными плагинами и устанавливать новые"
+
+#: src/plugins/PluginsSettings.tsx
+msgid "Manage plugins…"
+msgstr "Управление плагинами…"
+
 #: src/palette/registry.ts
 msgid "manual"
 msgstr "вручную"
@@ -7757,6 +8711,22 @@ msgstr "Матовый"
 #: src/TitleBar.tsx
 msgid "Maximize"
 msgstr "Развернуть"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "May ask for later"
+msgstr "Может запросить позже"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/cardParts.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/InstalledPane.tsx
+#: src/plugins/ListedPane.tsx
+msgid "May ask for later:"
+msgstr "Может запросить позже:"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "May now ask for later:"
+msgstr "Теперь может запросить позже:"
 
 #: src/palette/registry.ts
 msgid "measure"
@@ -8051,6 +9021,10 @@ msgstr ""
 msgid "More pages"
 msgstr "Дополнительные страницы"
 
+#: src/i18n/nativeMenu.ts
+msgid "More plugin commands…"
+msgstr "Другие команды плагинов…"
+
 #: src/palette/registry.ts
 msgid "more room"
 msgstr "больше места"
@@ -8265,6 +9239,22 @@ msgstr "До 1\""
 msgid "Nearest 1/{p}\""
 msgstr "До 1/{p}\""
 
+#: src/plugins/indexList.ts
+msgid "Needs {names}. Install that first."
+msgstr "Требуется: {names}. Сначала установите это."
+
+#: src/plugins/cardParts.tsx
+msgid "Needs {needed}"
+msgstr "Требуется: {needed}"
+
+#: src/plugins/cardParts.tsx
+msgid "Needs a different version of {wrongVersion}"
+msgstr "Требуется другая версия: {wrongVersion}"
+
+#: src/plugins/indexList.ts
+msgid "Needs a newer Hew."
+msgstr "Требуется более новая версия Hew."
+
 #: src/palette/CommandPalette.tsx
 msgid "needs a selection"
 msgstr "требуется выделение"
@@ -8272,6 +9262,18 @@ msgstr "требуется выделение"
 #: src/panels/ReportBugDialog.tsx
 msgid "Needs at least {DESCRIPTION_MIN} characters ({trimmedLength} so far)"
 msgstr "Нужно не менее {DESCRIPTION_MIN} символов (сейчас {trimmedLength})"
+
+#: src/plugins/PluginsSidebar.tsx
+msgid "Needs attention"
+msgstr "Требуют внимания"
+
+#: src/plugins/folderState.ts
+msgid "Needs developer mode"
+msgstr "Нужен режим разработчика"
+
+#: src/plugins/indexList.ts
+msgid "Needs Hew {needed}. This is Hefty {running}."
+msgstr "Требуется Hew {needed}. У вас Hefty {running}."
 
 #: src/health/healthCopy.ts
 msgid "Needs mending"
@@ -8307,6 +9309,14 @@ msgstr "Путь новой коллекции"
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "New keyword"
 msgstr "Новое ключевое слово"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "New since {fromVersion}"
+msgstr "Новое после версии {fromVersion}"
+
+#: src/i18n/dialogText.ts
+msgid "New since v{version}:"
+msgstr "Новое после версии v{version}:"
 
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "New tag for all selected"
@@ -8429,9 +9439,25 @@ msgstr "Лицензия не указана"
 msgid "No log entries"
 msgstr "Нет записей журнала"
 
+#: src/plugins/ConsentSheet.tsx
+msgid "No longer asks for"
+msgstr "Больше не запрашивает"
+
+#: src/i18n/dialogText.ts
+msgid "No longer asks for:"
+msgstr "Больше не запрашивает:"
+
 #: src/panels/SentReportsDialog.tsx
 msgid "No longer available"
 msgstr "Больше недоступно"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "No longer may ask for later:"
+msgstr "Больше не может запросить позже:"
+
+#: src/plugins/indexList.ts
+msgid "No longer on the Hew plugin list."
+msgstr "Больше не входит в список плагинов Hew."
 
 #: src/palette/CommandPalette.tsx
 #: src/settings/ControlsPane.tsx
@@ -8473,6 +9499,32 @@ msgstr "Нет совпадающих объектов"
 #: src/panels/ImportReportDialog.tsx
 msgid "No objects were created."
 msgstr "Объекты не созданы."
+
+#: src/plugins/printStore.ts
+msgid "No pages"
+msgstr "Нет страниц"
+
+#: src/plugins/InstalledView.tsx
+#: src/plugins/PluginsSettings.tsx
+#: src/plugins/ShopPluginManager.tsx
+msgid "No plugins are installed."
+msgstr "Плагины не установлены."
+
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/ListedView.tsx
+#: src/plugins/ShopPluginManager.tsx
+msgid "No plugins are listed yet."
+msgstr "В списке пока нет плагинов."
+
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSide.tsx
+msgid "No plugins here."
+msgstr "Здесь нет плагинов."
+
+#: src/plugins/ListedView.tsx
+#: src/plugins/PluginsSide.tsx
+msgid "No plugins match “{query}”."
+msgstr "Нет плагинов по запросу «{query}»."
 
 #: src/panels/LibraryDialog.tsx
 msgid "No profiles here yet."
@@ -8599,6 +9651,18 @@ msgstr "Больше нет в библиотеке"
 msgid "Not in your Library"
 msgstr "Нет в вашей библиотеке"
 
+#: src/plugins/ListedView.tsx
+msgid "Not installed"
+msgstr "Не установлен"
+
+#: src/plugins/paneData.ts
+msgid "Not running right now. It starts again when it is needed."
+msgstr "Сейчас не работает. Запустится снова, когда понадобится."
+
+#: src/plugins/paneData.ts
+msgid "Not running yet"
+msgstr "Ещё не запущен"
+
 #: src/palette/registry.ts
 msgid "note"
 msgstr "заметка"
@@ -8610,6 +9674,10 @@ msgstr "Ничего не изменилось"
 #: src/health/healthCopy.ts
 msgid "Nothing has been imported yet."
 msgstr "Пока ничего не импортировано."
+
+#: src/plugins/PluginDetail.tsx
+msgid "Nothing has happened yet."
+msgstr "Пока ничего не происходило."
 
 #: src/viewport/Viewport.tsx
 msgid "Nothing here to select. Double-click empty space to leave this context."
@@ -8630,6 +9698,14 @@ msgstr "Ничего не найдено."
 #: src/library/libraryUpdates.ts
 msgid "Nothing needed updating."
 msgstr "Обновлять было нечего."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Nothing new."
+msgstr "Ничего нового."
+
+#: src/plugins/PluginDetail.tsx
+msgid "Nothing printed yet."
+msgstr "Пока ничего не выведено."
 
 #: src/App.tsx
 msgid "Nothing selected is smooth. Set a Smooth level first."
@@ -8698,6 +9774,7 @@ msgstr "Пока нечем поделиться — документ пуст"
 msgid "Nothing to share yet — the document is empty."
 msgstr "Пока нечем поделиться — документ пуст."
 
+#: src/plugins/sheetModel.ts
 #: src/viewer/LibraryViewer.tsx
 msgid "Nothing to show"
 msgstr "Нечего показать"
@@ -8715,6 +9792,10 @@ msgstr "Нет видимых объектов для печати."
 msgid "Nothing was changed, so there is nothing to undo."
 msgstr "Ничего не изменено, поэтому отменять нечего."
 
+#: src/plugins/pluginRows.ts
+msgid "Nothing was changed."
+msgstr "Ничего не изменено."
+
 #: src/health/healthCopy.ts
 msgid "Nothing was cleaned."
 msgstr "Ничего не очищено."
@@ -8730,6 +9811,11 @@ msgstr "Ничего не вырезано: тела только касаютс
 #: src/health/healthCopy.ts
 msgid "Nothing was given a thickness."
 msgstr "Ничему не задана толщина."
+
+#: src/plugins/DevRequestNotice.tsx
+#: src/plugins/pluginRows.ts
+msgid "Nothing was installed."
+msgstr "Ничего не установлено."
 
 #: src/health/healthCopy.ts
 msgid "Nothing was kept."
@@ -8751,9 +9837,29 @@ msgstr "Ничего не воссоединено."
 msgid "Nothing will change. Go back to make a choice, or close this window."
 msgstr "Ничего не изменится. Вернитесь, чтобы сделать выбор, или закройте это окно."
 
+#: src/plugins/confirmSheets.tsx
+msgid "Nothing. It asks for no permissions."
+msgstr "Ничего. Разрешения не запрашиваются."
+
+#: src/plugins/confirmSheets.tsx
+msgid "Nothing. It has no permissions."
+msgstr "Ничего. У плагина нет разрешений."
+
+#: src/settings/EditingPane.tsx
+msgid "Notices"
+msgstr "Уведомления"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Now asks for"
+msgstr "Теперь запрашивает"
+
 #: src/panels/SourceUpdateReview.tsx
 msgid "Now named “{localName}”. It will take the source’s name."
 msgstr "Теперь имя «{localName}». Будет взято имя источника."
+
+#: src/i18n/dialogText.ts
+msgid "Now starts with Hefty."
+msgstr "Теперь запускается вместе с Hefty."
 
 #: src/shop/PrintSheet.tsx
 msgid "Now: {currentScale}"
@@ -8811,6 +9917,8 @@ msgstr "Объект: {label}"
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/StylesPanel.tsx
+#: src/plugins/cardParts.tsx
+#: src/plugins/InstalledView.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
 msgstr "Выкл."
@@ -8832,6 +9940,14 @@ msgstr "Смещение {offsetX} мм, {offsetY} мм — щёлкните, ч
 #: src/tools/OffsetTool.ts
 msgid "Offset already finished. Click to start again."
 msgstr "Инструмент «Смещение» уже завершил работу. Щёлкните, чтобы начать заново."
+
+#: src/tools/OffsetTool.ts
+msgid "Offset can’t be used on a face where a hole touches the outer edge at a point. Move the hole away first."
+msgstr "Смещение нельзя применить к грани, где отверстие касается внешнего ребра в одной точке. Сначала отодвиньте отверстие."
+
+#: src/tools/OffsetTool.ts
+msgid "Offset can’t be used on a face where two holes touch at a point. Move one hole away first."
+msgstr "Смещение нельзя применить к грани, где два отверстия касаются в одной точке. Сначала отодвиньте одно отверстие."
 
 #: src/tools/OffsetTool.ts
 msgid "Offset can’t cut a component’s member face yet — try a sketch region instead, or explode the instance."
@@ -8856,6 +9972,7 @@ msgstr "гусёк"
 #: src/health/healthCopy.ts
 #: src/panels/LibraryWindow.tsx
 #: src/panels/TextDialog.tsx
+#: src/plugins/AskSheet.tsx
 msgid "OK"
 msgstr "ОК"
 
@@ -8876,6 +9993,8 @@ msgstr ""
 #~ msgstr "Более старые версии SketchUp (.skp)"
 
 #: src/panels/StylesPanel.tsx
+#: src/plugins/cardParts.tsx
+#: src/plugins/InstalledView.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "On"
 msgstr "Вкл"
@@ -8947,6 +10066,18 @@ msgstr "Вся граница одной грани лежит на другой
 #: src/kernelErrors.ts
 msgid "One object's placement is scaled down to nothing, so the operation can't run."
 msgstr "Размещение одного объекта уменьшено до нуля, поэтому операция невозможна."
+
+#: src/plugins/folderState.ts
+msgid "One of its commands now has the same name as another plugin's command. Rename it in hew-plugin.json."
+msgstr "Одна из его команд теперь называется так же, как команда другого плагина. Переименуйте её в hew-plugin.json."
+
+#: src/health/healthCopy.ts
+msgid "One of its faces is too complex to split into flat pieces."
+msgstr "Одна из его граней слишком сложна, чтобы разбить её на плоские части."
+
+#: src/health/healthCopy.ts
+msgid "One of its faces isn’t flat."
+msgstr "Одна из его граней не плоская."
 
 #: src/kernelErrorCopy/removeDegenerateFaces.ts
 msgid "One of these objects has a face that isn't flat enough to combine."
@@ -9050,9 +10181,11 @@ msgstr "непрозрачность {percent}%"
 msgid "Opacity for {selectedName}"
 msgstr "Непрозрачность для {selectedName}"
 
+#: src/App.tsx
 #: src/panels/LibraryDialog.tsx
 #: src/panels/SentReportsDialog.tsx
 #: src/panels/WelcomeScreen.tsx
+#: src/plugins/OpenUrlSheet.tsx
 #: src/shop/ReceiveConfirmSheet.tsx
 msgid "Open"
 msgstr "Открыть"
@@ -9160,6 +10293,11 @@ msgstr "Сервер «Открыть на телефоне»"
 msgid "Open on Phone…"
 msgstr "Открыть на телефоне…"
 
+#: src/App.tsx
+#: src/shop/ShopApp.tsx
+msgid "Open Plugins"
+msgstr "Открыть «Плагины»"
+
 #: src/panels/ImportingOverlay.tsx
 msgid "Open progress"
 msgstr "Ход открытия"
@@ -9201,6 +10339,10 @@ msgstr "Открыть список всех объектов, не являющ
 msgid "Open the online user guide in your browser."
 msgstr "Открыть онлайн-руководство пользователя в браузере."
 
+#: src/App.tsx
+msgid "Open this file?"
+msgstr "Открыть этот файл?"
+
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "Open this item to change it. Saving updates the Library."
 msgstr "Откройте этот элемент, чтобы изменить его. При сохранении библиотека обновляется."
@@ -9208,6 +10350,10 @@ msgstr "Откройте этот элемент, чтобы изменить е
 #: src/panels/TraySection.tsx
 msgid "Open this section"
 msgstr ""
+
+#: src/plugins/OpenUrlSheet.tsx
+msgid "Open this web page?"
+msgstr "Открыть эту веб-страницу?"
 
 #: src/settings/serverForm.ts
 msgid "open uploads"
@@ -9334,6 +10480,10 @@ msgstr "Перекрытие для склеивания"
 msgid "Override (blank = computed)"
 msgstr "Переопределение (пусто = вычислено)"
 
+#: src/plugins/PluginDetail.tsx
+msgid "Overview"
+msgstr "Обзор"
+
 #: src/palette/registry.ts
 msgid "page"
 msgstr "страница"
@@ -9455,7 +10605,7 @@ msgstr "Параллельная проекция"
 
 #: src/viewport/InferenceTooltip.tsx
 msgid "Parallel to Edge"
-msgstr ""
+msgstr "Параллельно ребру"
 
 #: src/print/printJob.ts
 msgid "Parallel view"
@@ -9603,6 +10753,10 @@ msgstr ""
 msgid "pdf"
 msgstr "pdf"
 
+#: src/plugins/filesWeb.ts
+msgid "PDF"
+msgstr "PDF"
+
 #: src/panels/StylesPanel.tsx
 #: src/styles/builtinStyles.ts
 msgid "Pencil"
@@ -9616,9 +10770,13 @@ msgstr "пятиугольник"
 msgid "Permission was denied."
 msgstr "Доступ запрещён."
 
+#: src/plugins/errorCopy.ts
+msgid "Permissions cannot be changed here."
+msgstr "Здесь нельзя изменить разрешения."
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "Perpendicular to Edge"
-msgstr ""
+msgstr "Перпендикулярно ребру"
 
 #: src/palette/registry.ts
 msgid "perspective"
@@ -9730,6 +10888,7 @@ msgstr "Поместите изображение PNG или JPEG на гран�
 msgid "Place another instance of the selected component."
 msgstr "Поместите ещё один экземпляр выбранного компонента."
 
+#: src/clipboard/linkedPaste.ts
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
 #: src/panels/MenuBar.tsx
@@ -9772,9 +10931,39 @@ msgstr ""
 msgid "plot"
 msgstr "участок"
 
+#: src/plugins/ConsentSheet.tsx
+msgid "Plugin"
+msgstr "Плагин"
+
+#: src/plugins/PluginDetail.tsx
+msgid "Plugin details"
+msgstr "Сведения о плагине"
+
+#: src/plugins/PluginsSide.tsx
+#: src/plugins/ShopPluginManager.tsx
+msgid "Plugin package"
+msgstr "Пакет плагина"
+
 #: src/i18n/nativeMenu.ts
+#: src/palette/librarySideEntries.ts
+#: src/plugins/contributionView.ts
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ShopPluginManager.tsx
+#: src/preview/loaderRoots.ts
+#: src/settings/FluentSettingsPage.tsx
+#: src/settings/SettingsWindow.tsx
 msgid "Plugins"
 msgstr "Плагины"
+
+#: src/plugins/InstalledView.tsx
+#: src/plugins/PluginsSettings.tsx
+msgid "Plugins are add-ons made by other people. A plugin that is turned on runs in a sandbox, and can do only what you allowed when you installed it."
+msgstr "Плагины — это дополнения, созданные другими людьми. Включённый плагин работает в песочнице и может делать только то, что вы разрешили при установке."
+
+#: src/App.tsx
+#: src/shop/ShopApp.tsx
+msgid "Plugins are installed from the Library."
+msgstr "Плагины устанавливаются из библиотеки."
 
 #: src/palette/registry.ts
 msgid "png"
@@ -9787,6 +10976,15 @@ msgstr ""
 #: src/io/savePanel.ts
 msgid "PNG image (.png)"
 msgstr ""
+
+#: src/tools/CircleTool.ts
+#: src/tools/PolygonTool.ts
+msgid "Point at the drawing plane or type a radius"
+msgstr "Укажите точку на плоскости построения или введите радиус"
+
+#: src/tools/FollowMeTool.ts
+msgid "Point at the profile to sweep, then press Enter."
+msgstr "Укажите профиль для ведения, затем нажмите Enter."
 
 #: src/shop/ScanSheet.tsx
 msgid "Point the camera at the QR code on the desktop."
@@ -9826,6 +11024,10 @@ msgstr "Для инструмента «Многоугольник» сейча�
 #: src/library/starterMaterials.ts
 msgid "Porcelain tiles"
 msgstr ""
+
+#: src/plugins/printStore.ts
+msgid "portrait"
+msgstr "книжная"
 
 #: src/panels/PrintDialog.tsx
 msgid "Portrait"
@@ -9942,6 +11144,10 @@ msgstr "Печать текущего вида на бумагу или в PDF �
 #: src/shop/PrintSheet.tsx
 msgid "Print…"
 msgstr "Печать…"
+
+#: src/plugins/printStore.ts
+msgid "Prints in {word}, set by {by}"
+msgstr "Ориентация печати: {word} (задаёт {by})"
 
 #: src/library/libraryModel.ts
 msgid "Profile"
@@ -10085,12 +11291,20 @@ msgid "Push/Pull through"
 msgstr "Выдавить насквозь"
 
 #: src/kernelErrors.ts
+msgid "Pushing all the way through here would leave walls that touch along a single line, which a solid can’t have. Push less than the full thickness."
+msgstr "Выдавливание насквозь в этом месте оставило бы стенки, которые соприкасаются по одной линии, чего у тела быть не может. Выдавите на расстояние меньше полной толщины."
+
+#: src/kernelErrors.ts
 msgid "Pushing that far would remove the whole object. Push a shorter distance, or delete the object instead."
 msgstr "При таком выдавливании объект исчезнет целиком. Выдавите на меньшее расстояние или удалите объект."
 
 #: src/kernelErrors.ts
 msgid "Pushing that far would shrink the curved wall to nothing. Push a shorter distance."
 msgstr "При таком выдавливании изогнутая стена сойдёт на нет. Выдавите на меньшее расстояние."
+
+#: src/kernelErrors.ts
+msgid "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
+msgstr "Выдавливание этой фигуры оставило бы узкую полоску, соединённую с телом только по рёбрам. Выдавите заодно соседнюю маленькую фигуру или сотрите линию между ними."
 
 #: src/panels/PhoneShareDialog.tsx
 msgid "QR code to open this model on your phone"
@@ -10194,6 +11408,11 @@ msgstr "Сервер доступен, но требует ключ загруз
 msgid "Reachable: {reachableHost} — {reachableDetails}"
 msgstr "Доступен: {reachableHost} — {reachableDetails}"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Read and write the clipboard"
+msgstr "Читать и изменять буфер обмена"
+
 #: src/assistant/assistantTools.ts
 msgid "Read commands: {joined}"
 msgstr ""
@@ -10201,6 +11420,11 @@ msgstr ""
 #: src/assistant/assistantTools.ts
 msgid "Read the command list"
 msgstr ""
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Read the model: every object, component, material, tag, and attribute"
+msgstr "Читать модель: все объекты, компоненты, материалы, теги и атрибуты"
 
 #: src/assistant/assistantTools.ts
 msgid "Read the scene"
@@ -10389,6 +11613,8 @@ msgid "Reflections"
 msgstr ""
 
 #: src/panels/library/SourceBrowser.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/PluginsSide.tsx
 msgid "Refresh"
 msgstr "Обновить"
 
@@ -10463,12 +11689,19 @@ msgstr "перезагрузить"
 
 #: src/App.tsx
 #: src/ErrorBoundary.tsx
+#: src/plugins/hostCoreCopy.ts
+#: src/plugins/pluginToast.ts
+#: src/plugins/PluginWindow.tsx
 msgid "Reload"
 msgstr "Перезагрузить"
 
 #: src/panels/SentReportsDialog.tsx
 msgid "Reload Hefty"
 msgstr "Перезагрузить Hefty"
+
+#: src/plugins/paneData.ts
+msgid "Reloaded"
+msgstr "Перезагружен"
 
 #: src/updater/UpdateWindow.tsx
 msgid "Remind Me Later"
@@ -10483,6 +11716,10 @@ msgstr "удалить"
 #: src/settings/ControlsPane.tsx
 msgid "Remove"
 msgstr "Удалить"
+
+#: src/plugins/confirmSheets.tsx
+msgid "Remove {label} and its settings?"
+msgstr "Удалить «{label}» и его настройки?"
 
 #: src/settings/ControlsPane.tsx
 msgid "Remove {shown} from {label}"
@@ -10555,6 +11792,10 @@ msgstr ""
 msgid "Remove watermark {n}"
 msgstr ""
 
+#: src/i18n/dialogText.ts
+msgid "Removes the plugin, its earlier version, and everything it saved."
+msgstr "Будут удалены плагин, его прежняя версия и всё, что он сохранил."
+
 #: src/kernelErrors.ts
 msgid "Removing those overlaps would leave parts touching at one point. Turn on Separate parts that touch at a point too."
 msgstr "После удаления этих наложений части останутся соприкасающимися в одной точке. Включите также «Разделять части, соприкасающиеся в точке»."
@@ -10564,6 +11805,7 @@ msgstr "После удаления этих наложений части ос�
 #: src/panels/DocumentTree.tsx
 #: src/panels/library/LibraryMenu.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/useLinkedCopyNotices.ts
 msgid "Rename"
 msgstr "Переименовать"
 
@@ -10684,6 +11926,36 @@ msgstr "Профиль «{name}» заменён."
 msgid "Replaced with the source’s version"
 msgstr "Заменено версией из источника"
 
+#: src/plugins/ConsentSheet.tsx
+msgid "Replaces {replacedName} v{replacedVersion}. Hefty cannot check it is the same author."
+msgstr "Заменяет {replacedName} v{replacedVersion}. Hefty не может проверить, что это тот же автор."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Replaces the installed {replacedName} v{replacedVersion} with this copy."
+msgstr "Заменяет установленный {replacedName} v{replacedVersion} этой копией."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Replaces the installed copy of v{version}."
+msgstr "Заменяет установленную копию версии v{version}."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Replaces:\n"
+"{name} v{version}\n"
+"Hefty cannot check it is the same author."
+msgstr "Заменяет:\n"
+"{name} v{version}\n"
+"Hefty не может проверить, что это тот же автор."
+
+#: src/i18n/dialogText.ts
+#~ msgid "Replaces:\n"
+#~ "{name} v{version}\n"
+#~ "Hew cannot check it is the same author."
+#~ msgstr "Заменяет:\n"
+#~ "{name} v{version}\n"
+#~ "Hefty не может проверить, что это тот же автор."
+
 #: src/palette/registry.ts
 msgid "reply"
 msgstr "ответ"
@@ -10731,6 +12003,10 @@ msgstr ""
 #: src/palette/registry.ts
 msgid "Reposition the drawing axes: click an origin, then the red and green directions."
 msgstr "Переместите оси рисования: щёлкните начало координат, затем красное и зелёное направления."
+
+#: src/plugins/DevRequestNotice.tsx
+msgid "Request to load a plugin"
+msgstr "Запрос на загрузку плагина"
 
 #: src/shop/ScanSheet.tsx
 msgid "Requesting camera access…"
@@ -10795,6 +12071,7 @@ msgstr "Изменить размер: {scopeLabel}?"
 
 #: src/panels/library/SourceBrowser.tsx
 #: src/panels/LibraryDialog.tsx
+#: src/plugins/PluginsSide.tsx
 msgid "Resize detail pane"
 msgstr "Изменить размер панели подробностей"
 
@@ -10807,6 +12084,7 @@ msgid "Resize panels"
 msgstr "Изменить размер панелей"
 
 #: src/panels/LibraryDialog.tsx
+#: src/plugins/PluginsSide.tsx
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
@@ -10844,6 +12122,8 @@ msgid "Restore"
 msgstr "Восстановить"
 
 #: src/panels/library/SourceBrowser.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/PluginsSide.tsx
 msgid "Retry"
 msgstr "Повторить"
 
@@ -10891,6 +12171,10 @@ msgstr "Вернуть к сохранённому?"
 msgid "Reverted to the saved file."
 msgstr "Выполнен возврат к сохранённому файлу."
 
+#: src/plugins/folderParts.tsx
+msgid "Review"
+msgstr "Проверить"
+
 #: src/palette/registry.ts
 msgid "Review and send a bug report, or save it to a file."
 msgstr "Просмотрите и отправьте отчёт об ошибке или сохраните его в файл."
@@ -10931,6 +12215,19 @@ msgstr "Справа"
 msgctxt "view"
 msgid "Right"
 msgstr "Справа"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/confirmSheets.tsx
+msgid "Roll back"
+msgstr "Откатить"
+
+#: src/i18n/dialogText.ts
+msgid "Roll back this plugin?"
+msgstr "Откатить этот плагин?"
+
+#: src/plugins/cardParts.tsx
+msgid "Roll back to {version}"
+msgstr "Откатить до версии {version}"
 
 #: src/library/starterMaterials.ts
 msgid "Roof tiles"
@@ -11038,6 +12335,14 @@ msgstr "Ряды вдоль {color} — нажмите клавишу со ст�
 #: src/tools/MoveTool.ts
 msgid "Rows cannot run along the move — pick another direction."
 msgstr "Ряды не могут идти вдоль перемещения — выберите другое направление."
+
+#: src/plugins/PluginsSettings.tsx
+msgid "Run a plugin you are writing straight from its folder. Turn this on only if you write plugins."
+msgstr "Запускайте плагин, который вы пишете, прямо из его папки. Включайте это, только если вы пишете плагины."
+
+#: src/plugins/paneData.ts
+msgid "Running"
+msgstr "Работает"
 
 #: src/viewport/Viewport.tsx
 msgid "Running without graphics acceleration — large models will be slow."
@@ -11196,6 +12501,11 @@ msgstr "сохранить вид"
 #: src/App.tsx
 msgid "Save was canceled because the document changed. Try saving again."
 msgstr "Сохранение отменено: документ изменился. Попробуйте сохранить снова."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Save, export, and import files"
+msgstr "Сохранять, экспортировать и импортировать файлы"
 
 #: src/panels/ChangesPanel.tsx
 msgid "Saved"
@@ -11400,6 +12710,10 @@ msgstr "Поиск по всем инструментам и действиям.
 msgid "Search name or keyword…"
 msgstr "Поиск по имени или ключевому слову…"
 
+#: src/preview/loaderRoots.ts
+msgid "Search plugins…"
+msgstr "Поиск плагинов…"
+
 #: src/panels/LibraryDialog.tsx
 msgid "Search the library"
 msgstr "Поиск по библиотеке"
@@ -11526,6 +12840,10 @@ msgstr "Сначала выберите нарисованную открыту�
 msgid "Select a material swatch to adjust its opacity"
 msgstr "Выберите образец материала, чтобы настроить его прозрачность"
 
+#: src/plugins/PluginsSide.tsx
+msgid "Select a plugin to see what it can do."
+msgstr "Выберите плагин, чтобы узнать, что он может делать."
+
 #: src/tools/PositionTextureTool.ts
 msgid "Select a textured face to position its texture"
 msgstr "Выберите грань с текстурой, чтобы расположить текстуру"
@@ -11614,6 +12932,11 @@ msgstr "Сначала выберите рёбра для скругления."
 #: src/panels/MenuBar.tsx
 msgid "Selected"
 msgstr "Выбрано"
+
+#: src/plugins/PluginsSide.tsx
+#: src/plugins/pluginsSideKit.tsx
+msgid "Selected plugin"
+msgstr "Выбранный плагин"
 
 #: src/health/healthCopy.ts
 #: src/panels/PrintDialog.tsx
@@ -11813,6 +13136,8 @@ msgid "Shop Mode can only open .hew and .skp files — use the full editor to im
 msgstr "Режим мастерской открывает только файлы .hew и .skp — для импорта других форматов используйте полный редактор."
 
 #: src/panels/ReportBugDialog.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ListedView.tsx
 msgid "Show"
 msgstr "Показать"
 
@@ -11842,6 +13167,10 @@ msgstr "Показать все"
 #: src/i18n/nativeMenu.ts
 msgid "Show All"
 msgstr "Показать все"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Show all {total}"
+msgstr "Показать все ({total})"
 
 #: src/panels/DocumentTree.tsx
 msgid "Show all children"
@@ -12040,6 +13369,11 @@ msgstr "Показан один объект"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Shown approximately."
 msgstr "Показано приблизительно."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Shows its own windows and panels"
+msgstr "Показывает собственные окна и панели"
 
 #: src/palette/registry.ts
 msgid "Shrink the tool rail to icons only, or bring the tool names back."
@@ -12243,7 +13577,7 @@ msgstr "Сглаживание: выкл."
 
 #: src/viewport/Viewport.tsx
 msgid "Snaps parallel to the magenta reference edge — rest on another edge for a second to replace it."
-msgstr ""
+msgstr "Привязка идёт параллельно пурпурному опорному ребру — задержите указатель на другом ребре на секунду, чтобы заменить его."
 
 #: src/panels/StylesPanel.tsx
 msgid "Snow"
@@ -12438,9 +13772,21 @@ msgstr ""
 msgid "Start modeling"
 msgstr "Начать моделирование"
 
+#: src/plugins/paneData.ts
+msgid "Starting"
+msgstr "Запускается"
+
 #: src/panels/PhoneShareDialog.tsx
 msgid "Starting…"
 msgstr "Запуск…"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Starts with Hefty"
+msgstr "Запускается вместе с Hefty"
+
+#: src/i18n/dialogText.ts
+msgid "Starts with Hefty."
+msgstr "Запускается вместе с Hefty."
 
 #: src/tools/FollowMeTool.ts
 msgid "Stations set to {noteStations}."
@@ -12486,10 +13832,45 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
+#: src/plugins/paneData.ts
+#: src/plugins/PluginWindow.tsx
+msgid "Stopped"
+msgstr "Остановлен"
+
+#: src/plugins/paneData.ts
+msgid "Stopped because the window was closed"
+msgstr "Остановлен, потому что окно закрыли"
+
+#: src/plugins/paneData.ts
+msgid "Stopped running"
+msgstr "Перестал работать"
+
+#: src/plugins/paneData.ts
+msgid "Stopped: {why}"
+msgstr "Остановлен: {why}"
+
+#: src/plugins/paneData.ts
+msgid "Stopped: {why}. Turn it off and on to start it again."
+msgstr "Остановлен: {why}. Выключите и снова включите его, чтобы запустить."
+
 #: src/panels/AssistantPanel.tsx
 #: src/panels/library/SourceBrowser.tsx
 msgid "Stopped."
 msgstr "Остановлено."
+
+#: src/plugins/paneData.ts
+msgid "Stopped. Turn it off and on to start it again."
+msgstr "Остановлен. Выключите и снова включите его, чтобы запустить."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Store data under the \"{namespace}\" namespace"
+msgstr "Сохранять данные в пространстве имён «{namespace}»"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Store its own data on parts, materials, and the document"
+msgstr "Сохранять свои данные в деталях, материалах и документе"
 
 #: src/panels/StylesPanel.tsx
 msgid "Stroke"
@@ -12592,6 +13973,10 @@ msgstr "ведение"
 #: src/palette/registry.ts
 msgid "Sweep a profile along a path into a solid."
 msgstr "Проведите профиль по пути, чтобы получить тело."
+
+#: src/tools/FollowMeTool.ts
+msgid "Sweep ended at the corner."
+msgstr "Ведение завершилось в углу."
 
 #: src/palette/registry.ts
 msgid "sweep sections"
@@ -12735,6 +14120,11 @@ msgstr ""
 msgid "Technical gray"
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Tell me when a change reaches linked copies"
+msgstr "Сообщать, когда изменение затрагивает связанные копии"
+
 #: src/palette/registry.ts
 msgid "template"
 msgstr "шаблон"
@@ -12832,6 +14222,10 @@ msgstr "Не удалось расшифровать код — запросит
 #: src/shop/ShopApp.tsx
 msgid "That code has expired — ask for a fresh one from the desktop."
 msgstr "Срок действия кода истёк — запросите новый на десктопе."
+
+#: src/tools/FollowMeTool.ts
+msgid "That component changed after you picked the face. Pick the face again."
+msgstr "Компонент изменился после того, как вы выбрали грань. Выберите грань снова."
 
 #: src/kernelErrors.ts
 msgid "That component instance is no longer there — the model changed since it was picked. Click it again."
@@ -13069,6 +14463,10 @@ msgstr "Такого профиля нет в списке. Выберите п�
 msgid "That radius doesn't fit here. Try a smaller one."
 msgstr "Этот радиус здесь не помещается. Попробуйте меньший."
 
+#: src/plugins/errorCopy.ts
+msgid "That request is no longer waiting."
+msgstr "Этот запрос уже не ожидает ответа."
+
 #: src/kernelErrors.ts
 msgid "That resize factor isn't valid. Pick two points that aren't on top of each other and type a positive distance."
 msgstr "Этот коэффициент масштабирования недопустим. Выберите две точки, не совпадающие друг с другом, и введите положительное расстояние."
@@ -13161,6 +14559,11 @@ msgstr "Это создаст вложенность компонентов гл
 msgid "That would stretch a picture or texture on the object so far it couldn't stay on its face, so it was refused. Try a smaller stretch."
 msgstr "Изображение или текстура растянулись бы на объекте настолько, что не удержались бы на его грани, поэтому действие отклонено. Попробуйте растянуть меньше."
 
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The address is not https."
+msgstr "Адрес не использует https."
+
 #: src/panels/AssistantPanel.tsx
 msgid "The answer was cut off because it got too long."
 msgstr ""
@@ -13188,6 +14591,14 @@ msgstr "Каталог недоступен."
 #: src/assistant/claudeClient.ts
 msgid "The chosen model is not available for this API key."
 msgstr ""
+
+#: src/plugins/errorCopy.ts
+msgid "The clipboard could not be used."
+msgstr "Не удалось воспользоваться буфером обмена."
+
+#: src/plugins/errorCopy.ts
+msgid "The clipboard text is over 1 MiB."
+msgstr "Текст в буфере обмена больше 1 МиБ."
 
 #: src/tools/draftCommit.ts
 msgid "The closed shape is now a solid of its own. It could not be joined to the one it touches."
@@ -13226,6 +14637,15 @@ msgstr "Для разреза нужны как минимум две точки
 msgid "The cut passes so close to a corner or edge that it would leave a piece too thin to keep. Move one of the objects a tiny bit (a hundredth of a millimeter is enough) and try again."
 msgstr "Разрез проходит так близко к углу или ребру, что оставит слишком тонкую часть. Сдвиньте один из объектов чуть-чуть (достаточно сотой доли миллиметра) и повторите."
 
+#: src/plugins/errorCopy.ts
+msgid "The download did not match the plugin list. Try again later."
+msgstr "Загруженный файл не совпал со списком плагинов. Попробуйте позже."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The download is too large."
+msgstr "Загружаемый файл слишком большой."
+
 #: src/kernelErrors.ts
 msgid "The drawing tools got out of step. Press Escape and try again."
 msgstr "Инструменты рисования рассинхронизировались. Нажмите Esc и повторите попытку."
@@ -13246,9 +14666,18 @@ msgstr "Рёбра вокруг этого отверстия расходятс
 msgid "The Eyedropper has no value to type."
 msgstr ""
 
+#: src/plugins/errorCopy.ts
+msgid "The file could not be saved."
+msgstr "Не удалось сохранить файл."
+
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
 msgstr "Имя файла должно оканчиваться на {ext}."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "The files in this folder can change after you install."
+msgstr "Файлы в этой папке могут измениться после установки."
 
 #: src/tools/pushPullBlendErrors.ts
 msgid "The fillet here can't be rebuilt after that move."
@@ -13261,6 +14690,10 @@ msgstr "Скругление здесь не помещается после э�
 #: src/kernelErrorCopy/blend.ts
 msgid "The fillet would cut into other geometry."
 msgstr "Скругление врежется в другую геометрию."
+
+#: src/plugins/errorCopy.ts
+msgid "The folder's hew-plugin.json now names \"{id}\", another plugin. Change it back, or remove this plugin and install the folder again."
+msgstr "Теперь в hew-plugin.json из этой папки указан «{id}», другой плагин. Верните прежнее значение или удалите этот плагин и установите папку заново."
 
 #: src/viewport/Viewport.tsx
 msgid "The graphics context was lost (this can follow sleep/resume or a driver reset on Linux). Recovering automatically when it returns…"
@@ -13286,6 +14719,26 @@ msgstr "Каталог Hefty удалил этот источник: {removedRea
 #: src/panels/library/SourcesBlock.tsx
 msgid "The Hefty catalog removed this source."
 msgstr "Каталог Hefty удалил этот источник."
+
+#: src/plugins/pluginPaneState.ts
+msgid "The Hew plugin list blocked this plugin, so what it may ask for cannot change."
+msgstr "Список плагинов Hew заблокировал этот плагин, поэтому изменить, что ему разрешено запрашивать, нельзя."
+
+#: src/plugins/errorCopy.ts
+msgid "The Hew plugin list blocked this plugin: {reason}"
+msgstr "Список плагинов Hew заблокировал этот плагин: {reason}"
+
+#: src/plugins/pluginText.ts
+msgid "The Hew plugin list blocked this plugin: {why}"
+msgstr "Список плагинов Hew заблокировал этот плагин: {why}"
+
+#: src/plugins/pluginText.ts
+msgid "The Hew plugin list blocked this plugin."
+msgstr "Список плагинов Hew заблокировал этот плагин."
+
+#: src/plugins/indexList.ts
+msgid "The Hew plugin list blocked version {version}."
+msgstr "Список плагинов Hew заблокировал версию {version}."
 
 #: src/health/healthCopy.ts
 msgid "The highlighted edges are open. Several openings run together or stop short, so Hefty can't tell where each one ends."
@@ -13416,9 +14869,51 @@ msgstr "Путь слишком короток для такого числа к
 msgid "The path turns tighter than the profile is wide, so the sweep would fold into itself. Use a smaller profile or gentler turns."
 msgstr "Путь поворачивает круче, чем ширина профиля, поэтому ведение сложится само в себя. Используйте профиль поуже или более плавные повороты."
 
+#: src/plugins/hostCoreCopy.ts
+msgid "The PDF was saved, but no program could open it. It is at {path}"
+msgstr "PDF сохранён, но ни одна программа не смогла его открыть. Он находится здесь: {path}"
+
 #: src/tools/PlaceImageTool.ts
 msgid "The picture would be {w} × {h} m, and each side must be at most {max} m. Drag it out smaller or type a smaller width."
 msgstr "Изображение получится {w} × {h} м, а каждая сторона должна быть не больше {max} м. Растяните его меньше или введите меньшую ширину."
+
+#: src/plugins/errorCopy.ts
+msgid "The plugin changed while Hefty was asking. Try again."
+msgstr "Плагин изменился, пока Hefty спрашивал. Попробуйте ещё раз."
+
+#: src/plugins/errorCopy.ts
+msgid "The plugin folder could not be changed."
+msgstr "Не удалось изменить папку плагина."
+
+#: src/plugins/errorCopy.ts
+msgid "The plugin has no handler for this action. Its author needs to fix it."
+msgstr "У плагина нет обработчика для этого действия. Это должен исправить его автор."
+
+#: src/plugins/errorCopy.ts
+msgid "The plugin has too much data waiting to be handled. Try again when its earlier calls are done."
+msgstr "У плагина накопилось слишком много данных, ожидающих обработки. Попробуйте ещё раз, когда завершатся его предыдущие вызовы."
+
+#: src/plugins/storeAccess.ts
+msgid "The plugin is not installed."
+msgstr "Плагин не установлен."
+
+#: src/plugins/errorCopy.ts
+msgid "The plugin list has a mistake for this plugin. Try again later."
+msgstr "В списке плагинов ошибка для этого плагина. Попробуйте позже."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "The plugin says"
+msgstr "Плагин сообщает"
+
+#: src/i18n/dialogText.ts
+msgid "The plugin says:\n"
+"{reason}"
+msgstr "Плагин сообщает:\n"
+"{reason}"
+
+#: src/kernelErrors.ts
+msgid "The pointer can’t set a length along this lock from here. Type one, point at something to match it, or use Orbit to change the view."
+msgstr "Отсюда указатель не может задать длину вдоль этой зафиксированной оси. Введите длину, укажите на что-нибудь, чтобы взять такую же длину, или воспользуйтесь инструментом «Вращение вида», чтобы сменить вид."
 
 #: src/kernelErrors.ts
 msgid "The profile is too wide to fit inside this corner, so the sweep would run into itself. Draw the profile at a corner of the path, square to the edge it starts along, and narrower than half the shortest side."
@@ -13497,6 +14992,25 @@ msgstr "Не удалось поделиться выделением с под�
 msgid "The selection has nothing visible to transform — everything in it is hidden or empty. Unhide its contents, or select something visible."
 msgstr "В выделении нет ничего видимого для преобразования — всё скрыто или пусто. Покажите его содержимое или выберите что-нибудь видимое."
 
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The server answered {status}."
+msgstr "Сервер ответил: {status}."
+
+#: src/plugins/pluginIndex.ts
+msgid "The server answered with an error."
+msgstr "Сервер ответил ошибкой."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The server is limiting requests. Try again later."
+msgstr "Сервер ограничивает количество запросов. Попробуйте позже."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The server redirected too many times."
+msgstr "Сервер слишком много раз перенаправил запрос."
+
 #: src/panels/PhoneShareDialog.tsx
 msgid "The server rejected the upload key — check Settings ▸ Advanced."
 msgstr "Сервер отклонил ключ загрузки — проверьте Настройки ▸ Дополнительно."
@@ -13504,6 +15018,11 @@ msgstr "Сервер отклонил ключ загрузки — провер
 #: src/settings/serverForm.ts
 msgid "The server rejected the upload key."
 msgstr "Сервер отклонил ключ загрузки."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "The server took too long to answer."
+msgstr "Сервер слишком долго не отвечал."
 
 #: src/panels/PhoneShareDialog.tsx
 msgid "The server's certificate isn't trusted by this computer — install its certificate authority in the system keychain, then try again."
@@ -13645,6 +15164,10 @@ msgstr "Стена слишком толстая для этой формы. П�
 msgid "The walls this would create run into the object's other geometry. Try a different distance, or reshape the surrounding faces first."
 msgstr "Стены, которые при этом появятся, пересекаются с другой геометрией объекта. Попробуйте другое расстояние или сначала измените форму окружающих граней."
 
+#: src/plugins/OpenUrlSheet.tsx
+msgid "The whole address:"
+msgstr "Полный адрес:"
+
 #: src/settings/SettingsWindow.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Theme"
@@ -13665,6 +15188,10 @@ msgstr "В этом выделении нечего измерять."
 #: src/App.tsx
 msgid "There is nothing to revert."
 msgstr "Нечего отменять."
+
+#: src/plugins/PluginDetail.tsx
+msgid "These are off until you allow them. Turning one on asks you first; turning one off does not."
+msgstr "Пока вы их не разрешите, они выключены. При включении Hefty сначала спрашивает вас, при выключении — нет."
 
 #: src/health/healthCopy.ts
 msgid "These are single curved sheets, such as terrain or fabric. Hefty can't add thickness to curved sheets yet, so they stay as they are."
@@ -13702,6 +15229,14 @@ msgstr "Эти объекты не являются телами, поэтому
 msgid "These pieces can't be joined into one solid. An opening may keep the result open, there may be only one piece, the pieces may sit in different groups, they may not fit together into one solid, or they may be in a group inside a component, which Hefty can't rejoin yet. Use Rejoin to close each piece instead."
 msgstr "Эти части нельзя соединить в одно тело. Отверстие может оставить результат открытым, часть может быть всего одна, части могут находиться в разных группах, не подходить друг к другу как одно тело или быть в группе внутри компонента, который Hefty пока не умеет воссоединять. Используйте «Воссоединить», чтобы закрыть каждую часть."
 
+#: src/i18n/dialogText.ts
+msgid "These plugins need it and will be turned off:"
+msgstr "Эти плагины зависят от него и будут выключены:"
+
+#: src/plugins/confirmSheets.tsx
+msgid "These plugins need it and will be turned off: {names}."
+msgstr "Эти плагины зависят от него и будут выключены: {names}."
+
 #: src/health/healthCopy.ts
 msgid "These shapes have open sides or gaps. Most are open on purpose, like a duct, a pipe, or a box without a lid. Closing one adds a flat face across each opening, which makes it solid."
 msgstr "У этих форм открытые стороны или зазоры. Большинство открыты намеренно, как воздуховод, труба или коробка без крышки. Закрытие добавляет плоскую грань поперёк каждого отверстия, что делает форму телом."
@@ -13730,6 +15265,10 @@ msgstr "толщина"
 msgid "Thickness"
 msgstr "Толщина"
 
+#: src/plugins/errorCopy.ts
+msgid "This action did not finish. Its author needs to fix the plugin."
+msgstr "Действие не завершено. Автору плагина нужно это исправить."
+
 #: src/library/sourceMessages.ts
 msgid "This address does not have a Hefty source."
 msgstr "У этого адреса нет источника Hefty."
@@ -13738,6 +15277,10 @@ msgstr "У этого адреса нет источника Hefty."
 msgid "This address keeps sending Hefty somewhere else. Check the address and try again."
 msgstr "Этот адрес постоянно перенаправляет Hefty куда-то ещё. Проверьте адрес и повторите попытку."
 
+#: src/useLinkedCopyNotices.ts
+msgid "This also changed {others, plural, one {# copy} other {# copies}}, {scaled, plural, one {# of them a different size} other {# of them a different size}}."
+msgstr "Это изменило ещё {others, plural, one {# копию} few {# копии} many {# копий} other {# копии}}, {scaled, plural, one {из них # другого размера} few {из них # другого размера} many {из них # другого размера} other {из них # другого размера}}."
+
 #: src/assistant/claudeClient.ts
 msgid "This API key may not use the chosen model."
 msgstr ""
@@ -13745,6 +15288,10 @@ msgstr ""
 #: src/kernelErrors.ts
 msgid "This attribute value is nested too deeply to store. Flatten it and try again."
 msgstr "Это значение атрибута вложено слишком глубоко для сохранения. Сделайте его плоским и повторите попытку."
+
+#: src/plugins/errorCopy.ts
+msgid "This browser cannot keep two tabs from changing plugins at the same time, so plugins cannot be changed here."
+msgstr "Этот браузер не может помешать двум вкладкам одновременно изменять плагины, поэтому здесь изменять их нельзя."
 
 #: src/viewport/gpuCapability.ts
 msgid "This browser couldn't create the 3D graphics context Hefty needs (WebGL2)."
@@ -13762,9 +15309,22 @@ msgstr "Эта сборка не может отправлять отчёты н
 msgid "This build can’t send reports, so there is nothing to follow."
 msgstr "Эта сборка не может отправлять отчёты, поэтому следить не за чем."
 
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "This build of Hefty cannot read the plugin list."
+msgstr "Эта сборка Hefty не может прочитать список плагинов."
+
+#: src/plugins/errorCopy.ts
+msgid "This build of Hefty cannot say what a permission would allow."
+msgstr "Эта сборка Hefty не может сказать, что позволяет такое разрешение."
+
 #: src/panels/ClaudeDesktopSection.tsx
 msgid "This build of Hefty has no hew-cli beside it, so Claude Desktop could not start it. An installed Hefty has it."
 msgstr ""
+
+#: src/plugins/errorCopy.ts
+msgid "This build of Hefty was not given the policy plugins need, so plugins are turned off."
+msgstr "Этой сборке Hefty не задана политика, необходимая плагинам, поэтому плагины выключены."
 
 #: src/panels/ImportingOverlay.tsx
 msgid "This can take a while on a large object."
@@ -13782,6 +15342,10 @@ msgstr "Срок действия кода истёк — откройте за�
 msgid "This code is for <0>{foreignHost}</0>, not this server — open it there?"
 msgstr "Этот код предназначен для <0>{foreignHost}</0>, а не для этого сервера — открыть его там?"
 
+#: src/tools/FollowMeTool.ts
+msgid "This component instance is scaled unevenly, so Follow Me can't stop a sweep partway along the path inside it. Click the profile to sweep the whole path instead."
+msgstr "Масштаб этого экземпляра компонента неравномерен, поэтому частичное ведение по пути внутри него невозможно. Щёлкните профиль, чтобы провести его по всему пути."
+
 #: src/kernelErrors.ts
 msgid "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 msgstr "Этот компонент уже открыт для редактирования на более высоком уровне. Вернитесь к нему (Esc), а не открывайте заново — и закройте редактор перед сохранением."
@@ -13797,6 +15361,14 @@ msgstr "Эта копия состоит из нескольких частей,
 #: src/updater/UpdateWindow.tsx
 msgid "This copy of Hefty can’t update itself. Update it the same way you installed it, or get the new version from the Download page."
 msgstr "Эта копия Hefty не может обновляться сама. Обновите её тем же способом, которым устанавливали, или скачайте новую версию со страницы загрузки."
+
+#: src/plugins/errorCopy.ts
+msgid "This copy of Hefty cannot do what this plugin asked for."
+msgstr "Эта копия Hefty не может сделать то, о чём просит этот плагин."
+
+#: src/plugins/GetPlugins.tsx
+msgid "This copy of Hefty does not reach the plugin list. Install from a file."
+msgstr "Эта копия Hefty не имеет доступа к списку плагинов. Устанавливайте из файла."
 
 #: src/updater/UpdateWindow.tsx
 msgid "This copy of Hefty was installed with Flatpak, so Flatpak updates it. To update, run this in a terminal:"
@@ -13874,9 +15446,17 @@ msgstr "В файле не хватает части данных, он не м�
 msgid "This file is no picture Hefty can read. Choose a PNG or JPEG."
 msgstr ""
 
+#: src/plugins/errorCopy.ts
+msgid "This file is not a plugin package Hefty can read."
+msgstr "Этот файл — не пакет плагина, который Hefty может прочитать."
+
+#: src/plugins/errorCopy.ts
+msgid "This file is not a plugin package. Plugin packages end in .hewplugin."
+msgstr "Этот файл — не пакет плагина. Имена пакетов плагинов заканчиваются на .hewplugin."
+
 #: src/kernelErrors.ts
 msgid "This file isn't a Hew document. Pick a .hew file saved by Hefty."
-msgstr "Это не документ Hew. Выберите файл .hew, сохранённый в Hew."
+msgstr "Это не документ Hew. Выберите файл .hew, сохранённый в Hefty."
 
 #: src/kernelErrors.ts
 msgid "This file needs a newer version of Hefty than this one. Update Hefty and try again."
@@ -13884,7 +15464,7 @@ msgstr "Для этого файла нужна более новая верси
 
 #: src/kernelErrors.ts
 msgid "This file needs Hew {needs} or later. Update Hefty and try again."
-msgstr "Для этого файла нужен Hew {needs} или новее. Обновите Hew и повторите попытку."
+msgstr "Для этого файла нужен Hew {needs} или новее. Обновите Hefty и повторите попытку."
 
 #: src/kernelErrors.ts
 msgid "This file nests components more than 64 levels deep, which is more than Hefty can open."
@@ -13918,6 +15498,10 @@ msgstr "Это скругление было изменено и не может
 msgid "This fillet is now plain geometry and can't be resized again. Undo brings it back."
 msgstr "Это скругление теперь обычная геометрия, его нельзя снова изменить в размере. Отмена вернёт его."
 
+#: src/plugins/errorCopy.ts
+msgid "This folder is too large to install as a plugin: at most {files} files, {fileMb} MB in one file and {totalMb} MB in all."
+msgstr "Эта папка слишком велика для установки в качестве плагина: допускается не более {files} файлов, {fileMb} МБ в одном файле и {totalMb} МБ всего."
+
 #: src/kernelErrors.ts
 msgid "This gap is too small or thin to fill."
 msgstr "Этот зазор слишком мал или тонок, чтобы его заполнить."
@@ -13929,6 +15513,14 @@ msgstr "Эта группа вложена в другую, поэтому её 
 #: src/kernelErrors.ts
 msgid "This Hew document looks incomplete or damaged. It may not have finished downloading or copying, so get a fresh copy and open that."
 msgstr "Этот документ Hew выглядит неполным или повреждённым. Возможно, он не до конца скачался или скопировался — получите свежую копию и откройте её."
+
+#: src/plugins/errorCopy.ts
+msgid "This install is no longer waiting for an answer. Start it again."
+msgstr "Эта установка уже не ожидает ответа. Начните её заново."
+
+#: src/plugins/errorCopy.ts
+msgid "This install waited too long for an answer. Start it again."
+msgstr "Эта установка слишком долго ждала ответа. Начните её заново."
 
 #: src/kernelErrors.ts
 msgid "This instance has an unfinished sketch inside it, and its scale isn't even across all three axes, so the sketch's circles and arcs can't be baked exactly. Even out the instance's scale first, or finish (extrude) the sketch before exploding."
@@ -14045,7 +15637,7 @@ msgstr "Для печати нужно страниц: {needed}. Hefty може�
 #: src/kernelErrors.ts
 #: src/lock/lockModel.ts
 msgid "This needs a newer Hew to change. Update Hefty to edit it."
-msgstr "Для изменения нужна более новая версия Hew. Обновите Hew, чтобы редактировать."
+msgstr "Для изменения нужна более новая версия Hew. Обновите Hefty, чтобы редактировать."
 
 #: src/kernelErrorCopy/shapeCommon.ts
 msgid "This needs a solid. This object has gaps."
@@ -14053,11 +15645,19 @@ msgstr "Здесь нужно тело. У этого объекта есть р
 
 #: src/lock/lockModel.ts
 msgid "This needs Hew {label} or later to change. Update Hefty to edit it."
-msgstr "Для изменения нужна Hew {label} или более новая версия. Обновите Hew, чтобы редактировать."
+msgstr "Для изменения нужна Hew {label} или более новая версия. Обновите Hefty, чтобы редактировать."
 
 #: src/kernelErrors.ts
 msgid "This needs Hew {since} or later to change. Update Hefty to edit it."
-msgstr "Для изменения нужна Hew {since} или более новая версия. Обновите Hew, чтобы редактировать."
+msgstr "Для изменения нужна Hew {since} или более новая версия. Обновите Hefty, чтобы редактировать."
+
+#: src/plugins/cardParts.tsx
+msgid "This needs other plugins first: {names}."
+msgstr "Сначала нужны другие плагины: {names}."
+
+#: src/plugins/errorCopy.ts
+msgid "This needs other plugins first: {plugins}."
+msgstr "Сначала нужны другие плагины: {plugins}."
 
 #: src/library/sourceMessages.ts
 msgid "This needs your answer first."
@@ -14083,6 +15683,10 @@ msgstr "Объект слишком велик для предпросмотра
 msgid "This object isn't solid, so it can't be pushed or pulled. To make it solid, select it and choose Object ▸ Make Solid…"
 msgstr "Это не тело, поэтому его нельзя выдавить. Чтобы сделать его телом, выделите его и выберите «Объект ▸ Создать тело…»."
 
+#: src/plugins/PluginDetail.tsx
+msgid "This only clears what is shown here. Nothing is deleted."
+msgstr "Очищается только то, что показано здесь. Ничего не удаляется."
+
 #: src/kernelErrors.ts
 msgid "This opening isn't flat, so one face can't close it. Mend in Model Health can fill small ones; otherwise draw faces across it by hand."
 msgstr "Этот проём не плоский, поэтому одной гранью его не закрыть. Инструмент «Исправление» в разделе «Состояние модели» может заполнить небольшие проёмы; в остальных случаях нарисуйте грани вручную."
@@ -14090,6 +15694,10 @@ msgstr "Этот проём не плоский, поэтому одной гр�
 #: src/kernelErrors.ts
 msgid "This operation can't target an object inside a group. Ungroup it, or leave the group context, first."
 msgstr "Эта операция не может воздействовать на объект внутри группы. Сначала разгруппируйте его или выйдите из контекста группы."
+
+#: src/plugins/errorCopy.ts
+msgid "This package is too large. A package may hold at most {files} files, {fileMb} MB per file and {totalMb} MB in all."
+msgstr "Этот пакет слишком большой. В пакете может быть не более {files} файлов, {fileMb} МБ на файл и {totalMb} МБ всего."
 
 #: src/library/libraryUpdates.ts
 msgid "This part"
@@ -14120,8 +15728,130 @@ msgid "This path can't be swept in reverse from here — it either only closes g
 msgstr "Этот путь нельзя провести в обратном направлении отсюда — он либо замыкается только в одну сторону, либо слишком круто изгибается для обратного прохода. Перетащите вперёд или начните профиль там, где больше места для разворота."
 
 #: src/tools/FollowMeTool.ts
-msgid "This path is closed, so a full sweep can’t take a twist or an end size. Drag along it for a partial sweep, or press Esc to clear the option."
-msgstr "Этот путь замкнут, поэтому полное ведение не может иметь скручивания или конечного размера. Перетащите вдоль него для частичного ведения или нажмите Esc, чтобы сбросить параметр."
+#~ msgid "This path is closed, so a full sweep can’t take a twist or an end size. Drag along it for a partial sweep, or press Esc to clear the option."
+#~ msgstr "Этот путь замкнут, поэтому полное ведение не может иметь скручивания или конечного размера. Перетащите вдоль него для частичного ведения или нажмите Esc, чтобы сбросить параметр."
+
+#: src/tools/FollowMeTool.ts
+msgid "This path is closed, so the sweep can’t take a twist, an end size or stations. Press Esc to clear the option."
+msgstr "Этот путь замкнут, поэтому ведение не может иметь скручивания, конечного размера или станций. Нажмите Esc, чтобы сбросить параметр."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin can't be installed. Its package has a problem its author needs to fix."
+msgstr "Этот плагин нельзя установить. В его пакете есть ошибка, которую должен исправить автор."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin changed while the install was waiting. Start the install again."
+msgstr "Этот плагин изменился, пока установка ожидала. Начните установку заново."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "This plugin changed while this was open. Choose it again."
+msgstr "Этот плагин изменился, пока это окно было открыто. Выберите его ещё раз."
+
+#: src/plugins/contributionView.ts
+#: src/plugins/printStore.ts
+#: src/plugins/sheetStore.ts
+msgid "This plugin is blocked and cannot run now"
+msgstr "Этот плагин заблокирован и сейчас не может работать"
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin is not running. Start it or reload it, then try again."
+msgstr "Этот плагин не запущен. Запустите или перезагрузите его и повторите попытку."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin needs a newer Hew."
+msgstr "Этому плагину требуется более новая версия Hew."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin needs Hew {required}, and this is Hefty {running}."
+msgstr "Этому плагину требуется Hew {required}, а у вас Hefty {running}."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin now needs a Hew version or other plugins that aren't here."
+msgstr "Теперь этому плагину нужна версия Hew или другие плагины, которых здесь нет."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin now starts with Hefty."
+msgstr "Теперь этот плагин запускается вместе с Hefty."
+
+#: src/i18n/dialogText.ts
+msgid "This plugin opens a window. A plugin's window may be able to send what the plugin reads to the internet without asking you."
+msgstr "Этот плагин открывает окно. Окно плагина, возможно, способно отправить то, что плагин читает, в интернет, не спрашивая вас."
+
+#: src/plugins/windowWarningParts.tsx
+msgid "This plugin opens a window. A plugin's window may be able to send what the plugin reads to the internet without asking you. Go ahead only if you trust who made it."
+msgstr "Этот плагин открывает окно. Окно плагина, возможно, способно отправить то, что плагин читает, в интернет, не спрашивая вас. Продолжайте, только если доверяете тому, кто его сделал."
+
+#: src/plugins/windowWarningParts.tsx
+msgid "This plugin opens a window. In this browser, a plugin's window can send what the plugin reads to the internet without asking you. Go ahead only if you trust who made it."
+msgstr "Этот плагин открывает окно. В этом браузере окно плагина может отправить то, что плагин читает, в интернет, не спрашивая вас. Продолжайте, только если доверяете тому, кто его сделал."
+
+#: src/plugins/pluginText.ts
+msgid "This plugin runs from a folder. To run it, turn on developer mode in Settings > Plugins."
+msgstr "Этот плагин работает из папки. Чтобы запустить его, включите режим разработчика в Настройки > Плагины."
+
+#: src/plugins/contributionView.ts
+#: src/plugins/printStore.ts
+#: src/plugins/sheetStore.ts
+msgid "This plugin stopped working"
+msgstr "Этот плагин перестал работать"
+
+#: src/plugins/OpenUrlSheet.tsx
+msgid "This plugin wants to open a page on this site in your browser:"
+msgstr "Этот плагин хочет открыть в вашем браузере страницу на этом сайте:"
+
+#: src/plugins/folderState.ts
+msgid "This plugin's folder changed in a way you need to review."
+msgstr "Папка этого плагина изменилась так, что это нужно проверить."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin's folder changed in a way you need to review. Review the change in Library > Plugins."
+msgstr "Папка этого плагина изменилась так, что это нужно проверить. Проверьте изменение в Библиотека > Плагины."
+
+#: src/plugins/pluginPaneState.ts
+msgid "This plugin's folder changed, so what it may ask for cannot change."
+msgstr "Папка этого плагина изменилась, поэтому изменить, что ему разрешено запрашивать, нельзя."
+
+#: src/plugins/folderState.ts
+msgid "This plugin's folder changed."
+msgstr "Папка этого плагина изменилась."
+
+#: src/plugins/pluginText.ts
+msgid "This plugin's folder changed. Review the change in Library > Plugins."
+msgstr "Папка этого плагина изменилась. Проверьте изменение в Библиотека > Плагины."
+
+#: src/plugins/pluginPaneState.ts
+msgid "This plugin's folder changed. Review the change in the plugin list before changing what it may ask for."
+msgstr "Папка этого плагина изменилась. Прежде чем менять, что ему разрешено запрашивать, проверьте изменение в списке плагинов."
+
+#: src/plugins/folderState.ts
+msgid "This plugin's folder holds too many files, or too much data, for a plugin."
+msgstr "В папке этого плагина слишком много файлов или данных для плагина."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin's folder now asks for different permissions."
+msgstr "Теперь папка этого плагина запрашивает другие разрешения."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin's folder now names a different plugin."
+msgstr "Теперь в папке этого плагина указан другой плагин."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin's hew-plugin.json can't be read."
+msgstr "Не удаётся прочитать hew-plugin.json этого плагина."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "This plugin's name or description changed."
+msgstr "Название или описание этого плагина изменилось."
+
+#: src/plugins/errorCopy.ts
+msgid "This plugin's saved data would pass {limit} MB, the most a plugin may keep."
+msgstr "Сохраняемые данные этого плагина превысили бы {limit} МБ — больше, чем плагину разрешено хранить."
 
 #: src/kernelErrors.ts
 msgid "This profile can't be extruded into a valid solid. Simplify the shape and try again."
@@ -14183,17 +15913,21 @@ msgstr "Этот отчёт больше недоступен в сервисе.
 msgid "This report is too large to send."
 msgstr "Этот отчёт слишком велик для отправки."
 
+#: src/plugins/errorCopy.ts
+msgid "This save is no longer open. Start the save again."
+msgstr "Это сохранение больше не открыто. Начните сохранение заново."
+
 #: src/kernelErrors.ts
 msgid "This shape has no circle behind it, so there's nothing to re-build. Only a circle drawn with the Circle tool has a segment count."
 msgstr "За этой фигурой нет окружности, поэтому перестраивать нечего. Число сегментов есть только у окружности, нарисованной инструментом «Окружность»."
 
 #: src/kernelErrors.ts
 msgid "This shape is also used by something from a newer Hew. Update Hefty to change it."
-msgstr "Эта фигура также используется объектом из более новой версии Hew. Обновите Hew, чтобы изменить её."
+msgstr "Эта фигура также используется объектом из более новой версии Hew. Обновите Hefty, чтобы изменить её."
 
 #: src/kernelErrors.ts
 msgid "This shape is also used by something from Hew {since}. Update Hefty to change it."
-msgstr "Эта фигура также используется объектом из Hew {since}. Обновите Hew, чтобы изменить её."
+msgstr "Эта фигура также используется объектом из Hew {since}. Обновите Hefty, чтобы изменить её."
 
 #: src/kernelErrors.ts
 msgid "This shape is also used inside a locked group. Make this copy unique to change it."
@@ -14274,6 +16008,11 @@ msgstr "Все изменения с момента последнего сох�
 #: src/viewport/typedValueUnused.ts
 msgid "This tool has no value to type right now."
 msgstr "Для этого инструмента сейчас нечего вводить."
+
+#: src/plugins/errorCopy.ts
+#: src/plugins/indexList.ts
+msgid "This version is no longer available."
+msgstr "Эта версия больше не доступна."
 
 #: src/App.tsx
 msgid "This window is editing a Library item. Switch to a model window to insert it."
@@ -14455,6 +16194,14 @@ msgstr "Слишком большой для отправки; вместо не
 msgid "Too large to send; still included in Save to file."
 msgstr "Слишком большой для отправки; всё равно включён в сохранение в файл."
 
+#: src/plugins/errorCopy.ts
+msgid "Too many files were picked."
+msgstr "Выбрано слишком много файлов."
+
+#: src/plugins/errorCopy.ts
+msgid "Too many installs are waiting for an answer. Finish or cancel one first."
+msgstr "Слишком много установок ожидают ответа. Сначала завершите или отмените одну из них."
+
 #: src/panels/ReportBugDialog.tsx
 msgid "Too many reports sent recently — try again in a few minutes."
 msgstr "Слишком много отчётов отправлено за последнее время — повторите попытку через несколько минут."
@@ -14486,6 +16233,11 @@ msgstr "Панель инструментов"
 #: src/palette/registry.ts
 msgid "toolbar"
 msgstr "панель инструментов"
+
+#: src/plugins/contributionView.ts
+#: src/plugins/nativeMenuPush.ts
+msgid "Toolbars"
+msgstr "Панели инструментов"
 
 #: src/i18n/nativeMenu.ts
 #: src/palette/CommandPalette.tsx
@@ -14577,9 +16329,39 @@ msgstr "Запустите Hefty с этими переменными окруж
 msgid "turn"
 msgstr "поворот"
 
+#: src/plugins/cardParts.tsx
+msgid "Turn {name} on or off"
+msgstr "Включить или выключить плагин «{name}»"
+
 #: src/palette/registry.ts
 msgid "Turn objects that are the same shape into linked copies, so editing one changes them all."
 msgstr "Превратите объекты одинаковой формы в связанные копии: изменение одной меняет все."
+
+#: src/plugins/folderParts.tsx
+msgid "Turn Off"
+msgstr "Выключить"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/confirmSheets.tsx
+msgid "Turn On"
+msgstr "Включить"
+
+#: src/plugins/errorCopy.ts
+msgid "Turn on developer mode in Settings > Plugins to run a plugin from a folder."
+msgstr "Чтобы запустить плагин из папки, включите режим разработчика в Настройки > Плагины."
+
+#: src/plugins/pluginPaneState.ts
+msgid "Turn on developer mode to change what this plugin may ask for."
+msgstr "Включите режим разработчика, чтобы изменить, что этому плагину разрешено запрашивать."
+
+#: src/i18n/dialogText.ts
+msgid "Turn on developer mode?"
+msgstr "Включить режим разработчика?"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/confirmSheets.tsx
+msgid "Turn on this plugin?"
+msgstr "Включить этот плагин?"
 
 #: src/health/healthCopy.ts
 msgid "Turn open shapes into solids so you can push, pull, combine, or 3D print them."
@@ -14587,7 +16369,7 @@ msgstr "Превратите открытые формы в тела, чтобы
 
 #: src/palette/registry.ts
 msgid "Turn realistic reflective materials on or off."
-msgstr ""
+msgstr "Включите или выключите реалистичные отражающие материалы."
 
 #: src/palette/curveEntries.ts
 msgid "Turn Smooth off for the selected objects."
@@ -14606,8 +16388,17 @@ msgid "Turn the selection into a reusable component definition."
 msgstr "Превратите выделение в переиспользуемое определение компонента."
 
 #: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
 msgid "Turn this off to make copies independent; you can still choose a linked copy each time."
 msgstr "Отключите, чтобы копии стали независимыми; связанную копию по-прежнему можно выбрать при каждом копировании."
+
+#: src/plugins/paneData.ts
+msgid "Turned off"
+msgstr "Выключен"
+
+#: src/plugins/pluginRows.ts
+msgid "Turning off {name} also turned off {others}, because they need it."
+msgstr "Выключение плагина «{name}» выключило также: {others} — они от него зависят."
 
 #: src/palette/registry.ts
 msgid "tween"
@@ -14776,6 +16567,7 @@ msgstr "отменить"
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
 #: src/panels/MenuBar.tsx
+#: src/useLinkedCopyNotices.ts
 msgid "Undo"
 msgstr "Отменить"
 
@@ -14832,6 +16624,19 @@ msgstr "разморозить всё"
 #: src/panels/MenuBar.tsx
 msgid "Ungroup"
 msgstr "Разгруппировать"
+
+#: src/i18n/dialogText.ts
+#: src/plugins/confirmSheets.tsx
+msgid "Uninstall"
+msgstr "Удалить"
+
+#: src/plugins/confirmSheets.tsx
+msgid "Uninstall {label}?"
+msgstr "Удалить «{label}»?"
+
+#: src/i18n/dialogText.ts
+msgid "Uninstall this plugin?"
+msgstr "Удалить этот плагин?"
 
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
@@ -14942,6 +16747,11 @@ msgstr "Непрочитанное"
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
 
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Unsigned. Hefty cannot tell who made this."
+msgstr "Без подписи. Hefty не может определить, кто это сделал."
+
 #: src/i18n/historyLabels.ts
 msgid "Untag"
 msgstr "Снять тег"
@@ -14960,7 +16770,10 @@ msgctxt "arrow key"
 msgid "Up"
 msgstr "Вверх"
 
+#: src/i18n/dialogText.ts
 #: src/i18n/nativeMenu.ts
+#: src/plugins/confirmSheets.tsx
+#: src/plugins/ConsentSheet.tsx
 msgid "Update"
 msgstr "Обновить"
 
@@ -14972,6 +16785,15 @@ msgstr "Обновить «{updateName}» в библиотеке"
 #: src/panels/SourceUpdateReview.tsx
 msgid "Update {name}"
 msgstr "Обновить {name}"
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Update {pluginName}?"
+msgstr "Обновить «{pluginName}»?"
+
+#: src/plugins/listedState.ts
+#: src/plugins/sideItems.ts
+msgid "Update {version}"
+msgstr "Обновить до {version}"
 
 #: src/panels/SourceUpdateBar.tsx
 msgid "Update all"
@@ -15034,6 +16856,23 @@ msgstr "Обновить выбранное"
 msgid "Update Selected"
 msgstr "Обновить выбранное"
 
+#: src/i18n/dialogText.ts
+msgid "Update this plugin?"
+msgstr "Обновить этот плагин?"
+
+#: src/plugins/cardParts.tsx
+#: src/plugins/indexList.ts
+msgid "Update to {version}"
+msgstr "Обновить до {version}"
+
+#: src/plugins/confirmSheets.tsx
+msgid "Update to {version}?"
+msgstr "Обновить до {version}?"
+
+#: src/plugins/confirmSheets.tsx
+msgid "Update to {version}? It will be able to:"
+msgstr "Обновить до {version}? Плагин сможет:"
+
 #: src/viewport/gpuCapability.ts
 msgid "Update your graphics drivers first — that fixes most cases. Then check that hardware acceleration is turned on in Firefox's Performance settings, and that webgl.disabled hasn't been switched on in about:config."
 msgstr "Сначала обновите драйверы видеокарты — это решает большинство проблем. Затем проверьте, что аппаратное ускорение включено в настройках производительности Firefox и что в about:config не включён webgl.disabled."
@@ -15046,9 +16885,14 @@ msgstr "Обновлено"
 msgid "Updated \"{name}\" in the Library"
 msgstr "В библиотеке обновлён «{name}»"
 
+#: src/plugins/PluginsSidebar.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Updates"
 msgstr "Обновления"
+
+#: src/i18n/dialogText.ts
+msgid "Updates from v{from} to v{to}."
+msgstr "Обновление с версии v{from} до v{to}."
 
 #: src/settings/AdvancedPane.tsx
 msgid "Updates:"
@@ -15142,6 +16986,24 @@ msgstr ""
 msgid "Version"
 msgstr "Версия"
 
+#: src/plugins/cardParts.tsx
+#: src/plugins/indexList.ts
+msgid "Version {newer} needs a newer Hew."
+msgstr "Версии {newer} требуется более новая версия Hew."
+
+#: src/plugins/ConsentSheet.tsx
+msgid "Version {pluginVersion}"
+msgstr "Версия {pluginVersion}"
+
+#: src/plugins/InstalledPane.tsx
+msgid "Version {version} is on the Hew plugin list."
+msgstr "Версия {version} есть в списке плагинов Hew."
+
+#: src/plugins/cardParts.tsx
+#: src/plugins/indexList.ts
+msgid "Version {version} needs {names}."
+msgstr "Версии {version} требуется: {names}."
+
 #: src/palette/registry.ts
 msgid "vertex"
 msgstr "вершина"
@@ -15158,6 +17020,8 @@ msgstr "Вертикальная привязка"
 #: src/panels/LibraryDialog.tsx
 #: src/panels/MenuBar.tsx
 #: src/panels/PrintDialog.tsx
+#: src/plugins/InstalledView.tsx
+#: src/plugins/ListedView.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
 msgid "View"
@@ -15231,6 +17095,10 @@ msgstr "W S вперёд/назад · A D в стороны · E Q вверх/�
 msgid "W:"
 msgstr "Ш:"
 
+#: src/plugins/printStore.ts
+msgid "Waiting for {label} from {plugin}"
+msgstr "Ждём «{label}» от плагина {plugin}"
+
 #: src/panels/busyReason.ts
 msgid "Waiting for {name} to finish"
 msgstr "Ждём, пока {name} завершит работу"
@@ -15272,6 +17140,10 @@ msgstr "Толщина стены"
 msgid "Walnut"
 msgstr ""
 
+#: src/plugins/windowWarningParts.tsx
+msgid "Warnings from Hefty"
+msgstr "Предупреждения Hefty"
+
 #: src/palette/registry.ts
 msgid "wasd"
 msgstr "wasd"
@@ -15306,6 +17178,10 @@ msgstr ""
 msgid "Welcome to Hefty"
 msgstr "Добро пожаловать в Hefty"
 
+#: src/plugins/paneData.ts
+msgid "Went to sleep after sitting idle"
+msgstr "Уснул после простоя"
+
 #: src/panels/ReportBugDialog.tsx
 msgid "What did you expect instead?"
 msgstr "А что вы ожидали?"
@@ -15321,6 +17197,22 @@ msgstr "Изолированное не удалось передать подк
 #: src/kernelErrors.ts
 msgid "What is open for editing could not be shared with a connected program. If this keeps happening, use Report Bug."
 msgstr "Открытое для редактирования не удалось передать подключённой программе. Если это повторяется, используйте «Сообщить об ошибке»."
+
+#: src/plugins/cardParts.tsx
+#: src/plugins/GetPlugins.tsx
+#: src/plugins/InstalledPane.tsx
+#: src/plugins/ListedPane.tsx
+#: src/plugins/PluginDetail.tsx
+msgid "What it can do"
+msgstr "Что он может делать"
+
+#: src/plugins/PluginDetail.tsx
+msgid "What it saves for one model is kept under that model's id. Two copies of the same file share it, and a SketchUp file has no place for the id, so what was saved for one is not found again when you reopen it."
+msgstr "То, что он сохраняет для одной модели, хранится под идентификатором этой модели. У двух копий одного файла он общий, а в файле SketchUp для этого идентификатора нет места, поэтому после повторного открытия такого файла сохранённое для него не находится."
+
+#: src/plugins/folderState.ts
+msgid "What its commands may do, or what it adds to Hefty, changed."
+msgstr "Изменилось то, что могут делать его команды или что он добавляет в Hefty."
 
 #: src/settings/ViewPane.tsx
 msgid "What stands farther from a mirror than this fades out of its reflection."
@@ -15354,8 +17246,12 @@ msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/FoldersPane.tsx
-msgid "When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source."
-msgstr "При открытии библиотеки Hefty просматривает добавленные источники и сообщает о новых или изменённых элементах. Без вашего выбора ничего не меняется. Если этот параметр выключен, Hefty проверяет только при нажатии «Обновить» у источника."
+#~ msgid "When you open the Library, Hefty looks at the sources you added and says when they have new or changed items. It never changes anything until you choose to. Turn this off and Hefty checks only when you press Refresh on a source."
+#~ msgstr "При открытии библиотеки Hefty просматривает добавленные источники и сообщает о новых или изменённых элементах. Без вашего выбора ничего не меняется. Если этот параметр выключен, Hefty проверяет только при нажатии «Обновить» у источника."
+
+#: src/plugins/PluginDetail.tsx
+msgid "Where its data is kept"
+msgstr "Где хранятся его данные"
 
 #: src/settings/ViewPane.tsx
 msgid "Where the box that shows the number you are typing sits. The fly speed readout moves with it."
@@ -15424,6 +17320,10 @@ msgstr "Целые единицы"
 #: src/panels/StylesPanel.tsx
 msgid "Whole view"
 msgstr ""
+
+#: src/plugins/GetPlugins.tsx
+msgid "Why it was blocked"
+msgstr "Почему он был заблокирован"
 
 #: src/panels/StylesPanel.tsx
 msgid "Width"
@@ -15519,6 +17419,11 @@ msgstr "Да"
 msgid "You"
 msgstr "Вы"
 
+#: src/plugins/errorCopy.ts
+#: src/plugins/pluginIndex.ts
+msgid "You are offline."
+msgstr "Нет подключения к сети."
+
 #: src/library/sourceMessages.ts
 msgid "You are offline. Your Library still works."
 msgstr "Нет подключения к сети. Библиотека продолжает работать."
@@ -15574,6 +17479,11 @@ msgstr "Ваши изменения здесь будут заменены."
 #: src/updater/UpdateWindow.tsx
 msgid "Your computer will ask for your password to install it."
 msgstr "Компьютер запросит пароль для установки."
+
+#: src/i18n/dialogText.ts
+#: src/plugins/permissionCopy.ts
+msgid "Your folder and its files are left as they are."
+msgstr "Ваша папка и файлы в ней остаются без изменений."
 
 #: src/panels/library/SourceConfirm.tsx
 msgid "Your Library already has “{name}”. Replacing it with the one from the source links the two."

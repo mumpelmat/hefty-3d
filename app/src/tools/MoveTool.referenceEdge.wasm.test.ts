@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import init, { Scene } from '../wasm/pkg/wasm_api.js'
 import { MoveTool } from './MoveTool'
+import { END_ON_REASON, VIEWS, key as press, makeBox, makeRig } from './endOnRed.kit'
 import type { Snap } from './types'
 import type { Scene as WasmScene } from '../wasm/loader'
 import type { Ray } from '../viewport/math'
@@ -80,5 +81,48 @@ describe('Move along a reference edge', () => {
     const c = tool.snapConstraint()
     expect(c?.lockDirection).toBeUndefined()
     expect(c?.lockAxis).toBe(2)
+  })
+})
+
+describe('Move and a reference edge under a lock', () => {
+  it('under an arrow lock no parallel line is offered: the lock decides alone', () => {
+    const scene = new Scene()
+    const id = box(scene)
+    const tool = new MoveTool(scene as unknown as WasmScene, new THREE.Group(), null, [], vi.fn(), vi.fn())
+    tool.setSelection([{ kind: 'object', id } as NodeRef])
+    tool.onPointerDown({ x: 0, y: 0, z: 0, kind: 'endpoint', object: id, elementKind: 'vertex' }, down(0, 0))
+    tool.onKey(key('ArrowRight'))
+    expect(tool.referenceEdgeGesture()).toEqual({})
+    tool.onKey(key('ArrowDown'))
+    expect(tool.referenceEdgeGesture()).toEqual({ anchor: [0, 0, 0] })
+  })
+
+  it('a reference lock seen end-on is shown blocked before the click, and the click waits', () => {
+    const view = VIEWS[0] // Top view: a lock along blue points at the eye.
+    const rig = makeRig(view.camera())
+    const id = makeBox(rig.scene, 0, 0, 1, 1, 0.5)
+    const commits = vi.fn()
+    const tool = new MoveTool(rig.scene as never, rig.preview, null, [{ kind: 'object', id }], commits, (m: string) => rig.toasts.push(m))
+    const at = (w: [number, number, number]) => rig.resolveAt(tool, w)
+    const start = at([0.5, 0.5, 0.5])
+    tool.onPointerDown(start.snap, start.ray)
+    const base = tool.snapConstraint()!.anchor!
+    tool.onPointerMove({ x: base[0], y: base[1], z: base[2] + 1, kind: 'parallel', direction: [0, 0, 1], from: base }, start.ray)
+    tool.setShiftHeld(true)
+
+    const away = at([2.5, 2, 0.5])
+    tool.onPointerMove(away.snap, away.ray)
+    expect(tool.blockedReason()).toBe(END_ON_REASON)
+    tool.onPointerDown(away.snap, away.ray)
+    expect(commits).not.toHaveBeenCalled()
+    expect(rig.toasts).toEqual([])
+    expect(tool.gestureInFlight()).toBe(true)
+
+    // A typed length still runs along the lock.
+    press(tool, '2')
+    press(tool, 'Enter')
+    expect(commits).toHaveBeenCalledTimes(1)
+    expect(rig.scene.object_bounds(id, undefined)![2]).toBeCloseTo(2, 9)
+    rig.free()
   })
 })

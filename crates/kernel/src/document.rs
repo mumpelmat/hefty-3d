@@ -33,6 +33,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU32;
 
+#[cfg(test)]
+mod blend_picks_tests;
 mod cells;
 mod change_sets;
 mod clipboard;
@@ -43,12 +45,13 @@ mod history_budget;
 mod library_link;
 mod member_ops;
 mod occurrences;
+mod push_check_memo;
 pub(crate) mod texture_axes;
 pub use cells::{CellDecline, CellDeclineReason, CellOutcome, CellScope, CellSeed, OpenEdges};
 pub use clipboard::{DrawingInsert, DrawnInsert, DrawnSource};
 pub use curves::{
-    BlendPreview, BlendPush, LoftSource, MAX_ARRAY_COUNT, PathArraySpec, PushSite, ReshapeReport,
-    ReshapeSpec, RevolveProfile, RevolveSpec,
+    BlendPreview, BlendPush, LoftInput, LoftOutcome, LoftRequest, LoftSource, MAX_ARRAY_COUNT,
+    PathArraySpec, PushSite, ReshapeReport, ReshapeSpec, RevolveProfile, RevolveSpec,
 };
 pub use draft::{
     ClosingEdge, DraftCurveRun, DraftEdge, DraftRegion, DraftRegionWhy, DraftReport, DraftStore,
@@ -94,7 +97,7 @@ use crate::sketch::{
     CurveGeom, Sketch, SketchEdgeId, SketchError, SketchIslandId, SketchRegionId, SketchVertexId,
 };
 use crate::tol;
-use crate::topo::{Object, WatertightState};
+use crate::topo::{BlendId, Object, WatertightState};
 use crate::transform::{Transform, TransformError};
 
 /// One of a definition's three local axes — the axis
@@ -517,12 +520,16 @@ struct AnnotationReanchor {
     after: Annotation,
     /// `detached` immediately before this mutation. Always `false` for a
     /// [`Document::reanchor_touched`] entry (it only ever touches an
-    /// annotation that was not already `detached`); for
+    /// annotation that was not already `detached`); for a resize and for
     /// [`Document::reevaluate_liveness_recorded`] this can be `true` (an
     /// annotation already detached by an earlier, unrelated cause whose
     /// liveness state this mutation is separately recording).
     before_detached: bool,
     after_detached: bool,
+    /// The map could not carry the record: it kept its old value while what
+    /// it is attached to moved, and it is `detached` for that reason and not
+    /// for want of a live node. A liveness pass must not clear it.
+    frozen: bool,
 }
 
 /// What [`Document::fold_into_component`] built and the exact-undo state it
@@ -585,6 +592,17 @@ type SketchTagTransition = (SketchId, Vec<Vec<String>>, Vec<Vec<String>>);
 /// `(guide, tags before, tags after)` — a tag rename/delete's effect on one
 /// guide, the same shape as [`SketchTagTransition`].
 type GuideTagTransition = (GuideId, Vec<Vec<String>>, Vec<Vec<String>>);
+
+/// [`Document::post_close_view`]'s result: the definition graph and root
+/// placements the document will have once every open component frame
+/// closes. Transient, never stored.
+struct PostCloseView {
+    /// Each on-loan definition's post-close content: its own leaf count
+    /// and the definition of each instance it will hold.
+    loaned: BTreeMap<ComponentId, (usize, Vec<ComponentId>)>,
+    /// The definition of each world root placement.
+    roots: Vec<ComponentId>,
+}
 
 /// Transient state for an open **explode session**
 /// (docs/design/explode-session-prototype.md, a `proto/explode-session`
@@ -768,6 +786,209 @@ pub enum FlipAbout {
     Origin,
     /// Through a given world point.
     Point(Point3),
+}
+
+/// Groups on the definition side, by dense index: a declared definition
+/// owner, or reachable from a definition's member list through group
+/// member lists. The double-membership pass and pass 6a leave these
+/// alone; pass 6b validates definition subtrees on its own terms.
+fn definition_side_groups(
+    doc: &Document,
+    grp_ids: &[GroupId],
+    components: &[Vec<NodeRefDto>],
+    group_owners: &[Option<u32>],
+) -> Vec<bool> {
+    let n = grp_ids.len();
+    let dense: BTreeMap<GroupId, usize> =
+        grp_ids.iter().enumerate().map(|(i, &g)| (g, i)).collect();
+    let mut def_side: Vec<bool> = (0..n)
+        .map(|i| group_owners.get(i).copied().flatten().is_some())
+        .collect();
+    let mut stack: Vec<usize> = components
+        .iter()
+        .flatten()
+        .filter(|d| d.kind == "group")
+        .map(|d| d.id as usize)
+        .filter(|&i| i < n)
+        .collect();
+    let mut reached = vec![false; n];
+    while let Some(i) = stack.pop() {
+        if std::mem::replace(&mut reached[i], true) {
+            continue;
+        }
+        def_side[i] = true;
+        stack.extend(
+            doc.groups[grp_ids[i]]
+                .members
+                .iter()
+                .filter_map(|m| match m {
+                    NodeId::Group(g) => dense.get(g).copied(),
+                    _ => None,
+                }),
+        );
+    }
+    def_side
+}
+
+/// Load pass 6 (end): world-side double membership. A world-side node
+/// (object, group or instance) that world-side groups list more than once
+/// in all (two groups, or one group twice) stays in ONE member list, once:
+/// the list of the group that owns its parent pointer, which pass 6 set
+/// last-writer-wins, so the highest-index group listing it. Its first entry
+/// in that list is kept and every other entry is removed; no parent pointer
+/// changes. Returns the number of NODES this happened to.
+///
+/// Definition-side nodes are skipped: lists of definition-side groups, and
+/// any node a definition reaches or declares (`def_nodes`), keep every
+/// entry, so pass 6b refuses a definition double membership exactly as it
+/// did before this pass existed. Ordered maps only: the result depends on
+/// file order alone.
+fn dedupe_world_memberships(
+    doc: &mut Document,
+    grp_ids: &[GroupId],
+    def_side: &[bool],
+    def_nodes: &BTreeSet<NodeId>,
+) -> usize {
+    // node -> (dense index of the last world-side group listing it, entries)
+    let mut listed: BTreeMap<NodeId, (usize, usize)> = BTreeMap::new();
+    for (i, &g) in grp_ids.iter().enumerate() {
+        if def_side[i] {
+            continue;
+        }
+        for &m in &doc.groups[g].members {
+            if def_nodes.contains(&m) {
+                continue;
+            }
+            let e = listed.entry(m).or_insert((i, 0));
+            e.0 = i;
+            e.1 += 1;
+        }
+    }
+    listed.retain(|_, &mut (_, entries)| entries > 1);
+    if listed.is_empty() {
+        return 0;
+    }
+    for (i, &g) in grp_ids.iter().enumerate() {
+        if def_side[i] {
+            continue;
+        }
+        let mut kept: BTreeSet<NodeId> = BTreeSet::new();
+        doc.groups[g].members.retain(|m| match listed.get(m) {
+            Some(&(owner, _)) => owner == i && kept.insert(*m),
+            None => true,
+        });
+    }
+    listed.len()
+}
+
+/// Load pass 6a: cut world-side group membership cycles and return the
+/// number of member entries removed.
+///
+/// Iterative depth-first search over the groups in dense (file) order, each
+/// member list in file order. A member entry naming a group that is on the
+/// current search path closes a cycle (a back edge): that entry is removed
+/// from the listing group's members. Every back edge is one removed entry
+/// and counts one; one removed entry can break several loops that share it.
+/// The double-membership pass runs first, so a group listed inside itself
+/// twice is already down to one entry here and counts one. Entries are
+/// marked during the search and each affected list is rebuilt in one pass
+/// afterwards (linear in the list, however many entries it loses).
+/// Then every group's parent pointer is re-derived from the member lists
+/// exactly as pass 6 derives it (the last listing group in file order
+/// wins). After the double-membership pass no other world-side group
+/// lists a cut group, so it is top-level. Groups that belong to a
+/// component definition (declared, or reachable from a definition's member
+/// list) are neither searched nor edited: pass 6b validates definition
+/// subtrees on its own terms.
+fn untangle_group_cycles(
+    doc: &mut Document,
+    grp_ids: &[GroupId],
+    components: &[Vec<NodeRefDto>],
+    group_owners: &[Option<u32>],
+) -> usize {
+    let n = grp_ids.len();
+    if n == 0 {
+        return 0;
+    }
+    let dense: BTreeMap<GroupId, usize> =
+        grp_ids.iter().enumerate().map(|(i, &g)| (g, i)).collect();
+    let dense_of = |m: &NodeId| match m {
+        NodeId::Group(g) => dense.get(g).copied(),
+        _ => None,
+    };
+    let def_side = definition_side_groups(doc, grp_ids, components, group_owners);
+
+    // 0 = not yet visited, 1 = on the search path, 2 = finished.
+    let mut state = vec![0u8; n];
+    let mut cuts = 0usize;
+    // Per group (dense), the indices of its member entries to remove, in
+    // increasing order (the search walks each list front to back once).
+    let mut cut_at: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    // (group, index of the next member entry to look at)
+    let mut path: Vec<(usize, usize)> = Vec::new();
+    for root in 0..n {
+        if def_side[root] || state[root] != 0 {
+            continue;
+        }
+        state[root] = 1;
+        path.push((root, 0));
+        while let Some(&(u, next)) = path.last() {
+            let top = path.len() - 1;
+            let Some(entry) = doc.groups[grp_ids[u]].members.get(next).copied() else {
+                state[u] = 2;
+                path.pop();
+                continue;
+            };
+            let target = dense_of(&entry).filter(|&v| !def_side[v]);
+            match target.map(|v| (v, state[v])) {
+                Some((_, 1)) => {
+                    // Closing entry of a cycle: mark it for removal.
+                    cut_at.entry(u).or_default().push(next);
+                    path[top].1 += 1;
+                    cuts += 1;
+                }
+                Some((v, 0)) => {
+                    path[top].1 += 1;
+                    state[v] = 1;
+                    path.push((v, 0));
+                }
+                _ => path[top].1 += 1,
+            }
+        }
+    }
+    for (u, at) in cut_at {
+        let mut k = 0usize;
+        let mut idx = 0usize;
+        doc.groups[grp_ids[u]].members.retain(|_| {
+            let cut = at.get(k) == Some(&idx);
+            if cut {
+                k += 1;
+            }
+            idx += 1;
+            !cut
+        });
+    }
+    if cuts > 0 {
+        // Re-derive group parent pointers from the member lists, the same
+        // last-writer-wins order pass 6 used, so parents and lists agree.
+        for &g in grp_ids {
+            doc.groups[g].parent = None;
+        }
+        for &g in grp_ids {
+            let children: Vec<GroupId> = doc.groups[g]
+                .members
+                .iter()
+                .filter_map(|m| match m {
+                    NodeId::Group(c) => Some(*c),
+                    _ => None,
+                })
+                .collect();
+            for c in children {
+                doc.groups[c].parent = Some(g);
+            }
+        }
+    }
+    cuts
 }
 
 /// `acc` grown to hold `p`.
@@ -1333,6 +1554,21 @@ impl Freeze {
     }
 }
 
+/// The groups one walk down group members has already expanded
+/// ([`Document::walk_budget`]). Each group is expanded at most once per
+/// walk: a tree never asks twice, a membership cycle is cut where it closes,
+/// and a group listed under two parents is walked once, so every distinct
+/// leaf below it is still reached.
+#[derive(Debug, Default)]
+pub(crate) struct WalkBudget(BTreeSet<GroupId>);
+
+impl WalkBudget {
+    /// Marks `group` expanded; false when this walk already expanded it.
+    pub(crate) fn spend(&mut self, group: GroupId) -> bool {
+        self.0.insert(group)
+    }
+}
+
 /// The state of one freeze query: each definition's placement answer
 /// (the freeze of its first frozen placement, preferring "newer"),
 /// answered once per query, and whether the query counts user locks only
@@ -1341,6 +1577,11 @@ impl Freeze {
 #[derive(Debug, Default)]
 struct FreezeMemo {
     defs: BTreeMap<ComponentId, Option<Freeze>>,
+    /// Each node's answer, once asked (the walk up a deep hierarchy would
+    /// otherwise repeat for every node beneath).
+    nodes: BTreeMap<NodeId, Option<Freeze>>,
+    /// The same for [`Document::raw_node_freeze`]'s tombstone walk.
+    raw_nodes: BTreeMap<NodeId, Option<Freeze>>,
     lock_only: bool,
 }
 
@@ -1352,8 +1593,8 @@ impl FreezeMemo {
     /// A query that sees user locks only.
     fn lock_only() -> FreezeMemo {
         FreezeMemo {
-            defs: BTreeMap::new(),
             lock_only: true,
+            ..FreezeMemo::default()
         }
     }
 }
@@ -2109,6 +2350,9 @@ enum DocAction {
         /// whole-document rescale moves their origins like any world
         /// position. `None` for a SESSION rescale, which leaves them alone.
         section_planes: Option<Vec<crate::section_planes::SectionPlane>>,
+        /// The exact before/after snapshot of every annotation the resize
+        /// carried, or could not carry ([`AnnotationReanchor::frozen`]).
+        reanchored: Vec<AnnotationReanchor>,
     },
     /// `set_axes` swapped the document's movable drawing axes (tool-parity
     /// design §4). Unlike every geometry-bearing action above, there is no
@@ -2728,9 +2972,11 @@ enum DocAction {
         /// the same splice `delete_node` performs). Undo restores each
         /// list verbatim. Empty unless `emptied`.
         emptied_parent_members: Vec<(GroupId, Vec<NodeId>)>,
-        /// Annotations whose `detached` flag the emptied close changed by
-        /// hiding a sibling they were anchored to — recorded exactly as
-        /// `delete_node` records them, replayed verbatim on undo.
+        /// Annotations whose `detached` flag the close changed by taking a
+        /// node they were anchored to out of the world (a member or fold
+        /// returning to the definition, or a placement an emptied close
+        /// deleted) — recorded exactly as `delete_node` records them,
+        /// replayed verbatim on undo.
         reanchored: Vec<AnnotationReanchor>,
         /// The root members of a linked-set definition whose own lock the
         /// close moved onto the definition (OW-1): a locked node the
@@ -2793,6 +3039,11 @@ enum DocAction {
         /// no reanchors; undo re-opens the session over `prev_members`
         /// either way, so no separate flag is carried.
         reanchored: Vec<AnnotationReanchor>,
+        /// The free sketches the close folded into the group (drawing made
+        /// or released to the top level mid-session). Undo removes their
+        /// `group_sketches` rows, returning them to the free state the
+        /// session left them in; redo's re-close recomputes the fold.
+        folded_sketches: Vec<SketchId>,
     },
     /// `paint_face` reassigned a face's material. Non-topological, so it
     /// touches no [`History`]; undo restores `prev` exactly, redo re-applies
@@ -2936,6 +3187,10 @@ enum DocAction {
         /// The instance rows (live or tombstoned) whose own material was
         /// the deleted one.
         instances: Vec<InstanceId>,
+        /// The blend-record slots (object, blend, consumed-face index, back
+        /// paint) that carried the deleted material: the paint of faces a
+        /// blend consumed, which comes back with the blend.
+        blend_paint: Vec<(ObjectId, BlendId, usize, bool)>,
     },
     /// [`Document::delete_definition`] hid a component definition (its
     /// instances were deleted first, as ordinary [`DocAction::Deleted`]
@@ -3110,6 +3365,12 @@ enum DocAction {
         /// again — the document's own dictionary and a tag's are not
         /// tombstoned with any entity, so they must be put back exactly.
         attrs: Vec<ImportedAttr>,
+        /// The geo-reference the import REPLACED, as `(before, adopted)`:
+        /// set only when the document already held a record, which undo
+        /// puts back and redo replaces again. An import into a document
+        /// with no record adopts the file's without history (nothing to
+        /// put back), and records nothing here.
+        geo: Option<(Box<GeoReference>, Box<GeoReference>)>,
     },
     /// [`Document::update_definitions_from_items`] replaced the contents of
     /// one or more definitions with copies of their Library items' (OW-2,
@@ -3298,6 +3559,36 @@ impl DocAction {
                     .collect(),
             ),
             _ => None,
+        }
+    }
+
+    /// Shifts every absolute undo-stack index this entry stores (a session
+    /// close's `undo_len_at_open`, in bundled children too) by `delta`.
+    /// Used when recorded entries move to a different stack position than
+    /// the one they were recorded at, as when a coalesced commit appends
+    /// them to an existing compound: undo expands that compound's children
+    /// contiguously from its own index, so each stored boundary must name
+    /// the slot its `SessionOpened` will occupy then.
+    fn rebase_undo_indices(&mut self, delta: usize) {
+        match self {
+            DocAction::SessionClosed {
+                undo_len_at_open, ..
+            }
+            | DocAction::GroupSessionClosed {
+                undo_len_at_open, ..
+            } => *undo_len_at_open += delta,
+            DocAction::Compound { actions, .. } | DocAction::PlaceTextCompound(actions) => {
+                for a in actions {
+                    a.rebase_undo_indices(delta);
+                }
+            }
+            DocAction::LinkedCopies { wraps, array } => {
+                for a in wraps {
+                    a.rebase_undo_indices(delta);
+                }
+                array.rebase_undo_indices(delta);
+            }
+            _ => {}
         }
     }
 
@@ -3502,11 +3793,13 @@ impl DocAction {
                 faces,
                 back_faces,
                 defaults,
+                blend_paint,
                 ..
             } => {
                 let mut v: Vec<ObjectId> = faces.iter().map(|&(o, _)| o).collect();
                 v.extend(back_faces.iter().map(|&(o, _)| o));
                 v.extend(defaults.iter().copied());
+                v.extend(blend_paint.iter().map(|&(o, ..)| o));
                 v
             }
             DocAction::DefinitionDeleted { .. } => Vec::new(),
@@ -3559,6 +3852,20 @@ impl DocAction {
             | DocAction::SessionClosed { .. }
             | DocAction::GroupSessionOpened { .. }
             | DocAction::GroupSessionClosed { .. } => Vec::new(),
+        }
+    }
+
+    /// Appends the sketches whose group changed in this action or its
+    /// compound followups (an ungroup's released drawing).
+    fn group_changed_sketches(&self, out: &mut Vec<SketchId>) {
+        match self {
+            DocAction::SketchGroupChanged { sketch, .. } => out.push(*sketch),
+            DocAction::Compound { actions, .. } => {
+                for a in actions {
+                    a.group_changed_sketches(out);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -3710,6 +4017,25 @@ impl DocAction {
             DocAction::SketchGroupChanged {
                 sketch, next: None, ..
             } => vec![*sketch],
+            _ => Vec::new(),
+        }
+    }
+
+    /// The sketches this action freed from an Object that owned them
+    /// (`SketchOwnerChanged` to no owner), with that Object: drawing a
+    /// boolean or split carried onto its result mints without a creation
+    /// record, so its freeing is the only record that it was the frame's.
+    fn freed_from_objects(&self) -> Vec<(SketchId, ObjectId)> {
+        match self {
+            DocAction::Compound { actions, .. } | DocAction::PlaceTextCompound(actions) => actions
+                .iter()
+                .flat_map(|a| a.freed_from_objects())
+                .collect(),
+            DocAction::SketchOwnerChanged {
+                sketch,
+                prev: Some(o),
+                next: None,
+            } => vec![(*sketch, *o)],
             _ => Vec::new(),
         }
     }
@@ -3896,6 +4222,48 @@ impl DocAction {
         }
     }
 
+    /// The annotations a resize in this entry could not carry
+    /// ([`AnnotationReanchor::frozen`]).
+    fn frozen_annotations(&self) -> Vec<AnnotationId> {
+        match self {
+            DocAction::Compound { actions, .. } | DocAction::PlaceTextCompound(actions) => actions
+                .iter()
+                .flat_map(|a| a.frozen_annotations())
+                .collect(),
+            DocAction::Rescale { reanchored, .. } => reanchored
+                .iter()
+                .filter(|r| r.frozen)
+                .map(|r| r.annotation)
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The annotations a single action created, for
+    /// [`Document::rescale_session`] as [`DocAction::created_guides`] is.
+    fn created_annotations(&self) -> Vec<AnnotationId> {
+        match self {
+            DocAction::Compound { actions, .. } | DocAction::PlaceTextCompound(actions) => actions
+                .iter()
+                .flat_map(DocAction::created_annotations)
+                .collect(),
+            DocAction::CreatedAnnotation { annotation } => vec![*annotation],
+            DocAction::Imported { annotations, .. } => annotations.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The annotations a [`DocAction::GroupSessionOpened`] detached by
+    /// hiding its group; empty for any other entry.
+    fn annotations_detached_by_group_open(&self) -> BTreeSet<AnnotationId> {
+        match self {
+            DocAction::GroupSessionOpened { reanchored, .. } => {
+                reanchored.iter().map(|r| r.annotation).collect()
+            }
+            _ => BTreeSet::new(),
+        }
+    }
+
     /// The construction guides a single action created —
     /// [`Document::rescale_session`]'s scope walk (a guide placed while a
     /// session is open belongs to the open context and resizes with it;
@@ -3942,7 +4310,11 @@ pub enum FollowMePath {
     /// The outer boundary loop of a face reached THROUGH a component
     /// instance (design §2e): the definition member's loop mapped through
     /// the instance's pose into world space. The instance and its
-    /// definition are untouched; a reflected pose is accepted.
+    /// definition are untouched; a reflected pose is accepted. A leaf of a
+    /// nested placement rides that placement's pose, then the instance's;
+    /// a leaf the instance does not place, or places more than once at
+    /// different poses, is refused with [`DocumentError::UnknownObject`]
+    /// unless `occurrence` names the picked placement.
     InstanceFaceLoop {
         /// The placed instance the face was picked through.
         instance: InstanceId,
@@ -3950,6 +4322,11 @@ pub enum FollowMePath {
         object: ObjectId,
         /// The face whose outer boundary is the path.
         face: FaceId,
+        /// The picked placement: the n-th entry of
+        /// [`Document::member_placements`] (the member's placements in the
+        /// instance's definition, in full-list order, hide state ignored).
+        /// `None` resolves only a leaf with one placement pose.
+        occurrence: Option<u32>,
     },
 }
 
@@ -4164,16 +4541,24 @@ impl AttrElem {
 }
 
 /// Whether `node` (in `doc`) is hidden from what the user visually sees —
-/// its own user-hidden flag, or any ancestor group's. Shared by
-/// [`Document::extract_item`]'s re-origin step and
-/// [`visible_world_bottom_center`]: an anchor/shift derived from invisible
+/// its own user-hidden flag, or any ancestor group's. Read by
+/// [`visible_world_bottom_center`]: an anchor derived from invisible
 /// geometry would float the VISIBLE part off the cursor (round-3 review).
 fn visibly_hidden(doc: &Document, node: NodeId) -> bool {
     if doc.node_user_hidden(node) {
         return true;
     }
     let mut cursor = doc.node_parent(node);
+    // Defensive, unreachable today: a parent cycle (malformed data) would
+    // end the climb here. Every caller runs on an extracted copy, which is
+    // acyclic, and a load cuts any cycle a file holds; an acyclic climb
+    // passes each group at most once, so the bound never fires.
+    let mut steps = 0usize;
     while let Some(group) = cursor {
+        steps += 1;
+        if steps > doc.groups.len() {
+            break;
+        }
         if doc.node_user_hidden(NodeId::Group(group)) {
             return true;
         }
@@ -4188,7 +4573,8 @@ fn visibly_hidden(doc: &Document, node: NodeId) -> bool {
 /// member's own pose lives in the definition's local frame — anchoring on
 /// it, or shifting it, would corrupt the shared definition; nested content
 /// contributes only through the expanded placements of the world instances
-/// that render it). `None` when there's nothing to anchor on (no visible
+/// that render it). Drawing held by a group counts only when there is
+/// nothing else to anchor on. `None` when there's nothing to anchor on (no visible
 /// content at all).
 ///
 /// Factored out of [`Document::extract_item`]'s own re-origin step
@@ -4232,6 +4618,30 @@ fn visible_world_bottom_center(doc: &Document) -> Option<Point3> {
     for s in doc.carried_drawing() {
         for v in doc.sketches[s].vertices().values() {
             extend(v.position);
+        }
+    }
+    // Groups that hold only drawing: with nothing else to anchor on, their
+    // own lines are what the user sees.
+    if !lo.x.is_finite() {
+        for (&s, &g) in &doc.group_sketches {
+            if doc.sketch_tombstoned(&s)
+                || doc.def_sketches.contains_key(&s)
+                || visibly_hidden(doc, NodeId::Group(g))
+            {
+                continue;
+            }
+            for v in doc.sketches[s].vertices().values() {
+                lo = Point3::new(
+                    lo.x.min(v.position.x),
+                    lo.y.min(v.position.y),
+                    lo.z.min(v.position.z),
+                );
+                hi = Point3::new(
+                    hi.x.max(v.position.x),
+                    hi.y.max(v.position.y),
+                    hi.z.max(v.position.z),
+                );
+            }
         }
     }
     if !lo.x.is_finite() {
@@ -4342,6 +4752,11 @@ pub enum DocumentError {
     /// topology editing, which drafting never does. (A plain soft seam left
     /// hanging carries no geometry and is removed with the drawing.)
     DraftBoundaryEdgeTouched,
+    /// The commit-stage replay of a face re-trace that was rehearsed on a
+    /// copy did not apply. The rehearsal and the replay run the same ops
+    /// on the same solid, so this signals a kernel bug; it is refused typed,
+    /// with the document untouched, where it used to panic.
+    RetraceReplayDiverged,
     /// Guide geometry is degenerate: a zero-length/non-finite direction, or a
     /// non-finite coordinate. Nothing is silently repaired or guessed.
     DegenerateGuide,
@@ -4716,6 +5131,10 @@ impl std::fmt::Display for DocumentError {
                 f,
                 "a solid's own edge cannot be moved or removed by drawing"
             ),
+            DocumentError::RetraceReplayDiverged => write!(
+                f,
+                "a rehearsed face re-trace did not replay identically (kernel bug)"
+            ),
             DocumentError::SketchOwnerMismatch => write!(
                 f,
                 "the sketch cannot belong to that object: it lies on none of its faces, or in another component"
@@ -5074,10 +5493,6 @@ pub struct InsertReport {
     /// order: the plane it was drawn on and its pasted segments, so a
     /// caller finds the pasted shapes again by geometry. Empty otherwise.
     pub drawn: Vec<DrawnInsert>,
-    /// Whether every draw of [`InsertReport::drawn`] drew nothing new (a
-    /// Paste In Place exactly over the original). `false` when nothing was
-    /// drawn.
-    pub drawing_unchanged: bool,
 }
 
 /// The authoritative model: the tree of Sketches and solid Objects plus the
@@ -5171,6 +5586,17 @@ pub struct Document {
     /// into its undo step ([`DocAction::SketchGesture::created`]). Session-only
     /// bookkeeping — never serialized (like the undo log).
     fresh_sketches: BTreeSet<SketchId>,
+    /// For each fresh sketch minted while a component edit was open: the
+    /// `undo_len_at_open` of the innermost component frame at the mint,
+    /// which names that frame across its rebuilds (an undone close re-opens
+    /// it at the same boundary). A component frame counts a fresh sketch as
+    /// its own drawing only through this mark ([`Document::frame_sketches`]):
+    /// a sketch minted before the open is world drawing the edit never
+    /// made, and the close leaves it in the world. An undone open keeps its
+    /// frame's marks for a redo of it; a fresh open at or below that
+    /// boundary drops them, and what the frame minted is ordinary world
+    /// drawing from then on. Session-only, never serialized.
+    fresh_sketch_frames: BTreeMap<SketchId, usize>,
     /// The open sketch gesture, if any ([`Document::begin_sketch_gesture`] …
     /// [`Document::end_sketch_gesture`]). Session-only, never serialized.
     pending_sketch_gesture: Option<PendingSketchGesture>,
@@ -5221,6 +5647,23 @@ pub struct Document {
     user_hidden_objects: BTreeSet<ObjectId>,
     user_hidden_groups: BTreeSet<GroupId>,
     user_hidden_instances: BTreeSet<InstanceId>,
+    /// How many group member-list entries the load removed to break group
+    /// membership cycles in the file it read (one per closing entry found;
+    /// see `untangle_group_cycles`). Session-only: never saved, 0 for every
+    /// document not produced by such a load.
+    groups_untangled_on_load: usize,
+    /// How many world-side nodes the load found listed more than once by
+    /// group member lists (two groups, or one group twice) and kept in one
+    /// list only (see `dedupe_world_memberships`). Session-only: never
+    /// saved, 0 for every document not produced by such a load.
+    items_in_two_groups_on_load: usize,
+    /// A test overwrote group links through
+    /// [`Document::set_group_links_for_test`], so the tree may be malformed
+    /// on purpose (a parent cycle the bounded walks are tested against).
+    /// The debug tree audit skips its tree checks for such a document only;
+    /// no product path sets it, so every loaded or edited document is
+    /// audited strictly.
+    group_links_set_for_test: bool,
     /// The working camera view at last save (manifest v13+; docs/design/
     /// camera.md §5): `None` for a document that never had one saved (every
     /// pre-v13 file, and a brand-new in-memory `Document` before the app's
@@ -5353,6 +5796,12 @@ pub struct Document {
     /// [`crate::topo::ObjectStamp`]. Session-only, never serialized or
     /// hashed; a clone starts without it.
     blend_features_memo: curves::BlendFeaturesMemo,
+    /// The distance-independent scans of [`Document::push_pull_check`]
+    /// (the overshoot walls and the wall-line witnesses) per face and sign
+    /// for one object, kept against its [`crate::topo::ObjectStamp`] so a
+    /// drag's later checks skip them. Session-only, never serialized or
+    /// hashed; a clone starts without it.
+    push_check_memo: push_check_memo::PushCheckMemo,
     /// Data from a newer build that this one carries through a save
     /// (future-proof-files D14): keyed by `sid` plus one key for the
     /// document, filled at load and changed afterwards only by
@@ -6977,34 +7426,15 @@ impl Document {
         // Patch group members and set up parent pointers.
         for (i, member_dtos) in raw.groups.iter().enumerate() {
             let gid = grp_ids[i];
-            let mut members: Vec<NodeId> = member_dtos
+            let members: Vec<NodeId> = member_dtos
                 .iter()
                 .map(resolve_node)
                 .collect::<Result<_, _>>()?;
-            // Builds up to 1.3.0 could write a group that lists one member
-            // more than once. Read it as listed once, in its first
-            // position.
-            {
-                let mut seen: BTreeSet<NodeId> = BTreeSet::new();
-                members.retain(|m| seen.insert(*m));
-            }
             doc.groups[gid].members = members.clone();
-            // Set child → parent pointers. The writer emits a forest, so a
-            // node listed by two different groups has no single parent and
-            // the file is refused rather than repaired.
+            // Set child → parent pointers (last writer wins). World-side
+            // double listings are repaired below (pass 6 end);
+            // definition-side ones are refused just after this loop.
             for m in &members {
-                let has_parent = match m {
-                    NodeId::Object(oid) => doc.objects[*oid].group_parent().is_some(),
-                    NodeId::Group(child_gid) => doc.groups[*child_gid].parent.is_some(),
-                    NodeId::Instance(iid) => doc.instances[*iid].parent.is_some(),
-                };
-                if has_parent {
-                    return Err(LoadError::MalformedManifest {
-                        what: format!(
-                            "group dense id {i} lists a node another group already lists"
-                        ),
-                    });
-                }
                 match m {
                     NodeId::Object(oid) => {
                         doc.objects[*oid].owner = match doc.objects[*oid].owner {
@@ -7021,8 +7451,95 @@ impl Document {
                 }
             }
         }
-        // With one parent per node, a group no parentless group reaches
-        // sits on a cycle (a group listing itself, or a ring of groups).
+        let def_side = definition_side_groups(&doc, &grp_ids, &raw.components, &raw.group_owners);
+
+        // Definition-side groups are not repaired. Builds up to 1.3.0 could
+        // write a group that lists one member more than once: such a group
+        // reads it once, in its first position. A node that a
+        // definition-side group lists and any other group also lists has
+        // no single parent, and the file is refused.
+        {
+            let mut listed_by: BTreeMap<NodeId, usize> = BTreeMap::new();
+            for (i, &g) in grp_ids.iter().enumerate() {
+                if def_side[i] {
+                    let mut seen: BTreeSet<NodeId> = BTreeSet::new();
+                    doc.groups[g].members.retain(|m| seen.insert(*m));
+                }
+            }
+            for (i, &g) in grp_ids.iter().enumerate() {
+                let mut seen: BTreeSet<NodeId> = BTreeSet::new();
+                for &m in &doc.groups[g].members {
+                    if !seen.insert(m) {
+                        continue;
+                    }
+                    if let Some(&first) = listed_by.get(&m) {
+                        if def_side[first] || def_side[i] {
+                            return Err(LoadError::MalformedManifest {
+                                what: format!(
+                                    "group dense id {i} lists a node another group already lists, and one of the two belongs to a component definition"
+                                ),
+                            });
+                        }
+                    } else {
+                        listed_by.insert(m, i);
+                    }
+                }
+            }
+        }
+
+        // ── 6 (end). World-side double membership. A world-side node that
+        // world-side groups list more than once (two groups, or one group
+        // twice) stays only in the list of the group that owns its parent
+        // pointer (set just above, last writer wins: the highest index),
+        // once. Runs BEFORE the cycle search so a loop that the dedupe
+        // already breaks is not also cut. Definition-side nodes are left
+        // exactly as listed: pass 6b refuses their double membership.
+        {
+            let mut def_nodes: BTreeSet<NodeId> = raw
+                .components
+                .iter()
+                .flatten()
+                .filter_map(|d| resolve_node(d).ok())
+                .collect();
+            for (i, &g) in grp_ids.iter().enumerate() {
+                if def_side[i] {
+                    def_nodes.insert(NodeId::Group(g));
+                    def_nodes.extend(doc.groups[g].members.iter().copied());
+                }
+            }
+            for (ii, declared) in raw.instance_owners.iter().enumerate() {
+                if let (Some(_), Some(&iid)) = (declared, inst_ids.get(ii)) {
+                    def_nodes.insert(NodeId::Instance(iid));
+                }
+            }
+            def_nodes.extend(
+                doc.objects
+                    .iter()
+                    .filter(|(_, o)| matches!(o.owner, ObjectOwner::Definition { .. }))
+                    .map(|(oid, _)| NodeId::Object(oid)),
+            );
+            doc.items_in_two_groups_on_load =
+                dedupe_world_memberships(&mut doc, &grp_ids, &def_side, &def_nodes);
+        }
+
+        // ── 6a. Untangle world-side group membership cycles. A file whose
+        // group member lists loop (a group listed inside itself, or groups
+        // listed inside each other) opens with the loops cut: a depth-first
+        // search over the groups in file order, each member list in file
+        // order; each entry `u -> v` naming a group that is on the current
+        // search path closes a loop and is removed from `u`'s list. `v`
+        // leaves `u` and still carries the rest of the loop; it is
+        // top-level (after the dedupe above no other group lists it).
+        // Nothing is deleted, no
+        // transform changes, and the result depends on file order only.
+        // Groups reachable from a component definition's member list are
+        // left alone: pass 6b validates definition subtrees itself.
+        doc.groups_untangled_on_load =
+            untangle_group_cycles(&mut doc, &grp_ids, &raw.components, &raw.group_owners);
+
+        // With world-side loops cut and one parent per node, a group no
+        // parentless group reaches sits on a definition-side cycle (a group
+        // listing itself, or a ring of groups). It is refused.
         {
             let mut reached: BTreeSet<GroupId> = BTreeSet::new();
             let mut stack: Vec<GroupId> = grp_ids
@@ -7652,8 +8169,15 @@ impl Document {
                 doc.carry = std::sync::Arc::new(table);
                 doc.take_load_fingerprints();
                 doc.validate_carried()?;
-                doc.adopt_blend_sides();
+                let picks = doc.adopt_blend_picks();
+                let sides = doc.adopt_blend_sides();
                 doc.adopt_scene_view();
+                // An empty table keeps the file's declarations: a save that
+                // writes the data again writes the declaration as the file
+                // had it. The rows that are left are fingerprinted again.
+                if (picks || sides) && !doc.carry.is_empty() {
+                    doc.take_load_fingerprints();
+                }
             }
         }
         // ── Section planes: the baseline keys, and `hefty-section-planes` ─
@@ -7673,11 +8197,31 @@ impl Document {
     /// Moves the blend sides that passed their check out of the carried
     /// data and into the records of the objects that own them: this build
     /// reads the `blend-sides` feature, so the records own it and a save
-    /// writes it from them. The rows that are left are fingerprinted again.
-    fn adopt_blend_sides(&mut self) {
+    /// writes it from them. Whether anything was taken.
+    fn adopt_blend_sides(&mut self) -> bool {
         let taken = crate::carry::CarryTable::take_blend_sides(self.carry_mut());
+        self.adopt_into_records(taken, |r, a| r.spec.sides = Some(a))
+    }
+
+    /// Moves the blend picks that passed their check out of the carried
+    /// data and into the records of the objects that own them, as
+    /// [`Document::adopt_blend_sides`] does for the sides. Whether anything
+    /// was taken.
+    fn adopt_blend_picks(&mut self) -> bool {
+        let taken = crate::carry::CarryTable::take_blend_picks(self.carry_mut());
+        self.adopt_into_records(taken, |r, p| r.spec.pick = Some(p))
+    }
+
+    /// Gives each record named in `taken` (by object `sid`, then record id)
+    /// its value through `set`. A record id the object no longer has is
+    /// passed over.
+    fn adopt_into_records<T>(
+        &mut self,
+        taken: Vec<(u64, Vec<(u32, T)>)>,
+        set: impl Fn(&mut crate::blend::BlendRecord, T),
+    ) -> bool {
         if taken.is_empty() {
-            return;
+            return false;
         }
         let objects = crate::carry::SidObjects::of(self);
         for (sid, list) in taken {
@@ -7688,18 +8232,14 @@ impl Document {
                 continue;
             };
             let mut records = rec.object.blend_records().clone();
-            for (id, a) in list {
+            for (id, v) in list {
                 if let Some(r) = records.get_mut(&crate::topo::BlendId(id)) {
-                    r.spec.sides = Some(a);
+                    set(r, v);
                 }
             }
             rec.object.set_blend_records(records);
         }
-        // An empty table keeps the file's declarations: a save that writes
-        // the sides again writes the declaration as the file had it.
-        if !self.carry.is_empty() {
-            self.take_load_fingerprints();
-        }
+        true
     }
 
     /// Moves the Scene view settings that passed their check out of the
@@ -7955,6 +8495,7 @@ impl Document {
             leaky_count: 0,
             curve_claims_off_circle: 0,
             skipped: Vec::new(),
+            faces_split: 0,
             keys: BTreeMap::new(),
             was_empty,
             guides: scene.guides,
@@ -8007,6 +8548,7 @@ impl Document {
                     &mut job.watertight_count,
                     &mut job.leaky_count,
                     &mut job.skipped,
+                    &mut job.faces_split,
                     &dense_to_mat,
                     &mut job.keys,
                     &mut claims,
@@ -8040,6 +8582,7 @@ impl Document {
                 &mut job.watertight_count,
                 &mut job.leaky_count,
                 &mut job.skipped,
+                &mut job.faces_split,
                 &dense_to_mat,
                 &mut job.keys,
                 &mut claims,
@@ -8070,6 +8613,7 @@ impl Document {
             leaky_count,
             curve_claims_off_circle,
             mut skipped,
+            faces_split,
             keys,
             was_empty,
             guides,
@@ -8118,6 +8662,7 @@ impl Document {
                                 .collect::<Vec<_>>()
                                 .join(" / ")
                         ),
+                        code: "",
                     });
                 }
                 kept
@@ -8169,6 +8714,7 @@ impl Document {
                             reason: "degenerate guide line (non-finite origin, zero direction, \
                                      or a stretch of no length)"
                                 .into(),
+                            code: "",
                         }),
                     }
                 }
@@ -8184,6 +8730,7 @@ impl Document {
                         skipped.push(SkippedMesh {
                             name: "construction guide".into(),
                             reason: "degenerate guide point (non-finite position)".into(),
+                            code: "",
                         });
                     }
                 }
@@ -8215,6 +8762,7 @@ impl Document {
         // What the file's cameras can look at (`camera_retargeted_to_model`),
         // taken once for the working camera and every scene's.
         let placements = self.shown_placements();
+        let mut geo_replaced: Option<(Box<GeoReference>, Box<GeoReference>)> = None;
         if was_empty {
             if let Some(cam) = camera {
                 let cam = self.camera_retargeted_to_model(cam, &placements);
@@ -8231,10 +8779,15 @@ impl Document {
                     Err(e) => skipped.push(SkippedMesh {
                         name: "section plane".into(),
                         reason: e.to_string(),
+                        code: "",
                     }),
                 }
             }
             if let Some(geo) = geo.filter(|g| g.validate().is_ok()) {
+                // A record the user already set is replaced undoably.
+                if let Some(prior) = self.geo.as_ref().filter(|p| **p != geo) {
+                    geo_replaced = Some((Box::new(prior.clone()), Box::new(geo.clone())));
+                }
                 self.geo = Some(geo);
             }
         }
@@ -8299,6 +8852,7 @@ impl Document {
                     skipped.push(SkippedMesh {
                         name: format!("sketch {}", i + 1),
                         reason: e.to_string(),
+                        code: "",
                     });
                     sketch_ids.push(None);
                 }
@@ -8363,6 +8917,7 @@ impl Document {
                 skipped.push(SkippedMesh {
                     name: "annotation".into(),
                     reason: "degenerate or non-finite dimension or text".into(),
+                    code: "",
                 });
             }
         }
@@ -8415,6 +8970,7 @@ impl Document {
                     skipped.push(SkippedMesh {
                         name: format!("attribute dictionary '{ns}'"),
                         reason: "holds a value Hew cannot store".into(),
+                        code: "",
                     });
                 }
             }
@@ -8451,6 +9007,7 @@ impl Document {
                     skipped.push(SkippedMesh {
                         name: format!("scene '{name}' section plane"),
                         reason: e.to_string(),
+                        code: "",
                     });
                 }
                 self.ingest_scene(recipe, &keys, &placements)
@@ -8458,6 +9015,7 @@ impl Document {
                         skipped.push(SkippedMesh {
                             name: format!("scene '{name}'"),
                             reason: e.to_string(),
+                            code: "",
                         });
                     })
                     .ok()
@@ -8476,6 +9034,7 @@ impl Document {
             sketches: all_sketches.clone(),
             annotations: all_annotations,
             attrs: attrs_set,
+            geo: geo_replaced,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -8502,6 +9061,7 @@ impl Document {
             curve_claims_off_circle,
             health,
             skipped,
+            faces_split,
             textures_missing,
             keys,
             defs: def_cid,
@@ -8863,63 +9423,166 @@ impl Document {
         count
     }
 
-    /// The expansion cost currently ON LOAN to open component frames:
-    /// each frame's definition renders as world geometry for the session's
-    /// duration through the HIDDEN entered instance, which
-    /// [`Document::expanded_total`] cannot see (the live sibling placements
-    /// it does see, through [`Document::expand_def_core`]'s on-loan rule).
-    /// The width gates add this back, or a mid-session op would be measured
-    /// against an artificially small document. The drawing a frame borrowed
-    /// counts through [`Document::def_own_leaf_count`], at this placement
-    /// and at every live sibling alike.
-    fn expanded_on_loan(&self) -> usize {
-        let mut memo = BTreeMap::new();
-        let mut total = 0usize;
-        for frame in &self.sessions {
-            if let SessionFrame::Component(sess) = frame {
-                let per = self.def_placement_count_memo(sess.component, &mut memo);
-                let placements = sess
-                    .hidden_instances
-                    .iter()
-                    .filter(|&&i| self.instances.contains_key(i))
-                    .count();
-                total = total.saturating_add(per.saturating_mul(placements.max(1)));
-            }
+    /// The document as it will stand once every open component frame
+    /// closes, measured without closing anything: each on-loan
+    /// definition's content is what its frame folds back in
+    /// ([`Document::frame_content`], the same set
+    /// [`Document::expand_def_core`]'s on-loan rule renders, and the
+    /// drawing of [`Document::frame_sketches`]), and the
+    /// world's root placements are the live world instances that belong
+    /// to no frame's content, plus every entered instance that does not
+    /// (the close unhides it where it stands).
+    fn post_close_view(&self) -> PostCloseView {
+        let mut loaned: BTreeMap<ComponentId, (usize, Vec<ComponentId>)> = BTreeMap::new();
+        let mut in_frame: BTreeSet<InstanceId> = BTreeSet::new();
+        let mut entered: BTreeSet<InstanceId> = BTreeSet::new();
+        for (k, f) in self.sessions.iter().enumerate() {
+            let SessionFrame::Component(sess) = f else {
+                continue;
+            };
+            entered.extend(sess.hidden_instances.iter().copied());
+            let (objects, instances) = self.frame_content(k);
+            let leaves = objects.len().saturating_add(self.frame_sketches(k).len());
+            let defs = instances
+                .iter()
+                .filter_map(|&i| self.instances.get(i).map(|r| r.def))
+                .collect();
+            in_frame.extend(instances);
+            loaned.entry(sess.component).or_insert((leaves, defs));
         }
-        total.min(MAX_EXPANDED_PLACEMENTS + 1)
-    }
-
-    /// How many WORLD placements a component frame's definition has right
-    /// now: the hidden entered instance plus every live sibling. The number
-    /// of times the frame's content renders, and the per-frame factor of
-    /// [`Document::session_fold_multiplier`].
-    fn frame_placement_count(&self, sess: &ExplodeSession) -> usize {
-        let hidden = sess
-            .hidden_instances
-            .iter()
-            .filter(|&&i| self.instances.contains_key(i))
-            .count();
-        let live = self
+        let roots = self
             .instances
             .iter()
-            .filter(|(_, r)| !r.hidden && r.owner_def.is_none() && r.def == sess.component)
-            .count();
-        (hidden + live).max(1)
+            .filter(|&(id, r)| {
+                r.owner_def.is_none()
+                    && (!r.hidden || entered.contains(&id))
+                    && !in_frame.contains(&id)
+            })
+            .map(|(_, r)| r.def)
+            .collect();
+        PostCloseView { loaned, roots }
     }
 
-    /// How many times content folded into the INNERMOST open component
-    /// frame will end up rendered once every frame closes: the product of
-    /// each open frame's placement count (a frame's definition renders
-    /// once per placement, and a stacked frame's definition renders inside
-    /// its parent's). 1 when nothing is open — the plain world case.
-    fn session_fold_multiplier(&self) -> usize {
-        self.sessions
-            .iter()
-            .filter_map(|f| match f {
-                SessionFrame::Component(sess) => Some(self.frame_placement_count(sess)),
-                SessionFrame::Group(_) => None,
-            })
-            .fold(1usize, |acc, n| acc.saturating_mul(n))
+    /// Over [`Document::post_close_view`]'s definition graph: with
+    /// `target` `None`, how many leaf placements `def` expands to (the
+    /// post-close [`Document::def_placement_count`]); with `Some(t)`, how
+    /// many times `t` occurs in `def`'s expansion, `def` itself included.
+    /// Memoized iterative DP, saturating at [`MAX_EXPANDED_PLACEMENTS`]
+    /// `+ 1`; the memo is valid for one `target` only.
+    fn post_close_count_memo(
+        &self,
+        view: &PostCloseView,
+        target: Option<ComponentId>,
+        def: ComponentId,
+        memo: &mut BTreeMap<ComponentId, usize>,
+    ) -> usize {
+        const SATURATED: usize = MAX_EXPANDED_PLACEMENTS + 1;
+        enum Frame {
+            Enter(ComponentId),
+            Exit(ComponentId),
+        }
+        let children = |d: ComponentId| match view.loaned.get(&d) {
+            Some((_, defs)) => defs.clone(),
+            None => self.def_child_defs(d),
+        };
+        let mut on_path: BTreeSet<ComponentId> = BTreeSet::new();
+        let mut stack = vec![Frame::Enter(def)];
+        while let Some(f) = stack.pop() {
+            match f {
+                Frame::Enter(d) => {
+                    if memo.contains_key(&d) || !on_path.insert(d) {
+                        continue;
+                    }
+                    stack.push(Frame::Exit(d));
+                    if Some(d) == target {
+                        continue;
+                    }
+                    for c in children(d) {
+                        if on_path.contains(&c) {
+                            // A cycle (impossible in a validated document,
+                            // reachable mid-diagnosis): saturate.
+                            memo.insert(c, SATURATED);
+                        } else if !memo.contains_key(&c) {
+                            stack.push(Frame::Enter(c));
+                        }
+                    }
+                }
+                Frame::Exit(d) => {
+                    on_path.remove(&d);
+                    let count = if Some(d) == target {
+                        1
+                    } else {
+                        let mut count = match (target, view.loaned.get(&d)) {
+                            (Some(_), _) => 0,
+                            (None, Some(&(leaves, _))) => leaves,
+                            (None, None) => self.def_own_leaf_count(d),
+                        };
+                        for c in children(d) {
+                            count = count.saturating_add(memo.get(&c).copied().unwrap_or(0));
+                        }
+                        count.min(SATURATED)
+                    };
+                    let prior = memo.get(&d).copied().unwrap_or(0);
+                    memo.insert(d, count.max(prior));
+                }
+            }
+        }
+        memo.get(&def).copied().unwrap_or(0)
+    }
+
+    /// THE width measure every in-edit gate and the close's backstop share:
+    /// whether the document, once every open component frame closes with
+    /// its content as it stands ([`Document::post_close_view`]) plus
+    /// `added` more leaf placements folded into the INNERMOST frame's
+    /// definition, would fail the load validator's width bound — the
+    /// world's expanded total, or the placement count of any definition
+    /// the folds change (every live definition that reaches an open
+    /// frame's definition, placed or not: the loader bounds each one).
+    /// Content counts once per real render, surfaced content included
+    /// once. With no component frame open it is the plain world gate,
+    /// `expanded_total() + added`.
+    fn post_close_exceeds(&self, added: usize) -> bool {
+        let Some(innermost) = self.sessions.iter().rev().find_map(|f| match f {
+            SessionFrame::Component(sess) => Some(sess.component),
+            SessionFrame::Group(_) => None,
+        }) else {
+            return self.expanded_total().saturating_add(added) > MAX_EXPANDED_PLACEMENTS;
+        };
+        self.post_close_exceeds_in(innermost, added)
+    }
+
+    /// [`Document::post_close_exceeds`] with the `added` leaf placements
+    /// going into definition `into`, wherever the document places it,
+    /// instead of the innermost frame's. With no component frame open it is
+    /// the world's expanded total plus `added` per placement `into` has.
+    fn post_close_exceeds_in(&self, into: ComponentId, added: usize) -> bool {
+        let view = self.post_close_view();
+        let mut counts = BTreeMap::new();
+        let mut occurs = BTreeMap::new();
+        let mut after = |doc: &Document, def: ComponentId| {
+            let count = doc.post_close_count_memo(&view, None, def, &mut counts);
+            let occ = doc.post_close_count_memo(&view, Some(into), def, &mut occurs);
+            count.saturating_add(added.saturating_mul(occ))
+        };
+        let mut world = 0usize;
+        for &def in &view.roots {
+            world = world.saturating_add(after(self, def));
+            if world > MAX_EXPANDED_PLACEMENTS {
+                return true;
+            }
+        }
+        let loaned: Vec<ComponentId> = view.loaned.keys().copied().collect();
+        let mut reach: Vec<BTreeMap<ComponentId, usize>> = vec![BTreeMap::new(); loaned.len()];
+        for (cid, _) in self.components.iter().filter(|(_, c)| !c.hidden) {
+            let touched = loaned
+                .iter()
+                .zip(reach.iter_mut())
+                .any(|(&l, memo)| self.post_close_count_memo(&view, Some(l), cid, memo) > 0);
+            if touched && after(self, cid) > MAX_EXPANDED_PLACEMENTS {
+                return true;
+            }
+        }
+        false
     }
 
     /// The document's TOTAL expanded placement count — the sum over every
@@ -8937,100 +9600,6 @@ impl Document {
             }
         }
         total
-    }
-
-    /// How many times `def` is placed in the world's expansion: through
-    /// every live world instance, nested definitions followed as the count
-    /// follows them, and through the hidden entered instance of each open
-    /// component frame, whose content renders as world geometry for the
-    /// session's duration. One more leaf in `def` grows
-    /// [`Document::expanded_total`] plus [`Document::expanded_on_loan`] by
-    /// exactly this. Saturates past [`MAX_EXPANDED_PLACEMENTS`].
-    fn def_world_placements(&self, def: ComponentId) -> usize {
-        self.def_world_placements_except(def, &BTreeSet::new())
-    }
-
-    /// [`Document::def_world_placements`] with the world instances in
-    /// `except` left out.
-    fn def_world_placements_except(
-        &self,
-        def: ComponentId,
-        except: &BTreeSet<InstanceId>,
-    ) -> usize {
-        const SATURATED: usize = MAX_EXPANDED_PLACEMENTS + 1;
-        let mut memo = BTreeMap::new();
-        let mut total = 0usize;
-        for iid in self.instance_ids() {
-            if except.contains(&iid) {
-                continue;
-            }
-            let root = self.instances[iid].def;
-            total = total.saturating_add(self.def_placements_within(root, def, &mut memo));
-            if total > MAX_EXPANDED_PLACEMENTS {
-                return SATURATED;
-            }
-        }
-        for frame in &self.sessions {
-            if let SessionFrame::Component(sess) = frame {
-                let per = self.def_placements_within(sess.component, def, &mut memo);
-                let placements = sess
-                    .hidden_instances
-                    .iter()
-                    .filter(|&&i| self.instances.contains_key(i))
-                    .count();
-                total = total.saturating_add(per.saturating_mul(placements.max(1)));
-            }
-        }
-        total.min(SATURATED)
-    }
-
-    /// How many times expanding `root` places `def`: once when `root` is
-    /// `def`, otherwise the sum over the definitions `root`'s live member
-    /// instances place ([`Document::def_child_defs`], the edges the count
-    /// walks). Memoized iterative DP over the definition DAG, saturating
-    /// like [`Document::def_placement_count_memo`].
-    fn def_placements_within(
-        &self,
-        root: ComponentId,
-        def: ComponentId,
-        memo: &mut BTreeMap<ComponentId, usize>,
-    ) -> usize {
-        const SATURATED: usize = MAX_EXPANDED_PLACEMENTS + 1;
-        enum Frame {
-            Enter(ComponentId),
-            Exit(ComponentId),
-        }
-        memo.insert(def, 1);
-        let mut on_path: BTreeSet<ComponentId> = BTreeSet::new();
-        let mut stack = vec![Frame::Enter(root)];
-        while let Some(f) = stack.pop() {
-            match f {
-                Frame::Enter(d) => {
-                    if memo.contains_key(&d) || !on_path.insert(d) {
-                        continue;
-                    }
-                    stack.push(Frame::Exit(d));
-                    for c in self.def_child_defs(d) {
-                        if on_path.contains(&c) {
-                            memo.insert(c, SATURATED);
-                        } else if !memo.contains_key(&c) {
-                            stack.push(Frame::Enter(c));
-                        }
-                    }
-                }
-                Frame::Exit(d) => {
-                    on_path.remove(&d);
-                    let mut count = 0usize;
-                    for c in self.def_child_defs(d) {
-                        count = count.saturating_add(memo.get(&c).copied().unwrap_or(0));
-                    }
-                    let count = count.min(SATURATED);
-                    let prior = memo.get(&d).copied().unwrap_or(0);
-                    memo.insert(d, count.max(prior));
-                }
-            }
-        }
-        memo.get(&root).copied().unwrap_or(0)
     }
 
     /// The op-side width gate: refuses when duplicating `roots` `copies`
@@ -9053,15 +9622,7 @@ impl Document {
         if delta == 0 {
             return Ok(());
         }
-        let delta = delta
-            .saturating_mul(copies)
-            .saturating_mul(self.session_fold_multiplier());
-        if self
-            .expanded_total()
-            .saturating_add(self.expanded_on_loan())
-            .saturating_add(delta)
-            > MAX_EXPANDED_PLACEMENTS
-        {
+        if self.post_close_exceeds(delta.saturating_mul(copies)) {
             return Err(DocumentError::ComponentExpansionExceeded);
         }
         Ok(())
@@ -9086,6 +9647,58 @@ impl Document {
             out.extend(tmp.iter().map(|&(o, p)| (o, p, iid)));
         }
         out
+    }
+
+    /// Every placement of `member` within `def`'s expanded placements, in
+    /// [`Document::expanded_def_placements`] order, hide state ignored and
+    /// not de-duplicated by pose. The index into this list is the
+    /// `occurrence` of [`FollowMePath::InstanceFaceLoop`]; inference counts
+    /// picked placements with the same order.
+    pub fn member_placements(&self, def: ComponentId, member: ObjectId) -> Vec<Transform> {
+        self.expanded_def_placements(def)
+            .into_iter()
+            .filter(|(leaf, _)| *leaf == member)
+            .map(|(_, t)| t)
+            .collect()
+    }
+
+    /// The one pose of `member` in `def` when it is unambiguous: the single
+    /// distinct SHOWN pose, or, with no shown placement, the single distinct
+    /// pose over all placements. Otherwise `UnknownObject`.
+    fn unique_member_placement(
+        &self,
+        def: ComponentId,
+        member: ObjectId,
+    ) -> Result<Transform, DocumentError> {
+        let placements = self.expanded_def_placements(def);
+        let shown = self.expanded_def_placements_shown(def);
+        let mut all: Option<Transform> = None;
+        let mut all_unique = true;
+        let mut local: Option<Transform> = None;
+        let mut shown_unique = true;
+        for ((leaf, placement), shown) in placements.into_iter().zip(shown) {
+            if leaf != member {
+                continue;
+            }
+            match all {
+                None => all = Some(placement),
+                Some(prev) if prev == placement => {}
+                Some(_) => all_unique = false,
+            }
+            if !shown {
+                continue;
+            }
+            match local {
+                None => local = Some(placement),
+                Some(prev) if prev == placement => {}
+                Some(_) => shown_unique = false,
+            }
+        }
+        match (local, all) {
+            (Some(t), _) if shown_unique => Ok(t),
+            (None, Some(t)) if all_unique => Ok(t),
+            _ => Err(DocumentError::UnknownObject),
+        }
     }
 
     /// Every leaf-object placement of ONE definition, in the DEFINITION's
@@ -9446,8 +10059,8 @@ impl Document {
     /// ([`Document::draft_detached_new`]). The nodes and the drawing are
     /// then ONE undo step labeled "Paste" (a history bracket), redone
     /// whole; any refusal in any part leaves the document exactly as it
-    /// was. A paste that changes nothing (drawing only, landing exactly
-    /// over itself) records no step ([`InsertReport::drawing_unchanged`]).
+    /// was. A carried sketch landing exactly over itself is drawn again
+    /// as a detached twin, in the same step.
     /// The pose should be a similarity, as for nodes: under any other a
     /// circle's analytic identity is dropped (its facets stay).
     ///
@@ -9524,11 +10137,10 @@ impl Document {
         } else {
             (InsertReport::default(), DocChange::default())
         };
-        let (drawn, ch, changed) =
+        let (drawn, ch) =
             self.draw_carried(item, carried, &options.pose, &options.hidden_objects)?;
         clipboard::merge_change(&mut change, ch);
         report.world_sketches_skipped = 0;
-        report.drawing_unchanged = !drawn.is_empty() && !changed;
         report.drawn = drawn;
         Ok((report, change))
     }
@@ -9677,6 +10289,7 @@ impl Document {
             sketches: ctx.all_sketches.clone(),
             annotations: Vec::new(),
             attrs: Vec::new(),
+            geo: None,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -9816,6 +10429,7 @@ impl Document {
             sketches: ctx.all_sketches.clone(),
             annotations: Vec::new(),
             attrs: Vec::new(),
+            geo: None,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -10070,27 +10684,29 @@ impl Document {
                     .apply_transform(&shift)
                     .map_err(DocumentError::Transform)?;
             }
-            // So does the carried drawing (a clipboard copy's world
-            // sketches, `extract_clipboard_item_with_drawing`).
+            // So does the drawing the copied groups hold themselves (a
+            // definition's groups stay in the definition's own frame), and
+            // the carried drawing (a clipboard copy's world sketches,
+            // `extract_clipboard_item_with_drawing`).
+            let held: Vec<SketchId> = item
+                .group_sketches
+                .keys()
+                .copied()
+                .filter(|s| !item.def_sketches.contains_key(s) && !owned_sketches.contains(s))
+                .collect();
             let carried = item.carried_drawing();
-            for sid in owned_sketches.into_iter().chain(carried) {
+            for sid in owned_sketches.into_iter().chain(held).chain(carried) {
                 item.sketches[sid]
                     .apply_transform(&shift)
                     .map_err(DocumentError::Transform)?;
             }
-            // Same "what the user SEES" exclusion `visible_world_bottom_center`
-            // applied to the anchor itself — a visibly-hidden instance's pose
-            // is left untouched by the shift too (it never contributed to
-            // `anchor`, so shifting it would move it relative to the new
-            // origin for no reason tied to what's visible).
+            // Every world instance shifts, a visibly-hidden one included: it
+            // never contributed to `anchor`, but it keeps its place among
+            // the rest, as a hidden object does.
             let shiftable_instances: Vec<InstanceId> = item
                 .instances
                 .iter()
-                .filter(|(id, r)| {
-                    !r.hidden
-                        && r.owner_def.is_none()
-                        && !visibly_hidden(&item, NodeId::Instance(*id))
-                })
+                .filter(|(_, r)| !r.hidden && r.owner_def.is_none())
                 .map(|(id, _)| id)
                 .collect();
             for iid in shiftable_instances {
@@ -10317,7 +10933,13 @@ impl Document {
             // its ancestor's recursion, once as its own root (adversarial
             // review S3). The same refusal as listing a node twice.
             let mut cursor = self.node_parent(node);
+            // A parent cycle (malformed data) ends the climb.
+            let mut steps = 0usize;
             while let Some(group) = cursor {
+                steps += 1;
+                if steps > self.groups.len() {
+                    break;
+                }
                 if roots.contains(&NodeId::Group(group)) {
                     return Err(DocumentError::DuplicateMember);
                 }
@@ -10694,8 +11316,22 @@ impl Document {
         let id = self.insert_sketch_record(Sketch::on_plane(plane));
         // Not undoable on its own: an empty sketch draws nothing. The first
         // gesture recorded into it folds the creation into its undo step.
-        self.fresh_sketches.insert(id);
+        self.mark_fresh_sketch(id);
         id
+    }
+
+    /// Records `id` as fresh (minted, no gesture yet) and, when a component
+    /// edit is open, marks it with the innermost component frame it was
+    /// minted in (`fresh_sketch_frames`).
+    fn mark_fresh_sketch(&mut self, id: SketchId) {
+        self.fresh_sketches.insert(id);
+        let frame = self.sessions.iter().rev().find_map(|f| match f {
+            SessionFrame::Component(sess) => Some(sess.undo_len_at_open),
+            SessionFrame::Group(_) => None,
+        });
+        if let Some(open) = frame {
+            self.fresh_sketch_frames.insert(id, open);
+        }
     }
 
     /// Adds a fresh, empty sketch inside `instance`'s definition — drawing
@@ -10761,17 +11397,12 @@ impl Document {
         // The width bound: the new drawing is one more leaf of the
         // definition, so it renders once per placement the definition has
         // in the world's expansion, nested ones included.
-        if self
-            .expanded_total()
-            .saturating_add(self.expanded_on_loan())
-            .saturating_add(self.def_world_placements(component))
-            > MAX_EXPANDED_PLACEMENTS
-        {
+        if self.post_close_exceeds_in(component, 1) {
             return Err(DocumentError::ComponentExpansionExceeded);
         }
 
         let id = self.insert_sketch_record(Sketch::on_plane(local_plane));
-        self.fresh_sketches.insert(id);
+        self.mark_fresh_sketch(id);
         self.def_sketches.insert(id, component);
 
         Ok((
@@ -10872,6 +11503,7 @@ impl Document {
         });
         self.commit_new_action();
         self.fresh_sketches.remove(&sketch);
+        self.fresh_sketch_frames.remove(&sketch);
         self.debug_validate();
         let (components_touched, instances_touched) = self.def_sketch_owner_change(sketch);
         Ok(DocChange {
@@ -11229,6 +11861,7 @@ impl Document {
                 .filter(|r| !r.hidden)
                 .ok_or(DocumentError::UnknownObject)?;
             if self.object_owner_component(o) != self.sketch_owner_component(sketch)
+                || self.object_effective_frame(o) != self.sketch_effective_frame(sketch)
                 || !object_has_face_on_plane(&rec.object, &self.sketches[sketch].plane())
                 || self.sketches[sketch].detached()
             {
@@ -11364,7 +11997,9 @@ impl Document {
                 .get(g)
                 .filter(|r| !r.hidden)
                 .ok_or(DocumentError::UnknownGroup)?;
-            if rec.owner_def != self.sketch_owner_component(sketch) {
+            if rec.owner_def != self.sketch_owner_component(sketch)
+                || self.group_effective_frame(g) != self.sketch_effective_frame(sketch)
+            {
                 return Err(DocumentError::SketchOwnerMismatch);
             }
         }
@@ -11396,6 +12031,35 @@ impl Document {
                 self.group_sketches.remove(&sketch);
             }
         }
+    }
+
+    /// Releases the drawing held by any group among `consumed` (nodes a
+    /// boolean just consumed): it is part of no solid, so it stays in the
+    /// model as free drawing, as an ungroup of a top-level group leaves it.
+    /// Returns one [`DocAction::SketchGroupChanged`] per released sketch
+    /// for the caller to bundle with its own action
+    /// ([`Document::push_with_followups`]).
+    fn release_group_drawing(&mut self, consumed: &[NodeId]) -> Vec<DocAction> {
+        let held: Vec<(SketchId, GroupId)> = self
+            .group_sketches
+            .iter()
+            .filter(|&(s, &g)| {
+                !self.hidden_sketches.contains(s)
+                    && !self.object_sketches.contains_key(s)
+                    && consumed.contains(&NodeId::Group(g))
+            })
+            .map(|(&s, &g)| (s, g))
+            .collect();
+        held.into_iter()
+            .map(|(sketch, g)| {
+                self.apply_sketch_group(sketch, None);
+                DocAction::SketchGroupChanged {
+                    sketch,
+                    prev: Some(g),
+                    next: None,
+                }
+            })
+            .collect()
     }
 
     /// Sets or clears `sketch`'s object owner in the side table.
@@ -11782,7 +12446,8 @@ impl Document {
         // Deleting a material unpaints whatever wears it: a frozen Object
         // or placement wearing it would change (OW-1).
         self.refuse_frozen_wearers(id)?;
-        let (faces, back_faces, defaults, instances) = self.clear_material_references(id);
+        let (faces, back_faces, defaults, instances, blend_paint) =
+            self.clear_material_references(id);
         self.deleted_materials.insert(id);
         let mut change = self.material_delete_change(&with_backs(&faces, &back_faces), &defaults);
         self.merge_instance_material_change(&mut change, &instances);
@@ -11792,6 +12457,7 @@ impl Document {
             back_faces: self.face_refs(&back_faces),
             defaults,
             instances,
+            blend_paint,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -11836,7 +12502,9 @@ impl Document {
         Vec<(ObjectId, FaceId)>,
         Vec<ObjectId>,
         Vec<InstanceId>,
+        Vec<(ObjectId, BlendId, usize, bool)>,
     ) {
+        let mut blend_paint = Vec::new();
         let mut faces = Vec::new();
         let mut back_faces = Vec::new();
         let mut defaults = Vec::new();
@@ -11857,7 +12525,12 @@ impl Document {
             }
             // A face a blend consumed keeps its paint in the blend's record;
             // it comes back unpainted rather than carrying a deleted id.
-            rec.object.clear_blend_record_material(id);
+            blend_paint.extend(
+                rec.object
+                    .clear_blend_record_material(id)
+                    .into_iter()
+                    .map(|(b, i, back)| (oid, b, i, back)),
+            );
         }
         let mut instances = Vec::new();
         for (iid, rec) in self.instances.iter_mut() {
@@ -11866,7 +12539,7 @@ impl Document {
                 instances.push(iid);
             }
         }
-        (faces, back_faces, defaults, instances)
+        (faces, back_faces, defaults, instances, blend_paint)
     }
 
     /// Adds what an instance-material change touches to `change`: each
@@ -12062,7 +12735,8 @@ impl Document {
     }
 
     /// Paint `face` of `object` with `material` (`None` resets it to the default
-    /// material), recording an undoable [`DocAction::PaintFace`].
+    /// material), recording an undoable [`DocAction::PaintFace`]. The
+    /// material it already has records nothing.
     ///
     /// Works on world objects **and** component-definition members alike;
     /// painting a definition member repaints the face in every instance of that
@@ -12095,10 +12769,13 @@ impl Document {
             return Err(DocumentError::UnknownFace);
         }
         let face_ref = FaceRef::of(&rec.object, face);
+        let prev = rec.object.faces[face].material;
+        if prev == material {
+            // Already that material: no undo step, and Redo is kept.
+            return Ok(DocChange::default());
+        }
         let looks = self.texture_looks([object]);
-        let f = &mut self.objects[object].object.faces[face];
-        let prev = f.material;
-        f.material = material;
+        self.objects[object].object.faces[face].material = material;
         let renewed = self.renew_texture_axes(looks);
         self.push_with_followups(
             DocAction::PaintFace {
@@ -12116,7 +12793,7 @@ impl Document {
 
     /// Set `object`'s **base material** (`None` clears it to the renderer's
     /// default), recording an undoable [`DocAction::SetObjectMaterial`] (
-    /// follow-up). A face with no own material resolves to the base, so the
+    /// follow-up). The base it already has records nothing. A face with no own material resolves to the base, so the
     /// solid — and any faces grown from it by extrude/boolean — render
     /// consistently. Explicitly painted faces still override the base.
     ///
@@ -12141,6 +12818,10 @@ impl Document {
             _ => return Err(DocumentError::UnknownObject),
         };
         let prev = rec.object.default_material;
+        if prev == material {
+            // Already that material: no undo step, and Redo is kept.
+            return Ok(DocChange::default());
+        }
         let looks = self.texture_looks([object]);
         self.objects[object].object.default_material = material;
         let renewed = self.renew_texture_axes(looks);
@@ -12202,6 +12883,7 @@ impl Document {
     /// by an open session included) and is cleared on the solid; then the
     /// paint applies. Nothing else changes on screen, and it is all ONE
     /// undo entry. A named component's base means "every copy" and stays.
+    /// With no base to move, the material it already has records nothing.
     ///
     /// The returned [`DocChange`] names the instance and, for a nested one,
     /// every world placement drawing it; no member geometry changes. After
@@ -12233,6 +12915,10 @@ impl Document {
         // the base, not its own color: move the base onto every other copy
         // first, as joining does, so nothing else changes on screen.
         let moved_base = self.linked_base_move(instance).map(Box::new);
+        if moved_base.is_none() && self.instances[instance].material == material {
+            // Already that material: no undo step, and Redo is kept.
+            return Ok(DocChange::default());
+        }
         if let Some(m) = &moved_base {
             // The move rewrites the shared member and every other copy.
             let mut touched = vec![NodeId::Object(m.keeper)];
@@ -13454,23 +14140,71 @@ impl Document {
         if touched.is_empty() {
             return Vec::new();
         }
+        self.reanchor_by(|n| touched.contains(&n).then_some(*t), |_| false)
+    }
+
+    /// [`Document::reanchor_touched`] with a map per node: `map_of` gives the
+    /// world-space map a node just moved by, `None` for one that stayed.
+    /// Every anchor of an annotation moves in one step, by its own node's
+    /// map. A `detached` annotation is left alone unless `takes_detached`
+    /// picks it; one that is picked is carried and stays detached.
+    fn reanchor_by(
+        &mut self,
+        map_of: impl Fn(NodeId) -> Option<Transform>,
+        takes_detached: impl Fn(&Annotation) -> bool,
+    ) -> Vec<AnnotationReanchor> {
+        self.carry_annotations_where(
+            |rec| !rec.detached || takes_detached(&rec.annotation),
+            |_, annotation| annotation.reanchor(&map_of),
+        )
+    }
+
+    /// Carries every live annotation through `scale`, the map a whole-model
+    /// resize applies to the whole world. Unlike
+    /// [`Document::reanchor_touched`] it takes a free-floating annotation and
+    /// a `detached` one too: both are drawn in the model, so they keep their
+    /// place in it. `detached` stays as it was, except that a dimension the
+    /// resize would shrink to nothing keeps its old value and detaches.
+    /// Returns the before/after snapshots for verbatim undo and redo.
+    fn rescale_all_annotations(&mut self, scale: &Transform) -> Vec<AnnotationReanchor> {
+        self.carry_annotations_where(|_| true, |_, annotation| Some(annotation.carry(scale)))
+    }
+
+    /// The one write path of every carry: runs `carry` on the live
+    /// annotations `picked` selects and records what it did. `carry` answers
+    /// `None` for an annotation nothing moved under, which stays unrecorded,
+    /// and otherwise whether the record could be carried. One that could not
+    /// be, or that the file loader would refuse as carried (a shrink can
+    /// bring a dimension's ends too close together), keeps its old value and
+    /// detaches.
+    fn carry_annotations_where(
+        &mut self,
+        picked: impl Fn(&AnnotationRecord) -> bool,
+        carry: impl Fn(AnnotationId, &mut Annotation) -> Option<bool>,
+    ) -> Vec<AnnotationReanchor> {
         let mut changes = Vec::new();
         for (id, rec) in self.annotations.iter_mut() {
-            if rec.hidden || rec.detached {
+            if rec.hidden || !picked(rec) {
                 continue;
             }
             let before = rec.annotation.clone();
-            if let Some(ok) = rec.annotation.reanchor(touched, t) {
-                let after_detached = !ok;
-                rec.detached = after_detached;
-                changes.push(AnnotationReanchor {
-                    annotation: id,
-                    before,
-                    after: rec.annotation.clone(),
-                    before_detached: false,
-                    after_detached,
-                });
+            let before_detached = rec.detached;
+            let Some(carried) = carry(id, &mut rec.annotation) else {
+                continue;
+            };
+            let frozen = !carried || check_annotation_geometry(&rec.annotation).is_err();
+            if frozen {
+                rec.annotation = before.clone();
+                rec.detached = true;
             }
+            changes.push(AnnotationReanchor {
+                annotation: id,
+                before,
+                after: rec.annotation.clone(),
+                before_detached,
+                after_detached: rec.detached,
+                frozen,
+            });
         }
         changes
     }
@@ -13521,6 +14255,16 @@ impl Document {
     /// all call this (or replay its recorded output) against the same node
     /// set, so a detach and its exact inverse always round-trip.
     fn reevaluate_liveness_recorded(&mut self, nodes: &[NodeId]) -> Vec<AnnotationReanchor> {
+        self.reevaluate_liveness_where(nodes, |_| true)
+    }
+
+    /// [`Document::reevaluate_liveness_recorded`] for the annotations
+    /// `picked` selects.
+    fn reevaluate_liveness_where(
+        &mut self,
+        nodes: &[NodeId],
+        picked: impl Fn(AnnotationId) -> bool,
+    ) -> Vec<AnnotationReanchor> {
         if nodes.is_empty() {
             return Vec::new();
         }
@@ -13531,7 +14275,7 @@ impl Document {
         let updates: Vec<(AnnotationId, bool, bool)> = self
             .annotations
             .iter()
-            .filter(|(_, rec)| !rec.hidden && rec.annotation.touches_any(nodes))
+            .filter(|&(id, rec)| !rec.hidden && rec.annotation.touches_any(nodes) && picked(id))
             .map(|(id, rec)| {
                 let live = rec
                     .annotation
@@ -13554,6 +14298,7 @@ impl Document {
                 after: value,
                 before_detached,
                 after_detached,
+                frozen: false,
             });
         }
         changes
@@ -13628,7 +14373,8 @@ impl Document {
     /// state; a scene's own hidden sets apply when the scene is activated).
     fn shown_placements(&self) -> Vec<(ObjectId, Transform)> {
         let shown_in_tree = |mut node: NodeId| -> bool {
-            loop {
+            // A parent cycle (malformed data) ends the climb, shown.
+            for _ in 0..=self.groups.len() {
                 if self.member_node_hidden(node) {
                     return false;
                 }
@@ -13637,6 +14383,7 @@ impl Document {
                     None => return true,
                 }
             }
+            true
         };
         let mut out: Vec<(ObjectId, Transform)> = self
             .objects
@@ -13901,7 +14648,9 @@ impl Document {
     /// placements by. A stale node answers `false`.
     pub fn node_effectively_hidden(&self, node: NodeId) -> bool {
         let mut at = node;
-        loop {
+        // A parent cycle (malformed data) ends the climb: an acyclic one
+        // passes each group at most once.
+        for _ in 0..=self.groups.len() {
             if self.member_node_hidden(at) {
                 return true;
             }
@@ -13910,6 +14659,7 @@ impl Document {
                 None => return false,
             }
         }
+        false
     }
 
     /// Sets a node's USER-hidden flag (view state, deliberately NOT
@@ -14143,29 +14893,69 @@ impl Document {
     /// The definition graph is a DAG bounded by [`MAX_COMPONENT_DEPTH`], so
     /// the recursion terminates.
     fn node_freeze(&self, node: NodeId, memo: &mut FreezeMemo) -> Option<Freeze> {
-        if !self.node_live(node) {
-            return None;
+        // The walk up through parent groups is iterative (a hierarchy of any
+        // depth must not overflow the call stack) and each answer is kept
+        // in the memo, so asking about every node of a deep subtree is
+        // linear, not quadratic.
+        let newer_possible = self.newer_possible(memo);
+        let mut chain: Vec<(NodeId, Option<Freeze>)> = Vec::new();
+        let mut cur = node;
+        let mut above: Option<Freeze>;
+        loop {
+            if let Some(&known) = memo.nodes.get(&cur) {
+                above = known;
+                break;
+            }
+            if !self.node_live(cur) {
+                above = None;
+                break;
+            }
+            let reason = if let Some(since) = self.node_newer(cur, memo) {
+                Some(FreezeReason::Newer { since })
+            } else if self.node_locked(cur) {
+                Some(FreezeReason::Lock)
+            } else {
+                None
+            };
+            let own = reason.map(|reason| Freeze {
+                cause: cur,
+                via_shared_shape: false,
+                reason,
+            });
+            chain.push((cur, own));
+            if own.is_some() && !newer_possible {
+                above = None;
+                break;
+            }
+            // Only malformed data can hold a parent cycle; an acyclic climb
+            // passes each group at most once, so a longer one is a cycle,
+            // answered free (as `placements_freeze` answers one) rather
+            // than climbed forever.
+            if chain.len() > self.groups.len() + 1 {
+                above = None;
+                break;
+            }
+            match self.node_parent(cur) {
+                // A parent group shares the node's owner, so its own answer
+                // covers the definition the node belongs to as well.
+                Some(g) => cur = NodeId::Group(g),
+                None => {
+                    above = self.owner_def_freeze(cur, memo);
+                    break;
+                }
+            }
         }
-        let own = if let Some(since) = self.node_newer(node, memo) {
-            Some(FreezeReason::Newer { since })
-        } else if self.node_locked(node) {
-            Some(FreezeReason::Lock)
-        } else {
-            None
-        };
-        let Some(reason) = own else {
-            return self.container_freeze(node, memo);
-        };
-        let own = Freeze {
-            cause: node,
-            via_shared_shape: false,
-            reason,
-        };
-        if !self.newer_possible(memo) {
-            return Some(own);
+        // Fold back down: a node's own freeze wins, and "newer" beats a
+        // lock, the highest `since` on the way up.
+        for (n, own) in chain.into_iter().rev() {
+            above = match own {
+                None => above,
+                Some(o) if newer_possible => Some(o.prefer(above)),
+                Some(o) => Some(o),
+            };
+            memo.nodes.insert(n, above);
         }
-        // "Newer" wins over a lock, and the highest `since` on the way up.
-        Some(own.prefer(self.container_freeze(node, memo)))
+        above
     }
 
     /// [`Document::frozen_by_container`] with the shared memo.
@@ -14178,6 +14968,11 @@ impl Document {
         if let Some(g) = self.node_parent(node) {
             return self.node_freeze(NodeId::Group(g), memo);
         }
+        self.owner_def_freeze(node, memo)
+    }
+
+    /// The freeze a parentless node's owning definition puts on it.
+    fn owner_def_freeze(&self, node: NodeId, memo: &mut FreezeMemo) -> Option<Freeze> {
         match self.node_owner_def(node) {
             Ok(Some(def)) => self
                 .def_contents_freeze(def, memo)
@@ -14975,18 +15770,19 @@ impl Document {
         // among registered paths and node-carried paths alike — unless the
         // occupant is itself being moved (covered by `path`).
         let mut existing: BTreeSet<Vec<String>> = self.tag_meta.keys().cloned().collect();
+        let entered = self.session_hidden_nodes();
         for (_, rec) in self.objects.iter() {
             if !rec.hidden {
                 existing.extend(rec.tags.iter().cloned());
             }
         }
-        for (_, rec) in self.groups.iter() {
-            if !rec.hidden {
+        for (id, rec) in self.groups.iter() {
+            if !rec.hidden || entered.contains(&NodeId::Group(id)) {
                 existing.extend(rec.tags.iter().cloned());
             }
         }
-        for (_, rec) in self.instances.iter() {
-            if !rec.hidden {
+        for (id, rec) in self.instances.iter() {
+            if !rec.hidden || entered.contains(&NodeId::Instance(id)) {
                 existing.extend(rec.tags.iter().cloned());
             }
         }
@@ -15050,7 +15846,9 @@ impl Document {
             change.objects_touched.push(id);
         }
         for (id, rec) in self.groups.iter_mut() {
-            if rec.hidden || !rec.tags.iter().any(|t| covers(t)) {
+            if (rec.hidden && !entered.contains(&NodeId::Group(id)))
+                || !rec.tags.iter().any(|t| covers(t))
+            {
                 continue;
             }
             let prev = rec.tags.clone();
@@ -15059,7 +15857,9 @@ impl Document {
             change.groups_touched.push(id);
         }
         for (id, rec) in self.instances.iter_mut() {
-            if rec.hidden || !rec.tags.iter().any(|t| covers(t)) {
+            if (rec.hidden && !entered.contains(&NodeId::Instance(id)))
+                || !rec.tags.iter().any(|t| covers(t))
+            {
                 continue;
             }
             let prev = rec.tags.clone();
@@ -15146,6 +15946,25 @@ impl Document {
         }
     }
 
+    /// The nodes an open session hides while they stay live: the group each
+    /// group frame entered and the instance each component frame entered,
+    /// for every frame on the stack. Closing the session brings them back,
+    /// so a document-wide edit made meanwhile has to reach them.
+    fn session_hidden_nodes(&self) -> BTreeSet<NodeId> {
+        let mut out = BTreeSet::new();
+        for frame in &self.sessions {
+            match frame {
+                SessionFrame::Group(s) => {
+                    out.insert(NodeId::Group(s.group));
+                }
+                SessionFrame::Component(s) => {
+                    out.extend(s.hidden_instances.iter().map(|&i| NodeId::Instance(i)));
+                }
+            }
+        }
+        out
+    }
+
     /// Delete the tag `path` — and every registered tag nested under it —
     /// from the whole document, recording one undoable
     /// [`DocAction::TagDeleted`].
@@ -15161,7 +15980,8 @@ impl Document {
     ///
     /// Hidden (undone/deleted) node records keep their tag lists: they can
     /// only resurface through undo, which is LIFO and therefore restores this
-    /// tag first.
+    /// tag first. The nodes an open session hides are not among them
+    /// ([`Document::session_hidden_nodes`]).
     ///
     /// No-op (`Ok`, no undo entry) when the path is empty, or is neither
     /// registered nor carried by any visible node — consistent with
@@ -15201,6 +16021,7 @@ impl Document {
         }
 
         // Unassign the path (and nested paths) from every visible node.
+        let entered = self.session_hidden_nodes();
         let mut nodes: Vec<TagListTransition> = Vec::new();
         let mut change = DocChange::default();
         for (id, rec) in self.objects.iter_mut() {
@@ -15213,7 +16034,9 @@ impl Document {
             change.objects_touched.push(id);
         }
         for (id, rec) in self.groups.iter_mut() {
-            if rec.hidden || !rec.tags.iter().any(|t| covers(t)) {
+            if (rec.hidden && !entered.contains(&NodeId::Group(id)))
+                || !rec.tags.iter().any(|t| covers(t))
+            {
                 continue;
             }
             let prev = rec.tags.clone();
@@ -15222,7 +16045,9 @@ impl Document {
             change.groups_touched.push(id);
         }
         for (id, rec) in self.instances.iter_mut() {
-            if rec.hidden || !rec.tags.iter().any(|t| covers(t)) {
+            if (rec.hidden && !entered.contains(&NodeId::Instance(id)))
+                || !rec.tags.iter().any(|t| covers(t))
+            {
                 continue;
             }
             let prev = rec.tags.clone();
@@ -15364,7 +16189,6 @@ impl Document {
         }
     }
 
-    /// Read name + tags of a live, visible node. Returns `Err` for stale/hidden.
     /// Typed refusal when a frozen live node or sketch carries `path` or a
     /// tag nested under it ([`Document::rename_tag`],
     /// [`Document::delete_tag`] rewrite every carrier's list).
@@ -15378,16 +16202,21 @@ impl Document {
                 .filter(|(_, r)| !r.hidden && carries(&r.tags))
                 .map(|(id, _)| NodeId::Object(id)),
         );
+        let entered = self.session_hidden_nodes();
         nodes.extend(
             self.groups
                 .iter()
-                .filter(|(_, r)| !r.hidden && carries(&r.tags))
+                .filter(|&(id, r)| {
+                    (!r.hidden || entered.contains(&NodeId::Group(id))) && carries(&r.tags)
+                })
                 .map(|(id, _)| NodeId::Group(id)),
         );
         nodes.extend(
             self.instances
                 .iter()
-                .filter(|(_, r)| !r.hidden && carries(&r.tags))
+                .filter(|&(id, r)| {
+                    (!r.hidden || entered.contains(&NodeId::Instance(id))) && carries(&r.tags)
+                })
                 .map(|(id, _)| NodeId::Instance(id)),
         );
         self.refuse_frozen(&nodes)?;
@@ -15403,6 +16232,7 @@ impl Document {
         Ok(())
     }
 
+    /// Read name + tags of a live, visible node. Returns `Err` for stale/hidden.
     fn node_meta(&self, node: NodeId) -> Result<(Option<String>, Vec<Vec<String>>), DocumentError> {
         match node {
             NodeId::Object(id) => {
@@ -15566,6 +16396,52 @@ impl Document {
         }
     }
 
+    /// How many member entries [`Document::load`] removed from group member
+    /// lists to break membership cycles in the file it read (see
+    /// `docs/dev/HEW_FILE_FORMAT.md` §4.4). One per closing entry: a single
+    /// loop counts one; one entry that closes several loops at once counts
+    /// one. The search runs after the double-membership pass, so a group
+    /// listed inside itself twice is first kept once (one item in
+    /// [`Document::items_in_two_groups_on_load`]) and then counts one here.
+    /// Each removed entry's group leaves the group that listed it and is
+    /// top-level. 0 for a file without a cycle,
+    /// for a file saved after untangling, and for every document not made
+    /// by a load. Session-only: never saved, and no edit changes it.
+    pub fn groups_untangled_on_load(&self) -> usize {
+        self.groups_untangled_on_load
+    }
+
+    /// How many world-side nodes (objects, groups, instances) [`Document::load`]
+    /// found listed more than once by group member lists in the file it read
+    /// (by two groups, or twice by one group) and kept in one list only: the
+    /// list of the group that owns the node's parent pointer, the last one
+    /// listing it in file order (see `docs/dev/HEW_FILE_FORMAT.md` §4.4).
+    /// Counts nodes, not removed entries. Component-definition double
+    /// membership is refused, not counted. 0 for a clean file, for a file
+    /// saved after the load, and for every document not made by a load.
+    /// Session-only: never saved, and no edit changes it.
+    pub fn items_in_two_groups_on_load(&self) -> usize {
+        self.items_in_two_groups_on_load
+    }
+
+    /// Test support only: overwrites one live group's parent pointer and
+    /// member list as given, with no check and no history, so a test can
+    /// build a malformed tree (a parent cycle) in memory and drive the
+    /// bounded walks over it. Never call from product code.
+    #[doc(hidden)]
+    pub fn set_group_links_for_test(
+        &mut self,
+        group: GroupId,
+        parent: Option<GroupId>,
+        members: Vec<NodeId>,
+    ) {
+        if let Some(rec) = self.groups.get_mut(group) {
+            rec.parent = parent;
+            rec.members = members;
+            self.group_links_set_for_test = true;
+        }
+    }
+
     /// Whether `id` is a currently visible **world** object (top-level or
     /// grouped), as opposed to a definition member or a hidden/stale object.
     /// The shim uses this to decide whether a touched object is a direct
@@ -15699,41 +16575,59 @@ impl Document {
     /// placement's definition), parents first.
     fn world_subtree_nodes(&self, node: NodeId) -> Vec<NodeId> {
         let mut out = Vec::new();
+        let mut budget = self.walk_budget();
         let mut stack = vec![node];
         while let Some(n) = stack.pop() {
             if !self.node_live(n) {
                 continue;
             }
             out.push(n);
-            if let NodeId::Group(g) = n {
+            if let NodeId::Group(g) = n
+                && budget.spend(g)
+            {
                 stack.extend(self.groups[g].members.iter().rev().copied());
             }
         }
         out
     }
 
+    /// The record of groups a walk down group members has expanded. An
+    /// acyclic forest expands each group at most once per walk, so a group
+    /// asked for again is malformed data (a membership cycle, or a group
+    /// listed twice): the walk does not descend into it again, instead of
+    /// growing its stack and its output without bound.
+    pub(crate) fn walk_budget(&self) -> WalkBudget {
+        WalkBudget::default()
+    }
+
     fn collect_leaves(&self, node: NodeId, out: &mut Vec<ObjectId>) {
-        match node {
-            NodeId::Object(id) => {
-                if self
-                    .objects
-                    .get(id)
-                    .is_some_and(|r| !r.hidden && r.is_world())
-                {
-                    out.push(id);
-                }
-            }
-            NodeId::Group(id) => {
-                if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden) {
-                    for &m in &rec.members {
-                        self.collect_leaves(m, out);
+        // Explicit stack: a hierarchy of any depth must not overflow the
+        // (1 MiB wasm) call stack. Pre-order, members in order.
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            match node {
+                NodeId::Object(id) => {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|r| !r.hidden && r.is_world())
+                    {
+                        out.push(id);
                     }
                 }
+                NodeId::Group(id) => {
+                    if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden)
+                        && budget.spend(id)
+                    {
+                        stack.extend(rec.members.iter().rev().copied());
+                    }
+                }
+                // An instance is a renderable leaf, but its geometry is the
+                // definition's *shared* members (never baked) — counted by
+                // `leaf_instances_under`, not here.
+                NodeId::Instance(_) => {}
             }
-            // An instance is a renderable leaf, but its geometry is the
-            // definition's *shared* members (never baked) — counted by
-            // `leaf_instances_under`, not here.
-            NodeId::Instance(_) => {}
         }
     }
 
@@ -15749,17 +16643,21 @@ impl Document {
     }
 
     fn collect_instances(&self, node: NodeId, out: &mut Vec<InstanceId>) {
-        match node {
-            NodeId::Object(_) => {}
-            NodeId::Instance(id) => {
-                if self.instances.get(id).is_some_and(|r| !r.hidden) {
-                    out.push(id);
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            match node {
+                NodeId::Object(_) => {}
+                NodeId::Instance(id) => {
+                    if self.instances.get(id).is_some_and(|r| !r.hidden) {
+                        out.push(id);
+                    }
                 }
-            }
-            NodeId::Group(id) => {
-                if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden) {
-                    for &m in &rec.members {
-                        self.collect_instances(m, out);
+                NodeId::Group(id) => {
+                    if let Some(rec) = self.groups.get(id).filter(|r| !r.hidden)
+                        && budget.spend(id)
+                    {
+                        stack.extend(rec.members.iter().rev().copied());
                     }
                 }
             }
@@ -15770,12 +16668,15 @@ impl Document {
     /// group), recursively. Used by `make_component` to hide every group in the
     /// folded subtrees (their leaves move into the definition).
     fn collect_groups(&self, node: NodeId, out: &mut Vec<GroupId>) {
-        if let NodeId::Group(id) = node
-            && let Some(rec) = self.groups.get(id).filter(|r| !r.hidden)
-        {
-            out.push(id);
-            for &m in &rec.members {
-                self.collect_groups(m, out);
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            if let NodeId::Group(id) = node
+                && let Some(rec) = self.groups.get(id).filter(|r| !r.hidden)
+                && budget.spend(id)
+            {
+                out.push(id);
+                stack.extend(rec.members.iter().rev().copied());
             }
         }
     }
@@ -15787,14 +16688,17 @@ impl Document {
     /// (leaf objects only), this names every kind of node in the subtree so undo
     /// can unhide precisely what was hidden.
     fn collect_subtree(&self, node: NodeId, out: &mut Vec<NodeId>) {
-        if !self.node_is_live(node) {
-            return;
-        }
-        out.push(node);
-        if let NodeId::Group(id) = node {
-            let members = self.groups[id].members.clone();
-            for m in members {
-                self.collect_subtree(m, out);
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            if !self.node_is_live(node) {
+                continue;
+            }
+            out.push(node);
+            if let NodeId::Group(id) = node
+                && budget.spend(id)
+            {
+                stack.extend(self.groups[id].members.iter().rev().copied());
             }
         }
     }
@@ -16079,19 +16983,22 @@ impl Document {
     /// definition-owned row is never "live" in the world sense that walk
     /// checks, but it is exactly what a definition delete must tombstone.
     fn collect_def_subtree(&self, node: NodeId, out: &mut Vec<NodeId>) {
-        let visible = match node {
-            NodeId::Object(id) => self.objects.get(id).is_some_and(|r| !r.hidden),
-            NodeId::Group(id) => self.groups.get(id).is_some_and(|r| !r.hidden),
-            NodeId::Instance(id) => self.instances.get(id).is_some_and(|r| !r.hidden),
-        };
-        if !visible {
-            return;
-        }
-        out.push(node);
-        if let NodeId::Group(id) = node {
-            let members = self.groups[id].members.clone();
-            for m in members {
-                self.collect_def_subtree(m, out);
+        let mut budget = self.walk_budget();
+        let mut stack = vec![node];
+        while let Some(node) = stack.pop() {
+            let visible = match node {
+                NodeId::Object(id) => self.objects.get(id).is_some_and(|r| !r.hidden),
+                NodeId::Group(id) => self.groups.get(id).is_some_and(|r| !r.hidden),
+                NodeId::Instance(id) => self.instances.get(id).is_some_and(|r| !r.hidden),
+            };
+            if !visible {
+                continue;
+            }
+            out.push(node);
+            if let NodeId::Group(id) = node
+                && budget.spend(id)
+            {
+                stack.extend(self.groups[id].members.iter().rev().copied());
             }
         }
     }
@@ -16880,10 +17787,14 @@ impl Document {
         parent_group: Option<GroupId>,
         opts: SweepOptions,
     ) -> Result<(ObjectId, DocChange), DocumentError> {
+        // During an edit a parent that is the entered group, or lies
+        // outside the edit, is no parent: the solid is a creation of the
+        // edit and folds in at the close.
+        let parent_group = self.follow_me_parent_in_edit(parent_group);
         if let Some(gid) = parent_group {
             // Birth into a group the user is editing (design §2f): the
-            // group must be live and visible.
-            if !self.groups.contains_key(gid) || self.groups[gid].hidden {
+            // group must be a live, visible world group.
+            if !self.group_is_live(gid) {
                 return Err(DocumentError::UnknownGroup);
             }
         }
@@ -16929,9 +17840,11 @@ impl Document {
     /// rides its surface adds to it (Union — a molding), decided by the
     /// boolean engine itself on clones (a nonempty intersection means
     /// overlap). ONE undo step: the region's scaffolding, the consumed
-    /// base, and the merged result all restore together. Only a
-    /// [`FollowMePath::FaceLoop`] has a solid to merge with; an edge path
-    /// refuses [`DocumentError::UnknownObject`].
+    /// base, and the merged result all restore together. The result keeps
+    /// the base's name, tags, attributes, Smooth level and imported mark.
+    /// Only a [`FollowMePath::FaceLoop`] has a solid to merge with; an edge
+    /// path refuses [`DocumentError::UnknownObject`], and a base inside a
+    /// group refuses [`DocumentError::GroupedOperand`].
     pub fn follow_me_merged(
         &mut self,
         sketch: SketchId,
@@ -17001,9 +17914,20 @@ impl Document {
         // swept tool is fresh and contributes none).
         let preserve = base.coplanar_edge_segments();
         result.merge_coplanar_faces(&preserve);
+        // A sweep that severs the base leaves one Object per solid.
+        let mut pieces = Self::split_merged_sweep(&result).into_iter();
+        let host = pieces.next().expect("a merged result has a solid");
 
         // Everything that can fail has succeeded; one compound commit.
-        Ok(self.commit_region_object(sketch, &scaffolding, result, Some(base_id), None))
+        Ok(self.commit_region_object_owned(
+            sketch,
+            &scaffolding,
+            host,
+            pieces.collect(),
+            Some(base_id),
+            None,
+            None,
+        ))
     }
 
     /// Follow Me with a solid FACE as the profile (design §3a): sweeps the
@@ -17014,7 +17938,10 @@ impl Document {
     /// sweep whose body overlaps the solid's interior carves it (Subtract —
     /// a chamfer, a dado), one that only rides its surface adds to it
     /// (Union — a molding). The overlap question is answered by the boolean
-    /// engine itself on clones: a nonempty intersection means overlap.
+    /// engine itself on clones: a nonempty intersection means overlap. A
+    /// merged result keeps the source's name, tags, attributes, Smooth level
+    /// and imported mark; a source inside a group refuses
+    /// [`DocumentError::GroupedOperand`].
     /// `stop_len` is the partial-sweep stop, exactly as on
     /// [`Document::follow_me_to`]. Every fallible step runs before the
     /// document is touched (the strong exception guarantee).
@@ -17105,22 +18032,34 @@ impl Document {
         // contributes none (exactly `Document::boolean`'s treatment).
         let preserve = base.coplanar_edge_segments();
         result.merge_coplanar_faces(&preserve);
-        // The merged solid keeps the base's imprints, so its provenance too.
+        // The merged solid is still the base: its name and tags, and, as it
+        // keeps the base's imprints, its provenance too.
+        let (name, tags) = (base_rec.name.clone(), base_rec.tags.clone());
         let base_imported = base_rec.imported;
+        // A sweep that severs the base leaves one Object per solid.
+        let mut pieces = Self::split_merged_sweep(&result).into_iter();
+        let host = pieces.next().expect("a merged result has a solid");
+        let extras: Vec<Object> = pieces.collect();
 
         let id = self.insert_object_record(ObjectRecord {
-            object: result,
+            object: host,
             history: History::new(),
             hidden: false,
             owner: ObjectOwner::World { parent: None },
-            name: None,
-            tags: Vec::new(),
+            name,
+            tags,
             imported: base_imported,
             locked: false,
         });
+        self.carry_merged_identity(object, id);
+        let (extra_ids, extra_actions) = self.insert_merged_extra_pieces(id, extras);
+        let mut result_ids = vec![id];
+        result_ids.extend(extra_ids.iter().copied());
         self.objects[object].hidden = true;
         let reanchored = self.reevaluate_liveness_recorded(&[NodeId::Object(object)]);
-        let carried = self.carry_owned_sketches(&[object], &[id]);
+        let mut carried = self.carry_owned_sketches(&[object], &result_ids);
+        carried.extend(self.carry_smooth_level(&[object], &result_ids));
+        carried.extend(extra_actions);
         let carried_sketches: Vec<SketchId> = carried
             .iter()
             .flat_map(DocAction::touched_sketches)
@@ -17135,8 +18074,10 @@ impl Document {
         );
         self.commit_new_action();
         self.debug_validate();
+        let mut objects_touched = vec![object];
+        objects_touched.extend(result_ids);
         let mut change = DocChange {
-            objects_touched: vec![object, id],
+            objects_touched,
             sketches_touched: Vec::new(),
             groups_touched: Vec::new(),
             instances_touched: Vec::new(),
@@ -17261,8 +18202,10 @@ impl Document {
     /// # Errors
     /// As [`Document::follow_me_in_instance`], and
     /// [`DocumentError::LockedNode`] when the consumed base member carries
-    /// its own lock (OW-1); a [`DocumentError::Boolean`] when the merge
-    /// refuses.
+    /// its own lock (OW-1); [`DocumentError::GroupedOperand`] when it sits
+    /// inside one of the definition's groups; a [`DocumentError::Boolean`]
+    /// when the merge refuses. The result keeps the base's identity, as in
+    /// [`Document::follow_me_merged`].
     pub fn follow_me_merged_in_instance(
         &mut self,
         instance: InstanceId,
@@ -17338,6 +18281,11 @@ impl Document {
             .ok_or(DocumentError::UnknownObject)?;
         // The base member is consumed by the merge (OW-1).
         self.refuse_frozen_object(base_id)?;
+        // As in the world merge, a grouped base would leave its group's
+        // member list holding a consumed solid.
+        if base_rec.group_parent().is_some() {
+            return Err(DocumentError::GroupedOperand);
+        }
         let base = &base_rec.object;
         let mut result =
             merge_sweep(base, &swept, &mut self.boolean_tidy).map_err(DocumentError::Boolean)?;
@@ -17345,12 +18293,16 @@ impl Document {
         // pre-existing imprints (`Document::boolean`'s treatment).
         let preserve = base.coplanar_edge_segments();
         result.merge_coplanar_faces(&preserve);
+        // A sweep that severs the base leaves one Object per solid.
+        let mut pieces = Self::split_merged_sweep(&result).into_iter();
+        let host = pieces.next().expect("a merged result has a solid");
 
         // Everything that can fail has succeeded; one compound commit.
         Ok(self.commit_region_object_owned(
             sketch,
             &scaffolding,
-            result,
+            host,
+            pieces.collect(),
             Some(base_id),
             Some(component),
             None,
@@ -17371,7 +18323,10 @@ impl Document {
     /// Mirrors [`Document::follow_me_in_instance`]'s, with `object`/`face`
     /// in place of `sketch`/`region`: [`DocumentError::LockedNode`] for a
     /// frozen placement or shape, and, when the sweep merges, for an
-    /// `object` that carries its own lock (OW-1).
+    /// `object` that carries its own lock (OW-1). A merge on a member inside
+    /// one of the definition's groups refuses
+    /// [`DocumentError::GroupedOperand`], and its result keeps the member's
+    /// identity, as in [`Document::follow_me_face`].
     pub fn follow_me_face_in_instance(
         &mut self,
         instance: InstanceId,
@@ -17467,31 +18422,46 @@ impl Document {
         // Merge with the path's own member solid. The base follows the
         // boolean's operand rules; the swept body never enters the document.
         let base_rec = &self.objects[object];
+        if base_rec.group_parent().is_some() {
+            return Err(DocumentError::GroupedOperand);
+        }
         let base = &base_rec.object;
         let mut result =
             merge_sweep(base, &swept, &mut self.boolean_tidy).map_err(DocumentError::Boolean)?;
         let preserve = base.coplanar_edge_segments();
         result.merge_coplanar_faces(&preserve);
-        // The merged solid keeps the base's imprints, so its provenance too.
+        // The merged solid is still the base: its name and tags, and, as it
+        // keeps the base's imprints, its provenance too.
+        let (name, tags) = (base_rec.name.clone(), base_rec.tags.clone());
         let base_imported = base_rec.imported;
+        // A sweep that severs the base leaves one Object per solid.
+        let mut pieces = Self::split_merged_sweep(&result).into_iter();
+        let host = pieces.next().expect("a merged result has a solid");
+        let extras: Vec<Object> = pieces.collect();
 
         let id = self.insert_object_record(ObjectRecord {
-            object: result,
+            object: host,
             history: History::new(),
             hidden: false,
             owner: ObjectOwner::Definition {
                 def: component,
                 parent: None,
             },
-            name: None,
-            tags: Vec::new(),
+            name,
+            tags,
             imported: base_imported,
             locked: false,
         });
+        self.carry_merged_identity(object, id);
         self.objects[object].hidden = true;
         self.components[component].members.push(NodeId::Object(id));
+        let (extra_ids, extra_actions) = self.insert_merged_extra_pieces(id, extras);
+        let mut result_ids = vec![id];
+        result_ids.extend(extra_ids.iter().copied());
         let reanchored = self.reevaluate_liveness_recorded(&[NodeId::Object(object)]);
-        let carried = self.carry_owned_sketches(&[object], &[id]);
+        let mut carried = self.carry_owned_sketches(&[object], &result_ids);
+        carried.extend(self.carry_smooth_level(&[object], &result_ids));
+        carried.extend(extra_actions);
         let carried_sketches: Vec<SketchId> = carried
             .iter()
             .flat_map(DocAction::touched_sketches)
@@ -17507,8 +18477,10 @@ impl Document {
         self.commit_new_action();
         self.debug_validate();
         let instances_touched = self.placing_instances(component);
+        let mut objects_touched = vec![object];
+        objects_touched.extend(result_ids);
         let mut change = DocChange {
-            objects_touched: vec![object, id],
+            objects_touched,
             components_touched: vec![component],
             instances_touched,
             ..Default::default()
@@ -17728,19 +18700,41 @@ impl Document {
                 instance,
                 object,
                 face,
+                occurrence,
             } => {
                 // The member is definition-owned (NOT world); its loop is
                 // definition-local and rides the instance's pose into
                 // world space (design §2e). A reflected pose bakes like any
                 // other; the sweep orients from the face, not the winding.
-                let pose = self
-                    .instance_pose(*instance)
-                    .ok_or(DocumentError::UnknownInstance)?;
+                //
+                // The instance must be a WORLD instance (a definition-owned
+                // member instance's pose is in its owner's local frame), and
+                // the object must be placed by the instance's definition,
+                // directly or through nested member instances. A nested
+                // leaf rides its placement's local pose first, then the
+                // instance's. When the definition places the leaf more than
+                // once at different poses, the triple names several faces
+                // and the kernel cannot tell which one was picked: refused
+                // typed rather than sweeping around any one of them. Only
+                // shown placements count: a placement hidden by a member
+                // node or a hidden tag on its path offers no face to pick.
+                // A picked `occurrence` names the placement outright.
+                let (def, outer) = self.instance_component(*instance)?;
                 let rec = self
                     .objects
                     .get(*object)
                     .filter(|r| !r.hidden && !r.is_world())
                     .ok_or(DocumentError::UnknownObject)?;
+                let local = match occurrence {
+                    // The picked placement: the n-th of the member in the
+                    // full list, whatever its hide state.
+                    Some(n) => *self
+                        .member_placements(def, *object)
+                        .get(*n as usize)
+                        .ok_or(DocumentError::UnknownObject)?,
+                    None => self.unique_member_placement(def, *object)?,
+                };
+                let pose = local.then(&outer);
                 let f = rec
                     .object
                     .faces()
@@ -17832,6 +18826,7 @@ impl Document {
             sketch,
             scaffolding,
             object,
+            Vec::new(),
             merged_base,
             None,
             parent_group,
@@ -17850,7 +18845,78 @@ impl Document {
         scaffolding: &BTreeSet<SketchEdgeId>,
         object: Object,
     ) -> (ObjectId, DocChange) {
-        self.commit_region_object_owned(sketch, scaffolding, object, None, Some(component), None)
+        self.commit_region_object_owned(
+            sketch,
+            scaffolding,
+            object,
+            Vec::new(),
+            None,
+            Some(component),
+            None,
+        )
+    }
+
+    /// Gives a merging sweep's result `id` the attributes of the solid
+    /// `base` it consumes, as [`Document::boolean`] gives its result its
+    /// first operand's. The Smooth level is left off here: the caller
+    /// records it with [`Document::carry_smooth_level`] in the merge's own
+    /// undo entry.
+    fn carry_merged_identity(&mut self, base: ObjectId, id: ObjectId) {
+        self.copy_identity_attrs(&EntityRef::Object(base), EntityRef::Object(id));
+        self.drop_copied_smooth_level(id);
+    }
+
+    /// Splits a merging sweep's result into its discrete solids
+    /// ([`Object::split_solids`]: a cavity stays with the piece that
+    /// contains it). A sweep that severs its base (a dado through a wall)
+    /// leaves several pieces, and every solid is its own Object. The host
+    /// piece, the largest, comes first: it is the returned id and keeps
+    /// the base's attributes.
+    fn split_merged_sweep(result: &Object) -> Vec<Object> {
+        let mut pieces = result.split_solids();
+        if pieces.len() > 1 {
+            pieces.sort_by(|a, b| b.signed_volume().total_cmp(&a.signed_volume()));
+        }
+        pieces
+    }
+
+    /// Inserts the non-host pieces of a severing merge as Objects beside
+    /// `host`, with its owner, name, tags and provenance (as every
+    /// push-through piece keeps them). A definition owner lists each as a
+    /// member. Each is recorded as a [`DocAction::Generated`] follow-up of
+    /// the merge's own entry, so the whole merge stays one undo step: undo
+    /// hides them, redo shows them again.
+    fn insert_merged_extra_pieces(
+        &mut self,
+        host: ObjectId,
+        extras: Vec<Object>,
+    ) -> (Vec<ObjectId>, Vec<DocAction>) {
+        let rec = &self.objects[host];
+        let (name, tags, imported, owner) =
+            (rec.name.clone(), rec.tags.clone(), rec.imported, rec.owner);
+        let mut ids = Vec::with_capacity(extras.len());
+        let mut actions = Vec::with_capacity(extras.len());
+        for piece in extras {
+            let id = self.insert_object_record(ObjectRecord {
+                object: piece,
+                history: History::new(),
+                hidden: false,
+                owner,
+                name: name.clone(),
+                tags: tags.clone(),
+                imported,
+                locked: false,
+            });
+            if let ObjectOwner::Definition { def, .. } = owner {
+                self.components[def].members.push(NodeId::Object(id));
+            }
+            ids.push(id);
+            actions.push(DocAction::Generated {
+                result: id,
+                label: "Follow Me",
+            });
+        }
+        (ids, actions)
     }
 
     /// Consumes a region's sketch scaffolding (Model D) and inserts `object`
@@ -17863,12 +18929,16 @@ impl Document {
     /// leaves the group's `members`, which lists only live nodes, and redo
     /// puts it back) and restores the consumed scaffolding atomically; redo
     /// re-applies both. Ownership never
-    /// changes across undo/redo — only visibility does.
+    /// changes across undo/redo — only visibility does. `extras` are a
+    /// severing merge's other pieces
+    /// ([`Document::insert_merged_extra_pieces`]); empty otherwise.
+    #[allow(clippy::too_many_arguments)]
     fn commit_region_object_owned(
         &mut self,
         sketch: SketchId,
         scaffolding: &BTreeSet<SketchEdgeId>,
         object: Object,
+        extras: Vec<Object>,
         merged_base: Option<ObjectId>,
         def_owner: Option<ComponentId>,
         parent_group: Option<GroupId>,
@@ -17896,16 +18966,28 @@ impl Document {
                 parent: parent_group,
             },
         };
+        // A birth is anonymous; a merge's result is still the solid it
+        // consumed, with its name, tags and provenance.
+        let (name, tags, imported) = match merged_base {
+            Some(base) => {
+                let rec = &self.objects[base];
+                (rec.name.clone(), rec.tags.clone(), rec.imported)
+            }
+            None => (None, Vec::new(), false),
+        };
         let id = self.insert_object_record(ObjectRecord {
             object,
             history: History::new(),
             hidden: false,
             owner,
-            name: None,
-            tags: Vec::new(),
-            imported: false,
+            name,
+            tags,
+            imported,
             locked: false,
         });
+        if let Some(base) = merged_base {
+            self.carry_merged_identity(base, id);
+        }
         let mut groups_touched = Vec::new();
         let mut components_touched = Vec::new();
         let mut instances_touched = Vec::new();
@@ -17923,7 +19005,12 @@ impl Document {
             self.groups[gid].members.push(NodeId::Object(id));
             groups_touched.push(gid);
         }
-        let mut objects_touched = vec![id];
+        // A severing merge's other pieces (only a merge has any).
+        debug_assert!(extras.is_empty() || merged_base.is_some());
+        let (extra_ids, extra_actions) = self.insert_merged_extra_pieces(id, extras);
+        let mut pieces = vec![id];
+        pieces.extend(extra_ids.iter().copied());
+        let mut objects_touched = pieces.clone();
         let mut reanchored = Vec::new();
         if let Some(base) = merged_base {
             // The merged sweep consumed the path's own solid (design §3b).
@@ -17932,10 +19019,15 @@ impl Document {
             reanchored = self.reevaluate_liveness_recorded(&[NodeId::Object(base)]);
         }
 
-        let carried = match merged_base {
-            Some(base) => self.carry_owned_sketches(&[base], &[id]),
+        let mut carried = match merged_base {
+            Some(base) => {
+                let mut carried = self.carry_owned_sketches(&[base], &pieces);
+                carried.extend(self.carry_smooth_level(&[base], &pieces));
+                carried
+            }
             None => Vec::new(),
         };
+        carried.extend(extra_actions);
         let carried_sketches: Vec<SketchId> = carried
             .iter()
             .flat_map(DocAction::touched_sketches)
@@ -18298,7 +19390,12 @@ impl Document {
         // drawn but not yet extruded, not seams. Runs BEFORE the result is
         // inserted, so undo/redo of the boolean is untouched.
         let mut tidy = BooleanTidy::default();
-        let tool = self.keeping_textures(&rec_a.object, &rec_b.object, &Transform::IDENTITY);
+        let tool = self.keeping_textures(
+            &rec_a.object,
+            &rec_b.object,
+            &Transform::IDENTITY,
+            op == BooleanOp::Subtract,
+        );
         let result = Object::boolean_product_reported(
             op,
             &rec_a.object,
@@ -18419,6 +19516,24 @@ impl Document {
         if operands.len() < 2 {
             return Err(DocumentError::BooleanNeedsTwo);
         }
+        // An operand inside a group is hidden from the component's direct
+        // member list while the group still lists it; combining it here
+        // leaves that stale member behind. Refused before any mutation, as
+        // `boolean_members_through_placement` and `follow_me_merged` do.
+        if operands.iter().any(|&o| {
+            self.objects.get(o).is_some_and(|r| {
+                matches!(
+                    r.owner,
+                    ObjectOwner::World { parent: Some(_) }
+                        | ObjectOwner::Definition {
+                            parent: Some(_),
+                            ..
+                        }
+                )
+            })
+        }) {
+            return Err(DocumentError::GroupedOperand);
+        }
         self.refuse_frozen_objects(operands)?;
         self.refuse_def_frozen(component)?;
         for (i, o) in operands.iter().enumerate() {
@@ -18450,7 +19565,7 @@ impl Document {
         }
 
         let mut tidy = BooleanTidy::default();
-        let members = self.keeping_textures_of_first(&members);
+        let members = self.keeping_textures_of_first(&members, op);
         let members: Vec<&Object> = members.iter().map(|m| &**m).collect();
         let mut result = combine_all(op, &members, &mut tidy)?;
         self.boolean_tidy.absorb(&tidy, &Transform::IDENTITY);
@@ -18557,9 +19672,10 @@ impl Document {
     ///   contains it ([`Object::split_solids`]) — never split out as an
     ///   inside-out "solid", and never fusing unrelated solids either.
     ///
-    /// Both operand subtrees are hidden (tombstoned, never erased). One undo
-    /// step ([`DocAction::BooleanNodes`]) restores them and removes the result,
-    /// handle-stably.
+    /// Both operand subtrees are hidden (tombstoned, never erased). Drawing a
+    /// consumed group held is not consumed with it: it becomes free drawing.
+    /// One undo step ([`DocAction::BooleanNodes`]) restores the subtrees and
+    /// their drawing and removes the result, handle-stably.
     ///
     /// Every fallible step runs on clones before the document is touched, so
     /// any `Err` leaves the entire document untouched (the strong guarantee
@@ -18647,10 +19763,14 @@ impl Document {
         let mut tidy = BooleanTidy::default();
         let composites: Vec<Object> = leaves
             .iter()
-            .map(|l| self.compose_operand_union(l, &mut tidy))
+            .enumerate()
+            .map(|(i, l)| {
+                let cutter = i > 0 && op == BooleanOp::Subtract;
+                self.compose_operand_union(l, cutter, &mut tidy)
+            })
             .collect::<Result<_, _>>()?;
         let refs: Vec<&Object> = composites.iter().collect();
-        let refs = self.keeping_textures_of_first(&refs);
+        let refs = self.keeping_textures_of_first(&refs, op);
         let refs: Vec<&Object> = refs.iter().map(|m| &**m).collect();
         let mut result = combine_all(op, &refs, &mut tidy)?;
         self.boolean_tidy.absorb(&tidy, &Transform::IDENTITY);
@@ -18770,6 +19890,7 @@ impl Document {
         let mut carried = self.carry_owned_sketches(&consumed, &result_objects);
         // The first operand's Smooth level carries to the result.
         carried.extend(self.carry_smooth_level(&leaves[0], &result_objects));
+        carried.extend(self.release_group_drawing(&hidden_operands));
         let carried_sketches: Vec<SketchId> = carried
             .iter()
             .flat_map(DocAction::touched_sketches)
@@ -18826,25 +19947,28 @@ impl Document {
     }
 
     /// Fold one operand's leaves into a single composite volume with the
-    /// boolean engine's Union, on clones, in tree order (deterministic).
-    /// Group transforms are always baked (a group holds no pose), so members
-    /// already share the world frame and map with the identity transform.
+    /// boolean engine's Union, on clones, starting in tree order
+    /// (deterministic). A leaf that only touches the volume so far waits for
+    /// others to join first ([`combine_piecewise`]), so the order the leaves
+    /// are listed in does not decide whether they combine. Group transforms
+    /// are always baked (a group holds no pose), so members already share
+    /// the world frame and map with the identity transform.
     fn compose_operand_union(
         &self,
         leaves: &[ObjectId],
+        cutter: bool,
         tidy: &mut BooleanTidy,
     ) -> Result<Object, DocumentError> {
-        let mut iter = leaves.iter();
-        let &first = iter.next().expect("operand leaves are non-empty");
-        let mut acc = self.objects[first].object.clone();
-        for &next in iter {
-            let part =
-                self.keeping_textures(&acc, &self.objects[next].object, &Transform::IDENTITY);
-            acc =
-                Object::boolean_reported(BooleanOp::Union, &acc, &part, &Transform::IDENTITY, tidy)
-                    .map_err(DocumentError::Boolean)?;
-        }
-        Ok(acc)
+        let objects: Vec<&Object> = leaves.iter().map(|&o| &self.objects[o].object).collect();
+        // A cutter's faces will be seen from their other side, so any frame
+        // laid here is laid for that side.
+        let objects: Vec<_> = objects
+            .iter()
+            .map(|&o| self.keeping_textures(objects[0], o, &Transform::IDENTITY, cutter))
+            .collect();
+        let objects: Vec<&Object> = objects.iter().map(|o| &**o).collect();
+        let (first, rest) = objects.split_first().expect("operand leaves are non-empty");
+        combine_piecewise(BooleanOp::Union, first, rest, tidy)
     }
 
     /// A node's display label for result-group naming: its name when it has
@@ -19132,6 +20256,216 @@ impl Document {
         Ok(self.commit_push_through(object, None, result, &tidy))
     }
 
+    /// A dry run of Push/Pull: whether pushing `face` of `object` by
+    /// `distance` would die because the push goes all the way through and
+    /// makes two holes touch along a line, or because a push short of the
+    /// far side would leave a sliver joined to the solid only along lines.
+    /// Nothing changes: no history, no
+    /// recording, no id.
+    ///
+    /// Not a guess: on the path the app's push takes for this face
+    /// (no blend at or beside it, and a distance that reaches the far side,
+    /// [`Object::push_pull_overshoots`]) it runs the real
+    /// [`Object::push_through_reported`] on the stored object, which reads
+    /// `&self` and returns a new object that is dropped. The verdict is
+    /// [`PushPullError::TouchingHolesThrough`] exactly when that push dies
+    /// [`PushPullError::NonManifoldResult`] because its boolean found a
+    /// contact it cannot build (`BooleanError::DegenerateContact`) and an
+    /// existing wall edge lies on the sweep line of a vertex of the face,
+    /// away from the faces beside it (`Object::push_sweep_meets_wall_line`):
+    /// the line two touching tunnel walls would share. The verdict for every
+    /// distance at least [`Object::push_pull_reach`] (same sign) is the
+    /// same.
+    ///
+    /// Short of the far side the push sweeps the face in place. There the
+    /// verdict is [`PushPullError::NonManifoldResult`] exactly when an
+    /// existing wall edge lies on the sweep line of a vertex of the face,
+    /// away from the faces beside it, and the real sweep, run on a copy of
+    /// the stored object, dies `NonManifoldResult`: material between the
+    /// face and a hole would stay joined to the solid only along those
+    /// lines (a sliver where the shape overlapped the hole's outline before
+    /// the hole was cut). This is the only refusal a push short of the far
+    /// side answers, besides the wall offset below; any other outcome there
+    /// is `Ok(())`.
+    ///
+    /// A cylinder wall's push offsets the whole wall. Its verdict is
+    /// [`PushPullError::NonManifoldResult`] when two loops of a face the
+    /// offset reshapes would touch at a point they do not share: a moved
+    /// rim vertex on another loop's vertex or edge, or a moved rim edge
+    /// through another loop's vertex (`Object::wall_offset_meets_prepared`),
+    /// as when a tunnel grows until its rim meets a neighboring circle's
+    /// rim or the outline around it. The offset refuses that depth. For a
+    /// wall beside a blend the push offsets the solid without the blends;
+    /// there the verdict is blocked only when that push, run on a copy,
+    /// refuses. A sub-face drawn on a wall facet extrudes in place and is
+    /// not a wall offset.
+    ///
+    /// A blocked verdict always means the real push dies. The narrowing to
+    /// this cause can miss: a through push that dies for this reason in a
+    /// way the witness does not see answers its plain
+    /// [`PushPullError::NonManifoldResult`] and is refused after the click,
+    /// as before.
+    ///
+    /// `object` may be a world object or a member of a component, named by
+    /// its own id: the push is the same either way.
+    ///
+    /// The scans behind the overshoot test and the wall-line witness (every
+    /// face or edge of the object) do not depend on the distance, so they
+    /// are remembered per face and sign of the object's current state (its
+    /// [`crate::topo::ObjectStamp`]): a drag pays them once, and any edit
+    /// of the object, an undo or a redo included, makes them run again.
+    ///
+    /// # Errors
+    /// - [`PushPullError::TouchingHolesThrough`] as above.
+    /// - [`PushPullError::NonManifoldResult`] for the sliver of a push short
+    ///   of the far side, as above.
+    /// - [`PushPullError::NonManifoldResult`] for a cylinder wall offset that
+    ///   would bring two loops of a face into contact at a point they do not
+    ///   share.
+    /// - Any other refusal of the through push, unchanged (the push's own
+    ///   message stands; it is not blocked before the click).
+    ///
+    /// `Ok(())` for any other pocket, a pull that does not reach through, a
+    /// committing through push, an unknown or hidden object, a distance
+    /// that is not finite or under [`tol::POINT_MERGE`] in size (the push
+    /// answers `DistanceTooSmall`), or a blend facet (its push resizes the
+    /// blend). A face beside a blend, or whose push reaches one, is judged
+    /// on the solid without those blends, as the push itself is, and only
+    /// the refusals named above are answered. The real push still applies its
+    /// own gates (locks, frozen shapes, sessions).
+    ///
+    /// [`PushPullError::TouchingHolesThrough`]: crate::ops::PushPullError::TouchingHolesThrough
+    /// [`PushPullError::NonManifoldResult`]: crate::ops::PushPullError::NonManifoldResult
+    /// [`Object::push_pull_overshoots`]: crate::Object::push_pull_overshoots
+    /// [`Object::push_through_reported`]: crate::Object::push_through_reported
+    /// [`Object::push_pull_reach`]: crate::Object::push_pull_reach
+    pub fn push_pull_check(
+        &self,
+        object: ObjectId,
+        face: crate::ids::FaceId,
+        distance: f64,
+    ) -> Result<(), crate::ops::PushPullError> {
+        use crate::ops::PushPullError;
+        let Some(rec) = self.objects.get(object).filter(|r| !r.hidden) else {
+            return Ok(());
+        };
+        let obj = &rec.object;
+        if !obj.faces().contains_key(face) {
+            return Err(PushPullError::UnknownFace);
+        }
+        // Not a real move: the push answers `DistanceTooSmall` itself.
+        if !distance.is_finite() || distance.abs() < tol::POINT_MERGE {
+            return Ok(());
+        }
+        // The blend routing takes a facet, a face beside a blend, or a push
+        // that reaches one; only the plain push is judged here, but for a
+        // cylinder wall below.
+        let facet = obj.blend_of_face(face).is_some();
+        let plain = !facet
+            && !obj.face_borders_blend(face)
+            && (obj.is_flat_sub_face(face) || !obj.push_meets_blend(face, distance));
+        // A cylinder wall's push offsets the whole wall (a sub-face drawn on
+        // a facet extrudes in place, and a blend facet is resized). A depth
+        // at which two loops of a reshaped face would touch at a point they
+        // do not share is refused by the offset; the dry run of that one
+        // check moves nothing.
+        let wall = !facet
+            && !obj.is_flat_sub_face(face)
+            && matches!(
+                obj.faces()[face].surface,
+                Some(crate::topo::SurfaceRef::Cylinder { .. })
+            );
+        if wall
+            && self
+                .push_check_memo
+                .wall_offset_meets(object, obj, face, distance)
+        {
+            if plain {
+                return Err(PushPullError::NonManifoldResult);
+            }
+            // Beside a blend the push offsets the wall of the solid without
+            // the blends. The test above read the blended solid, so the
+            // real carry, run on a copy, confirms it; it runs only at a
+            // depth the test fires for.
+            if let Err(crate::blend::NeighborPushError::Push(PushPullError::NonManifoldResult)) =
+                obj.push_pull_with_blends(face, distance)
+            {
+                return Err(PushPullError::NonManifoldResult);
+            }
+        }
+        if !plain {
+            // A facet's push resizes its blend. Any other face is pushed on
+            // the solid without the blends, and a refusal there is the
+            // push's answer (`push_pull_near_blend`): the same two cases as
+            // below are judged on a copy of that solid.
+            if facet
+                || !self
+                    .push_check_memo
+                    .sharp_meets_wall_line(object, obj, face, distance)
+            {
+                return Ok(());
+            }
+            let Some((mut sharp, target)) = obj.sharp_for_push(face, distance) else {
+                return Ok(());
+            };
+            if !sharp.push_pull_overshoots(target, distance) {
+                return match sharp.push_pull(target, distance) {
+                    Err(PushPullError::NonManifoldResult) => Err(PushPullError::NonManifoldResult),
+                    _ => Ok(()),
+                };
+            }
+            // The carry pushes in place first, and through only when that
+            // refuses.
+            let mut tidy = BooleanTidy::default();
+            return match sharp.push_through_with_cause(target, distance, &mut tidy) {
+                Err((
+                    PushPullError::NonManifoldResult,
+                    Some(crate::ops::BooleanError::DegenerateContact),
+                )) if sharp.push_pull(target, distance).is_err() => {
+                    Err(PushPullError::TouchingHolesThrough)
+                }
+                _ => Ok(()),
+            };
+        }
+        if !self.push_check_memo.overshoots(object, obj, face, distance) {
+            // A blind push sweeps the face in place. Where an existing wall
+            // edge lies on the sweep line of one of its vertices, away from
+            // the faces beside it, the sweep can leave material between the
+            // pushed face and a hole joined to the solid only along those
+            // lines: the real sweep, run on a copy, refuses that.
+            if !self
+                .push_check_memo
+                .meets_wall_line(object, obj, face, distance)
+            {
+                return Ok(());
+            }
+            let mut copy = obj.clone();
+            let swept = if copy.is_flat_sub_face(face) {
+                copy.extrude_sub_face(face, distance)
+            } else {
+                copy.push_pull(face, distance)
+            };
+            return match swept {
+                Err(PushPullError::NonManifoldResult) => Err(PushPullError::NonManifoldResult),
+                _ => Ok(()),
+            };
+        }
+        let mut tidy = BooleanTidy::default();
+        match obj.push_through_with_cause(face, distance, &mut tidy) {
+            Ok(_) => Ok(()),
+            Err((
+                PushPullError::NonManifoldResult,
+                Some(crate::ops::BooleanError::DegenerateContact),
+            )) if self
+                .push_check_memo
+                .meets_wall_line(object, obj, face, distance) =>
+            {
+                Err(PushPullError::TouchingHolesThrough)
+            }
+            Err((e, _)) => Err(e),
+        }
+    }
+
     /// [`Document::push_pull_through`] for a member of `component`.
     ///
     /// The source member is replaced by the connected result pieces inside the
@@ -19198,7 +20532,7 @@ impl Document {
         // the definition's frame, as for every boolean between members of a
         // definition edited directly.
         self.boolean_tidy.absorb(tidy, &Transform::IDENTITY);
-        let pieces = result.split_connected_components();
+        let pieces = result.split_solids();
         // Every piece keeps the source's name and tags (wireframe faces
         // §5.6): tags are membership, and names are not unique.
         let rec = &self.objects[object];
@@ -21598,7 +22932,8 @@ impl Document {
     /// Uniformly scales the WHOLE document about the world origin (design
     /// tool-parity §3 — the Tape Measure "resize the model" flow): every
     /// world Object's geometry, every Sketch's geometry, every construction
-    /// guide, and every component instance's pose. Component DEFINITIONS
+    /// guide, every dimension and label, and every component instance's
+    /// pose. Component DEFINITIONS
     /// are never touched — an instance's shared geometry stays at its
     /// authored size; only the placing pose scales, so every instance of a
     /// definition still shows it scaled by that instance's own pose
@@ -21691,7 +23026,10 @@ impl Document {
         let instance_ids: Vec<InstanceId> = self
             .instances
             .iter()
-            .filter(|(_, rec)| !rec.hidden)
+            // World placements only: a nested instance's pose is local to
+            // its definition, which keeps its authored size — the outer
+            // placement's scaled pose already carries it.
+            .filter(|(_, rec)| !rec.hidden && rec.owner_def.is_none())
             .map(|(id, _)| id)
             .collect();
         let pre_instances: Vec<(InstanceId, Transform)> = instance_ids
@@ -21731,6 +23069,8 @@ impl Document {
         }
         self.refresh_scene_sections();
 
+        let reanchored = self.rescale_all_annotations(&scale);
+
         self.undo.push(DocAction::Rescale {
             factor,
             anchor: Point3::new(0.0, 0.0, 0.0),
@@ -21740,6 +23080,7 @@ impl Document {
             instances: pre_instances,
             axes_origin: Some(pre_axes_origin),
             section_planes: Some(pre_section_planes),
+            reanchored,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -21759,7 +23100,9 @@ impl Document {
     /// `factor` about `anchor` (docs/design/group-session.md) — the Tape
     /// Measure's in-context resize. Under a component frame every live
     /// session object and sketch scales and is dirty-marked by the
-    /// recorded action, so the close unbakes the scaled geometry into the
+    /// recorded action, and the session's world instances (nested
+    /// placements surfaced at the open or made since) compose the scale
+    /// into their poses, so the close unbakes the scaled content into the
     /// definition and every instance resizes about its own image of the
     /// anchor. Under a group frame the session's contents scale in place:
     /// leaf objects (nested member groups included) bake the transform,
@@ -21767,7 +23110,9 @@ impl Document {
     /// their authored size, only instance poses scale"), and the frame's
     /// drawing ([`Document::session_frame_sketches`], less drawing whose
     /// owner does not scale) and the guides created since the open scale
-    /// along. The world — outside
+    /// along, as do the annotations attached to any of it and, under a
+    /// component frame, to the definition's placements, and the free
+    /// ones placed since the open. The world — outside
     /// geometry, pre-session sketches, the drawing axes — is untouched.
     /// Recorded as [`DocAction::Rescale`] with the anchor and no axes
     /// snapshot.
@@ -21854,7 +23199,23 @@ impl Document {
                         sketch_ids.push(s);
                     }
                 }
-                sketch_ids.retain(|s| self.sketches.contains_key(*s) && !self.sketch_tombstoned(s));
+                // World drawing only: a sketch a mid-session component
+                // creation took into its definition (directly, or through
+                // the object or group holding it) stays at the
+                // definition's authored size, and the new instance's pose
+                // carries the resize — `group_frame_sketches`'s rule.
+                sketch_ids.retain(|s| {
+                    self.sketches.contains_key(*s)
+                        && !self.sketch_tombstoned(s)
+                        && !self.def_sketches.contains_key(s)
+                        && self
+                            .object_sketches
+                            .get(s)
+                            .is_none_or(|&o| self.objects.get(o).is_some_and(|r| r.is_world()))
+                        && self.group_sketches.get(s).is_none_or(|&g| {
+                            self.groups.get(g).is_some_and(|r| r.owner_def.is_none())
+                        })
+                });
                 (object_ids, sketch_ids, instance_ids, group_ids)
             } else {
                 let (objs, sks) = self
@@ -21874,7 +23235,8 @@ impl Document {
                         sketch_ids.push(s);
                     }
                 }
-                (object_ids, sketch_ids, Vec::new(), Vec::new())
+                let (instance_ids, group_ids) = self.component_session_nodes();
+                (object_ids, sketch_ids, instance_ids, group_ids)
             };
 
         // Guides placed while the session is open (the Tape Measure's own
@@ -21889,6 +23251,13 @@ impl Document {
             }
         }
         guide_ids.retain(|&g| self.guides.get(g).is_some_and(|r| !r.hidden));
+
+        // One placed since the open belongs to the open context, as a guide
+        // does: its free ends scale with it.
+        let session_annotations: Vec<AnnotationId> = self.undo.actions[undo_len..]
+            .iter()
+            .flat_map(DocAction::created_annotations)
+            .collect();
 
         // Snapshot every touched entity's PRE-scale state before mutating
         // anything (`rescale_document`'s posture: undo restores this
@@ -21928,6 +23297,104 @@ impl Document {
             let rec = &mut self.instances[id];
             rec.pose = rec.pose.then(&scale);
         }
+        // Dimensions and leader text on what just resized go with it: one
+        // map per node that moved, so a dimension between two of them moves
+        // both ends at once.
+        let mut maps: BTreeMap<NodeId, Transform> = object_ids
+            .iter()
+            .map(|&o| NodeId::Object(o))
+            .chain(instance_ids.iter().map(|&i| NodeId::Instance(i)))
+            .chain(group_ids.iter().map(|&g| NodeId::Group(g)))
+            .map(|n| (n, scale))
+            .collect();
+        // A definition's parts are shared by all its placements, so with
+        // more than one a detached record on a part cannot be told to be
+        // the entered placement's: it may have been left at another one.
+        // A group edit inside a component edit resizes parts of that
+        // component too, so the decision follows the innermost component
+        // frame anywhere on the stack, not only the innermost frame.
+        let placed_elsewhere = self.innermost_component_frame_at().is_some_and(|(_, s)| {
+            self.instances.iter().any(|(id, r)| {
+                id != s.instance
+                    && !r.hidden
+                    && (r.def == s.component || self.def_reaches(r.def, s.component))
+            })
+        });
+        let mut shared_parts: Vec<NodeId> = if placed_elsewhere {
+            maps.keys().copied().collect()
+        } else {
+            Vec::new()
+        };
+        match self.sessions.last().expect("stack checked non-empty") {
+            // An annotation on the open group itself is detached while the
+            // group is open, and the close re-attaches it as it stands: its
+            // end on the group must stand in its resized place by then.
+            // Inside a component edit the open group is one of its parts.
+            SessionFrame::Group(s) => {
+                maps.insert(NodeId::Group(s.group), scale);
+                if placed_elsewhere {
+                    shared_parts.push(NodeId::Group(s.group));
+                }
+            }
+            // The entered placement and the frame's groups resize with the
+            // parts on loan, and every other placement about its own image
+            // of the anchor.
+            SessionFrame::Component(s) => {
+                maps.insert(NodeId::Instance(s.instance), scale);
+                let groups = self.component_frame_owners(self.sessions.len() - 1).1;
+                maps.extend(
+                    groups
+                        .into_iter()
+                        .map(NodeId::Group)
+                        .filter(|&g| self.node_is_live(g))
+                        .map(|g| (g, scale)),
+                );
+                let local_anchor = s.pose_inv.apply_point(anchor);
+                maps.extend(
+                    self.instances
+                        .iter()
+                        .filter(|&(id, r)| {
+                            id != s.instance
+                                && !r.hidden
+                                && r.owner_def.is_none()
+                                && r.def == s.component
+                        })
+                        .map(|(id, r)| {
+                            let image = r.pose.apply_point(local_anchor);
+                            (NodeId::Instance(id), rescale_transform(factor, image))
+                        }),
+                );
+            }
+        }
+        // A free annotation placed since the open belongs to the open
+        // context, as a guide does: with every end it has on what resizes
+        // here by `scale`, or with none, it is carried whole.
+        let placed_whole: BTreeSet<AnnotationId> = session_annotations
+            .into_iter()
+            .filter(|&id| {
+                self.annotations.get(id).is_some_and(|rec| {
+                    rec.annotation
+                        .anchored_nodes()
+                        .iter()
+                        .all(|n| maps.get(n) == Some(&scale))
+                })
+            })
+            .collect();
+        // A detached one is carried too and stays detached, as in a
+        // whole-model resize: it is still drawn here, so its live ends go
+        // with what they are on. A dead end names no node in `maps` and
+        // stays where it is. One on a part shared with other placements
+        // stays where it is.
+        let reanchored = self.carry_annotations_where(
+            |rec| !rec.detached || !rec.annotation.touches_any(&shared_parts),
+            |id, annotation| {
+                if placed_whole.contains(&id) {
+                    Some(annotation.carry(&scale))
+                } else {
+                    annotation.reanchor(|n| maps.get(&n).copied())
+                }
+            },
+        );
 
         self.undo.push(DocAction::Rescale {
             factor,
@@ -21938,6 +23405,7 @@ impl Document {
             instances: pre_instances,
             axes_origin: None,
             section_planes: None,
+            reanchored,
         });
         self.commit_new_action();
         self.debug_validate();
@@ -21989,6 +23457,42 @@ impl Document {
             guides_touched: guides.iter().map(|&(g, _)| g).collect(),
             linked: Vec::new(),
         }
+    }
+
+    /// The world instances and groups the innermost COMPONENT session
+    /// holds: the definition's nested instances and member groups surfaced
+    /// at the open, plus any minted since the open (a placement, a group,
+    /// or a duplicate of either), each still live, still world-owned and
+    /// not carried off by a mid-session wrap — the nodes
+    /// `explode_scope_node` admits. A surfaced instance's world pose is
+    /// its definition-local pose composed with the session pose, and the
+    /// close unbakes a moved one, so a resize scales these poses in place.
+    fn component_session_nodes(&self) -> (Vec<InstanceId>, Vec<GroupId>) {
+        let Some(session) = self.component_session() else {
+            return (Vec::new(), Vec::new());
+        };
+        let mut instances: Vec<InstanceId> = session.surfaced_instances.clone();
+        let mut groups: Vec<GroupId> = session.surfaced_groups.clone();
+        for action in &self.undo.actions[session.undo_len_at_open..] {
+            for node in action.created_nodes() {
+                match node {
+                    NodeId::Instance(i) if !instances.contains(&i) => instances.push(i),
+                    NodeId::Group(g) if !groups.contains(&g) => groups.push(g),
+                    _ => {}
+                }
+            }
+        }
+        instances.retain(|&i| {
+            self.instances
+                .get(i)
+                .is_some_and(|r| !r.hidden && r.owner_def.is_none())
+        });
+        groups.retain(|&g| {
+            self.groups
+                .get(g)
+                .is_some_and(|r| !r.hidden && r.owner_def.is_none())
+        });
+        (instances, groups)
     }
 
     /// The live object-owned sketches of `objects`, in first-listing order,
@@ -22364,7 +23868,8 @@ impl Document {
         let instance = self.insert_instance_record(InstanceRecord {
             def: component,
             pose: Transform::IDENTITY,
-            parent,
+            // Not into a group the fold takes (see `splice_fold_in_parent`).
+            parent: parent.filter(|pg| !folded_groups.contains(pg)),
             owner_def,
             hidden: false,
             name: None,
@@ -22372,7 +23877,7 @@ impl Document {
             material: None,
         });
         match (parent, owner_def) {
-            (Some(pg), _) => self.splice_in_parent(pg, members, NodeId::Instance(instance)),
+            (Some(pg), _) => self.splice_fold_in_parent(pg, members, instance, &folded_groups),
             (None, Some(d)) => self.splice_in_def(d, members, NodeId::Instance(instance)),
             (None, None) => {}
         }
@@ -22695,11 +24200,24 @@ impl Document {
                 before.0,
                 "a wrap changed {node:?}'s effective lock"
             );
-            let after = self.debug_node_points(NodeId::Instance(fold.instance));
-            assert!(
-                same_point_set(&before.1, &after, tol::POINT_MERGE),
-                "a wrap moved {node:?}'s geometry"
-            );
+            // A membership cycle has no honest point set on either side,
+            // so there is nothing to compare. Only a test that rewrote group
+            // links in memory can hold one (a load cuts a file's own), so
+            // the skip is allowed there and nowhere else.
+            match (
+                &before.1,
+                self.debug_node_points(NodeId::Instance(fold.instance)),
+            ) {
+                (Some(b), Some(after)) => assert!(
+                    same_point_set(b, &after, tol::POINT_MERGE),
+                    "a wrap moved {node:?}'s geometry"
+                ),
+                _ => assert!(
+                    self.group_links_set_for_test,
+                    "the wrap's geometry check met a membership cycle \
+                     in a document no test rewrote"
+                ),
+            }
         }
         let action = DocAction::WrappedLinked {
             def: fold.component,
@@ -22722,10 +24240,34 @@ impl Document {
     /// Every vertex of every live Object `node` renders, in `node`'s own
     /// frame (through placements' poses), for the wrap's debug check.
     #[cfg(any(debug_assertions, test))]
-    fn debug_node_points(&self, node: NodeId) -> Vec<Point3> {
+    fn debug_node_points(&self, node: NodeId) -> Option<Vec<Point3>> {
+        // A group (or a definition) met again while still inside itself is
+        // a membership cycle (malformed data built in memory; a load cuts
+        // the file's own): no honest point set to compare, and the walk
+        // would not end, so it answers `None`. A group or definition reached
+        // along two different paths (two placements of one definition) is
+        // walked each time, as the rendering does.
+        enum Step {
+            Visit(NodeId, Transform),
+            LeaveGroup(GroupId),
+            LeaveDef(ComponentId),
+        }
         let mut out = Vec::new();
-        let mut stack = vec![(node, Transform::IDENTITY)];
-        while let Some((n, xf)) = stack.pop() {
+        let mut on_path_groups: BTreeSet<GroupId> = BTreeSet::new();
+        let mut on_path_defs: BTreeSet<ComponentId> = BTreeSet::new();
+        let mut stack = vec![Step::Visit(node, Transform::IDENTITY)];
+        while let Some(step) = stack.pop() {
+            let (n, xf) = match step {
+                Step::Visit(n, xf) => (n, xf),
+                Step::LeaveGroup(g) => {
+                    on_path_groups.remove(&g);
+                    continue;
+                }
+                Step::LeaveDef(c) => {
+                    on_path_defs.remove(&c);
+                    continue;
+                }
+            };
             if !self.node_live(n) {
                 continue;
             }
@@ -22738,18 +24280,26 @@ impl Document {
                         .map(|v| xf.apply_point(v.position)),
                 ),
                 NodeId::Group(g) => {
-                    stack.extend(self.groups[g].members.iter().map(|&m| (m, xf)));
+                    if !on_path_groups.insert(g) {
+                        return None;
+                    }
+                    stack.push(Step::LeaveGroup(g));
+                    stack.extend(self.groups[g].members.iter().map(|&m| Step::Visit(m, xf)));
                 }
                 NodeId::Instance(i) => {
                     let rec = &self.instances[i];
                     let inner = rec.pose.then(&xf);
                     if let Some(c) = self.components.get(rec.def) {
-                        stack.extend(c.members.iter().map(|&m| (m, inner)));
+                        if !on_path_defs.insert(rec.def) {
+                            return None;
+                        }
+                        stack.push(Step::LeaveDef(rec.def));
+                        stack.extend(c.members.iter().map(|&m| Step::Visit(m, inner)));
                     }
                 }
             }
         }
-        out
+        Some(out)
     }
 
     /// The loader's hoist (OW-1): every lock a root member of a linked set
@@ -22925,16 +24475,8 @@ impl Document {
 
     /// [`Document::wrap_growth`] as a refusal against the placement bound.
     fn refuse_wrap_growth(&self, roots: &[NodeId], copies: usize) -> Result<(), DocumentError> {
-        let delta = self
-            .wrap_growth(roots, copies, &mut BTreeMap::new())
-            .saturating_mul(self.session_fold_multiplier());
-        if delta > 0
-            && self
-                .expanded_total()
-                .saturating_add(self.expanded_on_loan())
-                .saturating_add(delta)
-                > MAX_EXPANDED_PLACEMENTS
-        {
+        let delta = self.wrap_growth(roots, copies, &mut BTreeMap::new());
+        if delta > 0 && self.post_close_exceeds(delta) {
             return Err(DocumentError::ComponentExpansionExceeded);
         }
         Ok(())
@@ -23534,19 +25076,11 @@ impl Document {
         pose.inverse().map_err(DocumentError::Transform)?;
         // The width bound: every placement adds the definition's full
         // expansion to what the document renders — and a MID-SESSION
-        // placement folds into the open definition at close, so it will
-        // render once per placement of every open frame (the product), not
-        // once. Measure against the on-loan content too, which
-        // `expanded_total` cannot see while the session holds it.
-        let delta = self
-            .def_placement_count(component)
-            .saturating_mul(self.session_fold_multiplier());
-        if self
-            .expanded_total()
-            .saturating_add(self.expanded_on_loan())
-            .saturating_add(delta)
-            > MAX_EXPANDED_PLACEMENTS
-        {
+        // placement folds into the open definition at close, so it renders
+        // once per render of that definition in the document every close
+        // leaves behind (`post_close_exceeds`, the measure the close's
+        // backstop and the loader share).
+        if self.post_close_exceeds(self.def_placement_count(component)) {
             return Err(DocumentError::ComponentExpansionExceeded);
         }
 
@@ -25570,6 +27104,85 @@ impl Document {
         group_copies: &mut BTreeMap<GroupId, GroupId>,
         copied: &mut Vec<(EntityRef, EntityRef)>,
     ) -> GroupId {
+        // Explicit frame stack (a hierarchy of any depth must not overflow
+        // the call stack); same order as the recursive walk: a group's copy
+        // is made before its members', members in order.
+        struct Frame {
+            gid: GroupId,
+            src_members: std::vec::IntoIter<NodeId>,
+            members: Vec<NodeId>,
+        }
+        let mut budget = self.walk_budget();
+        budget.spend(src);
+        let (gid, src_members) =
+            self.unique_copy_group_open(src, new_def, parent, group_copies, copied);
+        let mut frames = vec![Frame {
+            gid,
+            members: Vec::with_capacity(src_members.len()),
+            src_members: src_members.into_iter(),
+        }];
+        loop {
+            let top = frames.last_mut().expect("frame");
+            let gid = top.gid;
+            let Some(m) = top.src_members.next() else {
+                let done = frames.pop().expect("frame");
+                self.groups[done.gid].members = done.members;
+                match frames.last_mut() {
+                    Some(p) => p.members.push(NodeId::Group(done.gid)),
+                    None => return done.gid,
+                }
+                continue;
+            };
+            match m {
+                NodeId::Object(o) => {
+                    if self.objects.get(o).is_none_or(|r| r.hidden) {
+                        continue;
+                    }
+                    let id = self.unique_copy_object(o, new_def, Some(gid), copied);
+                    member_copies.insert(o, id);
+                    frames
+                        .last_mut()
+                        .expect("frame")
+                        .members
+                        .push(NodeId::Object(id));
+                }
+                NodeId::Group(g) => {
+                    if self.groups.get(g).is_none_or(|r| r.hidden) || !budget.spend(g) {
+                        continue;
+                    }
+                    let (child, child_members) =
+                        self.unique_copy_group_open(g, new_def, Some(gid), group_copies, copied);
+                    frames.push(Frame {
+                        gid: child,
+                        members: Vec::with_capacity(child_members.len()),
+                        src_members: child_members.into_iter(),
+                    });
+                }
+                NodeId::Instance(i) => {
+                    if self.instances.get(i).is_none_or(|r| r.hidden) {
+                        continue;
+                    }
+                    let child = self.unique_copy_instance(i, new_def, Some(gid), copied);
+                    frames
+                        .last_mut()
+                        .expect("frame")
+                        .members
+                        .push(NodeId::Instance(child));
+                }
+            }
+        }
+    }
+
+    /// Inserts the copy of member group `src` (no members yet) and returns
+    /// it with the source's member list.
+    fn unique_copy_group_open(
+        &mut self,
+        src: GroupId,
+        new_def: ComponentId,
+        parent: Option<GroupId>,
+        group_copies: &mut BTreeMap<GroupId, GroupId>,
+        copied: &mut Vec<(EntityRef, EntityRef)>,
+    ) -> (GroupId, Vec<NodeId>) {
         let (name, tags, src_members, locked) = {
             let rec = &self.groups[src];
             (
@@ -25597,42 +27210,7 @@ impl Document {
         }
         group_copies.insert(src, gid);
         copied.push((EntityRef::Group(gid), EntityRef::Group(src)));
-        let mut members: Vec<NodeId> = Vec::with_capacity(src_members.len());
-        for m in src_members {
-            match m {
-                NodeId::Object(o) => {
-                    if self.objects.get(o).is_none_or(|r| r.hidden) {
-                        continue;
-                    }
-                    let id = self.unique_copy_object(o, new_def, Some(gid), copied);
-                    member_copies.insert(o, id);
-                    members.push(NodeId::Object(id));
-                }
-                NodeId::Group(g) => {
-                    if self.groups.get(g).is_none_or(|r| r.hidden) {
-                        continue;
-                    }
-                    let child = self.unique_copy_group(
-                        g,
-                        new_def,
-                        Some(gid),
-                        member_copies,
-                        group_copies,
-                        copied,
-                    );
-                    members.push(NodeId::Group(child));
-                }
-                NodeId::Instance(i) => {
-                    if self.instances.get(i).is_none_or(|r| r.hidden) {
-                        continue;
-                    }
-                    let child = self.unique_copy_instance(i, new_def, Some(gid), copied);
-                    members.push(NodeId::Instance(child));
-                }
-            }
-        }
-        self.groups[gid].members = members;
-        gid
+        (gid, src_members)
     }
 
     /// Copy one def-owned member Object into `new_def` for
@@ -25683,27 +27261,28 @@ impl Document {
     /// touched.
     fn set_def_subtree_hidden(&mut self, def: ComponentId, hidden: bool) {
         fn walk(doc: &mut Document, node: NodeId, hidden: bool) {
-            match node {
-                NodeId::Object(o) => {
-                    if let Some(rec) = doc.objects.get_mut(o) {
-                        rec.hidden = hidden;
-                    }
-                }
-                NodeId::Instance(i) => {
-                    if let Some(rec) = doc.instances.get_mut(i) {
-                        rec.hidden = hidden;
-                    }
-                }
-                NodeId::Group(g) => {
-                    let members = match doc.groups.get_mut(g) {
-                        Some(rec) => {
+            // Explicit stack: a flag flip, so order is immaterial.
+            let mut budget = doc.walk_budget();
+            let mut stack = vec![node];
+            while let Some(node) = stack.pop() {
+                match node {
+                    NodeId::Object(o) => {
+                        if let Some(rec) = doc.objects.get_mut(o) {
                             rec.hidden = hidden;
-                            rec.members.clone()
                         }
-                        None => return,
-                    };
-                    for m in members {
-                        walk(doc, m, hidden);
+                    }
+                    NodeId::Instance(i) => {
+                        if let Some(rec) = doc.instances.get_mut(i) {
+                            rec.hidden = hidden;
+                        }
+                    }
+                    NodeId::Group(g) => {
+                        if let Some(rec) = doc.groups.get_mut(g) {
+                            rec.hidden = hidden;
+                            if budget.spend(g) {
+                                stack.extend(rec.members.iter().copied());
+                            }
+                        }
                     }
                 }
             }
@@ -25782,29 +27361,34 @@ impl Document {
         member_copies: &mut BTreeMap<ObjectId, ObjectId>,
         group_copies: &mut BTreeMap<GroupId, GroupId>,
     ) -> Result<GroupId, DocumentError> {
-        let (name, tags, src_members) = {
-            let rec = &self.groups[src];
-            (rec.name.clone(), rec.tags.clone(), rec.members.clone())
-        };
-        // A member group's own lock is carried onto its copy (OW-1).
-        let locked = self.groups[src].locked;
-        let gid = self.insert_group_record(GroupRecord {
-            members: Vec::new(),
-            parent,
-            owner_def: None,
-            hidden: false,
-            name,
-            tags,
-            locked,
-        });
-        self.copy_attrs(&EntityRef::Group(src), EntityRef::Group(gid));
-        if self.user_hidden_groups.contains(&src) {
-            self.user_hidden_groups.insert(gid);
+        // Explicit frame stack (a hierarchy of any depth must not overflow
+        // the call stack); same order as the recursive walk.
+        struct Frame {
+            gid: GroupId,
+            src_members: std::vec::IntoIter<NodeId>,
+            members: Vec<NodeId>,
         }
-        group_copies.insert(src, gid);
-        created_groups.push(gid);
-        let mut members: Vec<NodeId> = Vec::with_capacity(src_members.len());
-        for m in src_members {
+        let mut budget = self.walk_budget();
+        budget.spend(src);
+        let (gid, src_members) =
+            self.explode_copy_group_open(src, parent, created_groups, group_copies);
+        let mut frames = vec![Frame {
+            gid,
+            members: Vec::with_capacity(src_members.len()),
+            src_members: src_members.into_iter(),
+        }];
+        loop {
+            let top = frames.last_mut().expect("frame");
+            let gid = top.gid;
+            let Some(m) = top.src_members.next() else {
+                let done = frames.pop().expect("frame");
+                self.groups[done.gid].members = done.members;
+                match frames.last_mut() {
+                    Some(p) => p.members.push(NodeId::Group(done.gid)),
+                    None => return Ok(done.gid),
+                }
+                continue;
+            };
             match m {
                 NodeId::Object(o) => {
                     let Some(rec) = self.objects.get(o).filter(|r| !r.hidden) else {
@@ -25829,23 +27413,23 @@ impl Document {
                     self.copy_attrs(&EntityRef::Object(o), EntityRef::Object(id));
                     member_copies.insert(o, id);
                     created.push(id);
-                    members.push(NodeId::Object(id));
+                    frames
+                        .last_mut()
+                        .expect("frame")
+                        .members
+                        .push(NodeId::Object(id));
                 }
                 NodeId::Group(g) => {
-                    if self.groups.get(g).is_none_or(|r| r.hidden) {
+                    if self.groups.get(g).is_none_or(|r| r.hidden) || !budget.spend(g) {
                         continue;
                     }
-                    let child = self.explode_copy_group(
-                        g,
-                        outer,
-                        Some(gid),
-                        created,
-                        created_groups,
-                        created_instances,
-                        member_copies,
-                        group_copies,
-                    )?;
-                    members.push(NodeId::Group(child));
+                    let (child, child_members) =
+                        self.explode_copy_group_open(g, Some(gid), created_groups, group_copies);
+                    frames.push(Frame {
+                        gid: child,
+                        members: Vec::with_capacity(child_members.len()),
+                        src_members: child_members.into_iter(),
+                    });
                 }
                 NodeId::Instance(i) => {
                     if self.instances.get(i).is_none_or(|r| r.hidden) {
@@ -25853,12 +27437,47 @@ impl Document {
                     }
                     let child = self.explode_copy_instance(i, outer, Some(gid));
                     created_instances.push(child);
-                    members.push(NodeId::Instance(child));
+                    frames
+                        .last_mut()
+                        .expect("frame")
+                        .members
+                        .push(NodeId::Instance(child));
                 }
             }
         }
-        self.groups[gid].members = members;
-        Ok(gid)
+    }
+
+    /// Inserts the copy of member group `src` (no members yet) and returns
+    /// it with the source's member list.
+    fn explode_copy_group_open(
+        &mut self,
+        src: GroupId,
+        parent: Option<GroupId>,
+        created_groups: &mut Vec<GroupId>,
+        group_copies: &mut BTreeMap<GroupId, GroupId>,
+    ) -> (GroupId, Vec<NodeId>) {
+        let (name, tags, src_members) = {
+            let rec = &self.groups[src];
+            (rec.name.clone(), rec.tags.clone(), rec.members.clone())
+        };
+        // A member group's own lock is carried onto its copy (OW-1).
+        let locked = self.groups[src].locked;
+        let gid = self.insert_group_record(GroupRecord {
+            members: Vec::new(),
+            parent,
+            owner_def: None,
+            hidden: false,
+            name,
+            tags,
+            locked,
+        });
+        self.copy_attrs(&EntityRef::Group(src), EntityRef::Group(gid));
+        if self.user_hidden_groups.contains(&src) {
+            self.user_hidden_groups.insert(gid);
+        }
+        group_copies.insert(src, gid);
+        created_groups.push(gid);
+        (gid, src_members)
     }
 
     /// Detach one instance onto its **own private copy** of the definition
@@ -26180,7 +27799,13 @@ impl Document {
                 });
             }
             let mut parent = self.instances[path[k]].parent;
+            // A parent cycle (malformed data) ends the climb.
+            let mut steps = 0usize;
             while let Some(g) = parent {
+                steps += 1;
+                if steps > self.groups.len() {
+                    break;
+                }
                 if self.groups[g].locked {
                     return Err(DocumentError::LockedNode {
                         node: NodeId::Group(g),
@@ -26641,6 +28266,12 @@ impl Document {
     /// same set the close folds back into the definition. World
     /// coordinates; a renderer maps them through the inverse session pose
     /// ([`Document::def_rendered_sketches`]).
+    ///
+    /// The frame's single owner of its drawing: the list (here), the scope
+    /// ([`Document::explode_frame_scope_at`], and through it every scope
+    /// gate and [`Document::sketch_effective_frame`]) and the close's
+    /// fold-in (`exit_explode_session`) all read this one function, so
+    /// they cannot disagree.
     fn frame_sketches(&self, k: usize) -> Vec<SketchId> {
         let SessionFrame::Component(sess) = &self.sessions[k] else {
             return Vec::new();
@@ -26681,16 +28312,34 @@ impl Document {
             }
         }
         // A FRESH sketch (minted, no gesture recorded yet) has no recorded
-        // provenance and belongs to the innermost frame by construction —
-        // the same rule `explode_session_scope` applies.
-        if next_open == self.undo.actions.len() {
-            for &s in &self.fresh_sketches {
+        // provenance; its mint mark stands in for one. It is this frame's
+        // when it was minted while this frame was the innermost component
+        // edit: marked at or after this open and before the next component
+        // frame's open, the span the action walk above reads. One minted
+        // before the open is world drawing the edit never made, filled or
+        // not, and stays out of the list, the scope and the fold-in alike.
+        let deeper_open = self.sessions[k + 1..].iter().find_map(|f| match f {
+            SessionFrame::Component(deeper) => Some(deeper.undo_len_at_open),
+            SessionFrame::Group(_) => None,
+        });
+        for &s in &self.fresh_sketches {
+            let minted_here = self.fresh_sketch_frames.get(&s).is_some_and(|&open| {
+                open >= sess.undo_len_at_open && deeper_open.is_none_or(|d| open < d)
+            });
+            if minted_here {
                 push(&mut out, s);
             }
         }
         for (&s, owner) in &self.object_sketches {
             if frame_objects.contains(owner) {
                 push(&mut out, s);
+            }
+        }
+        for action in &self.undo.actions[from..next_open] {
+            for (s, o) in action.freed_from_objects() {
+                if frame_objects.contains(&o) && !self.object_sketches.contains_key(&s) {
+                    push(&mut out, s);
+                }
             }
         }
         out
@@ -27311,7 +28960,18 @@ impl Document {
                     .map_err(DocumentError::Transform)?;
             }
         }
+        // Likewise every sketch of the definition: a pose that would carry
+        // one to a value that is not finite refuses the open.
+        for &s in &sketches {
+            self.sketches[s]
+                .clone()
+                .apply_transform(&pose)
+                .map_err(DocumentError::Transform)?;
+        }
 
+        // The bake inverts the pose: a pose that cannot be inverted
+        // (a huge translation under a small scale) refuses the open here.
+        pose.inverse().map_err(DocumentError::Transform)?;
         let mut session = self.bake_explode_session(
             instance,
             component,
@@ -27322,6 +28982,32 @@ impl Document {
             surfaced_groups,
             surfaced_instances,
         );
+
+        // A mint mark at or past this boundary names a frame whose open was
+        // undone; this open clears the redo that could have rebuilt it, so
+        // that frame is gone for good and this frame, opening at the same
+        // boundary, must not take in what it minted. The sketch was minted
+        // inside the enclosing component edit, if one is open, and is that
+        // edit's drawing; otherwise it is plain world drawing. A redo of
+        // the undone open keeps the marks, and its close folds in what the
+        // original close did.
+        let open_at = self.undo.actions.len() + 1;
+        let enclosing = self.sessions.iter().rev().find_map(|f| match f {
+            SessionFrame::Component(sess) => Some(sess.undo_len_at_open),
+            SessionFrame::Group(_) => None,
+        });
+        self.fresh_sketch_frames.retain(|_, f| {
+            if *f < open_at {
+                return true;
+            }
+            match enclosing {
+                Some(outer) => {
+                    *f = outer;
+                    true
+                }
+                None => false,
+            }
+        });
 
         self.undo.push(DocAction::SessionOpened {
             instance,
@@ -27411,16 +29097,43 @@ impl Document {
                 .check_transform(&session.pose_inv)
                 .map_err(DocumentError::Transform)?;
         }
+        // The frame's drawing unbakes through the same pose, and a drawing
+        // far from the origin can overflow it: checked on a copy so the
+        // close never reaches the infallible bake below with one.
+        let dirty_sketches: BTreeSet<SketchId> = self.undo.actions[session.undo_len_at_open..]
+            .iter()
+            .flat_map(DocAction::touched_sketches)
+            .collect();
+        let frame_drawing = self.frame_sketches(self.sessions.len() - 1);
+        for s in frame_drawing {
+            let bakes = if session.sketches.contains(&s) {
+                dirty_sketches.contains(&s) || !session.pristine_sketches.contains_key(&s)
+            } else {
+                !self.def_sketches.contains_key(&s)
+            };
+            if bakes {
+                self.sketches[s]
+                    .clone()
+                    .apply_transform(&session.pose_inv)
+                    .map_err(DocumentError::Transform)?;
+            }
+        }
         Ok(())
     }
 
     fn exit_explode_session(&mut self) -> (DocChange, DocAction) {
+        // The frame's drawing, read while the frame is still on the stack:
+        // the one set its list and its scope read too
+        // ([`Document::frame_sketches`]), so the close folds in exactly
+        // what the frame showed and gated.
+        let frame_drawing: Vec<SketchId> = match self.sessions.len().checked_sub(1) {
+            Some(k) => self.frame_sketches(k),
+            None => Vec::new(),
+        };
+        let frame_drawing_set: BTreeSet<SketchId> = frame_drawing.iter().copied().collect();
         let Some(SessionFrame::Component(session)) = self.sessions.pop() else {
             panic!("exit_explode_session called with no component session innermost — caller bug");
         };
-        // The close gate counts the drawing this close keeps from a pure
-        // reading taken before anything moves; the two must agree.
-        let predicted_sketches = cfg!(debug_assertions).then(|| self.close_fold_sketches(&session));
 
         // Dirty-tracking walk (docs/design/explode-session-prototype.md):
         // every ObjectId/SketchId an intra-session action touched, plus
@@ -27429,15 +29142,13 @@ impl Document {
         let mut dirty_objects: BTreeSet<ObjectId> = BTreeSet::new();
         let mut dirty_sketches: BTreeSet<SketchId> = BTreeSet::new();
         let mut created_objects: Vec<ObjectId> = Vec::new();
-        let mut created_sketches: Vec<SketchId> = Vec::new();
         let mut created_groups: Vec<GroupId> = Vec::new();
         let mut created_instances: Vec<InstanceId> = Vec::new();
         for action in &self.undo.actions[session.undo_len_at_open..] {
             dirty_objects.extend(action.touched_objects());
             dirty_sketches.extend(action.touched_sketches());
-            let (co, cs) = action.created_objects_and_sketches();
+            let (co, _) = action.created_objects_and_sketches();
             created_objects.extend(co);
-            created_sketches.extend(cs);
             for node in action.created_nodes() {
                 match node {
                     NodeId::Group(g) => created_groups.push(g),
@@ -27599,8 +29310,11 @@ impl Document {
         // an object does (a def-owned sketch is not listed anywhere but
         // `def_sketches`), so a deleted one simply stays out of
         // `def_sketches` — nothing further to remove.
+        // Only those still in the frame's drawing: a deleted one, one that
+        // left with a wrapped member, or one an outside owner now holds is
+        // not (and stays where it is).
         for &s in &session.sketches {
-            if self.sketch_tombstoned(&s) || self.sketch_left_session(s, session.component) {
+            if !frame_drawing_set.contains(&s) {
                 continue;
             }
             // Same no-snapshot rule as the member loop above.
@@ -27648,50 +29362,16 @@ impl Document {
             }
             folded_objects.push(o);
         }
-        // Every live sketch owned by an object now in the definition folds
-        // in with its owner, whichever action made it (a duplicate's copies,
-        // a boolean result's carried drawing, a pushed face's ridden part):
-        // an object-owned sketch lives in its owner's frame.
-        let owned_by_members: Vec<SketchId> = self
-            .object_sketches
-            .iter()
-            .filter(|&(s, &o)| {
-                !self.sketch_tombstoned(s)
-                    && self.object_owner_component(o) == Some(session.component)
-                    && !self.def_sketches.contains_key(s)
-            })
-            .map(|(&s, _)| s)
-            .collect();
-        for s in owned_by_members {
-            if !created_sketches.contains(&s) {
-                created_sketches.push(s);
-            }
-        }
-        for s in created_sketches {
-            let is_new_world_sketch =
-                !self.sketch_tombstoned(&s) && !self.def_sketches.contains_key(&s);
-            if !is_new_world_sketch {
-                continue;
-            }
-            // The same rule from the other side: a sketch created mid-session
-            // but owned by an object that is NOT in the definition — a loose
-            // line drafted on an outside object's face, which the draft gave
-            // to that object — stays with its world owner, where it was drawn.
-            // Folding it would list a world object's sketch in the definition
-            // (and move it through the inverse pose): a file the loader
-            // refuses (KB-44).
-            if self
-                .object_sketches
-                .get(&s)
-                .is_some_and(|&o| self.object_owner_component(o) != Some(session.component))
-            {
-                continue;
-            }
-            // And so does one held by a group that is not in the definition:
-            // an outside group's drawing, copied or detached mid-session.
-            if self.group_sketches.get(&s).is_some_and(|&g| {
-                !created_groups.contains(&g) && self.groups[g].owner_def != Some(session.component)
-            }) {
+        // The rest of the frame's drawing folds in: drawing created since
+        // the open, drawing owned by the frame's Objects (a duplicate's
+        // copies, a boolean result's carried drawing, a pushed face's
+        // ridden part) and drawing freed from them. Drawing an outside
+        // Object owns or an outside group holds is not in the set and stays
+        // with that owner, where it was drawn (KB-44: folding it would list
+        // a world owner's drawing in the definition, a file the loader
+        // refuses).
+        for s in frame_drawing {
+            if self.def_sketches.contains_key(&s) {
                 continue;
             }
             self.sketches[s].apply_transform(&session.pose_inv).expect(
@@ -27700,17 +29380,17 @@ impl Document {
             self.def_sketches.insert(s, session.component);
             folded_sketches.push(s);
         }
-        if let Some(predicted) = predicted_sketches {
-            let kept: BTreeSet<SketchId> = restored_sketches
+        // The close gate counted `frame_sketches`; the close keeps exactly
+        // that set.
+        debug_assert_eq!(
+            restored_sketches
                 .iter()
                 .chain(&folded_sketches)
                 .copied()
-                .collect();
-            debug_assert_eq!(
-                kept, predicted,
-                "the close gate's reading of the drawing a close keeps"
-            );
-        }
+                .collect::<BTreeSet<SketchId>>(),
+            frame_drawing_set,
+            "the close gate's reading of the drawing a close keeps"
+        );
 
         // Groups made and instances PLACED during the session nest into the
         // definition — SketchUp's "what you build while editing goes into
@@ -27771,10 +29451,19 @@ impl Document {
         // hidden definition. It stays, empty, for the same reason
         // `delete_definition` refuses (`DefinitionNestedInDefinition`) —
         // the close cannot refuse, so it keeps the definition instead.
-        let holds_drawing = self
-            .def_sketches
-            .of(session.component)
-            .any(|s| !self.hidden_sketches.contains(&s) && self.sketches.contains_key(s));
+        // `sketch_tombstoned`, not `hidden_sketches` alone: a drawing owned
+        // by a member deleted earlier (`delete_def_member`) keeps its
+        // `def_sketches` row but died with its owner.
+        // A sketch with no edges is no drawing: a fresh sketch minted in
+        // the edit and never drawn into folds in with the frame's set but
+        // keeps nothing alive.
+        let holds_drawing = self.def_sketches.of(session.component).any(|s| {
+            !self.sketch_tombstoned(&s)
+                && self
+                    .sketches
+                    .get(s)
+                    .is_some_and(|sk| !sk.edges().is_empty())
+        });
         let nested_in_live_def = self.instances.iter().any(|(_, r)| {
             !r.hidden
                 && r.def == session.component
@@ -27795,7 +29484,6 @@ impl Document {
         let outer_placements = self.placing_instances(session.component);
         let mut emptied_instances: Vec<InstanceId> = Vec::new();
         let mut emptied_parent_members: Vec<(GroupId, Vec<NodeId>)> = Vec::new();
-        let mut reanchored: Vec<AnnotationReanchor> = Vec::new();
         if emptied {
             self.components[session.component].hidden = true;
             emptied_instances = self
@@ -27820,13 +29508,6 @@ impl Document {
             for &i in &emptied_instances {
                 self.instances[i].hidden = true;
             }
-            // An annotation anchored to a sibling detaches with it, exactly
-            // as it would under `delete_node`.
-            let hidden_nodes: Vec<NodeId> = emptied_instances
-                .iter()
-                .map(|&i| NodeId::Instance(i))
-                .collect();
-            reanchored = self.reevaluate_liveness_recorded(&hidden_nodes);
         } else {
             for &i in &session.hidden_instances {
                 self.instances[i].hidden = false;
@@ -27847,6 +29528,43 @@ impl Document {
         } else {
             self.hoist_linked_root_locks_of(&[session.component])
         };
+        // Every node the close takes out of the world: session members,
+        // surfaced and folded nodes (now definition-owned), and on an
+        // emptied close the deleted placements, the entered one included.
+        // An annotation anchored to one detaches here, as it does when
+        // `make_component` folds a node; undo replays the record verbatim.
+        // Only nodes that are no longer live are listed, so this can detach
+        // but never reattach.
+        let mut left_world: Vec<NodeId> = session
+            .members
+            .iter()
+            .chain(folded_objects.iter())
+            .map(|&o| NodeId::Object(o))
+            .chain(
+                session
+                    .surfaced_groups
+                    .iter()
+                    .chain(folded_groups.iter())
+                    .map(|&g| NodeId::Group(g)),
+            )
+            .chain(
+                session
+                    .surfaced_instances
+                    .iter()
+                    .chain(folded_instances.iter())
+                    .map(|&i| NodeId::Instance(i)),
+            )
+            .collect();
+        if emptied {
+            left_world.extend(
+                emptied_instances
+                    .iter()
+                    .chain(session.hidden_instances.iter())
+                    .map(|&i| NodeId::Instance(i)),
+            );
+        }
+        left_world.retain(|&n| !self.node_is_live(n));
+        let reanchored = self.reevaluate_liveness_recorded(&left_world);
 
         let mut change = DocChange {
             objects_touched: session
@@ -27961,92 +29679,6 @@ impl Document {
         )
     }
 
-    /// The sketches the definition holds once `session` closes, read before
-    /// anything moves: the borrowed sketches it restores and the drawing it
-    /// folds in, by the rules [`Document::exit_explode_session`] applies
-    /// after it has re-owned the session's Objects and groups. The close
-    /// gate counts these, so a sketch the close leaves in the world (a fresh
-    /// one no gesture recorded) is not counted against the definition.
-    /// Pure.
-    fn close_fold_sketches(&self, session: &ExplodeSession) -> BTreeSet<SketchId> {
-        let comp = session.component;
-        let mut created_objects: Vec<ObjectId> = Vec::new();
-        let mut created_sketches: Vec<SketchId> = Vec::new();
-        let mut created_groups: BTreeSet<GroupId> = BTreeSet::new();
-        for action in &self.undo.actions[session.undo_len_at_open..] {
-            let (co, cs) = action.created_objects_and_sketches();
-            created_objects.extend(co);
-            created_sketches.extend(cs);
-            for node in action.created_nodes() {
-                if let NodeId::Group(g) = node {
-                    created_groups.insert(g);
-                }
-            }
-        }
-        // The Objects the definition holds after the close: those it owns
-        // now, the live members it gets back, and the live world creations
-        // it folds in.
-        let mut objects: BTreeSet<ObjectId> = session
-            .members
-            .iter()
-            .copied()
-            .filter(|&m| !self.objects[m].hidden && !self.object_left_session(m, comp))
-            .collect();
-        objects.extend(created_objects.into_iter().filter(|&o| {
-            self.objects
-                .get(o)
-                .is_some_and(|r| !r.hidden && r.is_world())
-        }));
-        let in_def =
-            |o: ObjectId| objects.contains(&o) || self.object_owner_component(o) == Some(comp);
-        // A group's definition after the close: the surfaced groups the
-        // close returns to the definition, every other as it is now.
-        let group_def = |g: GroupId| -> Option<ComponentId> {
-            let rec = &self.groups[g];
-            if session.surfaced_groups.contains(&g) && !rec.hidden && rec.owner_def.is_none() {
-                Some(comp)
-            } else {
-                rec.owner_def
-            }
-        };
-
-        let mut out: BTreeSet<SketchId> = BTreeSet::new();
-        for &s in &session.sketches {
-            if !self.sketch_tombstoned(&s) && !self.sketch_left_session(s, comp) {
-                out.insert(s);
-            }
-        }
-        let owned_by_members = self
-            .object_sketches
-            .iter()
-            .filter(|&(s, &o)| {
-                !self.sketch_tombstoned(s)
-                    && in_def(o)
-                    && !self.def_sketches.contains_key(s)
-                    && !out.contains(s)
-            })
-            .map(|(&s, _)| s)
-            .collect::<Vec<_>>();
-        for s in created_sketches.into_iter().chain(owned_by_members) {
-            if self.sketch_tombstoned(&s) || self.def_sketches.contains_key(&s) || out.contains(&s)
-            {
-                continue;
-            }
-            if self.object_sketches.get(&s).is_some_and(|&o| !in_def(o)) {
-                continue;
-            }
-            if self
-                .group_sketches
-                .get(&s)
-                .is_some_and(|&g| !created_groups.contains(&g) && group_def(g) != Some(comp))
-            {
-                continue;
-            }
-            out.insert(s);
-        }
-        out
-    }
-
     /// Closes the open explode session, folding its live members/sketches
     /// back into the definition — see the design doc's module-level
     /// rationale and [`Document::exit_explode_session`] for the mechanics.
@@ -28055,9 +29687,23 @@ impl Document {
     /// # Errors
     /// - [`DocumentError::ExplodeSessionNotOpen`] — no session is open.
     pub fn close_explode_session(&mut self) -> Result<DocChange, DocumentError> {
-        let Some(sess) = self.component_session() else {
+        if self.component_session().is_none() {
             return Err(DocumentError::ExplodeSessionNotOpen);
-        };
+        }
+        self.explode_close_gate()?;
+        let (change, action) = self.exit_explode_session();
+        self.undo.push(action);
+        self.commit_new_action();
+        self.debug_validate();
+        Ok(change)
+    }
+
+    /// Whether the close of the innermost component frame would be refused,
+    /// and why: the checks [`Document::close_explode_session`] runs before
+    /// anything moves. Shared with the save's closed view
+    /// ([`Document::session_closed`]), so a save and a close agree on which
+    /// edits cannot fold back. Pure.
+    fn explode_close_gate(&self) -> Result<(), DocumentError> {
         // The width bound's BACKSTOP. Every op that ADDS placements is
         // gated fold-aware, but plain geometry creation is not (a drawn
         // solid is one leaf, gated nowhere) — and inside a definition
@@ -28066,137 +29712,257 @@ impl Document {
         // so it is checked here: refused typed, session left open so the
         // user can remove what does not fit. Without this, a document
         // built entirely from legal ops could save and then refuse to
-        // reopen (adversarial review).
-        //
-        // The projection is the document as the close leaves it: the
-        // definition holds what the close folds (objects, the drawing of
-        // `close_fold_sketches`, and the placements it nests), and renders
-        // that at every placement it has in the world's expansion — the
-        // entered one, each live sibling, and each nested path through
-        // another definition. Everything else counts as it does now, with
-        // the definition's current content left out so no placement of it
-        // is counted twice.
-        {
-            let mut created_instances: Vec<InstanceId> = Vec::new();
-            for action in &self.undo.actions[sess.undo_len_at_open..] {
-                for n in action.created_nodes() {
-                    if let NodeId::Instance(i) = n {
-                        created_instances.push(i);
-                    }
-                }
-            }
-            // The world instances the close nests into the definition.
-            let folded: BTreeSet<InstanceId> = sess
-                .surfaced_instances
-                .iter()
-                .copied()
-                .chain(created_instances)
-                .filter(|&i| {
-                    self.instances
-                        .get(i)
-                        .is_some_and(|r| !r.hidden && r.owner_def.is_none())
-                })
-                .collect();
-            let mut memo = BTreeMap::new();
-            let mut per = self
-                .explode_session_objects()
-                .unwrap_or_default()
-                .len()
-                .saturating_add(self.close_fold_sketches(sess).len());
-            for &i in &folded {
-                per = per.saturating_add(
-                    self.def_placement_count_memo(self.instances[i].def, &mut memo),
-                );
-            }
-            let mut rest_memo = BTreeMap::from([(sess.component, 0usize)]);
-            let mut rest = 0usize;
-            for iid in self.instance_ids() {
-                if !folded.contains(&iid) {
-                    rest = rest.saturating_add(
-                        self.def_placement_count_memo(self.instances[iid].def, &mut rest_memo),
-                    );
-                }
-            }
-            for frame in &self.sessions {
-                if let SessionFrame::Component(f) = frame {
-                    let placements = f
-                        .hidden_instances
-                        .iter()
-                        .filter(|&&i| self.instances.contains_key(i))
-                        .count();
-                    rest = rest.saturating_add(
-                        self.def_placement_count_memo(f.component, &mut rest_memo)
-                            .saturating_mul(placements.max(1)),
-                    );
-                }
-            }
-            // Where the definition renders, counted from the world: every
-            // world instance not folded, plus the closing frame's entered
-            // placement. An outer frame's own entered placement adds
-            // nothing: its member instances are surfaced as world
-            // instances, counted there, or entered by the next frame. Its
-            // live siblings, though, still render the instance the next
-            // frame entered, which the member walk skips as hidden, so each
-            // outer frame's definition is seeded, innermost first, with
-            // that entered content added back.
-            let placements = {
-                let def = sess.component;
-                let mut within = BTreeMap::new();
-                let mut entered: Option<(&ExplodeSession, usize)> = None;
-                for frame in self.sessions.iter().rev() {
-                    let SessionFrame::Component(f) = frame else {
-                        continue;
-                    };
-                    if let Some((inner, inner_count)) = entered {
-                        let carried = inner
-                            .hidden_instances
-                            .iter()
-                            .filter(|&&i| {
-                                self.instances.contains_key(i) && f.surfaced_instances.contains(&i)
-                            })
-                            .count();
-                        let own = self.def_placements_within(f.component, def, &mut within);
-                        within.insert(
-                            f.component,
-                            own.saturating_add(carried.saturating_mul(inner_count))
-                                .min(MAX_EXPANDED_PLACEMENTS + 1),
-                        );
-                    }
-                    let count = self.def_placements_within(f.component, def, &mut within);
-                    entered = Some((f, count));
-                }
-                let mut total = sess
-                    .hidden_instances
-                    .iter()
-                    .filter(|&&i| self.instances.contains_key(i))
-                    .count()
-                    .max(1);
-                for iid in self.instance_ids() {
-                    if !folded.contains(&iid) {
-                        total = total.saturating_add(self.def_placements_within(
-                            self.instances[iid].def,
-                            def,
-                            &mut within,
-                        ));
-                    }
-                }
-                total.min(MAX_EXPANDED_PLACEMENTS + 1)
-            };
-            let projected = rest.saturating_add(per.saturating_mul(placements));
-            if projected > MAX_EXPANDED_PLACEMENTS {
-                return Err(DocumentError::ComponentExpansionExceeded);
-            }
+        // reopen. The projection is the document every open frame's close
+        // leaves behind (`post_close_exceeds`: the world total and every
+        // definition the folds change, placed or not, as the loader
+        // bounds them), each definition's content counted once per real
+        // render. That projection is the same before and after the close
+        // of an INNER frame (it already counts every frame folded), so
+        // only the close that leaves no component frame open checks it:
+        // refusing an inner close would protect nothing.
+        let last_component_frame = self
+            .sessions
+            .iter()
+            .filter(|f| matches!(f, SessionFrame::Component(_)))
+            .count()
+            == 1;
+        if last_component_frame && self.post_close_exceeds(0) {
+            return Err(DocumentError::ComponentExpansionExceeded);
         }
         // Every object the close unbakes into the definition must still be
         // one a saved file can reopen at definition scale (a part drawn a
         // micron wide inside a thousandfold placement would be a nanometre):
         // refused typed, session left open, before anything moves.
-        self.check_explode_close_unbake()?;
-        let (change, action) = self.exit_explode_session();
-        self.undo.push(action);
-        self.commit_new_action();
+        self.check_explode_close_unbake()
+    }
+
+    /// The closed view of an innermost component frame whose real close
+    /// would be refused ([`Document::explode_close_gate`]), for
+    /// [`Document::session_closed`] only: the definition as it was when
+    /// the edit opened, and the edit's solids, groups, placements and
+    /// drawing kept as ordinary world nodes where the person sees them.
+    /// They already are world nodes for the edit's duration, so they stay
+    /// exactly as they are; the entered placement stays hidden. Nothing is
+    /// lost; only the component link of this one edit is given up, and
+    /// only in a case where folding it back cannot be saved.
+    ///
+    /// The definition at open comes from a copy with the edit undone and
+    /// closed (nothing left to unbake), its content grafted back under the
+    /// same definition with fresh ids. A nested definition that an edit
+    /// closed inside this one changed is grafted from the copy too, as a
+    /// definition of its own: the content at open keeps placing it as it was
+    /// then, while the changed definition stays where the edit's world nodes
+    /// place it. So the inner closes this frame accepted add nothing to the
+    /// placements of the content at open. Should the copy refuse an undo, the
+    /// frame closes the ordinary way instead, as before this view existed.
+    fn keep_refused_edit_in_world(&mut self) {
+        let Some(SessionFrame::Component(session)) = self.sessions.last() else {
+            panic!(
+                "keep_refused_edit_in_world called with no component session innermost — caller bug"
+            );
+        };
+        let component = session.component;
+        let at_open = session.undo_len_at_open;
+        let mut at_open_doc = self.clone();
+        while at_open_doc.undo.actions.len() > at_open {
+            if at_open_doc.undo().is_err() {
+                let (_, action) = self.exit_explode_session();
+                self.undo.push(action);
+                return;
+            }
+        }
+        let _ = at_open_doc.exit_explode_session();
+        // Definitions this edit changed by closing an edit inside it (or
+        // whose member list differs from the copy's), and every definition
+        // that places one: the content at open placed them as they were then,
+        // so the graft copies them from the copy instead of reusing the
+        // changed ones. Reusing them would render the inner growth through
+        // every placement of the content at open, and could write a file
+        // that does not reopen.
+        let mut stale: BTreeSet<ComponentId> = BTreeSet::new();
+        // Only an inner edit that something happened in changed its
+        // definition: one opened and closed with nothing done in it (or
+        // with all of it undone) leaves the definition as it was, and
+        // copying it would split its placements in the file. Each open
+        // frame carries whether anything happened in it, and a changed
+        // frame counts as a change in the frame around it.
+        fn closed_in(
+            actions: &[DocAction],
+            frames: &mut Vec<bool>,
+            out: &mut BTreeSet<ComponentId>,
+        ) {
+            for a in actions {
+                match a {
+                    DocAction::SessionOpened { .. } | DocAction::GroupSessionOpened { .. } => {
+                        frames.push(false);
+                    }
+                    DocAction::SessionClosed { component, .. } => {
+                        // A close without its open in this history is
+                        // taken as changed.
+                        let changed = if frames.len() > 1 {
+                            frames.pop().unwrap_or(true)
+                        } else {
+                            true
+                        };
+                        if changed {
+                            out.insert(*component);
+                            if let Some(outer) = frames.last_mut() {
+                                *outer = true;
+                            }
+                        }
+                    }
+                    DocAction::GroupSessionClosed { .. } => {
+                        let changed = if frames.len() > 1 {
+                            frames.pop().unwrap_or(true)
+                        } else {
+                            true
+                        };
+                        if changed && let Some(outer) = frames.last_mut() {
+                            *outer = true;
+                        }
+                    }
+                    DocAction::PlaceTextCompound(children) => closed_in(children, frames, out),
+                    _ => {
+                        if let Some(children) = a.bundled_children() {
+                            closed_in(&children, frames, out);
+                        } else if let Some(top) = frames.last_mut() {
+                            *top = true;
+                        }
+                    }
+                }
+            }
+        }
+        // The bottom entry is this frame's own: what happens directly in it
+        // is not an inner edit's change.
+        closed_in(
+            &self.undo.actions[at_open.min(self.undo.actions.len())..],
+            &mut vec![true],
+            &mut stale,
+        );
+        for (id, def) in at_open_doc.components.iter() {
+            if !def.hidden
+                && self
+                    .components
+                    .get(id)
+                    .is_some_and(|now| now.members != def.members)
+            {
+                stale.insert(id);
+            }
+        }
+        loop {
+            let reaching: Vec<ComponentId> = at_open_doc
+                .components
+                .iter()
+                .filter(|&(id, def)| {
+                    !def.hidden
+                        && !stale.contains(&id)
+                        && at_open_doc
+                            .def_child_defs(id)
+                            .iter()
+                            .any(|c| stale.contains(c))
+                })
+                .map(|(id, _)| id)
+                .collect();
+            if reaching.is_empty() {
+                break;
+            }
+            stale.extend(reaching);
+        }
+        let Some(SessionFrame::Component(session)) = self.sessions.pop() else {
+            unreachable!("checked above");
+        };
+        // The frame's history goes with it: an outer frame's close must not
+        // fold this edit's creations, and must undo nothing of it.
+        self.undo.actions.truncate(at_open.saturating_sub(1));
+
+        // The definition's old rows: what the edit holds is world now. A
+        // tombstone still owned by the definition keeps its row, as before
+        // the edit.
+        let kept: Vec<NodeId> = self.components[component]
+            .members
+            .iter()
+            .copied()
+            .filter(|&m| match m {
+                NodeId::Object(o) => {
+                    self.objects[o].hidden
+                        && matches!(
+                            self.objects[o].owner,
+                            ObjectOwner::Definition { def, .. } if def == component
+                        )
+                }
+                NodeId::Group(g) => {
+                    self.groups[g].hidden && self.groups[g].owner_def == Some(component)
+                }
+                NodeId::Instance(i) => {
+                    self.instances[i].hidden && self.instances[i].owner_def == Some(component)
+                }
+            })
+            .collect();
+        let stale_rows: Vec<SketchId> = self
+            .def_sketches
+            .iter()
+            .filter(|&(s, &c)| c == component && !self.sketch_tombstoned(s))
+            .map(|(&s, _)| s)
+            .collect();
+        for s in stale_rows {
+            self.def_sketches.remove(&s);
+        }
+
+        // Graft the content at open. Every definition and material this
+        // document still holds is the copy's own (one history), so each maps
+        // to itself; only one the edit removed or changed (`stale`) is
+        // copied.
+        let mut ctx = LibraryCopy::new(None);
+        for (id, def) in self.components.iter() {
+            if !def.hidden && id != component && !stale.contains(&id) {
+                ctx.def_map.insert(id, id);
+            }
+        }
+        for (id, mat) in at_open_doc.materials.iter() {
+            if !self.deleted_materials.contains(&id) && self.materials.get(id) == Some(mat) {
+                ctx.mat_map.insert(id, id);
+            }
+        }
+        let mut members = library_fill_def(self, &at_open_doc, component, component, &mut ctx);
+        // The library copy makes every Object and group unlocked (right for
+        // an item from elsewhere); this graft is the same document's own
+        // content, so each copy takes its source's lock back.
+        let live_at_open: Vec<NodeId> = at_open_doc.components[component]
+            .members
+            .iter()
+            .copied()
+            .filter(|&m| !copy_skips(&at_open_doc, m))
+            .collect();
+        restore_copied_locks(self, &at_open_doc, &live_at_open, &members);
+        // So does every nested definition the graft copied (`stale`).
+        let copied: Vec<(ComponentId, ComponentId)> = ctx
+            .def_map
+            .iter()
+            .filter(|(from, to)| from != to)
+            .map(|(&from, &to)| (from, to))
+            .collect();
+        for (from, to) in copied {
+            let src: Vec<NodeId> = at_open_doc.components[from]
+                .members
+                .iter()
+                .copied()
+                .filter(|&m| !copy_skips(&at_open_doc, m))
+                .collect();
+            let new = self.components[to].members.clone();
+            restore_copied_locks(self, &at_open_doc, &src, &new);
+        }
+        members.extend(kept);
+        self.components[component].members = members;
+
+        // The entered placement stays hidden: an annotation on it detaches,
+        // as for any placement taken out of the world.
+        let hidden: Vec<NodeId> = session
+            .hidden_instances
+            .iter()
+            .map(|&i| NodeId::Instance(i))
+            .collect();
+        let _ = self.reevaluate_liveness_recorded(&hidden);
         self.debug_validate();
-        Ok(change)
     }
 
     /// Whether `node` is live, world-owned, and sitting at the top level —
@@ -28334,10 +30100,23 @@ impl Document {
         // lines drawn inside a group: every live free sketch created since
         // the open, and any a mid-session ungroup released to the top.
         let mut folded: Vec<SketchId> = Vec::new();
+        // Under an open component edit, a released sketch folds in only if
+        // it lies in that edit's scope: one an outside group held stays a
+        // free world sketch (the component close would otherwise take it
+        // into the definition with this group).
+        let beneath = self
+            .innermost_component_frame_at()
+            .map(|(k, f)| self.explode_frame_scope_at(f, k).1);
         for action in &self.undo.actions[session.undo_len_at_open..] {
             folded.extend(action.created_objects_and_sketches().1);
-            folded.extend(action.released_sketches());
+            folded.extend(
+                action
+                    .released_sketches()
+                    .into_iter()
+                    .filter(|s| beneath.as_ref().is_none_or(|scope| scope.contains(s))),
+            );
         }
+        let mut folded_sketches: Vec<SketchId> = Vec::new();
         for s in folded {
             if self.sketches.contains_key(s)
                 && !self.sketch_tombstoned(&s)
@@ -28346,6 +30125,7 @@ impl Document {
                 && !self.group_sketches.contains_key(&s)
             {
                 self.group_sketches.insert(s, session.group);
+                folded_sketches.push(s);
             }
         }
 
@@ -28355,7 +30135,10 @@ impl Document {
         // ungroup posture's own deletion — matching the component close's
         // emptied-definition rule. A group of lines alone is not empty.
         // Otherwise the group returns and a fresh liveness recompute
-        // reattaches annotations whose anchors are all live again.
+        // reattaches the annotations the open detached, once their anchors
+        // are all live again. One that was detached before the open, or that
+        // a resize in the session could not carry, does not stand where its
+        // group is, and stays detached.
         let holds_drawing = self.group_sketches.iter().any(|(s, &g)| {
             g == session.group
                 && !self.hidden_sketches.contains(s)
@@ -28366,7 +30149,20 @@ impl Document {
             Vec::new()
         } else {
             self.groups[session.group].hidden = false;
-            self.reevaluate_liveness_recorded(&[NodeId::Group(session.group)])
+            let mut returning: BTreeSet<AnnotationId> = session
+                .undo_len_at_open
+                .checked_sub(1)
+                .and_then(|i| self.undo.actions.get(i))
+                .map(DocAction::annotations_detached_by_group_open)
+                .unwrap_or_default();
+            for action in &self.undo.actions[session.undo_len_at_open..] {
+                for id in action.frozen_annotations() {
+                    returning.remove(&id);
+                }
+            }
+            self.reevaluate_liveness_where(&[NodeId::Group(session.group)], |id| {
+                returning.contains(&id)
+            })
         };
 
         let change = group_change(session.group, None, &members);
@@ -28376,6 +30172,7 @@ impl Document {
             prev_members,
             members,
             reanchored,
+            folded_sketches,
         };
         (change, action)
     }
@@ -28495,27 +30292,22 @@ impl Document {
     /// `None` when no session is open.
     fn explode_session_scope(&self) -> Option<(BTreeSet<ObjectId>, BTreeSet<SketchId>)> {
         let session = self.component_session()?;
+        Some(self.explode_frame_scope_at(session, self.sessions.len() - 1))
+    }
+
+    /// [`Document::explode_session_scope`] for the component frame
+    /// `session` standing at index `k` of the session stack. Its drawing is
+    /// [`Document::frame_sketches`] at `k`, the one set the frame's list
+    /// and its close read too.
+    fn explode_frame_scope_at(
+        &self,
+        session: &ExplodeSession,
+        k: usize,
+    ) -> (BTreeSet<ObjectId>, BTreeSet<SketchId>) {
         let mut objects: BTreeSet<ObjectId> = session.members.iter().copied().collect();
-        let mut sketches: BTreeSet<SketchId> = session.sketches.iter().copied().collect();
         for action in &self.undo.actions[session.undo_len_at_open..] {
-            let (co, cs) = action.created_objects_and_sketches();
-            objects.extend(co);
-            sketches.extend(cs);
+            objects.extend(action.created_objects_and_sketches().0);
         }
-        // A FRESH sketch (minted, no gesture recorded yet — see
-        // `add_sketch`) has no recorded provenance: its creation is folded
-        // into whichever first gesture eventually records it, which
-        // mid-session is a session action by construction. Scope it in so a
-        // mint-then-draw sequence is not refused between the mint and its
-        // first recorded gesture. (A pre-session fresh sketch is empty by
-        // definition — its content, and therefore its provenance, can only
-        // arrive through that same first gesture.)
-        sketches.extend(self.fresh_sketches.iter().copied());
-        // Drawing an outside group holds or an outside Object owns is not
-        // the frame's, whichever mid-session gesture made it. The close
-        // agrees.
-        let (owners, groups) = self.component_frame_owners(self.sessions.len() - 1);
-        sketches.retain(|&s| !self.sketch_owned_outside(s, &owners, &groups));
         // A member a mid-session linked copy wrapped belongs to the wrap's
         // definition now and reaches the session through the wrap's
         // placement — the closes leave it where it is
@@ -28523,8 +30315,8 @@ impl Document {
         objects.retain(|&o| {
             self.objects.get(o).is_none() || !self.object_left_session(o, session.component)
         });
-        sketches.retain(|&s| !self.sketch_left_session(s, session.component));
-        Some((objects, sketches))
+        let sketches: BTreeSet<SketchId> = self.frame_sketches(k).into_iter().collect();
+        (objects, sketches)
     }
 
     /// Typed refusal for whole-document rescale, which cannot run while ANY
@@ -28638,7 +30430,9 @@ impl Document {
     /// enclosing session opened.
     fn node_in_group_scope(&self, scope: &[NodeId], node: NodeId) -> bool {
         let mut cur = Some(node);
-        while let Some(n) = cur {
+        // A parent cycle (malformed data) ends the climb.
+        for _ in 0..=self.groups.len() + 1 {
+            let Some(n) = cur else { break };
             if scope.contains(&n) {
                 return true;
             }
@@ -28669,18 +30463,18 @@ impl Document {
     }
 
     /// [`Document::explode_scope_object`]'s sketch analog. A GROUP frame
-    /// deliberately does not restrict sketch operands: world sketches are
-    /// global (a group owns none), there is no pose to corrupt, and
-    /// extruding any of them mid-session simply folds the result in —
-    /// SketchUp's "what you draw while editing goes into the context".
+    /// on its own deliberately does not restrict sketch operands: world
+    /// sketches are global (a group owns none), there is no pose to
+    /// corrupt, and extruding any of them mid-session simply folds the
+    /// result in — SketchUp's "what you draw while editing goes into the
+    /// context". A group frame stacked on a component frame (a member
+    /// group entered inside the edit) folds into that definition in the
+    /// end, so the component frame's sketch scope still holds beneath it.
     fn explode_scope_sketch(&self, sketch: SketchId) -> Result<(), DocumentError> {
-        if matches!(self.sessions.last(), Some(SessionFrame::Group(_))) {
+        let Some((k, _)) = self.innermost_component_frame_at() else {
             return Ok(());
-        }
-        if self
-            .explode_session_scope()
-            .is_some_and(|(_, sketches)| !sketches.contains(&sketch))
-        {
+        };
+        if !self.frame_sketches(k).contains(&sketch) {
             return Err(DocumentError::ExplodeSessionScope);
         }
         Ok(())
@@ -28750,6 +30544,81 @@ impl Document {
         }
     }
 
+    /// The index and frame of the innermost COMPONENT frame on the stack.
+    fn innermost_component_frame_at(&self) -> Option<(usize, &ExplodeSession)> {
+        self.sessions
+            .iter()
+            .enumerate()
+            .rev()
+            .find_map(|(k, f)| match f {
+                SessionFrame::Component(s) => Some((k, &**s)),
+                SessionFrame::Group(_) => None,
+            })
+    }
+
+    /// The component of the innermost open component frame, at or below
+    /// the top of the stack, whose `holds(k)` is true. Every frame, not the
+    /// innermost one alone: content an outer edit holds stays that edit's
+    /// while an inner edit is open over it, and folds into the outer
+    /// definition when the outer edit closes.
+    fn component_frame_holding(&self, holds: impl Fn(usize) -> bool) -> Option<ComponentId> {
+        self.sessions
+            .iter()
+            .enumerate()
+            .rev()
+            .find_map(|(k, f)| match f {
+                SessionFrame::Component(s) if holds(k) => Some(s.component),
+                _ => None,
+            })
+    }
+
+    /// The component whose definition `sketch` belongs to NOW or will
+    /// belong to when the open component edits close: its owner, or the
+    /// edited component whose frame drawing ([`Document::frame_sketches`],
+    /// the set that frame's close folds in) holds it. `None` for a free
+    /// world sketch. Outside a component edit this is
+    /// [`Document::sketch_owner_component`].
+    fn sketch_effective_frame(&self, sketch: SketchId) -> Option<ComponentId> {
+        self.sketch_owner_component(sketch)
+            .or_else(|| self.component_frame_holding(|k| self.frame_sketches(k).contains(&sketch)))
+    }
+
+    /// [`Document::sketch_effective_frame`] for an Object: a member an
+    /// edit holds, or one made in it, counts as the edited component's.
+    fn object_effective_frame(&self, object: ObjectId) -> Option<ComponentId> {
+        self.object_owner_component(object).or_else(|| {
+            self.component_frame_holding(|k| self.component_frame_owners(k).0.contains(&object))
+        })
+    }
+
+    /// [`Document::sketch_effective_frame`] for a group: a member group an
+    /// edit surfaced (or one minted in it) counts as the edited component's.
+    fn group_effective_frame(&self, group: GroupId) -> Option<ComponentId> {
+        let rec = self.groups.get(group)?;
+        rec.owner_def.or_else(|| {
+            self.component_frame_holding(|k| self.component_frame_owners(k).1.contains(&group))
+        })
+    }
+
+    /// The parent group a Follow Me result is born into, adapted to the
+    /// open edits: the group being edited, or a group outside the edit's
+    /// scope, cannot hold a solid the edit creates (the close folds it into
+    /// the edit, and an outside group would otherwise hold a definition
+    /// member), so the result is a plain creation of the edit.
+    fn follow_me_parent_in_edit(&self, parent: Option<GroupId>) -> Option<GroupId> {
+        let g = parent?;
+        if self.sessions.is_empty() {
+            return parent;
+        }
+        let entered = self
+            .sessions
+            .iter()
+            .any(|f| matches!(f, SessionFrame::Group(s) if s.group == g));
+        let outside = self.groups.get(g).is_some_and(|r| !r.hidden)
+            && self.explode_scope_node(NodeId::Group(g)).is_err();
+        if entered || outside { None } else { parent }
+    }
+
     /// Scope check for a Follow Me path source: its sketch or object must be
     /// inside the open session (an `InstanceFaceLoop` path never is — a
     /// session has no instance geometry of its own; a live sibling shows
@@ -28759,11 +30628,12 @@ impl Document {
         match self.sessions.last() {
             None => Ok(()),
             Some(SessionFrame::Group(_)) => match *path {
-                // World sketches are unrestricted under a group frame (see
-                // `explode_scope_sketch`); a face-loop or instance path
+                // World sketches are unrestricted under a lone group frame
+                // (see `explode_scope_sketch`, which also applies a
+                // component frame beneath); a face-loop or instance path
                 // must be session geometry — a member instance is genuinely
                 // top-level mid-session and its loop is a legal path.
-                FollowMePath::SketchEdges { .. } => Ok(()),
+                FollowMePath::SketchEdges { sketch, .. } => self.explode_scope_sketch(sketch),
                 FollowMePath::FaceLoop { object, .. } => self.explode_scope_object(object),
                 FollowMePath::InstanceFaceLoop { instance, .. } => {
                     self.explode_scope_node(NodeId::Instance(instance))
@@ -28794,16 +30664,36 @@ impl Document {
     /// through the closed view) did not: docs/agents/HEW_API.md's promise that
     /// "the same command produces the same file headless or live" held for
     /// save but not export.
+    ///
+    /// A component edit whose real close would be refused (a part too small
+    /// to hold at definition scale, or folds past the width bound) is not
+    /// folded back: the view keeps the definition as it was at open and the
+    /// edit's content as world nodes where it is seen
+    /// (`Document::keep_refused_edit_in_world`), so the file written
+    /// always reopens. Where the close would succeed, the view is exactly
+    /// the closed document.
     pub fn session_closed(&self) -> std::borrow::Cow<'_, Document> {
         if self.sessions.is_empty() {
             return std::borrow::Cow::Borrowed(self);
         }
         let mut closed = self.clone();
         while let Some(frame) = closed.sessions.last() {
-            let _ = match frame {
-                SessionFrame::Component(_) => closed.exit_explode_session(),
+            let (_, action) = match frame {
+                SessionFrame::Component(_) => {
+                    // An edit the real close would refuse is not folded
+                    // back past the gate it fails: the file written must
+                    // reopen.
+                    if closed.explode_close_gate().is_err() {
+                        closed.keep_refused_edit_in_world();
+                        continue;
+                    }
+                    closed.exit_explode_session()
+                }
                 SessionFrame::Group(_) => closed.exit_group_session(),
             };
+            // Recorded as the real close records it, so a refused outer
+            // frame's view can undo back through this close.
+            closed.undo.push(action);
         }
         std::borrow::Cow::Owned(closed)
     }
@@ -29345,14 +31235,7 @@ impl Document {
                     delta = delta.saturating_add(per.saturating_mul(placements.len()));
                 }
             }
-            let delta = delta.saturating_mul(self.session_fold_multiplier());
-            if delta > 0
-                && self
-                    .expanded_total()
-                    .saturating_add(self.expanded_on_loan())
-                    .saturating_add(delta)
-                    > MAX_EXPANDED_PLACEMENTS
-            {
+            if delta > 0 && self.post_close_exceeds(delta) {
                 return Err(DocumentError::ComponentExpansionExceeded);
             }
         }
@@ -29529,6 +31412,74 @@ impl Document {
         placement: &Transform,
         created: &mut CreatedClone,
     ) -> Result<NodeId, DocumentError> {
+        // Explicit frame stack (a hierarchy of any depth must not overflow
+        // the call stack). Order is the recursive walk's: a group's record
+        // is inserted before its children, the children in member order,
+        // and the group's own sketches after the last child.
+        struct Frame {
+            src: GroupId,
+            new_gid: GroupId,
+            members: Vec<NodeId>,
+            next: usize,
+            new_members: Vec<NodeId>,
+        }
+        let mut budget = self.walk_budget();
+        let mut frames: Vec<Frame> = Vec::new();
+        let mut pending = Some((node, new_parent));
+        loop {
+            if let Some((n, parent)) = pending.take() {
+                match n {
+                    // Malformed data (a membership cycle): no deeper copy.
+                    NodeId::Group(g) if !budget.spend(g) && !frames.is_empty() => {}
+                    NodeId::Group(id) => {
+                        let (new_gid, members) = self.clone_group_open(id, parent, owner, created);
+                        frames.push(Frame {
+                            src: id,
+                            new_gid,
+                            members,
+                            next: 0,
+                            new_members: Vec::new(),
+                        });
+                    }
+                    leaf => {
+                        let done = self.clone_leaf_node(leaf, parent, owner, placement, created)?;
+                        match frames.last_mut() {
+                            Some(f) => f.new_members.push(done),
+                            None => return Ok(done),
+                        }
+                    }
+                }
+                continue;
+            }
+            let Some(f) = frames.last_mut() else {
+                unreachable!("clone_subtree always has a pending node or a frame");
+            };
+            if f.next < f.members.len() {
+                let m = f.members[f.next];
+                f.next += 1;
+                pending = Some((m, Some(f.new_gid)));
+                continue;
+            }
+            let f = frames.pop().expect("frame");
+            self.groups[f.new_gid].members = f.new_members;
+            self.clone_group_close(f.src, f.new_gid, owner, placement, created)?;
+            let done = NodeId::Group(f.new_gid);
+            match frames.last_mut() {
+                Some(p) => p.new_members.push(done),
+                None => return Ok(done),
+            }
+        }
+    }
+
+    /// The object and instance arms of [`Document::clone_subtree`].
+    fn clone_leaf_node(
+        &mut self,
+        node: NodeId,
+        new_parent: Option<GroupId>,
+        owner: Option<ComponentId>,
+        placement: &Transform,
+        created: &mut CreatedClone,
+    ) -> Result<NodeId, DocumentError> {
         match node {
             NodeId::Object(id) => {
                 let src = &self.objects[id];
@@ -29615,56 +31566,92 @@ impl Document {
                 self.copy_attrs(&EntityRef::Instance(id), EntityRef::Instance(new_id));
                 Ok(NodeId::Instance(new_id))
             }
-            NodeId::Group(id) => {
-                let members = self.groups[id].members.clone();
-                let name = self.groups[id].name.clone();
-                let tags = self.groups[id].tags.clone();
-                let new_gid = self.insert_group_record(GroupRecord {
-                    members: Vec::new(),
-                    parent: new_parent,
-                    owner_def: owner,
-                    hidden: false,
-                    name,
-                    tags,
-                    locked: false,
-                });
-                created.groups.push(new_gid);
-                created
-                    .pairs
-                    .push((NodeId::Group(new_gid), NodeId::Group(id)));
-                self.copy_attrs(&EntityRef::Group(id), EntityRef::Group(new_gid));
-                let mut new_members = Vec::with_capacity(members.len());
-                for m in members {
-                    let child = self.clone_subtree(m, Some(new_gid), owner, placement, created)?;
-                    new_members.push(child);
-                }
-                self.groups[new_gid].members = new_members;
-                // The group's drawing goes with it; a copy lives and dies
-                // with the new group (derived liveness, like an object's
-                // owned sketches), so undo and redo need nothing for it.
-                let held: Vec<(Sketch, Vec<Vec<String>>)> = self
-                    .group_member_sketches(id)
-                    .into_iter()
-                    .map(|s| {
-                        let mut sk = self.sketches[s].clone();
-                        let tags = self.sketch_tags.get(&s).cloned().unwrap_or_default();
-                        sk.apply_transform(placement).map(|()| (sk, tags))
-                    })
-                    .collect::<Result<_, _>>()
-                    .map_err(DocumentError::Transform)?;
-                for (sk, tags) in held {
-                    let copy = self.insert_sketch_record(sk);
-                    created.sketches.push(copy);
-                    self.group_sketches.insert(copy, new_gid);
-                    if let Some(def) = owner {
-                        self.def_sketches.insert(copy, def);
-                    }
-                    if !tags.is_empty() {
-                        self.sketch_tags.insert(copy, tags);
-                    }
-                }
-                Ok(NodeId::Group(new_gid))
+            NodeId::Group(_) => unreachable!("groups are cloned by clone_subtree"),
+        }
+    }
+
+    /// Inserts the copy of group `id` (no members yet) and returns it with
+    /// the source's member list.
+    fn clone_group_open(
+        &mut self,
+        id: GroupId,
+        new_parent: Option<GroupId>,
+        owner: Option<ComponentId>,
+        created: &mut CreatedClone,
+    ) -> (GroupId, Vec<NodeId>) {
+        let members = self.groups[id].members.clone();
+        let name = self.groups[id].name.clone();
+        let tags = self.groups[id].tags.clone();
+        let new_gid = self.insert_group_record(GroupRecord {
+            members: Vec::new(),
+            parent: new_parent,
+            owner_def: owner,
+            hidden: false,
+            name,
+            tags,
+            locked: false,
+        });
+        created.groups.push(new_gid);
+        created
+            .pairs
+            .push((NodeId::Group(new_gid), NodeId::Group(id)));
+        self.copy_attrs(&EntityRef::Group(id), EntityRef::Group(new_gid));
+        (new_gid, members)
+    }
+
+    /// The group's own drawing, copied after its members.
+    fn clone_group_close(
+        &mut self,
+        id: GroupId,
+        new_gid: GroupId,
+        owner: Option<ComponentId>,
+        placement: &Transform,
+        created: &mut CreatedClone,
+    ) -> Result<(), DocumentError> {
+        // The group's drawing goes with it; a copy lives and dies
+        // with the new group (derived liveness, like an object's
+        // owned sketches), so undo and redo need nothing for it.
+        let held: Vec<(Sketch, Vec<Vec<String>>)> = self
+            .group_member_sketches(id)
+            .into_iter()
+            .map(|s| {
+                let mut sk = self.sketches[s].clone();
+                let tags = self.sketch_tags.get(&s).cloned().unwrap_or_default();
+                sk.apply_transform(placement).map(|()| (sk, tags))
+            })
+            .collect::<Result<_, _>>()
+            .map_err(DocumentError::Transform)?;
+        for (sk, tags) in held {
+            let copy = self.insert_sketch_record(sk);
+            created.sketches.push(copy);
+            self.group_sketches.insert(copy, new_gid);
+            if let Some(def) = owner {
+                self.def_sketches.insert(copy, def);
             }
+            if !tags.is_empty() {
+                self.sketch_tags.insert(copy, tags);
+            }
+        }
+        Ok(())
+    }
+
+    /// A fold's placement replaces the folded `members` in their parent
+    /// group `pg`. A group parent cycle (malformed data) can put `pg` inside
+    /// the fold itself (`folded_groups`), where the placement would place
+    /// its own definition: then the members only leave `pg` and the
+    /// placement stands at the top level (its record has no parent). Never
+    /// the case for a tree: a parent is not beneath its own child.
+    fn splice_fold_in_parent(
+        &mut self,
+        pg: GroupId,
+        members: &[NodeId],
+        instance: InstanceId,
+        folded_groups: &[GroupId],
+    ) {
+        if folded_groups.contains(&pg) {
+            self.groups[pg].members.retain(|n| !members.contains(n));
+        } else {
+            self.splice_in_parent(pg, members, NodeId::Instance(instance));
         }
     }
 
@@ -30183,44 +32170,74 @@ impl Document {
     /// instance's definition's), then its parent group's and its owning
     /// definition's answers.
     fn raw_node_freeze(&self, node: NodeId, memo: &mut FreezeMemo) -> Option<Freeze> {
-        if self.node_live(node) {
-            return self.node_freeze(node, memo);
-        }
-        let (own, parent, owner) = match node {
-            NodeId::Object(o) => {
-                let r = self.objects.get(o)?;
-                let owner = match r.owner {
-                    ObjectOwner::Definition { def, .. } => Some(def),
-                    ObjectOwner::World { .. } => None,
-                };
-                (r.locked, r.group_parent(), owner)
+        // The walk up through parent groups is iterative (a hierarchy of any
+        // depth must not overflow the call stack) and each answer is kept in
+        // the memo, so the lock audit over a deep subtree stays linear.
+        let mut chain: Vec<NodeId> = Vec::new();
+        let mut cur = node;
+        let above: Option<Freeze>;
+        loop {
+            if let Some(&known) = memo.raw_nodes.get(&cur) {
+                above = known;
+                break;
             }
-            NodeId::Group(g) => {
-                let r = self.groups.get(g)?;
-                (r.locked, r.parent, r.owner_def)
+            if self.node_live(cur) {
+                above = self.node_freeze(cur, memo);
+                break;
             }
-            NodeId::Instance(i) => {
-                let r = self.instances.get(i)?;
-                let own = self.components.get(r.def).is_some_and(|c| c.locked);
-                (own, r.parent, r.owner_def)
+            let record = match cur {
+                NodeId::Object(o) => self.objects.get(o).map(|r| {
+                    let owner = match r.owner {
+                        ObjectOwner::Definition { def, .. } => Some(def),
+                        ObjectOwner::World { .. } => None,
+                    };
+                    (r.locked, r.group_parent(), owner)
+                }),
+                NodeId::Group(g) => self
+                    .groups
+                    .get(g)
+                    .map(|r| (r.locked, r.parent, r.owner_def)),
+                NodeId::Instance(i) => self.instances.get(i).map(|r| {
+                    let own = self.components.get(r.def).is_some_and(|c| c.locked);
+                    (own, r.parent, r.owner_def)
+                }),
+            };
+            let Some((own, parent, owner)) = record else {
+                above = None;
+                break;
+            };
+            // Its own "newer" freeze first (D19), then its lock.
+            let reason = match self.node_newer(cur, memo) {
+                Some(since) => Some(FreezeReason::Newer { since }),
+                None => own.then_some(FreezeReason::Lock),
+            };
+            if let Some(reason) = reason {
+                above = Some(Freeze {
+                    cause: cur,
+                    via_shared_shape: false,
+                    reason,
+                });
+                chain.push(cur);
+                break;
             }
-        };
-        // Its own "newer" freeze first (D19), then its lock.
-        let reason = match self.node_newer(node, memo) {
-            Some(since) => Some(FreezeReason::Newer { since }),
-            None => own.then_some(FreezeReason::Lock),
-        };
-        if let Some(reason) = reason {
-            return Some(Freeze {
-                cause: node,
-                via_shared_shape: false,
-                reason,
-            });
+            chain.push(cur);
+            // A parent cycle in malformed data: stop (see `node_freeze`).
+            if chain.len() > self.groups.len() + 1 {
+                above = None;
+                break;
+            }
+            match parent {
+                Some(g) => cur = NodeId::Group(g),
+                None => {
+                    above = owner.and_then(|d| self.raw_def_freeze(d, memo));
+                    break;
+                }
+            }
         }
-        if let Some(g) = parent {
-            return self.raw_node_freeze(NodeId::Group(g), memo);
+        for n in chain {
+            memo.raw_nodes.insert(n, above);
         }
-        owner.and_then(|d| self.raw_def_freeze(d, memo))
+        above
     }
 
     /// [`Document::def_freeze`] that also answers for a hidden definition,
@@ -30577,6 +32594,30 @@ impl Document {
         {
             merge_unique(&mut change.instances_touched, self.session_placements());
         }
+        // A group's held drawing lives, dies, moves and changes hands with
+        // its group, or with a group above it: a delete, a duplicate, Make
+        // Component, or the undo or redo of one touched its sketches too.
+        // A held sketch keeps its entry after its group is deleted, so a
+        // dead one is listed as well and the host drops it.
+        if !self.group_sketches.is_empty() && !change.groups_touched.is_empty() {
+            let held: Vec<SketchId> = self
+                .group_sketches
+                .iter()
+                .filter(|&(_, &g)| self.group_or_ancestor_in(g, &change.groups_touched))
+                .map(|(&s, _)| s)
+                .collect();
+            merge_unique(&mut change.sketches_touched, held);
+        }
+        // A drawing released by an ungroup in this same step no longer has a
+        // `group_sketches` entry to find above, yet its visibility just
+        // changed (a hidden group's drawing was out of inference).
+        if !change.groups_touched.is_empty()
+            && let Some(top) = self.undo.last()
+        {
+            let mut released = Vec::new();
+            top.group_changed_sketches(&mut released);
+            merge_unique(&mut change.sketches_touched, released);
+        }
         if self.object_sketches.is_empty() || change.objects_touched.is_empty() {
             return;
         }
@@ -30587,6 +32628,24 @@ impl Document {
             .map(|(&s, _)| s)
             .collect();
         merge_unique(&mut change.sketches_touched, owned);
+    }
+
+    /// Whether `group`, or a group above it, is in `groups`. Walks the
+    /// parent links of deleted groups too (their records are kept).
+    fn group_or_ancestor_in(&self, group: GroupId, groups: &[GroupId]) -> bool {
+        let mut at = Some(group);
+        let mut steps = 0;
+        while let Some(g) = at {
+            if groups.contains(&g) {
+                return true;
+            }
+            steps += 1;
+            if steps > self.groups.len() {
+                return false;
+            }
+            at = self.groups.get(g).and_then(|r| r.parent);
+        }
+        false
     }
 
     /// How many entries on the undo stack are real changes to the
@@ -30975,6 +33034,18 @@ impl Document {
         ) {
             return HistoryKind::new("make-solid");
         }
+        // A loft that used up its outlines is still one loft.
+        if let [lead @ DocAction::Generated { .. }, rest @ ..] = actions
+            && rest.iter().all(|a| {
+                matches!(
+                    a,
+                    DocAction::SketchGesture { created: false, .. }
+                        | DocAction::DeletedSketch { .. }
+                )
+            })
+        {
+            return self.describe_action(lead, undo_index);
+        }
         // The last copy of a linked set made plain after a delete or an
         // explode is part of that step, not a step of its own: the entry
         // reads as the delete or explode it follows. So is the lock an
@@ -31283,7 +33354,7 @@ impl Document {
         // The generation when this bracket began: a key extends the top
         // entry only when nothing moved the history since its last commit.
         let generation_at_begin = txn.snapshot.history_generation();
-        let drained: Vec<DocAction> = self.undo.actions.drain(start_len..).collect();
+        let mut drained: Vec<DocAction> = self.undo.actions.drain(start_len..).collect();
         // The children were recorded one by one; the entry replaces them.
         self.change_ring
             .drop_after_epoch(txn.snapshot.document_epoch);
@@ -31307,6 +33378,17 @@ impl Document {
             && top.origin == meta.origin
             && top.coalesce.as_deref() == Some(key)
         {
+            // The children were recorded from `start_len` on; undo expands
+            // this compound's children from its own index, so they will sit
+            // after the ones it already holds. Stored stack indices move
+            // with them.
+            let top_index = start_len - 1;
+            let delta = (top_index + actions.len())
+                .checked_sub(start_len)
+                .expect("a coalesced compound holds at least one child");
+            for a in &mut drained {
+                a.rebase_undo_indices(delta);
+            }
             actions.extend(drained);
             // The generation moves on every recorded commit, merged or not.
             self.undo.pushes += 1;
@@ -32099,7 +34181,7 @@ impl Document {
                     self.instances[instance].hidden = false;
                     let restored = self.live_def_sketches_of(component);
                     if let Some(pg) = parent {
-                        self.splice_in_parent(pg, selected, NodeId::Instance(instance));
+                        self.splice_fold_in_parent(pg, selected, instance, folded_groups);
                     }
                     let leaves: Vec<ObjectId> =
                         member_prior_parents.iter().map(|&(o, _)| o).collect();
@@ -32429,6 +34511,7 @@ impl Document {
                 instances,
                 axes_origin,
                 section_planes,
+                reanchored,
             } => {
                 // Undo a rescale: restore every entity's RECORDED pre-scale
                 // state verbatim (never a recomputed `1/factor` inverse —
@@ -32463,6 +34546,12 @@ impl Document {
                 for (id, pose) in instances {
                     self.instances[*id].pose = *pose;
                     instances_touched.push(*id);
+                }
+                // Verbatim, never a re-derived reanchor — see
+                // `Document::reanchor_touched`'s doc comment.
+                for r in reanchored {
+                    self.annotations[r.annotation].annotation = r.before.clone();
+                    self.annotations[r.annotation].detached = r.before_detached;
                 }
                 DocChange {
                     objects_touched,
@@ -33603,16 +35692,17 @@ impl Document {
                     for &i in emptied_instances {
                         self.instances[i].hidden = false;
                     }
-                    // Grouped siblings return to their groups' lists, and
-                    // annotations to their recorded liveness — verbatim,
-                    // the `Deleted` undo arm's posture.
+                    // Grouped siblings return to their groups' lists —
+                    // verbatim, the `Deleted` undo arm's posture.
                     for (pg, members) in emptied_parent_members {
                         self.groups[*pg].members = members.clone();
                     }
-                    for r in reanchored {
-                        self.annotations[r.annotation].annotation = r.before.clone();
-                        self.annotations[r.annotation].detached = r.before_detached;
-                    }
+                }
+                // Annotations the close detached (anchored to nodes it took
+                // out of the world) return to their recorded liveness.
+                for r in reanchored {
+                    self.annotations[r.annotation].annotation = r.before.clone();
+                    self.annotations[r.annotation].detached = r.before_detached;
                 }
                 for &o in folded_objects {
                     self.objects[o].object.apply_session_pose(&pose);
@@ -33788,6 +35878,7 @@ impl Document {
                 ref prev_members,
                 ref members,
                 ref reanchored,
+                ref folded_sketches,
             } => {
                 // Re-opens the session: re-apply the ungroup posture over
                 // exactly the nodes the close re-homed (`members`), restore
@@ -33801,6 +35892,11 @@ impl Document {
                 }
                 self.groups[group].hidden = true;
                 self.groups[group].members = prev_members.clone();
+                // Drawing the close folded in returns to the free state
+                // the session left it in.
+                for s in folded_sketches {
+                    self.group_sketches.remove(s);
+                }
                 // `before` is the PRE-close state (mid-session, detached) —
                 // this is an undo, walking backwards.
                 for r in reanchored {
@@ -33953,6 +36049,7 @@ impl Document {
                 back_faces,
                 defaults,
                 instances,
+                blend_paint,
             } => {
                 let material = *material;
                 let defaults = defaults.clone();
@@ -33977,6 +36074,12 @@ impl Document {
                 }
                 for &iid in instances {
                     self.instances[iid].material = Some(material);
+                }
+                for &(oid, blend, i, back) in blend_paint {
+                    if let Some(rec) = self.objects.get_mut(oid) {
+                        rec.object
+                            .set_blend_record_material((blend, i, back), Some(material));
+                    }
                 }
                 let mut change = self.material_delete_change(&all, &defaults);
                 self.merge_instance_material_change(&mut change, instances);
@@ -34132,8 +36235,12 @@ impl Document {
                 sketches,
                 annotations,
                 attrs,
+                geo,
                 ..
             } => {
+                if let Some((before, _)) = geo {
+                    self.geo = Some((**before).clone());
+                }
                 for &a in annotations.iter() {
                     if let Some(rec) = self.annotations.get_mut(a) {
                         rec.hidden = true;
@@ -34475,6 +36582,7 @@ impl Document {
                 instances,
                 axes_origin,
                 section_planes,
+                reanchored,
             } => {
                 // Redo a rescale: re-apply the recorded factor/anchor to
                 // the SAME recorded pre-scale snapshot — deterministic
@@ -34525,6 +36633,12 @@ impl Document {
                 for (id, pose) in instances {
                     self.instances[*id].pose = pose.then(&scale);
                     instances_touched.push(*id);
+                }
+                // Verbatim, never a re-derived reanchor — see
+                // `Document::reanchor_touched`'s doc comment.
+                for r in reanchored {
+                    self.annotations[r.annotation].annotation = r.after.clone();
+                    self.annotations[r.annotation].detached = r.after_detached;
                 }
                 DocChange {
                     objects_touched,
@@ -35132,7 +37246,7 @@ impl Document {
                 self.instances[instance].hidden = false;
                 let sketches_touched = self.live_def_sketches_of(component);
                 if let Some(pg) = parent {
-                    self.splice_in_parent(pg, selected, NodeId::Instance(instance));
+                    self.splice_fold_in_parent(pg, selected, instance, folded_groups);
                 }
                 // Verbatim replay — see the undo arm above and
                 // `Document::reevaluate_liveness_recorded`'s doc comment.
@@ -35211,7 +37325,9 @@ impl Document {
                 );
                 let sketches_touched = self.live_def_sketches_of(def);
                 match (parent, owner_def) {
-                    (Some(pg), _) => self.splice_in_parent(pg, &[node], NodeId::Instance(instance)),
+                    (Some(pg), _) => {
+                        self.splice_fold_in_parent(pg, &[node], instance, folded_groups)
+                    }
                     (None, Some(d)) => self.splice_in_def(d, &[node], NodeId::Instance(instance)),
                     (None, None) => {}
                 }
@@ -35800,6 +37916,7 @@ impl Document {
                 back_faces,
                 defaults,
                 instances,
+                blend_paint,
             } => {
                 let material = *material;
                 let defaults = defaults.clone();
@@ -35823,6 +37940,11 @@ impl Document {
                 }
                 for &iid in instances {
                     self.instances[iid].material = None;
+                }
+                for &(oid, blend, i, back) in blend_paint {
+                    if let Some(rec) = self.objects.get_mut(oid) {
+                        rec.object.set_blend_record_material((blend, i, back), None);
+                    }
                 }
                 self.deleted_materials.insert(material);
                 let mut change = self.material_delete_change(&all, &defaults);
@@ -35967,8 +38089,12 @@ impl Document {
                 sketches,
                 annotations,
                 attrs,
+                geo,
                 ..
             } => {
+                if let Some((_, adopted)) = geo {
+                    self.geo = Some((**adopted).clone());
+                }
                 for &a in annotations.iter() {
                     if let Some(rec) = self.annotations.get_mut(a) {
                         rec.hidden = false;
@@ -36294,6 +38420,9 @@ impl Document {
     /// group lists distinct, live members that point back to it; each visible
     /// node's parent is a visible group that lists it; parent chains terminate.
     fn debug_validate_tree(&self) {
+        if self.group_links_set_for_test {
+            return;
+        }
         for (gid, grec) in self.groups.iter().filter(|(_, r)| !r.hidden) {
             for (i, &m) in grec.members.iter().enumerate() {
                 debug_assert!(
@@ -36463,6 +38592,7 @@ impl Document {
                 );
             }
         }
+        let mut chain_ok: BTreeSet<GroupId> = BTreeSet::new();
         for (id, rec) in self.groups.iter().filter(|(_, r)| !r.hidden) {
             if let Some(def) = rec.owner_def {
                 debug_assert!(
@@ -36477,16 +38607,25 @@ impl Document {
                 );
             }
             // Parent chain terminates (no cycle): bounded by the group count.
+            // A chain already walked from another group ends the walk, so
+            // the whole check stays linear in the group count however deep
+            // the nesting goes.
             let mut steps = 0;
             let mut cursor = rec.parent;
+            let mut walked: Vec<GroupId> = Vec::new();
             while let Some(g) = cursor {
+                if chain_ok.contains(&g) {
+                    break;
+                }
                 steps += 1;
                 debug_assert!(
                     steps <= self.groups.len(),
                     "a group parent cycle — kernel bug"
                 );
+                walked.push(g);
                 cursor = self.groups.get(g).and_then(|r| r.parent);
             }
+            chain_ok.extend(walked);
         }
     }
 }
@@ -36569,6 +38708,7 @@ pub struct IngestJob {
     /// ([`ImportReport::curve_claims_off_circle`]).
     curve_claims_off_circle: usize,
     skipped: Vec<SkippedMesh>,
+    faces_split: usize,
     keys: BTreeMap<u64, Vec<NodeId>>,
     was_empty: bool,
     guides: Vec<crate::import::ImportGuide>,
@@ -36612,15 +38752,20 @@ fn ingest_refuse_expansion(
 ) -> Result<(), DocumentError> {
     const SATURATED: usize = MAX_EXPANDED_PLACEMENTS + 1;
     fn node_count(node: &crate::import::ImportNode, counts: &[usize]) -> usize {
-        match node {
-            crate::import::ImportNode::Mesh(_) => 1,
-            crate::import::ImportNode::Group { children, .. } => children
-                .iter()
-                .fold(0usize, |acc, c| acc.saturating_add(node_count(c, counts))),
-            crate::import::ImportNode::Instance { def, .. } => {
-                counts.get(*def).copied().unwrap_or(0)
+        // Explicit stack: a hostile or generated hierarchy must not overflow
+        // the real one.
+        let mut total = 0usize;
+        let mut stack = vec![node];
+        while let Some(n) = stack.pop() {
+            match n {
+                crate::import::ImportNode::Mesh(_) => total = total.saturating_add(1),
+                crate::import::ImportNode::Group { children, .. } => stack.extend(children),
+                crate::import::ImportNode::Instance { def, .. } => {
+                    total = total.saturating_add(counts.get(*def).copied().unwrap_or(0));
+                }
             }
         }
+        total
     }
     // A drawing a definition owns is a leaf placement of it, as a mesh is.
     let mut drawings = vec![0usize; scene.defs.len()];
@@ -36655,7 +38800,8 @@ fn ingest_refuse_expansion(
 
 fn ingest_def_build_order(defs: &[crate::import::DefRecipe]) -> Result<Vec<usize>, DocumentError> {
     fn collect_refs(children: &[crate::import::ImportNode], n: usize, out: &mut Vec<usize>) {
-        for c in children {
+        let mut stack: Vec<&crate::import::ImportNode> = children.iter().collect();
+        while let Some(c) = stack.pop() {
             match c {
                 crate::import::ImportNode::Instance { def, .. } => {
                     // Out-of-range refs skip at build time (same posture as
@@ -36665,9 +38811,7 @@ fn ingest_def_build_order(defs: &[crate::import::DefRecipe]) -> Result<Vec<usize
                         out.push(*def);
                     }
                 }
-                crate::import::ImportNode::Group { children, .. } => {
-                    collect_refs(children, n, out);
-                }
+                crate::import::ImportNode::Group { children, .. } => stack.extend(children),
                 crate::import::ImportNode::Mesh(_) => {}
             }
         }
@@ -36796,6 +38940,7 @@ fn ingest_build_mesh(
     watertight_count: &mut usize,
     leaky_count: &mut usize,
     skipped: &mut Vec<crate::import::SkippedMesh>,
+    faces_split: &mut usize,
     dense_to_mat: &dyn Fn(u32) -> Option<MaterialId>,
     claims: &mut IngestClaims,
 ) -> Option<ObjectId> {
@@ -36806,27 +38951,43 @@ fn ingest_build_mesh(
         .collect();
     // The one build path `MeshRecipe::check_builds` also takes, so a check
     // made before ingesting answers exactly what this build will do.
-    match recipe.build_object(&face_mats) {
+    match recipe.build_object_split(&face_mats) {
         Err(e) => {
             skipped.push(crate::import::SkippedMesh {
                 name: recipe.name,
                 reason: e.to_string(),
+                code: crate::import::skip_code(&e),
             });
             None
         }
-        Ok(mut obj) => {
+        Ok((mut obj, split)) => {
             obj.default_material = dense_to_mat(recipe.base_material);
-            // The builder keeps the recipe's faces, in order.
-            if !recipe.extra.face_back_materials.is_empty()
-                && obj.faces().len() == recipe.faces.len()
-            {
-                let backs: Vec<crate::material::FaceMaterial> = recipe
-                    .extra
-                    .face_back_materials
-                    .iter()
-                    .map(|&d| dense_to_mat(d))
-                    .collect();
-                obj.set_built_back_materials(&backs);
+            *faces_split += split.faces_split;
+            // The builder keeps the recipe's faces, in order (a split
+            // face's pieces in its place, each taking its back material).
+            if !recipe.extra.face_back_materials.is_empty() {
+                let back = |o: usize| {
+                    recipe
+                        .extra
+                        .face_back_materials
+                        .get(o)
+                        .and_then(|&d| dense_to_mat(d))
+                };
+                let backs: Option<Vec<crate::material::FaceMaterial>> = match &split.origin {
+                    Some(origin) => (obj.faces().len() == origin.len())
+                        .then(|| origin.iter().map(|&o| back(o)).collect()),
+                    None => (obj.faces().len() == recipe.faces.len()).then(|| {
+                        recipe
+                            .extra
+                            .face_back_materials
+                            .iter()
+                            .map(|&d| dense_to_mat(d))
+                            .collect()
+                    }),
+                };
+                if let Some(backs) = backs {
+                    obj.set_built_back_materials(&backs);
+                }
             }
             let held = obj.adopt_import_claims(&recipe.extra, claims.native);
             claims.off_circle += held.curves_off_circle;
@@ -36853,10 +39014,15 @@ fn ingest_build_mesh(
     }
 }
 
-/// Recursively build one `ImportNode` into the document tree, inserting objects,
+/// Build one `ImportNode` into the document tree, inserting objects,
 /// groups, and instances into their respective slotmaps. Returns the created
 /// `NodeId`, or `None` if the node was entirely skipped (all meshes failed, or
 /// an `Instance` referencing a failed def).
+///
+/// The walk keeps its own stack of open groups rather than recursing, so a
+/// hierarchy nested ten thousand or a hundred thousand levels deep builds in
+/// memory alone (a real model never nests that deep, but a generated one
+/// may, and the import must not overflow the call stack).
 ///
 /// `owner` is the definition whose subtree is being built (`None` = the
 /// world tree): objects become `ObjectOwner::Definition`, groups/instances
@@ -36875,115 +39041,141 @@ fn ingest_build_node(
     watertight_count: &mut usize,
     leaky_count: &mut usize,
     skipped: &mut Vec<crate::import::SkippedMesh>,
+    faces_split: &mut usize,
     dense_to_mat: &dyn Fn(u32) -> Option<MaterialId>,
     keys: &mut BTreeMap<u64, Vec<NodeId>>,
     claims: &mut IngestClaims,
 ) -> Option<NodeId> {
-    match node {
-        crate::import::ImportNode::Mesh(recipe) => {
-            let obj_owner = match owner {
-                Some(def) => ObjectOwner::Definition { def, parent },
-                None => ObjectOwner::World { parent },
-            };
-            let key = recipe.extra.key;
-            let hidden = recipe.extra.hidden;
-            let oid = ingest_build_mesh(
-                doc,
-                recipe,
-                obj_owner,
-                all_objects,
-                watertight_count,
-                leaky_count,
-                skipped,
-                dense_to_mat,
-                claims,
-            )?;
-            if let Some(k) = key {
-                keys.entry(k).or_default().push(NodeId::Object(oid));
-            }
-            if hidden {
-                doc.user_hidden_objects.insert(oid);
-            }
-            Some(NodeId::Object(oid))
-        }
-        crate::import::ImportNode::Instance {
-            def,
-            pose,
-            name,
-            tags,
-            hidden,
-            key,
-            material,
-        } => {
-            let cid = def_cid.get(def).copied().flatten()?;
-            let iid = doc.insert_instance_record(InstanceRecord {
-                def: cid,
-                pose,
-                parent,
-                owner_def: owner,
-                hidden: false,
-                // The placement's own name when the source carries one;
-                // None resolves to the def's name (set on ComponentDef).
-                name,
-                tags,
-                material: material.and_then(dense_to_mat),
-            });
-            if hidden {
-                doc.user_hidden_instances.insert(iid);
-            }
-            all_instances.push(iid);
-            if let Some(k) = key {
-                keys.entry(k).or_default().push(NodeId::Instance(iid));
-            }
-            Some(NodeId::Instance(iid))
-        }
-        crate::import::ImportNode::Group {
-            name,
-            children,
-            tags,
-            hidden,
-            locked,
-            key,
-        } => {
-            let gid = doc.insert_group_record(GroupRecord {
-                members: Vec::new(),
-                parent,
-                owner_def: owner,
-                hidden: false,
-                name: if name.is_empty() { None } else { Some(name) },
-                tags,
-                locked,
-            });
-            if hidden {
-                doc.user_hidden_groups.insert(gid);
-            }
-            all_groups.push(gid);
-            if let Some(k) = key {
-                keys.entry(k).or_default().push(NodeId::Group(gid));
-            }
-            let mut members: Vec<NodeId> = Vec::new();
-            for child in children {
-                if let Some(nid) = ingest_build_node(
-                    doc,
-                    child,
-                    Some(gid),
-                    owner,
-                    def_cid,
-                    all_objects,
-                    all_instances,
-                    all_groups,
-                    watertight_count,
-                    leaky_count,
-                    skipped,
-                    dense_to_mat,
-                    keys,
-                    claims,
-                ) {
-                    members.push(nid);
+    /// A group whose children are still being built.
+    struct Open {
+        gid: GroupId,
+        rest: std::vec::IntoIter<crate::import::ImportNode>,
+        members: Vec<NodeId>,
+    }
+    let mut stack: Vec<Open> = Vec::new();
+    let mut pending = Some(node);
+    loop {
+        let done: Option<NodeId> = if let Some(mut node) = pending.take() {
+            let parent = stack.last().map(|o| o.gid).or(parent);
+            match &mut node {
+                crate::import::ImportNode::Mesh(recipe) => {
+                    // `ImportNode` drops iteratively, so the recipe is taken
+                    // out of the node, not moved out of it.
+                    let recipe = std::mem::take(recipe);
+                    let obj_owner = match owner {
+                        Some(def) => ObjectOwner::Definition { def, parent },
+                        None => ObjectOwner::World { parent },
+                    };
+                    let key = recipe.extra.key;
+                    let hidden = recipe.extra.hidden;
+                    ingest_build_mesh(
+                        doc,
+                        recipe,
+                        obj_owner,
+                        all_objects,
+                        watertight_count,
+                        leaky_count,
+                        skipped,
+                        faces_split,
+                        dense_to_mat,
+                        claims,
+                    )
+                    .map(|oid| {
+                        if let Some(k) = key {
+                            keys.entry(k).or_default().push(NodeId::Object(oid));
+                        }
+                        if hidden {
+                            doc.user_hidden_objects.insert(oid);
+                        }
+                        NodeId::Object(oid)
+                    })
+                }
+                crate::import::ImportNode::Instance {
+                    def,
+                    pose,
+                    name,
+                    tags,
+                    hidden,
+                    key,
+                    material,
+                } => match def_cid.get(*def).copied().flatten() {
+                    None => None,
+                    Some(cid) => {
+                        let iid = doc.insert_instance_record(InstanceRecord {
+                            def: cid,
+                            pose: *pose,
+                            parent,
+                            owner_def: owner,
+                            hidden: false,
+                            // The placement's own name when the source carries one;
+                            // None resolves to the def's name (set on ComponentDef).
+                            name: name.take(),
+                            tags: std::mem::take(tags),
+                            material: (*material).and_then(dense_to_mat),
+                        });
+                        if *hidden {
+                            doc.user_hidden_instances.insert(iid);
+                        }
+                        all_instances.push(iid);
+                        if let Some(k) = *key {
+                            keys.entry(k).or_default().push(NodeId::Instance(iid));
+                        }
+                        Some(NodeId::Instance(iid))
+                    }
+                },
+                crate::import::ImportNode::Group {
+                    name,
+                    children,
+                    tags,
+                    hidden,
+                    locked,
+                    key,
+                } => {
+                    let gid = doc.insert_group_record(GroupRecord {
+                        members: Vec::new(),
+                        parent,
+                        owner_def: owner,
+                        hidden: false,
+                        name: if name.is_empty() {
+                            None
+                        } else {
+                            Some(std::mem::take(name))
+                        },
+                        tags: std::mem::take(tags),
+                        locked: *locked,
+                    });
+                    if *hidden {
+                        doc.user_hidden_groups.insert(gid);
+                    }
+                    all_groups.push(gid);
+                    if let Some(k) = *key {
+                        keys.entry(k).or_default().push(NodeId::Group(gid));
+                    }
+                    stack.push(Open {
+                        gid,
+                        rest: std::mem::take(children).into_iter(),
+                        members: Vec::new(),
+                    });
+                    continue;
                 }
             }
-            doc.groups[gid].members = members;
-            Some(NodeId::Group(gid))
+        } else {
+            let open = stack.last_mut().expect("a group is open");
+            match open.rest.next() {
+                Some(child) => {
+                    pending = Some(child);
+                    continue;
+                }
+                None => {
+                    let open = stack.pop().expect("a group is open");
+                    doc.groups[open.gid].members = open.members;
+                    Some(NodeId::Group(open.gid))
+                }
+            }
+        };
+        match stack.last_mut() {
+            Some(open) => open.members.extend(done),
+            None => return done,
         }
     }
 }
@@ -37293,6 +39485,51 @@ fn library_copy_def(
     new_cid
 }
 
+/// Whether the definition copy leaves `m` out: a tombstoned member.
+fn copy_skips(src: &Document, m: NodeId) -> bool {
+    match m {
+        NodeId::Object(o) => src.objects.get(o).is_none_or(|r| r.hidden),
+        NodeId::Group(g) => src.groups.get(g).is_none_or(|r| r.hidden),
+        NodeId::Instance(i) => src.instances.get(i).is_none_or(|r| r.hidden),
+    }
+}
+
+/// Gives each Object and group in `new_members` the lock of the node it was
+/// copied from in `src_members` (same order: the copy keeps a member list's
+/// live entries in sequence), groups descended with an explicit stack so a
+/// deep nest cannot overflow. Only the same-document
+/// graft of a refused edit calls this; a library insert leaves copies
+/// unlocked.
+fn restore_copied_locks(
+    dst: &mut Document,
+    src: &Document,
+    src_members: &[NodeId],
+    new_members: &[NodeId],
+) {
+    let mut stack: Vec<(NodeId, NodeId)> = src_members
+        .iter()
+        .copied()
+        .zip(new_members.iter().copied())
+        .collect();
+    while let Some((from, to)) = stack.pop() {
+        match (from, to) {
+            (NodeId::Object(f), NodeId::Object(t)) => {
+                dst.objects[t].locked = src.objects[f].locked;
+            }
+            (NodeId::Group(f), NodeId::Group(t)) => {
+                dst.groups[t].locked = src.groups[f].locked;
+                let live = src.groups[f]
+                    .members
+                    .iter()
+                    .copied()
+                    .filter(|&m| !copy_skips(src, m));
+                stack.extend(live.zip(dst.groups[t].members.iter().copied()));
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Copies `src` definition `cid`'s live content into `dst` definition
 /// `target`: its member objects (definition-local, never baked), groups and
 /// placements (nested definitions through [`library_resolve_def`]), and
@@ -37468,32 +39705,83 @@ fn library_copy_def_group(
     parent: Option<GroupId>,
     ctx: &mut LibraryCopy,
 ) -> GroupId {
-    let (name, tags, src_members) = {
-        let rec = &src.groups[gid];
-        (rec.name.clone(), rec.tags.clone(), rec.members.clone())
-    };
-    let new_gid = dst.insert_group_record(GroupRecord {
-        members: Vec::new(),
-        parent,
-        owner_def: Some(owner),
-        hidden: false,
-        name,
-        tags,
-        locked: false,
-    });
-    library_copy_entity_attrs(dst, src, &EntityRef::Group(gid), EntityRef::Group(new_gid));
-    if src.user_hidden_groups.contains(&gid) {
-        dst.user_hidden_groups.insert(new_gid);
+    // Explicit frame stack (a hierarchy of any depth must not overflow the
+    // call stack); same order as the recursive walk.
+    struct Frame {
+        src: GroupId,
+        new_gid: GroupId,
+        src_members: std::vec::IntoIter<NodeId>,
+        members: Vec<NodeId>,
     }
-    ctx.all_groups.push(new_gid);
-    let mut members: Vec<NodeId> = Vec::with_capacity(src_members.len());
-    for child in src_members {
+    fn open(
+        dst: &mut Document,
+        src: &Document,
+        gid: GroupId,
+        owner: ComponentId,
+        parent: Option<GroupId>,
+        ctx: &mut LibraryCopy,
+    ) -> Frame {
+        let (name, tags, src_members) = {
+            let rec = &src.groups[gid];
+            (rec.name.clone(), rec.tags.clone(), rec.members.clone())
+        };
+        let new_gid = dst.insert_group_record(GroupRecord {
+            members: Vec::new(),
+            parent,
+            owner_def: Some(owner),
+            hidden: false,
+            name,
+            tags,
+            locked: false,
+        });
+        library_copy_entity_attrs(dst, src, &EntityRef::Group(gid), EntityRef::Group(new_gid));
+        if src.user_hidden_groups.contains(&gid) {
+            dst.user_hidden_groups.insert(new_gid);
+        }
+        ctx.all_groups.push(new_gid);
+        Frame {
+            src: gid,
+            new_gid,
+            members: Vec::with_capacity(src_members.len()),
+            src_members: src_members.into_iter(),
+        }
+    }
+    let mut budget = src.walk_budget();
+    budget.spend(gid);
+    let mut frames = vec![open(dst, src, gid, owner, parent, ctx)];
+    loop {
+        let top = frames.last_mut().expect("frame");
+        let new_gid = top.new_gid;
+        let Some(child) = top.src_members.next() else {
+            let done = frames.pop().expect("frame");
+            dst.groups[done.new_gid].members = done.members;
+            let (gid, new_gid) = (done.src, done.new_gid);
+            // The group's own drawing comes with it, in the definition's frame.
+            for s in src.group_member_sketches(gid) {
+                let new_s = dst.insert_sketch_record(src.sketches[s].clone());
+                library_copy_entity_attrs(
+                    dst,
+                    src,
+                    &EntityRef::Sketch(s),
+                    EntityRef::Sketch(new_s),
+                );
+                library_copy_sketch_tags(dst, src, s, new_s);
+                dst.def_sketches.insert(new_s, owner);
+                dst.group_sketches.insert(new_s, new_gid);
+                ctx.all_sketches.push(new_s);
+            }
+            match frames.last_mut() {
+                Some(p) => p.members.push(NodeId::Group(new_gid)),
+                None => return new_gid,
+            }
+            continue;
+        };
         match child {
             NodeId::Object(o) => {
                 if src.objects.get(o).is_none_or(|r| r.hidden) {
                     continue;
                 }
-                members.push(NodeId::Object(library_copy_object(
+                let id = library_copy_object(
                     dst,
                     src,
                     o,
@@ -37503,53 +39791,147 @@ fn library_copy_def_group(
                     },
                     None,
                     ctx,
-                )));
+                );
+                frames
+                    .last_mut()
+                    .expect("frame")
+                    .members
+                    .push(NodeId::Object(id));
             }
             NodeId::Group(g) => {
-                if src.groups.get(g).is_none_or(|r| r.hidden) {
+                if src.groups.get(g).is_none_or(|r| r.hidden) || !budget.spend(g) {
                     continue;
                 }
-                members.push(NodeId::Group(library_copy_def_group(
-                    dst,
-                    src,
-                    g,
-                    owner,
-                    Some(new_gid),
-                    ctx,
-                )));
+                frames.push(open(dst, src, g, owner, Some(new_gid), ctx));
             }
             NodeId::Instance(i) => {
                 if src.instances.get(i).is_none_or(|r| r.hidden) {
                     continue;
                 }
-                members.push(NodeId::Instance(library_copy_def_instance(
-                    dst,
-                    src,
-                    i,
-                    owner,
-                    Some(new_gid),
-                    ctx,
-                )));
+                let id = library_copy_def_instance(dst, src, i, owner, Some(new_gid), ctx);
+                frames
+                    .last_mut()
+                    .expect("frame")
+                    .members
+                    .push(NodeId::Instance(id));
             }
         }
     }
-    dst.groups[new_gid].members = members;
-    // The group's own drawing comes with it, in the definition's frame.
-    for s in src.group_member_sketches(gid) {
-        let new_s = dst.insert_sketch_record(src.sketches[s].clone());
-        library_copy_entity_attrs(dst, src, &EntityRef::Sketch(s), EntityRef::Sketch(new_s));
-        library_copy_sketch_tags(dst, src, s, new_s);
-        dst.def_sketches.insert(new_s, owner);
-        dst.group_sketches.insert(new_s, new_gid);
-        ctx.all_sketches.push(new_s);
-    }
-    new_gid
 }
 
 /// Recursively copies one world-tree node across documents: world objects
 /// get `pose` baked in, instance poses compose with it, groups recurse in
 /// member order. Names, tags, attrs, and user-hidden flags carry.
 fn library_copy_node(
+    dst: &mut Document,
+    src: &Document,
+    node: NodeId,
+    parent: Option<GroupId>,
+    pose: &Transform,
+    ctx: &mut LibraryCopy,
+) -> NodeId {
+    // Explicit frame stack (a hierarchy of any depth must not overflow the
+    // call stack); same order as the recursive walk.
+    struct Frame {
+        src: GroupId,
+        new_gid: GroupId,
+        src_members: std::vec::IntoIter<NodeId>,
+        members: Vec<NodeId>,
+    }
+    fn open(
+        dst: &mut Document,
+        src: &Document,
+        gid: GroupId,
+        parent: Option<GroupId>,
+        ctx: &mut LibraryCopy,
+    ) -> Frame {
+        let (name, tags, src_members) = {
+            let rec = &src.groups[gid];
+            (rec.name.clone(), rec.tags.clone(), rec.members.clone())
+        };
+        let new_gid = dst.insert_group_record(GroupRecord {
+            members: Vec::new(),
+            parent,
+            owner_def: None,
+            hidden: false,
+            name,
+            tags,
+            locked: false,
+        });
+        library_copy_entity_attrs(dst, src, &EntityRef::Group(gid), EntityRef::Group(new_gid));
+        if src.user_hidden_groups.contains(&gid) {
+            dst.user_hidden_groups.insert(new_gid);
+        }
+        ctx.all_groups.push(new_gid);
+        Frame {
+            src: gid,
+            new_gid,
+            members: Vec::with_capacity(src_members.len()),
+            src_members: src_members.into_iter(),
+        }
+    }
+    let NodeId::Group(root) = node else {
+        return library_copy_leaf(dst, src, node, parent, pose, ctx);
+    };
+    let mut budget = src.walk_budget();
+    budget.spend(root);
+    let mut frames = vec![open(dst, src, root, parent, ctx)];
+    loop {
+        let top = frames.last_mut().expect("frame");
+        let new_gid = top.new_gid;
+        let Some(child) = top.src_members.next() else {
+            let done = frames.pop().expect("frame");
+            dst.groups[done.new_gid].members = done.members;
+            let (gid, new_gid) = (done.src, done.new_gid);
+            // The group's own drawing comes with it, placed as its members.
+            // A bake that cannot map a sketch's plane (an extreme
+            // anisotropic scale) omits that one drawing aid rather than
+            // panicking mid-mutation, as an object's owned sketch does.
+            for s in src.group_member_sketches(gid) {
+                let mut sk = src.sketches[s].clone();
+                if sk.apply_transform(pose).is_err() {
+                    continue;
+                }
+                let new_s = dst.insert_sketch_record(sk);
+                library_copy_entity_attrs(
+                    dst,
+                    src,
+                    &EntityRef::Sketch(s),
+                    EntityRef::Sketch(new_s),
+                );
+                library_copy_sketch_tags(dst, src, s, new_s);
+                dst.group_sketches.insert(new_s, new_gid);
+                ctx.all_sketches.push(new_s);
+            }
+            match frames.last_mut() {
+                Some(p) => p.members.push(NodeId::Group(new_gid)),
+                None => return NodeId::Group(new_gid),
+            }
+            continue;
+        };
+        // A tombstoned member (an undone creation) is not part of the
+        // group's content.
+        let live = match child {
+            NodeId::Object(id) => src.objects.get(id).is_some_and(|r| !r.hidden),
+            NodeId::Group(id) => src.groups.get(id).is_some_and(|r| !r.hidden),
+            NodeId::Instance(id) => src.instances.get(id).is_some_and(|r| !r.hidden),
+        };
+        if !live {
+            continue;
+        }
+        match child {
+            // Malformed data (a membership cycle): no deeper copy.
+            NodeId::Group(g) if !budget.spend(g) => {}
+            NodeId::Group(g) => frames.push(open(dst, src, g, Some(new_gid), ctx)),
+            leaf => {
+                let done = library_copy_leaf(dst, src, leaf, Some(new_gid), pose, ctx);
+                frames.last_mut().expect("frame").members.push(done);
+            }
+        }
+    }
+}
+
+fn library_copy_leaf(
     dst: &mut Document,
     src: &Document,
     node: NodeId,
@@ -37602,62 +39984,7 @@ fn library_copy_node(
             ctx.all_instances.push(new_iid);
             NodeId::Instance(new_iid)
         }
-        NodeId::Group(gid) => {
-            let (name, tags, src_members) = {
-                let rec = &src.groups[gid];
-                (rec.name.clone(), rec.tags.clone(), rec.members.clone())
-            };
-            let new_gid = dst.insert_group_record(GroupRecord {
-                members: Vec::new(),
-                parent,
-                owner_def: None,
-                hidden: false,
-                name,
-                tags,
-                locked: false,
-            });
-            library_copy_entity_attrs(dst, src, &EntityRef::Group(gid), EntityRef::Group(new_gid));
-            if src.user_hidden_groups.contains(&gid) {
-                dst.user_hidden_groups.insert(new_gid);
-            }
-            ctx.all_groups.push(new_gid);
-            let mut members: Vec<NodeId> = Vec::with_capacity(src_members.len());
-            for child in src_members {
-                // A tombstoned member (an undone creation) is not part of
-                // the group's content.
-                let live = match child {
-                    NodeId::Object(id) => src.objects.get(id).is_some_and(|r| !r.hidden),
-                    NodeId::Group(id) => src.groups.get(id).is_some_and(|r| !r.hidden),
-                    NodeId::Instance(id) => src.instances.get(id).is_some_and(|r| !r.hidden),
-                };
-                if !live {
-                    continue;
-                }
-                members.push(library_copy_node(dst, src, child, Some(new_gid), pose, ctx));
-            }
-            dst.groups[new_gid].members = members;
-            // The group's own drawing comes with it, placed as its members.
-            // A bake that cannot map a sketch's plane (an extreme
-            // anisotropic scale) omits that one drawing aid rather than
-            // panicking mid-mutation, as an object's owned sketch does.
-            for s in src.group_member_sketches(gid) {
-                let mut sk = src.sketches[s].clone();
-                if sk.apply_transform(pose).is_err() {
-                    continue;
-                }
-                let new_s = dst.insert_sketch_record(sk);
-                library_copy_entity_attrs(
-                    dst,
-                    src,
-                    &EntityRef::Sketch(s),
-                    EntityRef::Sketch(new_s),
-                );
-                library_copy_sketch_tags(dst, src, s, new_s);
-                dst.group_sketches.insert(new_s, new_gid);
-                ctx.all_sketches.push(new_s);
-            }
-            NodeId::Group(new_gid)
-        }
+        NodeId::Group(_) => unreachable!("groups are copied by library_copy_node"),
     }
 }
 
@@ -37889,9 +40216,10 @@ fn join(
     Object::boolean_reported(op, a, b, &Transform::IDENTITY, tidy).map_err(DocumentError::Boolean)
 }
 
-/// `op` (Union or Subtract) of `rest` against `first` when `rest` does not
-/// fold into one volume in the order given. Operands are joined in the
-/// given order, but one that only touches the running volume waits and is
+/// `op` (Union or Subtract) of `rest` against `first`, taken piecewise: for
+/// operands that do not fold into one volume in the order given, and for the
+/// Union of the leaves of one operand. Operands are joined in the given
+/// order, but one that only touches the running volume waits and is
 /// tried again after every other has had its turn, so a later operand that
 /// bridges two touching ones lets all three join whatever the order. The
 /// set computed is the same as the one-volume form's.
@@ -39258,6 +41586,187 @@ mod tests {
         doc.undo().expect("undo the group transform");
         assert_eq!(doc.instances[inst].pose, pose_before);
     }
+
+    /// The recursive freeze walk the iterative `node_freeze` replaced,
+    /// kept as the reference for the differential below.
+    fn reference_freeze(doc: &Document, node: NodeId, memo: &mut FreezeMemo) -> Option<Freeze> {
+        if !doc.node_live(node) {
+            return None;
+        }
+        let own = if let Some(since) = doc.node_newer(node, memo) {
+            Some(FreezeReason::Newer { since })
+        } else if doc.node_locked(node) {
+            Some(FreezeReason::Lock)
+        } else {
+            None
+        };
+        let container = |memo: &mut FreezeMemo| match doc.node_parent(node) {
+            Some(g) => reference_freeze(doc, NodeId::Group(g), memo),
+            None => doc.owner_def_freeze(node, memo),
+        };
+        let Some(reason) = own else {
+            return container(memo);
+        };
+        let own = Freeze {
+            cause: node,
+            via_shared_shape: false,
+            reason,
+        };
+        if !doc.newer_possible(memo) {
+            return Some(own);
+        }
+        Some(own.prefer(container(memo)))
+    }
+
+    /// A unit box moved to `x`.
+    fn box_at(doc: &mut Document, x: f64) -> ObjectId {
+        let o = extrude_unit_box(doc);
+        doc.transform_object(o, &Transform::translation(Vec3::new(x, 0.0, 0.0)))
+            .expect("box moves");
+        o
+    }
+
+    /// Every node of the world and of every definition.
+    fn every_node(doc: &Document) -> Vec<NodeId> {
+        let mut nodes: Vec<NodeId> = doc.objects.keys().map(NodeId::Object).collect();
+        nodes.extend(doc.groups.keys().map(NodeId::Group));
+        nodes.extend(doc.instances.keys().map(NodeId::Instance));
+        nodes
+    }
+
+    /// The iterative, memoized `node_freeze` gives the recursive walk's
+    /// answer for every node of an ordinary tree with locks at several
+    /// levels and a locked component, one fresh memo per node and one
+    /// shared memo for all, counting locks and locks only.
+    #[test]
+    fn node_freeze_matches_the_recursive_walk() {
+        let mut doc = Document::new();
+        let b: Vec<ObjectId> = (0..8).map(|i| box_at(&mut doc, 3.0 * i as f64)).collect();
+        let (g1, _) = doc
+            .group_nodes(&[NodeId::Object(b[0]), NodeId::Object(b[1])])
+            .unwrap();
+        let (g2, _) = doc
+            .group_nodes(&[NodeId::Group(g1), NodeId::Object(b[2])])
+            .unwrap();
+        let (g3, _) = doc
+            .group_nodes(&[NodeId::Group(g2), NodeId::Object(b[3])])
+            .unwrap();
+        let (g4, _) = doc
+            .group_nodes(&[NodeId::Object(b[5]), NodeId::Object(b[6])])
+            .unwrap();
+        let (_, inst, _) = doc.make_component(&[NodeId::Group(g4)]).unwrap();
+        doc.set_nodes_locked(&[NodeId::Group(g2), NodeId::Object(b[0])], true)
+            .unwrap();
+        doc.set_nodes_locked(&[NodeId::Instance(inst)], true)
+            .unwrap();
+        let _ = (g3, b[4], b[7]);
+        let nodes = every_node(&doc);
+        let mut frozen = 0;
+        for lock_only in [false, true] {
+            let fresh = || {
+                if lock_only {
+                    FreezeMemo::lock_only()
+                } else {
+                    FreezeMemo::new()
+                }
+            };
+            let mut shared = fresh();
+            for &n in &nodes {
+                let want = reference_freeze(&doc, n, &mut fresh());
+                assert_eq!(doc.node_freeze(n, &mut fresh()), want, "{n:?}");
+                assert_eq!(doc.node_freeze(n, &mut shared), want, "{n:?} shared");
+                frozen += usize::from(want.is_some());
+            }
+        }
+        // Locked group, its contents, the locked box, the component's
+        // contents and its placement, twice.
+        assert!(frozen >= 2 * 8, "{frozen} frozen answers");
+    }
+
+    /// The debug tree audit fails hard on a group parent cycle: nothing in
+    /// a loaded or edited document may carry one (a file's own is cut at
+    /// load), and only the test-support setter turns the audit off. The
+    /// cycle here is written straight into the records, without the setter.
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "a group parent cycle")]
+    fn the_debug_tree_audit_fails_on_a_parent_cycle() {
+        let mut doc = Document::new();
+        let a = box_at(&mut doc, 0.0);
+        let (g1, _) = doc.group_nodes(&[NodeId::Object(a)]).unwrap();
+        let (g2, _) = doc.group_nodes(&[NodeId::Group(g1)]).unwrap();
+        doc.groups[g1].members.push(NodeId::Group(g2));
+        doc.groups[g2].parent = Some(g1);
+        assert!(!doc.group_links_set_for_test);
+        doc.debug_validate_tree();
+    }
+
+    /// Bounded twin of the test above. The audit runs in a child process
+    /// under a 1.5 GB address limit and a wall clock: with the cycle
+    /// assertion removed the audit's own climb never ends and keeps growing
+    /// a vector, so the child aborts on the limit (or the wall clock fires)
+    /// and this test is RED in seconds instead of hanging the run.
+    #[test]
+    #[cfg(debug_assertions)]
+    fn the_debug_tree_audit_ends_on_a_parent_cycle() {
+        use std::io::Read;
+        use std::process::{Command, Stdio};
+        const ENV: &str = "HEW_AUDIT_CYCLE_CHILD";
+        let mut doc = Document::new();
+        let a = box_at(&mut doc, 0.0);
+        let (g1, _) = doc.group_nodes(&[NodeId::Object(a)]).unwrap();
+        let (g2, _) = doc.group_nodes(&[NodeId::Group(g1)]).unwrap();
+        doc.groups[g1].members.push(NodeId::Group(g2));
+        doc.groups[g2].parent = Some(g1);
+        if std::env::var(ENV).is_ok() {
+            doc.debug_validate_tree();
+            return;
+        }
+        let exe = std::env::current_exe().unwrap();
+        let mut child = Command::new("sh")
+            .arg("-c")
+            .arg("ulimit -v 1500000; exec \"$0\" \"$@\"")
+            .arg(&exe)
+            .args([
+                "document::tests::the_debug_tree_audit_ends_on_a_parent_cycle",
+                "--exact",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env(ENV, "1")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let (mut so, mut se) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+        let pid = child.id();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (mut a, mut b) = (String::new(), String::new());
+            let mut raw = Vec::new();
+            let _ = so.read_to_end(&mut raw);
+            a.push_str(&String::from_utf8_lossy(&raw));
+            let mut raw = Vec::new();
+            let _ = se.read_to_end(&mut raw);
+            b.push_str(&String::from_utf8_lossy(&raw));
+            let st = child.wait();
+            let _ = tx.send((st, a + &b));
+        });
+        match rx.recv_timeout(std::time::Duration::from_secs(15)) {
+            Ok((st, text)) => {
+                assert!(!st.unwrap().success(), "the audit must fail on a cycle");
+                assert!(
+                    text.contains("a group parent cycle"),
+                    "the audit failed for another reason: {}",
+                    text.lines().take(6).collect::<Vec<_>>().join(" | ")
+                );
+            }
+            Err(_) => {
+                let _ = Command::new("kill").args(["-9", &pid.to_string()]).status();
+                panic!("the audit did not end within 15 s on a parent cycle");
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -39285,4 +41794,244 @@ fn clamp_material_world_size(mut material: Material) -> Material {
         }
     }
     material
+}
+
+#[cfg(test)]
+mod touching_cause_tests {
+    use super::*;
+    use crate::import::{ImportNode, ImportScene, MeshRecipe};
+    use crate::ops::{BooleanError, PushPullError};
+
+    fn scene() -> (Document, ObjectId, crate::ids::FaceId) {
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(2.0, 0.0, 0.0),
+            Point3::new(2.0, 2.0, 0.0),
+            Point3::new(0.0, 2.0, 0.0),
+            Point3::new(0.0, 0.0, 1.0),
+            Point3::new(2.0, 0.0, 1.0),
+            Point3::new(2.0, 2.0, 1.0),
+            Point3::new(0.0, 2.0, 1.0),
+            Point3::new(0.5, 0.8, 0.0),
+            Point3::new(0.9, 0.8, 0.0),
+            Point3::new(0.9, 1.2, 0.0),
+            Point3::new(0.5, 1.2, 0.0),
+            Point3::new(0.5, 0.8, 0.5),
+            Point3::new(0.9, 0.8, 0.5),
+            Point3::new(0.9, 1.2, 0.5),
+            Point3::new(0.5, 1.2, 0.5),
+        ];
+        let faces = vec![
+            vec![0, 3, 2, 1],
+            vec![4, 5, 6, 7],
+            vec![0, 1, 5, 4],
+            vec![1, 2, 6, 5],
+            vec![2, 3, 7, 6],
+            vec![3, 0, 4, 7],
+            vec![12, 15, 14, 13],
+            vec![8, 12, 13, 9],
+            vec![9, 13, 14, 10],
+            vec![10, 14, 15, 11],
+            vec![11, 15, 12, 8],
+        ];
+        let holes = vec![vec![8, 9, 10, 11]];
+        let count = faces.len();
+        let mut face_holes = vec![vec![]; count];
+        face_holes[0] = holes;
+        let mesh = MeshRecipe {
+            name: "pocketed box".into(),
+            positions: pts,
+            faces,
+            face_materials: vec![crate::serialize::NO_MATERIAL; count],
+            face_uv_frames: vec![None; count],
+            face_holes,
+            base_material: crate::serialize::NO_MATERIAL,
+            tags: vec![],
+            extra: Default::default(),
+        };
+        let scene = ImportScene {
+            materials: vec![],
+            defs: vec![],
+            roots: vec![ImportNode::Mesh(mesh)],
+            guides: vec![],
+            tags: vec![],
+            camera: None,
+            scenes: vec![],
+            section: None,
+            view_style: None,
+            extra: Default::default(),
+            geo: None,
+        };
+        let mut doc = Document::new();
+        doc.ingest(scene, vec![])
+            .expect("the pocketed box is taken in");
+        let id = doc.visible_object_ids()[0];
+        let top = doc
+            .object(id)
+            .expect("object")
+            .faces()
+            .iter()
+            .find(|(_, f)| f.plane.normal().z > 0.9)
+            .map(|(k, f)| (k, f.plane))
+            .expect("the top face");
+        // A square on the top whose corner (0.9, 1.2) is the pocket's rim corner.
+        let sq = [
+            Point3::new(0.9, 1.2, 1.0),
+            Point3::new(1.3, 1.2, 1.0),
+            Point3::new(1.3, 1.6, 1.0),
+            Point3::new(0.9, 1.6, 1.0),
+        ];
+        doc.draft(top.1, None, &[id], "Draw", |w| {
+            for k in 0..4 {
+                w.add_segment(sq[k], sq[(k + 1) % 4])?;
+            }
+            Ok(())
+        })
+        .expect("the square draws");
+        let centre = Point3::new(1.1, 1.4, 1.0);
+        let obj = doc.object(id).expect("object");
+        let face = obj
+            .faces()
+            .iter()
+            .find(|(f, fc)| fc.plane.normal().z > 0.9 && obj.face_contains_point(*f, centre))
+            .map(|(f, _)| f)
+            .expect("the drawn square's face");
+        (doc, id, face)
+    }
+
+    /// `(error, cause, witness)` of the real through push and the dry run's
+    /// answer, on `doc`'s object.
+    #[allow(clippy::type_complexity)]
+    fn read(
+        doc: &Document,
+        id: ObjectId,
+        face: crate::ids::FaceId,
+        d: f64,
+    ) -> (
+        Option<(crate::ops::PushPullError, Option<BooleanError>)>,
+        bool,
+        Result<(), crate::ops::PushPullError>,
+    ) {
+        let obj = &doc.objects[id].object;
+        let mut tidy = BooleanTidy::default();
+        let died = obj.push_through_with_cause(face, d, &mut tidy).err();
+        (
+            died,
+            obj.push_sweep_meets_wall_line(face, d),
+            doc.push_pull_check(id, face, d),
+        )
+    }
+
+    /// A second verdict at another depth of the same face and sign is served
+    /// from the memory (no scan runs); an edit between makes the scans run
+    /// again.
+    #[test]
+    fn a_second_depth_of_one_face_and_sign_is_a_hit_and_an_edit_a_miss() {
+        let (mut doc, id, face) = scene();
+        let c0 = push_check_memo::scans_run();
+        let _ = doc.push_pull_check(id, face, -0.3);
+        let c1 = push_check_memo::scans_run();
+        assert!(c1 > c0, "the first verdict scans");
+        let _ = doc.push_pull_check(id, face, -0.6);
+        let _ = doc.push_pull_check(id, face, -0.45);
+        assert_eq!(
+            push_check_memo::scans_run(),
+            c1,
+            "a hit: no scan runs at another depth of the same face and sign"
+        );
+        let _ = doc.push_pull_check(id, face, 0.4);
+        let c2 = push_check_memo::scans_run();
+        assert!(c2 > c1, "the other sign is a new scan");
+        for (_, v) in doc.objects[id].object.vertices.iter_mut() {
+            let p = v.position;
+            if (p.x - 0.9).abs() < 1e-9 && (p.y - 1.2).abs() < 1e-9 && p.z < 0.6 {
+                v.position = Point3::new(p.x + 1e-7, p.y + 1e-7, p.z);
+            }
+        }
+        let _ = doc.push_pull_check(id, face, -0.3);
+        assert!(
+            push_check_memo::scans_run() > c2,
+            "an edit between makes the scans run again"
+        );
+    }
+
+    /// Control: the push dies `DegenerateContact` with the wall line met:
+    /// labeled touching holes.
+    #[test]
+    fn degenerate_contact_with_the_wall_line_is_labeled() {
+        let (doc, id, face) = scene();
+        for d in [-1.0, -1.5] {
+            let (died, witness, check) = read(&doc, id, face, d);
+            assert_eq!(
+                died,
+                Some((
+                    PushPullError::NonManifoldResult,
+                    Some(BooleanError::DegenerateContact)
+                ))
+            );
+            assert!(witness);
+            assert_eq!(check, Err(PushPullError::TouchingHolesThrough), "d={d}");
+        }
+    }
+
+    /// The pocket's wall edge moved by 1e-7 m on the diagonal: the push still
+    /// dies `DegenerateContact`, but no wall edge lies on a sweep line any
+    /// more, so the answer is the plain `NonManifoldResult`. Kills
+    /// "witness := true" (the cause alone would label it).
+    #[test]
+    #[allow(clippy::single_element_loop)]
+    fn degenerate_contact_without_the_wall_line_stays_plain() {
+        let (mut doc, id, face) = scene();
+        for (_, v) in doc.objects[id].object.vertices.iter_mut() {
+            let p = v.position;
+            if (p.x - 0.9).abs() < 1e-9 && (p.y - 1.2).abs() < 1e-9 && p.z < 0.6 {
+                v.position = Point3::new(p.x + 1e-7, p.y + 1e-7, p.z);
+            }
+        }
+        for d in [-1.0] {
+            let (died, witness, check) = read(&doc, id, face, d);
+            assert_eq!(
+                died,
+                Some((
+                    PushPullError::NonManifoldResult,
+                    Some(BooleanError::DegenerateContact)
+                )),
+                "d={d}: precondition"
+            );
+            assert!(!witness, "d={d}: precondition");
+            assert_eq!(check, Err(PushPullError::NonManifoldResult), "d={d}");
+        }
+    }
+
+    /// A far corner of the drawn square lifted 1e-4 m off the face's plane
+    /// (the stored plane is not recomputed): the tool cannot be built, so the
+    /// push dies `NonManifoldResult` with NO boolean cause, while the wall
+    /// line at the other corner is still met. Kills "cause check dropped"
+    /// (the witness alone would label it).
+    ///
+    /// Not killed by any scene: "cause widened to any `Some(_)`". Every
+    /// scene probed (about 1,500: bent or moved vertices of the box, pocket
+    /// and square, a second pocket, near misses from 1e-12 to 0.1 m) that
+    /// holds the witness dies `DegenerateContact` or with no cause; a real
+    /// contact is found before any other boolean error.
+    #[test]
+    fn a_death_with_no_boolean_cause_stays_plain_though_the_wall_line_is_met() {
+        let (mut doc, id, face) = scene();
+        for (_, v) in doc.objects[id].object.vertices.iter_mut() {
+            let p = v.position;
+            if (p.x - 1.3).abs() < 1e-9 && (p.y - 1.6).abs() < 1e-9 && (p.z - 1.0).abs() < 1e-9 {
+                v.position = Point3::new(p.x, p.y, p.z + 1e-4);
+            }
+        }
+        for d in [-1.0, -1.5] {
+            let (died, witness, check) = read(&doc, id, face, d);
+            assert_eq!(
+                died,
+                Some((PushPullError::NonManifoldResult, None)),
+                "d={d}: precondition"
+            );
+            assert!(witness, "d={d}: precondition");
+            assert_eq!(check, Err(PushPullError::NonManifoldResult), "d={d}");
+        }
+    }
 }

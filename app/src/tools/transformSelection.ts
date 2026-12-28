@@ -18,14 +18,14 @@
  *   meeting it along, stretching them, as SketchUp does: a rectangle's side
  *   moved out makes a trapezoid, a line that shrinks to nothing goes and its
  *   ends weld, and a corner on a solid's own boundary stays. Scaled or
- *   flipped, a selected line moves alone, detached at its ends. Several selected lines move
- *   together and stay joined to each other. A selected curve or region
- *   moves the shape (island) it belongs to.
+ *   flipped, or taken out of its plane, a selected line goes alone, detached
+ *   at its ends. Several selected lines move together and stay joined to each
+ *   other. A selected curve or region moves the shape (island) it belongs to.
  * - Per context, ONE draft: `draft_stretch_edges` (Move, Rotate) or
- *   `draft_transform_edges` (Scale, Flip) over the selected edge keys
- *   (copy mode: `draft_copy_edges`, which never stretches). Landings
- *   ARRANGE like a draw — a shape moved onto others splits and merges with
- *   them, half over a face and half over the void is fine.
+ *   `draft_transform_edges` (Scale, Flip) over the selected edge keys (copy
+ *   mode: `draft_copy_edges`, which never stretches). Landings ARRANGE like
+ *   a draw — a shape moved onto others splits and merges with them, half
+ *   over a face and half over the void is fine.
  * - A MIXED shape (part of it rides with a selected object, the rest is
  *   free or on unselected objects) is moved by drawing it there: its
  *   non-riding edges are captured and erased, the objects transform, and the
@@ -95,18 +95,19 @@ import {
   retainLines,
   sortFreeSketches,
   apartWholeIslands,
-  definitionCircle,
-  refuseIfTagsCouldBeLost,
   toSketchFrame,
   type LooseSketch,
   type Seg,
 } from './looseLines'
 import { runDraft, noteSketchTransformReport, parseDraftReport, resetSketchTransformReports, type DraftReport } from './draftCommit'
 import { applyAffine3x4, invertAffine3x4 } from '../viewport/geoHelpers'
-import { planDimensionCarry, applyDimensionCarry } from './carryDimensions'
+import { planDimensionCarry, applyDimensionCarry, type MovedCorner } from './carryDimensions'
 import { t } from '@lingui/core/macro'
 
 type V3 = [number, number, number]
+
+/** Ghost line color of the lines that follow — matches Move's sketch ghost. */
+const FOLLOWER_COLOR = 0x2266cc
 
 /** The islands of one sketch that move together (one kernel call). */
 export interface SketchIslandGroup {
@@ -118,10 +119,6 @@ export interface SketchIslandGroup {
 function nonDraft(selection: readonly NodeRef[]): NodeRef[] {
   return selection.filter((n) => !isDraftKind(n.kind))
 }
-
-/** How a selection's whole-sketch geometry commits: whole sketches (selected
- * as such, or islands covering the whole sketch) and strict-subset islands
- * (only ever supplied by `freeIslands`, the detaching free shapes). */
 
 /** Whether a 3x4 row-major affine moves things without changing any length
  *  or mirroring them: a Move or a Rotate, whose selected lines stretch the
@@ -139,6 +136,9 @@ export function isRigidAffine(a: ArrayLike<number>): boolean {
   )
 }
 
+/** How a selection's whole-sketch geometry commits: whole sketches (selected
+ * as such, or islands covering the whole sketch) and strict-subset islands
+ * (only ever supplied by `freeIslands`, the detaching free shapes). */
 export function planSketchTransforms(
   wasmScene: WasmScene,
   selection: readonly NodeRef[],
@@ -359,16 +359,145 @@ function offPlaneAfter(group: DraftGroup, affine: Float64Array): number {
   return worst
 }
 
-/** Tolerance for "still in the plane" (the kernel's own plane gate is 1e-9). */
-const IN_PLANE_EPS = 0.5e-9
+/** Tolerance for "still in the plane": the kernel's making tolerance
+ *  (`tol::MAKING`), within which a moved line lands on its plane. */
+const IN_PLANE_EPS = 1e-5
+/** The same for a whole free shape, which can simply follow the move off its
+ *  plane (the kernel's own plane gate is 1e-9). */
+const EXACT_PLANE_EPS = 0.5e-9
 
+/** Whether `affine` leaves `group` drawn on its plane. A shape that cannot
+ *  leave it whole (one on a solid's face, or lines that would be cut loose
+ *  from the rest) stays for any landing within the making tolerance. */
 function inPlane(group: DraftGroup, affine: Float64Array): boolean {
-  return offPlaneAfter(group, affine) <= IN_PLANE_EPS
+  const whole = group.loose.size === 0 && group.edges.every((e) => e.store.kind === 'free')
+  return offPlaneAfter(group, affine) <= (whole ? EXACT_PLANE_EPS : IN_PLANE_EPS)
+}
+
+/** Where `affine` puts `p` of a drawing that stays on `ctx`'s plane: on it,
+ *  as the kernel lands a point within the making tolerance. */
+function landing(plane: { point: V3; normal: V3 } | null, affine: Float64Array, p: V3): V3 {
+  const q = applyAffineToPoint(affine, p)
+  if (plane === null) return q
+  const { point, normal } = plane
+  const d = (q[0] - point[0]) * normal[0] + (q[1] - point[1]) * normal[1] + (q[2] - point[2]) * normal[2]
+  if (Math.abs(d) > IN_PLANE_EPS) return q
+  return [q[0] - normal[0] * d, q[1] - normal[1] * d, q[2] - normal[2] * d]
 }
 
 /** The NotInPlane refusal for a face shape asked to leave its face. */
-function notInPlane(): Error {
+export function notInPlane(): Error {
   return new Error("NotInPlane: A shape on a face can only move within the face's plane")
+}
+
+/** The NotInPlane refusal for `affine`, or null: whether it would lift a
+ *  drawing held to a solid's face off that face. A drag asks before the
+ *  click, with the groups it planned when it began. */
+export function heldToFace(groups: readonly DraftGroup[], affine: Float64Array): Error | null {
+  const held = groups.some((g) => g.edges.some((e) => e.store.kind !== 'free') && !inPlane(g, affine))
+  return held ? notInPlane() : null
+}
+
+// ── The preview of the lines that follow ────────────────────────────────────
+
+/** A line that will stretch: its two ends, and which of them move. */
+interface Follower {
+  group: DraftGroup
+  a: V3
+  b: V3
+  movesA: boolean
+  movesB: boolean
+}
+
+/** The fixed edges of `ctx`'s drawing (a solid's own boundary), as segments.
+ *  Empty when the context cannot be drafted: the preview is then only the
+ *  less exact, never the move. */
+function fixedSegmentsOf(wasmScene: WasmScene, ctx: string): [V3, V3][] {
+  const out: [V3, V3][] = []
+  try {
+    const d = wasmScene.draft_begin_ctx(ctx, t({ context: 'tool', message: 'Move' }))
+    try {
+      const s = wasmScene.draft_fixed_segments(d)
+      for (let i = 0; i + 5 < s.length; i += 6) out.push([[s[i], s[i + 1], s[i + 2]], [s[i + 3], s[i + 4], s[i + 5]]])
+    } finally {
+      wasmScene.draft_cancel(d)
+    }
+  } catch {
+    return out
+  }
+  return out
+}
+
+/** The lines that stretch when `g`'s selected ones move or turn. */
+function followersOf(wasmScene: WasmScene, g: DraftGroup): Follower[] {
+  if (g.mixed || g.loose.size === 0) return []
+  const selected = new Set(g.edges.map((e) => e.key))
+  const rest = (readPlaneUnits(wasmScene, g.ctx)?.units.flatMap((u) => u.edges) ?? [])
+    .filter((e) => !selected.has(e.key))
+  const meeting = (ends: readonly V3[]) => {
+    const moves = (p: V3) => ends.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6)
+    return rest.flatMap((e) => {
+      const movesA = moves(e.a)
+      const movesB = moves(e.b)
+      return movesA || movesB ? [{ group: g, a: e.a, b: e.b, movesA, movesB }] : []
+    })
+  }
+  const ends = g.edges.flatMap((e) => [e.a, e.b])
+  if (meeting(ends).length === 0) return []
+  // Only now ask which corners the kernel holds still.
+  const fixed = fixedSegmentsOf(wasmScene, g.ctx)
+  return meeting(ends.filter((p) => !fixed.some((s) => liesOn([p, p], s))))
+}
+
+/** The corners a stretching move of `groups` by `affine` takes along. */
+function movedCorners(wasmScene: WasmScene, groups: readonly DraftGroup[], affine: Float64Array): MovedCorner[] {
+  return groups
+    .filter((g) => inPlane(g, affine))
+    .flatMap((g) => followersOf(wasmScene, g))
+    .flatMap((f) => {
+      const plane = planeOfCtx(f.group.ctx) ?? f.group.sketchPlane
+      return [...(f.movesA ? [f.a] : []), ...(f.movesB ? [f.b] : [])]
+        .map((p) => [p, landing(plane, affine, p)] as const)
+    })
+}
+
+/** The unselected lines that stretch when the selected ones of `groups` move
+ *  or turn: the ghost of what the commit will do to them. */
+export class StretchGhost {
+  readonly lines: THREE.LineSegments
+  private readonly followers: Follower[]
+
+  private constructor(followers: Follower[], color: number) {
+    this.followers = followers
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(followers.length * 6), 3))
+    this.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, depthTest: false }))
+    this.lines.frustumCulled = false
+  }
+
+  /** Null when nothing follows. */
+  static of(wasmScene: WasmScene, nodes: readonly NodeRef[]): StretchGhost | null {
+    if (!nodes.some(isDraftRef)) return null
+    const followers = planDraftTransforms(wasmScene, nodes).flatMap((g) => followersOf(wasmScene, g))
+    return followers.length === 0 ? null : new StretchGhost(followers, FOLLOWER_COLOR)
+  }
+
+  /** Draw the followers as `affine` would leave them; none for a move that
+   *  takes their selected lines out of the plane (those then go alone). */
+  update(affine: Float64Array): void {
+    const pos = this.lines.geometry.getAttribute('position') as THREE.BufferAttribute
+    let n = 0
+    for (const f of this.followers) {
+      if (!inPlane(f.group, affine)) continue
+      const plane = planeOfCtx(f.group.ctx) ?? f.group.sketchPlane
+      const a = f.movesA ? landing(plane, affine, f.a) : f.a
+      const b = f.movesB ? landing(plane, affine, f.b) : f.b
+      pos.setXYZ(n++, a[0], a[1], a[2])
+      pos.setXYZ(n++, b[0], b[1], b[2])
+    }
+    pos.needsUpdate = true
+    this.lines.geometry.setDrawRange(0, n)
+  }
 }
 
 // ── One gesture = one history step ──────────────────────────────────────────
@@ -472,14 +601,15 @@ function planeSimilarity(ctx: string, affine: Float64Array): number | null {
  *  anything else becomes a plain chain — then the plain segments. */
 function drawCaptured(wasmScene: WasmScene, d: bigint, ctx: string, cap: CapturedDrawing, affine: Float64Array): void {
   const scale = planeSimilarity(ctx, affine)
+  const plane = planeOfCtx(ctx)
   const add = (e: PlaneEdge) => {
-    const a = applyAffineToPoint(affine, e.a)
-    const b = applyAffineToPoint(affine, e.b)
+    const a = landing(plane, affine, e.a)
+    const b = landing(plane, affine, e.b)
     wasmScene.draft_add_segment(d, a[0], a[1], a[2], b[0], b[1], b[2]).free()
   }
   for (const run of cap.runs) {
     if (scale !== null && run.radius !== null) {
-      const c = new Float64Array(applyAffineToPoint(affine, run.center))
+      const c = new Float64Array(landing(plane, affine, run.center))
       if (run.kind === 'polygon') wasmScene.draft_begin_polygon_with(d, c, run.radius * scale)
       else wasmScene.draft_begin_curve_with(d, c, run.radius * scale)
     } else {
@@ -581,75 +711,25 @@ const IDENTITY_FRAME = new Float64Array(IDENTITY)
 
 /**
  * A new sketch holding only `lift`'s selected lines, still where they are.
- * A world sketch is copied whole islands at a time and cut down, which keeps
- * its plane, tags, curve identity and detached nature. Inside a component
- * the kernel's sketch copy would leave the definition, so the lines are
- * drawn into a new sketch of the definition, which carries no tags.
+ * The sketch is copied whole islands at a time and cut down, which keeps its
+ * plane, definition, group, tags, imported mark, curve identity and detached
+ * nature.
  */
 function copyLooseLines(wasmScene: WasmScene, lift: LooseLift): bigint {
-  if (lift.instance === null) {
-    const copy = copiedSketchOf(
-      parseDraftReport(
-        wasmScene.copy_sketch_islands(lift.sketch, new BigUint64Array(lift.islands), new Float64Array(IDENTITY)),
-      ),
-    )
-    const all = islandEdges(wasmScene, copy, wasmScene.sketch_island_ids(copy))
-    retainLines(wasmScene, null, copy, all, lift.edges.map((e) => [e.a, e.b] as Seg), 'on')
-    return copy
-  }
-  return drawInDefinition(wasmScene, lift, lift.instance, captureDrawing(wasmScene, { ctx: lift.ctx, edges: lift.edges }))
+  const copy = copiedSketchOf(
+    parseDraftReport(
+      wasmScene.copy_sketch_islands(lift.sketch, new BigUint64Array(lift.islands), new Float64Array(IDENTITY)),
+    ),
+  )
+  const all = islandEdges(wasmScene, copy, wasmScene.sketch_island_ids(copy))
+  retainLines(wasmScene, lift.instance, copy, all, lift.edges.map((e) => [e.a, e.b] as Seg), 'on')
+  return copy
 }
 
 /** Take `lift`'s selected lines out of the sketch that stores them. */
 function eraseLooseLines(wasmScene: WasmScene, lift: LooseLift): void {
   const edges = islandEdges(wasmScene, lift.sketch, lift.islands)
   retainLines(wasmScene, lift.instance, lift.sketch, edges, lift.edges.map((e) => [e.a, e.b] as Seg), 'off')
-}
-
-/** Draw `cap` (the lines of `lift`) into a new sketch of the definition
- *  `instance` places. (A detached shape inside a component has no plane to
- *  leave, so never comes this way.) */
-function drawInDefinition(wasmScene: WasmScene, lift: LooseLift, instance: bigint, cap: CapturedDrawing): bigint {
-  refuseIfTagsCouldBeLost(wasmScene)
-  // Read before the new sketch exists: the circle each curve run lies on.
-  const circles = cap.runs.map((run) => definitionCircle(wasmScene, lift, [run.edges[0].a, run.edges[0].b]))
-  const ctx = ctxOfSketch(wasmScene, lift.sketch, instance)
-  const plane = ctx === null ? null : planeOfCtx(ctx)
-  if (ctx === null || plane === null) {
-    throw new Error('StaleReference: the component instance holding this shape is gone')
-  }
-  const [p, n] = [plane.point, plane.normal]
-  const sketch = wasmScene.begin_sketch_on_plane_in_instance(instance, p[0], p[1], p[2], n[0], n[1], n[2])
-  const frame = toSketchFrame(wasmScene, instance)
-  const scale = planeSimilarity(ctx, frame)
-  const local = (q: V3) => onSketchPlane(wasmScene, sketch, frame, q)
-  const add = (e: PlaneEdge) => {
-    const a = local(e.a)
-    const b = local(e.b)
-    wasmScene.sketch_add_segment(sketch, a[0], a[1], a[2], b[0], b[1], b[2]).free()
-  }
-  wasmScene.sketch_begin_gesture(sketch)
-  try {
-    for (const [i, run] of cap.runs.entries()) {
-      const circle = circles[i]
-      if (circle !== null) {
-        const c = onSketchPlane(wasmScene, sketch, IDENTITY_FRAME, circle.center)
-        wasmScene.sketch_begin_curve_with(sketch, c[0], c[1], c[2], circle.radius)
-      } else if (scale !== null && run.radius !== null) {
-        const c = local(run.center)
-        if (run.kind === 'polygon') wasmScene.sketch_begin_polygon_with(sketch, c[0], c[1], c[2], run.radius * scale)
-        else wasmScene.sketch_begin_curve_with(sketch, c[0], c[1], c[2], run.radius * scale)
-      } else {
-        wasmScene.sketch_begin_curve(sketch)
-      }
-      for (const e of run.edges) add(e)
-      wasmScene.sketch_end_curve(sketch)
-    }
-    for (const e of cap.plain) add(e)
-  } finally {
-    wasmScene.sketch_end_gesture(sketch)
-  }
-  return sketch
 }
 
 /** Carry a sketch made by `copyLooseLines` through `affine`. */
@@ -993,8 +1073,11 @@ function commitSelectionTransformInner(
     .flatMap((g) => readPlaneUnits(wasmScene, g.ctx)?.units.flatMap((u) => u.edges) ?? [])
     .filter((e) => !goes.has(e.key))
     .map((e) => [e.a, e.b] as [V3, V3])
-  const dimensionCarry = planDimensionCarry(wasmScene, moving, affineF64, staying)
   const stretches = isRigidAffine(affineF64)
+  const dimensionCarry = planDimensionCarry(
+    wasmScene, moving, affineF64, staying,
+    stretches && pureDrafts.length > 0 ? () => movedCorners(wasmScene, pureDrafts, affineF64) : undefined,
+  )
   inHistoryBracket(
     wasmScene,
     label,

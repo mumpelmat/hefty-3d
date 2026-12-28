@@ -87,8 +87,9 @@ const INDEX_COMMIT: &str = "index_commit";
 /// longer reads; it names another plugin; it now needs a Hew version or
 /// other plugins that are not here; its name or the reason it gives for
 /// starting with Hew changed; what its commands (or its other
-/// contributions) may do changed; or one of its commands now has the name
-/// of another plugin's.
+/// contributions) may do changed; one of its commands now has the name
+/// of another plugin's; or its manifest reads but holds something a new
+/// package would be refused for.
 pub const FOLDER_CHANGE_REASONS: &[&str] = &[
     "permissions_changed",
     "startup_added",
@@ -98,6 +99,7 @@ pub const FOLDER_CHANGE_REASONS: &[&str] = &[
     "consent_text_changed",
     "authority_changed",
     "command_name_taken",
+    "package_refused",
 ];
 
 /// Whether the host lets plugin code be read from a folder. Off, every
@@ -263,8 +265,14 @@ pub enum Listed {
     Installed {
         installed: Installed,
         manifest: Manifest,
-        /// The version `rollback` would go back to, when there is one.
+        /// The earlier version to offer Roll back to: the one `previous/`
+        /// holds, when its precedence is below the installed one.
         previous_version: Option<String>,
+        /// The version `previous/` holds, when its precedence is above the
+        /// installed one: what "Update to" brings back where the plugin list
+        /// offers nothing. At most one of this and `previous_version` is set;
+        /// neither for equal precedence or an unreadable `previous/`.
+        kept_newer_version: Option<String>,
     },
     /// A folder named like a plugin whose record or manifest cannot be
     /// read: a newer Hew's record, say. Shown so it can be uninstalled;
@@ -388,9 +396,20 @@ pub(crate) fn read_capped(path: &Path, cap: usize) -> Result<Vec<u8>, InstallErr
 /// path that still exists as a folder (`folder_missing` otherwise), is not
 /// itself a symbolic link, and canonicalizes to exactly itself, so no
 /// folder on the way to it has become a link either
-/// (`package_path_invalid`). Answers the root to read under.
+/// (`package_path_invalid`). A folder renamed while it is being resolved is
+/// `folder_missing` too. Answers the root to read under.
 pub fn checked_root(recorded: &Path) -> Result<PathBuf, InstallError> {
-    let shown = || recorded.display().to_string();
+    checked_root_with(recorded, &|p| std::fs::canonicalize(p))
+}
+
+type Canonicalize<'a> = dyn Fn(&Path) -> std::io::Result<PathBuf> + 'a;
+
+/// [`checked_root`], resolving through `canonicalize`.
+fn checked_root_with(
+    recorded: &Path,
+    canonicalize: &Canonicalize<'_>,
+) -> Result<PathBuf, InstallError> {
+    let shown = || shown_path(recorded);
     if !recorded.is_absolute() {
         return Err(InstallError::PackagePathInvalid(shown()));
     }
@@ -402,23 +421,32 @@ pub fn checked_root(recorded: &Path) -> Result<PathBuf, InstallError> {
     if !meta.is_dir() {
         return Err(InstallError::FolderMissing(shown()));
     }
-    let canonical =
-        std::fs::canonicalize(recorded).map_err(|_| InstallError::FolderMissing(shown()))?;
+    let canonical = canonicalize(recorded).map_err(|_| InstallError::FolderMissing(shown()))?;
     if canonical != recorded {
+        // Windows names a folder from an open handle, so one renamed since
+        // it was looked at answers with its new name.
+        if std::fs::symlink_metadata(recorded).is_err() {
+            return Err(InstallError::FolderMissing(shown()));
+        }
         return Err(InstallError::PackagePathInvalid(shown()));
     }
     Ok(canonical)
+}
+
+/// `path` as the text of a refusal shows it ([`crate::display_path`]).
+fn shown_path(path: &Path) -> String {
+    crate::display_path(&path.display().to_string()).into_owned()
 }
 
 /// The root of a folder the person just picked: not a link itself, a
 /// folder, and then canonical.
 fn picked_root(path: &Path) -> Result<PathBuf, InstallError> {
     let meta = std::fs::symlink_metadata(path)
-        .map_err(|_| InstallError::FolderMissing(path.display().to_string()))?;
+        .map_err(|_| InstallError::FolderMissing(shown_path(path)))?;
     if meta.file_type().is_symlink() || !meta.is_dir() {
-        return Err(InstallError::PackagePathInvalid(path.display().to_string()));
+        return Err(InstallError::PackagePathInvalid(shown_path(path)));
     }
-    std::fs::canonicalize(path).map_err(|_| InstallError::FolderMissing(path.display().to_string()))
+    std::fs::canonicalize(path).map_err(|_| InstallError::FolderMissing(shown_path(path)))
 }
 
 /// Whether `rel` is a regular file under the folder `recorded`, by names
@@ -526,6 +554,12 @@ pub fn read_package_dir(path: &Path) -> Result<Package, InstallError> {
 
 /// [`read_package_dir`] under a canonical root.
 fn read_folder(root: &Path) -> Result<Package, InstallError> {
+    read_folder_over(root, None)
+}
+
+/// [`read_folder`] for a folder already installed, whose stored manifest is
+/// `stored` ([`crate::package::package_from_files_over`]).
+fn read_folder_over(root: &Path, stored: Option<&Manifest>) -> Result<Package, InstallError> {
     let mut files = BTreeMap::new();
     let mut folded = std::collections::BTreeSet::new();
     let mut entries = 0usize;
@@ -574,7 +608,7 @@ fn read_folder(root: &Path) -> Result<Package, InstallError> {
             }
         }
     }
-    crate::package_from_files(files)
+    crate::package::package_from_files_over(files, stored)
 }
 
 /// One entry of a [`FolderSnapshot`]: its kind (`d` folder, `f` file, `l`
@@ -606,7 +640,16 @@ pub fn folder_snapshot_until(
     recorded: &Path,
     keep_going: &dyn Fn() -> bool,
 ) -> Result<Option<FolderSnapshot>, InstallError> {
-    let root = checked_root(recorded)?;
+    folder_snapshot_with(recorded, keep_going, &|p| std::fs::canonicalize(p))
+}
+
+/// [`folder_snapshot_until`], resolving through `canonicalize`.
+fn folder_snapshot_with(
+    recorded: &Path,
+    keep_going: &dyn Fn() -> bool,
+    canonicalize: &Canonicalize<'_>,
+) -> Result<Option<FolderSnapshot>, InstallError> {
+    let root = checked_root_with(recorded, canonicalize)?;
     let mut out = BTreeMap::new();
     let mut total = 0u64;
     let mut pending = vec![(root.clone(), String::new())];
@@ -615,16 +658,21 @@ pub fn folder_snapshot_until(
         // it or below it: that is a folder that is gone, like a root that
         // cannot be listed, not a path that points elsewhere.
         let root_gone = || dir == root || std::fs::symlink_metadata(&root).is_err();
-        match std::fs::canonicalize(&dir) {
+        match canonicalize(&dir) {
             Ok(now) if now == dir => {}
             Err(_) if root_gone() => {
-                return Err(InstallError::FolderMissing(recorded.display().to_string()));
+                return Err(InstallError::FolderMissing(shown_path(recorded)));
+            }
+            // The root renamed during the walk, answering with its new
+            // name (see [`checked_root`]).
+            Ok(_) if std::fs::symlink_metadata(&root).is_err() => {
+                return Err(InstallError::FolderMissing(shown_path(recorded)));
             }
             _ => return Err(InstallError::PackagePathInvalid(prefix)),
         }
         let listing = std::fs::read_dir(&dir).map_err(|_| {
             if root_gone() {
-                InstallError::FolderMissing(recorded.display().to_string())
+                InstallError::FolderMissing(shown_path(recorded))
             } else {
                 InstallError::PackagePathInvalid(prefix.clone())
             }
@@ -757,8 +805,15 @@ pub fn stage(
     check_command_names(dir, manifest)?;
     let previous = replaceable(dir, &manifest.id)?;
     clear_staging(dir, &manifest.id, true)?;
+    // A review of a developer folder's unchanged manifest may still hold a
+    // `network:` permission, which is never shown.
+    let mut shown = manifest.clone();
+    shown.permissions.retain(|p| !crate::consent::is_network(p));
+    shown
+        .optional_permissions
+        .retain(|p| !crate::consent::is_network(p));
     let consent = crate::consent::consent_in(
-        manifest,
+        &shown,
         &source,
         previous.as_ref().map(|(i, _)| i),
         previous.as_ref().and_then(|(_, m)| m.as_ref()),
@@ -774,6 +829,16 @@ pub fn stage(
         previous: previous.map(|(i, _)| i),
         created_at_ms: now_ms,
     })
+}
+
+/// `names` without what is never granted. A review of a folder whose
+/// manifest is the stored one may still read a `network:` permission.
+fn grantable(names: &[PermissionName]) -> Vec<PermissionName> {
+    names
+        .iter()
+        .filter(|p| !crate::consent::is_network(p))
+        .cloned()
+        .collect()
 }
 
 /// The record a fresh install, or an update over `previous`, writes. A
@@ -798,7 +863,7 @@ fn record_for(pending: &Pending, now_ms: u64) -> Installed {
         version: manifest.version.clone(),
         source: pending.source.clone(),
         installed_at_ms: now_ms,
-        grant: manifest.permissions.clone(),
+        grant: grantable(&manifest.permissions),
         optional_granted: previous
             .map(|p| {
                 p.optional_granted
@@ -856,6 +921,33 @@ pub fn commit(
     })
 }
 
+/// Whether what an install of `pending` would replace is still what it was
+/// staged against. A block that arrived since does not count.
+fn install_unchanged(dir: &PluginDir, pending: &Pending) -> Result<bool, InstallError> {
+    let now = replaceable(dir, &pending.package.manifest.id)?.map(|(record, _)| record);
+    Ok(now.map(without_block) == pending.previous.clone().map(without_block))
+}
+
+/// [`install_unchanged`] for a folder review, whose record must also still
+/// be the marked one of the same folder.
+fn review_unchanged(current: &Installed, pending: &Pending) -> bool {
+    Some(without_block(current.clone())) == pending.previous.clone().map(without_block)
+        && current.source == pending.source
+        && needs_consent(current)
+}
+
+/// Whether the installed record is still the one `pending` was staged
+/// against, so that committing it would not be refused `pending_stale`. A
+/// record that cannot be read is not.
+pub fn pending_is_current(dir: &PluginDir, pending: &Pending) -> bool {
+    if pending.consent.review {
+        installed(dir, &pending.package.manifest.id)
+            .is_ok_and(|(current, _)| review_unchanged(&current, pending))
+    } else {
+        install_unchanged(dir, pending).unwrap_or(false)
+    }
+}
+
 /// How the store moves folders: `std::fs::rename`, or a stand-in that
 /// fails on purpose in the tests below.
 type Rename<'a> = &'a mut dyn FnMut(&Path, &Path) -> std::io::Result<()>;
@@ -885,8 +977,7 @@ fn commit_with(
     // The consent compared against what was installed at `stage`; if that
     // changed (installed, removed, updated, rewritten), what the user
     // agreed to is no longer what this would do.
-    let now_installed = replaceable(dir, &id)?.map(|(record, _)| record);
-    if now_installed.map(without_block) != pending.previous.clone().map(without_block) {
+    if !install_unchanged(dir, &pending)? {
         return Err(InstallError::PendingStale);
     }
     // What else is installed may have changed too: a dependency
@@ -1012,8 +1103,27 @@ fn read_manifest_text(folder: &Path, id: &str) -> Result<String, InstallError> {
     String::from_utf8(text).map_err(|_| unreadable("the manifest is not text".into()))
 }
 
-/// Reads one installed plugin's record and manifest from `folder`.
+/// Reads one installed plugin's record and manifest from `folder`. A
+/// manifest holding lines a new package is refused for
+/// ([`crate::package::check_acted_on`], a `network:` permission) reads all
+/// the same, without those permissions.
 fn read_installed(folder: &Path, id: &str) -> Result<(Installed, Manifest), InstallError> {
+    let (installed, mut manifest) = read_installed_as_written(folder, id)?;
+    manifest
+        .permissions
+        .retain(|p| !crate::consent::is_network(p));
+    manifest
+        .optional_permissions
+        .retain(|p| !crate::consent::is_network(p));
+    Ok((installed, manifest))
+}
+
+/// [`read_installed`] with the manifest whole, for comparing with a
+/// developer folder's.
+fn read_installed_as_written(
+    folder: &Path,
+    id: &str,
+) -> Result<(Installed, Manifest), InstallError> {
     let installed = read_record(folder, id)?;
     let unreadable = |reason: String| InstallError::InstalledUnreadable {
         id: id.to_string(),
@@ -1049,13 +1159,26 @@ pub fn list(dir: &PluginDir) -> Vec<Listed> {
         .map(|id| {
             let folder = dir.root().join(&id);
             match read_installed(&folder, &id) {
-                Ok((installed, manifest)) => Listed::Installed {
-                    previous_version: read_installed(&folder.join(PREVIOUS), &id)
-                        .ok()
-                        .map(|(p, _)| p.version.to_string()),
-                    installed,
-                    manifest,
-                },
+                Ok((installed, manifest)) => {
+                    let (mut previous_version, mut kept_newer_version) = (None, None);
+                    if let Ok((kept, _)) = read_installed(&folder.join(PREVIOUS), &id) {
+                        match kept.version.cmp_precedence(&installed.version) {
+                            std::cmp::Ordering::Less => {
+                                previous_version = Some(kept.version.to_string())
+                            }
+                            std::cmp::Ordering::Greater => {
+                                kept_newer_version = Some(kept.version.to_string())
+                            }
+                            std::cmp::Ordering::Equal => {}
+                        }
+                    }
+                    Listed::Installed {
+                        previous_version,
+                        kept_newer_version,
+                        installed,
+                        manifest,
+                    }
+                }
                 Err(e) => Listed::Unreadable {
                     reason: match e {
                         InstallError::InstalledUnreadable { reason, .. } => reason,
@@ -1076,6 +1199,12 @@ pub fn installed(dir: &PluginDir, id: &str) -> Result<(Installed, Manifest), Ins
         return Err(InstallError::NotInstalled(id.to_string()));
     }
     read_installed(&folder, id)
+}
+
+/// [`installed`] with the stored manifest whole.
+fn installed_as_written(dir: &PluginDir, id: &str) -> Result<(Installed, Manifest), InstallError> {
+    installed(dir, id)?;
+    read_installed_as_written(&dir.plugin(id)?, id)
 }
 
 /// The record and manifest held in `previous/`: what [`rollback`] would
@@ -1302,6 +1431,7 @@ fn check_command_names(dir: &PluginDir, manifest: &Manifest) -> Result<(), Insta
 /// | `contributes.presave` and every other `contributes` kind | review: `authority_changed` |
 /// | `hew`, `requires` | review when the new ones are not met here (`requirements_unmet`); otherwise refresh |
 /// | a command whose namespaced name another installed plugin declares | review: `command_name_taken` |
+/// | anything else a new package would be refused for | review: `package_refused` |
 /// | `contributes.commands` added (class default permission) or removed | refresh |
 /// | a command's `summary`, `label`, `timeout_ms`, `concurrency`, `params`, `result`, `refusals` | refresh |
 /// | `activation` otherwise (`on_startup` dropped, other events) | refresh |
@@ -1342,6 +1472,16 @@ fn review_reason(
     if check_command_names(dir, m).is_err() {
         return Some("command_name_taken");
     }
+    // A change nothing else reviews is still not taken in when a new package
+    // would be refused for it; the row says why (`review_block`). The
+    // installed copy's own manifest never is.
+    if m != stored
+        && crate::package::check_no_network(m)
+            .and_then(|()| crate::package::check_acted_on(m))
+            .is_err()
+    {
+        return Some("package_refused");
+    }
     None
 }
 
@@ -1372,7 +1512,7 @@ pub fn apply_folder_manifest(
     found: Result<Vec<u8>, InstallError>,
     running: &semver::Version,
 ) -> Result<FolderOutcome, InstallError> {
-    let (mut record, stored) = installed(dir, id)?;
+    let (mut record, stored) = installed_as_written(dir, id)?;
     if !matches!(record.source, InstallSource::Dir { .. }) {
         return Ok(FolderOutcome::Unchanged);
     }
@@ -1464,7 +1604,7 @@ pub fn read_review(
     if dev == DevMode::Off {
         return Err(InstallError::DeveloperModeOff);
     }
-    let (record, _) = installed(dir, id)?;
+    let (record, stored) = installed_as_written(dir, id)?;
     let InstallSource::Dir { path } = &record.source else {
         return Err(InstallError::NoReviewPending(id.to_string()));
     };
@@ -1472,7 +1612,7 @@ pub fn read_review(
         return Err(InstallError::NoReviewPending(id.to_string()));
     }
     let root = checked_root(Path::new(path))?;
-    let package = read_folder(&root)?;
+    let package = read_folder_over(&root, Some(&stored))?;
     if package.manifest.id != id {
         return Err(InstallError::FolderIdChanged(crate::clean_text(
             &package.manifest.id,
@@ -1533,10 +1673,7 @@ pub fn commit_review(
     }
     let manifest = &pending.package.manifest;
     let (current, _) = installed(dir, &manifest.id)?;
-    if Some(without_block(current.clone())) != pending.previous.clone().map(without_block)
-        || current.source != pending.source
-        || !needs_consent(&current)
-    {
+    if !review_unchanged(&current, &pending) {
         return Err(InstallError::PendingStale);
     }
     crate::check_requires(manifest, &readable(dir))?;
@@ -1548,7 +1685,7 @@ pub fn commit_review(
         .is_some_and(|u| u.startup_newly);
     let mut record = current;
     record.version = manifest.version.clone();
-    record.grant = manifest.permissions.clone();
+    record.grant = grantable(&manifest.permissions);
     record
         .optional_granted
         .retain(|o| manifest.optional_permissions.contains(o));
@@ -1580,38 +1717,120 @@ pub fn dependents_of(dir: &PluginDir, id: &str) -> Vec<String> {
         .collect()
 }
 
+/// Enabled plugins that require `id`, directly or through others (an
+/// intermediate that is off still links them), sorted by id.
+pub fn enabled_dependents(dir: &PluginDir, id: &str) -> Vec<String> {
+    let rows = readable(dir);
+    let mut reached = std::collections::BTreeSet::from([id.to_string()]);
+    let mut queue = vec![id.to_string()];
+    while let Some(required) = queue.pop() {
+        for (i, m) in &rows {
+            if m.requires.iter().any(|r| r.id == required) && reached.insert(i.id.clone()) {
+                queue.push(i.id.clone());
+            }
+        }
+    }
+    rows.iter()
+        .filter(|(i, _)| i.enabled && i.id != id && reached.contains(&i.id))
+        .map(|(i, _)| i.id.clone())
+        .collect()
+}
+
+/// Turns off each of [`enabled_dependents`] of `id` and answers their ids.
+fn turn_off_dependents(dir: &PluginDir, id: &str) -> Result<Vec<String>, InstallError> {
+    let off = enabled_dependents(dir, id);
+    for dependent in &off {
+        let (mut record, _) = installed(dir, dependent)?;
+        record.enabled = false;
+        write_record(dir, &record)?;
+    }
+    Ok(off)
+}
+
+/// Whether `manifest`'s plugin can be turned on: each plugin it requires is
+/// installed, on, and at a version its range admits (`dependency_missing`).
+pub fn check_can_enable(dir: &PluginDir, manifest: &Manifest) -> Result<(), InstallError> {
+    if manifest.requires.is_empty() {
+        return Ok(());
+    }
+    let on: Vec<_> = readable(dir)
+        .into_iter()
+        .filter(|(i, _)| i.enabled)
+        .collect();
+    crate::check_requires(manifest, &on)
+}
+
+/// Why a turned-off plugin's switch cannot turn it on, for its row. It
+/// serializes as the row's `enable_block` field.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "reason", rename_all = "snake_case")]
+pub enum EnableBlock {
+    /// Ids of required plugins: `names` not installed or off,
+    /// `wrong_version` on at a version the range refuses.
+    NeedsPlugin {
+        names: Vec<String>,
+        wrong_version: Vec<String>,
+    },
+}
+
+/// What [`set_enabled`] would refuse of turning `id` on for want of a
+/// required plugin, answered before it is asked. `None` for a plugin that is
+/// on (it can always be turned off), one that lacks nothing, and one that
+/// cannot be read.
+pub fn enable_block(dir: &PluginDir, id: &str) -> Option<EnableBlock> {
+    let (record, manifest) = installed(dir, id).ok()?;
+    if record.enabled || manifest.requires.is_empty() {
+        return None;
+    }
+    let on: Vec<_> = readable(dir)
+        .into_iter()
+        .filter(|(i, _)| i.enabled)
+        .collect();
+    let (mut names, mut wrong_version) = (Vec::new(), Vec::new());
+    for required in &manifest.requires {
+        if crate::installed::requirement_met(required, &on) {
+            continue;
+        }
+        if on.iter().any(|(i, _)| i.id == required.id) {
+            wrong_version.push(required.id.clone());
+        } else {
+            names.push(required.id.clone());
+        }
+    }
+    (!names.is_empty() || !wrong_version.is_empty()).then_some(EnableBlock::NeedsPlugin {
+        names,
+        wrong_version,
+    })
+}
+
 /// Turns a plugin on or off. Turning one on allows it to start with Hew
 /// from then on (`startup_allowed`). Turning one off also turns off every
 /// enabled plugin that requires it, directly or through others; those ids
 /// are returned beside the record, in the order they were turned off. A
-/// blocked plugin cannot be turned on (`install_blocked`).
+/// blocked plugin cannot be turned on (`install_blocked`), nor one whose
+/// requirement is missing or off ([`check_can_enable`]).
 pub fn set_enabled(
     dir: &PluginDir,
     id: &str,
     enabled: bool,
 ) -> Result<(Installed, Vec<String>), InstallError> {
-    let (mut installed, _) = installed(dir, id)?;
+    let (mut installed, manifest) = installed(dir, id)?;
     if enabled {
         check_not_blocked(&installed)?;
+        if !installed.enabled {
+            check_can_enable(dir, &manifest)?;
+        }
     }
     installed.enabled = enabled;
     if enabled {
         installed.startup_allowed = true;
     }
     write_record(dir, &installed)?;
-    let mut also = Vec::new();
-    if !enabled {
-        let mut queue = vec![id.to_string()];
-        while let Some(off) = queue.pop() {
-            for dependent in dependents_of(dir, &off) {
-                let (mut record, _) = self::installed(dir, &dependent)?;
-                record.enabled = false;
-                write_record(dir, &record)?;
-                also.push(dependent.clone());
-                queue.push(dependent);
-            }
-        }
-    }
+    let also = if enabled {
+        Vec::new()
+    } else {
+        turn_off_dependents(dir, id)?
+    };
     Ok((installed, also))
 }
 
@@ -1681,18 +1900,15 @@ pub fn purge(dir: &PluginDir, id: &str) -> Result<(), InstallError> {
     clear_staging(dir, id, false)
 }
 
-/// Uninstalls `id`: refused `dependency_missing`, naming them, while
-/// enabled plugins require it; `not_installed` when there is nothing to
+/// Uninstalls `id`, first turning off the enabled plugins that require it,
+/// directly or through others; `not_installed` when there is nothing to
 /// remove. A plugin whose record cannot be read can still be uninstalled.
 pub fn uninstall(dir: &PluginDir, id: &str) -> Result<(), InstallError> {
     let folder = dir.plugin(id)?;
     if std::fs::symlink_metadata(&folder).is_err() {
         return Err(InstallError::NotInstalled(id.to_string()));
     }
-    let dependents = dependents_of(dir, id);
-    if !dependents.is_empty() {
-        return Err(InstallError::DependencyMissing(dependents));
-    }
+    turn_off_dependents(dir, id)?;
     purge(dir, id)
 }
 
@@ -1879,6 +2095,131 @@ pub fn check_rollback(
     check_command_names(dir, &manifest)
 }
 
+/// Why Roll back would fail, for the installed plugin's row. It serializes
+/// as the row's `rollback_block` field.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "reason", rename_all = "snake_case")]
+pub enum RollbackBlock {
+    NeedsHew,
+    /// Ids of the required plugins that are missing or at a wrong version.
+    NeedsPlugin {
+        names: Vec<String>,
+    },
+    CommandNameTaken {
+        name: String,
+    },
+    DependencyCycle,
+    /// The plugin list blocks the earlier version. The store holds no list,
+    /// so the host answers this one.
+    Blocked,
+}
+
+/// What [`check_rollback`] would refuse, answered before Roll back is
+/// pressed. `None` when it would not refuse, and when there is no earlier
+/// version that can be read, since there is then no Roll back to explain.
+pub fn rollback_block(
+    dir: &PluginDir,
+    id: &str,
+    running: &semver::Version,
+) -> Option<RollbackBlock> {
+    match check_rollback(dir, id, running).err()? {
+        InstallError::HewVersionUnsupported { .. } => Some(RollbackBlock::NeedsHew),
+        InstallError::DependencyMissing(_) => {
+            let (_, manifest) = previous(dir, id).ok()?;
+            let rows = readable(dir);
+            Some(RollbackBlock::NeedsPlugin {
+                names: manifest
+                    .requires
+                    .iter()
+                    .filter(|r| !crate::installed::requirement_met(r, &rows))
+                    .map(|r| r.id.clone())
+                    .collect(),
+            })
+        }
+        InstallError::DependencyCycle(_) => Some(RollbackBlock::DependencyCycle),
+        InstallError::CommandNameTaken(name) => Some(RollbackBlock::CommandNameTaken { name }),
+        _ => None,
+    }
+}
+
+/// Why a folder plugin's waiting change cannot be accepted, for its row. It
+/// serializes as the row's `review_block` field.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "reason", rename_all = "snake_case")]
+pub enum ReviewBlock {
+    /// The folder's manifest names another plugin.
+    IdChanged,
+    NeedsHew,
+    /// Ids of the required plugins that are missing or at a wrong version.
+    NeedsPlugin {
+        names: Vec<String>,
+    },
+    CommandNameTaken {
+        name: String,
+    },
+    /// Reading or staging the review would refuse the folder's manifest
+    /// itself: the refusal's name and its English, which names what in it.
+    Refused {
+        refusal: &'static str,
+        detail: String,
+    },
+}
+
+impl ReviewBlock {
+    fn refused(e: &InstallError) -> Self {
+        ReviewBlock::Refused {
+            refusal: e.name(),
+            detail: e.report().detail,
+        }
+    }
+}
+
+/// What accepting a review of `id` would refuse, judged from the folder's
+/// `hew-plugin.json` (`found`) against the store as it is now, whatever
+/// reason the record was marked with. `None` when it would not refuse, and
+/// for a file that is not text.
+pub fn review_block(
+    dir: &PluginDir,
+    id: &str,
+    found: &[u8],
+    running: &semver::Version,
+) -> Option<ReviewBlock> {
+    let manifest = match plugin_manifest::parse(std::str::from_utf8(found).ok()?) {
+        Ok(manifest) => manifest,
+        Err(e) => return Some(ReviewBlock::refused(&InstallError::Manifest(e))),
+    };
+    if manifest.id != id {
+        return Some(ReviewBlock::IdChanged);
+    }
+    // As the review's read checks it: the installed copy's own manifest is
+    // never refused.
+    if installed_as_written(dir, id).map_or(true, |(_, stored)| stored != manifest)
+        && let Err(e) = crate::package::check_no_network(&manifest)
+            .and_then(|()| crate::package::check_acted_on(&manifest))
+    {
+        return Some(ReviewBlock::refused(&e));
+    }
+    if !crate::hew_version_ok(&manifest, running) {
+        return Some(ReviewBlock::NeedsHew);
+    }
+    let rows = readable(dir);
+    match crate::check_requires(&manifest, &rows) {
+        Err(InstallError::DependencyMissing(_)) => {
+            return Some(ReviewBlock::NeedsPlugin {
+                names: manifest
+                    .requires
+                    .iter()
+                    .filter(|r| !crate::installed::requirement_met(r, &rows))
+                    .map(|r| r.id.clone())
+                    .collect(),
+            });
+        }
+        Err(e) => return Some(ReviewBlock::refused(&e)),
+        Ok(()) => {}
+    }
+    command_name_taken(&manifest, &rows).map(|name| ReviewBlock::CommandNameTaken { name })
+}
+
 /// Swaps `previous/` into place; the current version becomes its
 /// `previous/`, so a second rollback goes forward again. The record coming
 /// back carries no block, whatever it held when it was replaced. Refused,
@@ -1898,14 +2239,21 @@ fn rollback_with(
     rename: Rename<'_>,
 ) -> Result<Installed, InstallError> {
     let current = dir.plugin(id)?;
-    installed(dir, id)?;
+    let (now, _) = installed(dir, id)?;
     check_rollback(dir, id, running)?;
     let previous = current.join(PREVIOUS);
     // The saved data stays the plugin's: the version coming back gets the
     // current copy, not the one it had when it was replaced.
     carry_storage(&current, &previous)?;
     let mut returning = read_record(&previous, id)?;
-    if returning.extra.remove(BLOCKED).is_some() {
+    let mut changed = returning.extra.remove(BLOCKED).is_some();
+    // Going up is an update, which leaves the plugin on or off as it is;
+    // going back restores what the earlier record says.
+    if returning.version.cmp_precedence(&now.version).is_gt() && returning.enabled != now.enabled {
+        returning.enabled = now.enabled;
+        changed = true;
+    }
+    if changed {
         write_atomic(&previous.join(INSTALLED_FILE), &returning.to_json())?;
     }
     let staging = dir.staging();
@@ -2069,6 +2417,36 @@ mod tests {
     impl Drop for Scratch {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// Windows names a folder from an open handle, so a folder renamed
+    /// while it is being resolved answers with its new name. That is a
+    /// folder that is gone, not a path that points elsewhere. `after` is
+    /// how many resolutions answer before the rename: 0 lands it in the
+    /// root's check, 1 in the walk.
+    #[test]
+    fn a_folder_renamed_while_it_is_resolved_is_missing() {
+        for after in [0, 1] {
+            let scratch = Scratch::new(&format!("renamed-{after}"));
+            let base = std::fs::canonicalize(&scratch.0).unwrap();
+            let folder = base.join("src");
+            let moved = base.join("moved");
+            std::fs::create_dir(&folder).unwrap();
+            let calls = std::cell::Cell::new(0);
+            let renaming = |p: &Path| {
+                let n = calls.replace(calls.get() + 1);
+                if n == after {
+                    std::fs::rename(&folder, &moved).unwrap();
+                    return Ok(moved.clone());
+                }
+                std::fs::canonicalize(p)
+            };
+            let got = folder_snapshot_with(&folder, &|| true, &renaming);
+            assert!(
+                matches!(got, Err(InstallError::FolderMissing(_))),
+                "after {after}: {got:?}"
+            );
         }
     }
 

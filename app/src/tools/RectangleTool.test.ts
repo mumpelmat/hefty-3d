@@ -78,6 +78,16 @@ function makeTool(scene: WasmScene) {
 // object first — clicking its face with a draw tool means "draw on that
 // face". Groups and Components keep the explicit edit step.
 describe('RectangleTool — top-level draw-on-face', () => {
+  it('the face-corners commit opts in to the twin on the face draft it opened', () => {
+    const scene = makeWasmScene({ pick: () => makePick(7n, 3n) })
+    const { tool } = makeTool(scene)
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 1, kind: 'face' }), rayThrough(0, 0))
+    tool.onPointerDown(makeSnap({ x: 1, y: 2, z: 1, kind: 'face' }), rayThrough(1, 2))
+    const flag = scene.draft_twin_if_unchanged as ReturnType<typeof vi.fn>
+    expect(flag).toHaveBeenCalledTimes(1)
+    expect(flag).toHaveBeenCalledWith((scene.draft_begin_face as ReturnType<typeof vi.fn>).mock.results[0].value)
+  })
+
   it('two clicks on a plain object\'s face draw on it via one draft_begin_face draft (no edit context)', () => {
     const scene = makeWasmScene({ pick: () => makePick(7n, 3n) })
     const { tool, onFaceImprint, onToast } = makeTool(scene)
@@ -294,6 +304,8 @@ describe('RectangleTool — retype dimensions after the second click', () => {
    *  than the tool needs — one bump per commit is what matters. */
   function makeRetypeScene(opts: Parameters<typeof makeWasmScene>[0] = {}) {
     const base = makeWasmScene(opts) as unknown as Record<string, unknown>
+    let skip = false
+    let twin = false
     let gen = 1n
     let addCalls = 0
     let failAddAt = -1
@@ -311,7 +323,11 @@ describe('RectangleTool — retype dimensions after the second click', () => {
       __failAddAt: (n: number) => { failAddAt = n },
       // A draft that ends records ONE step; a refused draft is cancelled
       // (draft_cancel) and records nothing.
-      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); gen += 1n; return r }),
+      draft_end: vi.fn((...args: unknown[]) => { const r = baseEnd(...args); if (!skip || twin) gen += 1n; twin = false; return r }),
+      // The wasm redraws an unchanged flagged draft as a twin at draft_end: it records one step.
+      draft_twin_if_unchanged: vi.fn((...a: unknown[]) => { twin = true; return (base.draft_twin_if_unchanged as (...x: unknown[]) => unknown)(...a) }),
+      /** Test hook: the next drafts end without recording a step (an unchanged draft). */
+      __skipStep: () => { skip = true },
       scene_undo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
       scene_redo: vi.fn(() => { gen += 1n; return { free: vi.fn() } }),
       /** Test hook: an unrelated recorded action. */
@@ -339,6 +355,53 @@ describe('RectangleTool — retype dimensions after the second click', () => {
     tool.onPointerDown(makeSnap({ x: a[0], y: a[1], z: 0 }), rayThrough(a[0], a[1]))
     tool.onPointerDown(makeSnap({ x: b[0], y: b[1], z: 0 }), rayThrough(b[0], b[1]))
   }
+
+  it('every ground commit opts in to the twin, flagging the draft it just opened', () => {
+    const scene = makeRetypeScene()
+    const { tool } = makeTool(scene)
+    drawGround(tool, [0, 0], [1, 1])
+    const flag = scene.draft_twin_if_unchanged as ReturnType<typeof vi.fn>
+    const begin = scene.draft_begin_plane as ReturnType<typeof vi.fn>
+    expect(flag).toHaveBeenCalledTimes(1)
+    expect(flag).toHaveBeenCalledWith(begin.mock.results[0].value)
+  })
+
+  it('a duplicate draw adds one step (the twin), so its retype window is armed with one entry', () => {
+    const scene = makeRetypeScene() as unknown as WasmScene & { __skipStep(): void }
+    const { tool } = makeTool(scene)
+    drawGround(tool, [0, 0], [1, 1])
+    key(tool, 'Escape')
+    drawGround(tool, [3, 0], [4, 1])
+    key(tool, 'Escape')
+    scene.__skipStep()
+    drawGround(tool, [0, 0], [1, 1]) // identical: wasm draws it again as a twin and records one step
+    expect(scene.draft_twin_if_unchanged).toHaveBeenCalledTimes(3)
+    expect(tool.capturesKey('3')).toBe(true)
+  })
+
+  it('a typed size after a duplicate draw removes only the twin step and keeps the earlier shape B', () => {
+    const scene = makeRetypeScene() as unknown as WasmScene & { __skipStep(): void }
+    const { tool, onCommit } = makeTool(scene)
+    drawGround(tool, [0, 0], [1, 1]) // A
+    key(tool, 'Escape')
+    drawGround(tool, [3, 0], [4, 1]) // B
+    key(tool, 'Escape')
+    scene.__skipStep()
+    drawGround(tool, [0, 0], [1, 1]) // twin of A
+    expect(onCommit).toHaveBeenCalledTimes(3)
+    typeDims(tool, '3,2')
+    // One undo: the twin's step. B's step stays.
+    expect(scene.scene_undo).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenCalledTimes(4)
+    // The typed shape is drawn from A's first corner at the typed size.
+    const r = lastRectangle(scene)
+    const xs = r.map((p) => p[0])
+    const ys = r.map((p) => p[1])
+    expect(Math.min(...xs)).toBeCloseTo(0, 6)
+    expect(Math.max(...xs)).toBeCloseTo(3, 6)
+    expect(Math.min(...ys)).toBeCloseTo(0, 6)
+    expect(Math.max(...ys)).toBeCloseTo(2, 6)
+  })
 
   it('is closed before any rectangle exists — digits are not captured', () => {
     const { tool } = makeTool(makeRetypeScene())
@@ -1260,4 +1323,17 @@ describeEndedWindow({
     onMeasurement.mockClear()
     return { tool, onCommit, onToast, onMeasurement, foreignWrite: h.foreignWrite, abortedWrite: h.abortedWrite, undos: h.undos, press: () => tool.onPointerDown(makeSnap({ x: 9, y: 9, z: 0 }), rayThrough(9, 9)) }
   },
+})
+
+describe('RectangleTool — the reference edge', () => {
+  it('skips a line that would leave the rectangle flat', () => {
+    const scene = makeWasmScene({ pick: () => makePick(7n, 3n) })
+    const { tool } = makeTool(scene)
+    tool.setEditContext({ kind: 'object', id: 7n })
+    tool.onPointerDown(makeSnap({ x: 0, y: 0, z: 0 }), rayThrough(0, 0))
+    tool.setReferenceEdge({ a: [5, 0, 0], b: [6, 0, 0], dir: [1, 0, 0] })
+    // 3 mm off both lines through the anchor, each along a side.
+    tool.onPointerMove(makeSnap({ x: 0.5, y: 0.003, z: 0, kind: 'on-face' }), rayThrough(0.5, 0.003))
+    expect(tool.lastSnap).toBeNull()
+  })
 })

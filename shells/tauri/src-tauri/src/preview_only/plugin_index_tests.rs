@@ -331,7 +331,7 @@ impl World {
         url
     }
 
-    fn stage(&self, id: &str, version: &str) -> Result<PendingView, String> {
+    fn stage(&self, id: &str, version: &str) -> Result<PendingView, ShellError> {
         stage_index("main", &self.state, &self.index, id, version, NOW)
     }
 
@@ -407,8 +407,8 @@ fn offer_kind(view: &IndexView, id: &str) -> Option<OfferKind> {
         .map(|p| p.offer.kind)
 }
 
-fn refused<T: std::fmt::Debug>(result: Result<T, String>) -> String {
-    result.expect_err("refused")
+fn refused<T: std::fmt::Debug>(result: Result<T, ShellError>) -> String {
+    result.expect_err("refused").to_string()
 }
 
 // ---- registration and address ---------------------------------------------
@@ -764,7 +764,8 @@ fn the_view_carries_what_is_installed() {
     assert_eq!(seen.installed[0].offer.kind, OfferKind::Update);
     assert!(seen.installed[0].previous_blocked);
     assert_eq!(seen.updates, 1);
-    assert_eq!(offer_kind(&seen, B), None);
+    // Its listed row stays, saying where the copy is from, and offers nothing.
+    assert_eq!(offer_kind(&seen, B), Some(OfferKind::Folder));
 }
 
 // ---- blocks (I43, I37, I48) -----------------------------------------------
@@ -972,6 +973,23 @@ fn a_roll_back_to_a_blocked_version_is_refused_before_asking() {
     assert_eq!(name_of(&e), "install_blocked", "{e}");
     assert_eq!(ui.asked.get(), 0);
     assert_eq!(w.record(A).version.to_string(), "1.1.0");
+}
+
+#[test]
+fn a_row_says_the_version_a_roll_back_would_bring_is_blocked() {
+    let w = World::new("rollback-row-blocked");
+    w.install_file(A, "1.0.0");
+    w.install_file(A, "1.1.0");
+    let reason =
+        || list_rows("main", &w.state, &Stub::new()).expect("lists")[0]["rollback_block"].clone();
+    assert!(reason().is_null());
+    w.publish(vec![], vec![block_version(A, "1.0.0")]);
+    w.refresh(NOW);
+    assert_eq!(reason(), json!({ "reason": "blocked" }));
+    // The block is lifted.
+    w.publish(vec![], vec![]);
+    w.refresh(NOW + 1);
+    assert!(reason().is_null());
 }
 
 #[test]
@@ -1398,4 +1416,36 @@ fn a_second_stage_replaces_the_one_waiting() {
     ));
     assert_eq!(name_of(&e), "pending_unknown", "{e}");
     w.accept(&second.token);
+}
+
+#[test]
+fn a_fetch_refusal_carries_the_status() {
+    let v = serde_json::to_value(fetch_error(RemoteFetchError::HttpStatus { code: 503 })).unwrap();
+    assert_eq!(
+        v,
+        json!({
+            "name": "http_status",
+            "args": { "status": 503 },
+            "detail": "The server answered 503.",
+        })
+    );
+}
+
+#[test]
+fn a_row_says_the_kept_newer_version_is_blocked() {
+    let w = World::new("kept-row-blocked");
+    w.install_file(A, "1.0.0");
+    w.install_file(A, "1.1.0");
+    rollback("main", &w.state, A, &Stub::new()).expect("rolls back");
+    let row = || list_rows("main", &w.state, &Stub::new()).expect("lists")[0].clone();
+    assert_eq!(row()["kept_newer_version"], "1.1.0");
+    assert!(row()["rollback_block"].is_null());
+    w.publish(vec![], vec![block_version(A, "1.1.0")]);
+    w.refresh(NOW);
+    assert_eq!(row()["kept_newer_version"], "1.1.0");
+    assert_eq!(row()["rollback_block"], json!({ "reason": "blocked" }));
+    let ui = Stub::new();
+    let e = refused(rollback("main", &w.state, A, &ui));
+    assert_eq!(name_of(&e), "install_blocked", "{e}");
+    assert_eq!(ui.asked.get(), 0);
 }

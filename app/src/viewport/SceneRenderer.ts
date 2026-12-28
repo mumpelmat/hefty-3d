@@ -1174,8 +1174,8 @@ export class SceneRenderer implements ReflectedScene {
     this.objectsGroup.name = 'Objects'
     threeScene.add(this.objectsGroup)
     this.worldBatches = new WorldBatches(threeScene, this.objectsGroup, this.objectGroups, env.worldBatchMinimum)
-    // Every render of the scene comes by here, the print pass's, the
-    // ambient occlusion pass's and a picture export's too.
+    // Every render of the scene comes by here, the print pass's and a
+    // picture export's too.
     threeScene.onBeforeRender = () => this.worldBatches.sync()
 
     this.instancesGroup = new THREE.Group()

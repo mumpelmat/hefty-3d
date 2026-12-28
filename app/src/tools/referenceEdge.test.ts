@@ -47,6 +47,33 @@ const scene = {
 }
 
 describe('ReferenceEdgeTracker', () => {
+  it('coming back to the reference cancels the dwell started on another edge', () => {
+    const clock = fakeClock()
+    const tracker = new ReferenceEdgeTracker(vi.fn(), clock)
+    tracker.observe(edgeSnap(10n), scene)
+    clock.advance(REFERENCE_EDGE_DWELL_MS)
+    tracker.observe(edgeSnap(11n), scene)
+    clock.advance(500)
+    tracker.observe(edgeSnap(10n), scene)
+    clock.advance(2000)
+    expect(tracker.current?.dir).toEqual([1, 0, 0])
+  })
+
+  it('an edge the gesture can never snap to is not caught, and one already caught is not shown', () => {
+    const clock = fakeClock()
+    const tracker = new ReferenceEdgeTracker(vi.fn(), clock)
+    const usable = (d: readonly number[]) => Math.abs(d[0]) < 0.99
+    const notAlongX = { referenceEdgeGesture: () => ({}), canSnapToEdge: usable }
+    tracker.observe(edgeSnap(10n), scene, usable)
+    clock.advance(REFERENCE_EDGE_DWELL_MS)
+    expect(tracker.current).toBeNull()
+    tracker.observe(edgeSnap(10n), scene)
+    clock.advance(REFERENCE_EDGE_DWELL_MS)
+    expect(tracker.shown({ referenceEdgeGesture: () => ({}) })).toBe(tracker.current)
+    expect(tracker.shown(notAlongX)).toBeNull()
+    expect(tracker.shown({ referenceEdgeGesture: () => null })).toBeNull()
+  })
+
   it('an edge rested on for a second becomes the reference, not before', () => {
     const clock = fakeClock()
     const onChange = vi.fn()
@@ -158,5 +185,23 @@ describe('the draw tools\' reference lines with a reference edge', () => {
   it('an edge standing square to the plane offers nothing; without one nothing changes', () => {
     expect(resolveReferenceSnap({ ...base, cursor: [2, 1.02, 0], edge: [0, 0, 1] })).toBeNull()
     expect(resolveReferenceSnap({ ...base, cursor: [2, 1.02, 0] })).toBeNull()
+  })
+})
+
+describe('parallelSnap limits', () => {
+  const ref = referenceFrom([0, 0, 0], [1, 0, 0])!
+  const wide = () => 10
+
+  it('offers nothing when the line is seen end-on, near or exact', () => {
+    for (const y of [0, 0.01]) {
+      const ray = { origin: [-10, y, 0] as [number, number, number], direction: [1, 0, 0] as [number, number, number] }
+      expect(parallelSnap(ref, [0, 0, 0], ray, null, wide)).toBeNull()
+    }
+  })
+
+  it('offers nothing when the line would leave the plane the gesture is held to', () => {
+    const ray = { origin: [2, 0, 5] as [number, number, number], direction: [0, 0, -1] as [number, number, number] }
+    expect(parallelSnap(ref, [0, 0, 0], ray, null, wide, [1, 0, 0])).toBeNull()
+    expect(parallelSnap(ref, [0, 0, 0], ray, null, wide, [0, 0, 1])).toMatchObject({ kind: 'parallel', x: 2 })
   })
 })

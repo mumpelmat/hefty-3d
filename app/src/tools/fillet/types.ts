@@ -80,6 +80,12 @@ export interface Pick {
    *  edge, or a face pick's loop edges. Empty for a pick that takes exactly
    *  `chain`. */
   seeds: bigint[]
+  /** An edge clicked with propagation off (Ctrl/Cmd held): the kernel is
+   *  told the pick is exactly `chain`, not to be followed again when a
+   *  neighboring blend changes. False for every other pick. */
+  exact: boolean
+  /** A face pick: `chain` is the face's loop, all of it picked. */
+  face: boolean
   /** For one edge picked with propagation off, the smooth run it is only
    *  part of: the pick takes this where `chain` alone does not build (see
    *  `ChainPlans.widenPicks`). */
@@ -121,6 +127,9 @@ export interface SizeLimit {
   key: string
   max: number
   limitedBy: string
+  /** Set where the tool searched for this limit itself (a custom profile,
+   *  which no preview holds): the facet count of the spec searched. */
+  searched?: number | ''
 }
 
 export interface Resolved {
@@ -171,7 +180,8 @@ export type Stage =
       /** Per target, the previews at the largest size its picks' chains take
        *  that were refused, so none is asked again: each keyed by what it
        *  depends on (profile, chain, grips, that size and the facet count),
-       *  since another of those may well preview. */
+       *  since another of those may well preview. Also the custom-profile
+       *  width searches not to run again (see `searchWidest`). */
       capFailed: Map<SolidTarget, Set<string>>
       /** What the first target blends in the preview now shown: a held grip
        *  keeps it. */

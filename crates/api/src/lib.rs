@@ -42,6 +42,7 @@ pub mod scope;
 pub mod selection;
 pub mod signature;
 pub mod solid_spec;
+pub(crate) mod targets;
 pub mod transact;
 
 pub use dispatch::{
@@ -66,4 +67,47 @@ pub use registry::{CommandClass, CommandDecl, Provider, RegisterError, Registry,
 /// An import's objects by kind; see [`health::counts_json`].
 pub fn health_counts_json(c: &kernel::health::HealthCounts) -> serde_json::Value {
     health::counts_json(c)
+}
+
+/// One entry of an import report's `skipped` list: `{name, reason}`, plus
+/// `code` when the kernel names the cause as one of a closed set
+/// (`non_manifold_edge`, `split_too_complex`, `non_planar_face`;
+/// [`kernel::SkippedMesh::code`]). The same shape the app's import report
+/// gets from wasm-api.
+pub fn skipped_mesh_json(s: &kernel::SkippedMesh) -> serde_json::Value {
+    let mut entry = serde_json::json!({ "name": s.name, "reason": s.reason });
+    if !s.code.is_empty() {
+        entry["code"] = serde_json::Value::from(s.code);
+    }
+    entry
+}
+
+#[cfg(test)]
+mod skipped_mesh_json_tests {
+    use super::skipped_mesh_json;
+
+    #[test]
+    fn a_coded_skip_carries_its_code_and_any_other_does_not() {
+        let coded = kernel::SkippedMesh {
+            name: "Gasket".into(),
+            reason: "face 4 is too complex to split into flat pieces".into(),
+            code: kernel::SKIP_SPLIT_TOO_COMPLEX,
+        };
+        assert_eq!(
+            skipped_mesh_json(&coded),
+            serde_json::json!({
+                "name": "Gasket",
+                "reason": "face 4 is too complex to split into flat pieces",
+                "code": "split_too_complex",
+            })
+        );
+        let plain = kernel::SkippedMesh {
+            name: "annotation".into(),
+            reason: "degenerate or non-finite dimension or text".into(),
+            code: "",
+        };
+        let json = skipped_mesh_json(&plain);
+        assert!(json.get("code").is_none(), "{json}");
+        assert_eq!(json["reason"], "degenerate or non-finite dimension or text");
+    }
 }

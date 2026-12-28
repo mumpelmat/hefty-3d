@@ -1,5 +1,6 @@
 /**
- * "Check sources for new and changed items" (Settings ▸ Folders): whether the
+ * "Check for new and changed items" (Settings ▸ Folders, Windows Settings,
+ * Get plugins, Settings ▸ Plugins): whether the
  * Library looks at the sources you added when it opens, and says what is new
  * or changed there (docs/design/shared-library-sources.md 7.4, 7.5). On by
  * default. Stored like `libraryUpdates.ts`: localStorage, with a change
@@ -9,7 +10,16 @@
  * still checks it.
  */
 
-import { useEffect, useState } from 'react'
+import { msg } from '@lingui/core/macro'
+import { useLayoutEffect, useState } from 'react'
+
+/**
+ * The one label and help text for the check-sources switch, shared by
+ * Settings > Folders, Windows Settings, Get plugins and Settings > Plugins.
+ * The stored key does not change.
+ */
+export const CHECK_SOURCES_LABEL = msg`Check for new and changed items`
+export const CHECK_SOURCES_HELP = msg`Hefty checks your Library sources and the plugin list when it starts and when you open the Library. Turn this off and Hefty checks only when you press Refresh.`
 
 const STORAGE_KEY = 'hew.settings.checkSources'
 const CHANGE_EVENT = 'hew:check-sources'
@@ -35,7 +45,9 @@ export function setCheckSources(on: boolean): void {
 /** The setting, kept current across this window and the Settings window. */
 export function useCheckSources(): boolean {
   const [on, setOn] = useState(getCheckSources)
-  useEffect(() => {
+  // A layout effect: listening by the time the switch is on screen, so a change
+  // made right then (here or in another window) is not missed.
+  useLayoutEffect(() => {
     const read = (): void => setOn(getCheckSources())
     const onStorage = (e: StorageEvent): void => {
       if (e.key === null || e.key === STORAGE_KEY) read()

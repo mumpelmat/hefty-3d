@@ -356,6 +356,31 @@ describe('what the cached list blocks', () => {
     expect((await env.store.list())[0]).toMatchObject({ previous_version: '1.0.0' })
   })
 
+  it('says on the row that the version a roll back would bring is blocked, until it is not', async () => {
+    const env = setup()
+    await install(env.store, { version: '1.0.0' })
+    await install(env.store, { version: '2.0.0' })
+    const reason = async () => ((await env.store.list())[0] as { rollback_block?: unknown }).rollback_block ?? null
+    expect(await reason()).toBeNull()
+    await cacheBlocks(env, [{ id: ID, version: '1.0.0', reason: 'bad' }])
+    expect(await reason()).toEqual({ reason: 'blocked' })
+    await cacheBlocks(env, [])
+    expect(await reason()).toBeNull()
+  })
+
+  it('says on the row that the newer kept version is blocked, and refuses it', async () => {
+    const env = setup()
+    await install(env.store, { version: '1.0.0' })
+    await install(env.store, { version: '2.0.0' })
+    await env.store.rollback(ID)
+    const row = async () => (await env.store.list())[0] as { kept_newer_version?: string | null; rollback_block?: unknown }
+    expect((await row()).rollback_block ?? null).toBeNull()
+    await cacheBlocks(env, [{ id: ID, version: '2.0.0', reason: 'bad' }])
+    expect((await row()).kept_newer_version).toBe('2.0.0')
+    expect((await row()).rollback_block).toEqual({ reason: 'blocked' })
+    expect((await refused(env.store.rollback(ID))).name).toBe('install_blocked')
+  })
+
   it('rolls back from a blocked version to one that is not, and carries no block', async () => {
     const env = setup()
     await install(env.store, { version: '1.0.0' })

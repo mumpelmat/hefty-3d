@@ -2,7 +2,7 @@
  * MoveTool on a point of the drawing: with nothing selected, a click on an
  * endpoint of the drawing picks up just that point (its lines follow), as
  * SketchUp's Move does on a hovered endpoint — one draft
- * (`draft_move_vertex`) on the point's plane context. A selection, the copy
+ * (`draft_stretch_vertex`) on the point's plane context. A selection, the copy
  * toggle, or a click off a point keeps Move's object behavior.
  */
 
@@ -48,6 +48,11 @@ function makeScene(opts: { pickAt?: [number, number, number] | null; endThrows?:
     pick_face: vi.fn(() => undefined),
     sketch_plane: vi.fn(() => new Float64Array([0, 0, 0, 0, 0, 1])),
     transform_selection: vi.fn(),
+    annotation_ids: vi.fn(() => new BigUint64Array()),
+    history_bracket_open: vi.fn(),
+    history_bracket_commit: vi.fn(),
+    history_bracket_abort: vi.fn(),
+    draft_remove_edges: vi.fn(),
     ...planeUnitsMock({ [CTX_GROUND]: listing }),
     ...dm.members,
   }
@@ -76,6 +81,21 @@ describe('MoveTool — a point of the drawing', () => {
     // Off the point the shape is what a click takes again.
     tool.onPointerMove(ground(0.5, 0.5), down(0.5, 0.5))
     expect(tool.clickAcquire()).not.toBeNull()
+  })
+
+  it('a dragged point has no copy, and its hint offers none', () => {
+    const { tool } = makeTool(makeScene())
+    tool.onPointerDown(endpoint(1, 1), down(1, 1))
+    expect(tool.statusHint()).toContain('arrow keys lock an axis')
+    expect(tool.statusHint()).not.toContain('copy')
+  })
+
+  it('over a guide on a drawn corner the click takes the guide, and the hover says no more', () => {
+    const { tool } = makeTool(makeScene())
+    tool.setGuideHooks(() => 3n, vi.fn(), () => 3n)
+    tool.onPointerMove(endpoint(1, 1), down(1, 1))
+    expect(tool.statusHint()).toBe('Click the object you want to move.')
+    expect(tool.clickAcquire()).toEqual({ guides: true, nodes: true })
   })
 
   it('click, click moves just that point in one draft on its plane', () => {
@@ -112,13 +132,20 @@ describe('MoveTool — a point of the drawing', () => {
     expect(onVertex).toHaveBeenCalledTimes(1)
   })
 
-  it('a destination off the plane is held to it (a locked blue axis cannot lift it)', () => {
+  it('a locked blue axis lifts a free corner off its plane: its lines are drawn again there', () => {
     const scene = makeScene()
-    const { tool } = makeTool(scene)
+    const { tool, onVertex, onToast } = makeTool(scene)
     tool.onPointerDown(endpoint(1, 1), down(1, 1))
-    tool.onPointerDown({ x: 1.5, y: 1, z: 0.3, kind: 'endpoint' }, down(1.5, 1))
-    expect(scene.draftLog.moves).toHaveLength(1)
-    expect(scene.draftLog.moves[0][1][2]).toBeCloseTo(0)
+    tool.onKey(key('ArrowUp'))
+    expect(tool.snapConstraint()?.constraintPlane).toBeUndefined()
+    tool.onPointerDown({ x: 1, y: 1, z: 0.3, kind: 'on-axis' }, down(1, 1))
+    expect(onToast).not.toHaveBeenCalled()
+    expect(onVertex).toHaveBeenCalledTimes(1)
+    expect(scene.draft_remove_edges).toHaveBeenCalledTimes(1)
+    expect(scene.draftLog.segments).toEqual([
+      [1, 0, 0, 1, 1, 0.3],
+      [0, 1, 0, 1, 1, 0.3],
+    ])
   })
 
   it('a refused move toasts and refreshes nothing', () => {

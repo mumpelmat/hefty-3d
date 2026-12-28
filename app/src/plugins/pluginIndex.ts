@@ -1,4 +1,3 @@
-/* oxlint-disable lingui/no-unlocalized-strings -- URLs, env names, storage names and plugin install copy; English only until the feature graduates. */
 /**
  * The web build's side of the plugin list: its address, the cache in
  * `plugins/.index/` (`plugin-list.json`, `state.json` holding `fetchedAt` in
@@ -12,11 +11,13 @@
  * reads them. Only a list the kernel accepted is ever cached.
  */
 
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { appVersionString } from '../buildInfo'
 import { sha256Hex } from '../library/itemFiles'
 import { RemoteFetchError, webFetcher, type RemoteFetcher } from '../library/remoteFetcher'
 import { parseSourceRef, sourceUrls } from '../library/sourcesWasm'
-import { readFileIn, subdir, writeFileIn } from '../io/opfs'
+import { originRoot, readFileIn, subdir, writeFileIn } from '../io/opfs'
 import { PluginError, toPluginError } from './pluginError'
 import { blockedLine, cleanText, MAX_BLOCK_REASON_CHARS } from './pluginText'
 import { blockOf, isDeveloperFolder, type Blocked, type IndexView, type Listed } from './types'
@@ -139,7 +140,7 @@ export function blockFor(list: CachedList, id: string, version?: string): Blocke
 
 /** What the person reads when a block stands in the way. */
 export function blockedError(reason: string): PluginError {
-  return new PluginError('install_blocked', blockedLine(reason))
+  return new PluginError('install_blocked', blockedLine(reason), { reason: cleanText(reason, MAX_BLOCK_REASON_CHARS) })
 }
 
 /** The installed records as the kernel's list calls take them
@@ -148,12 +149,14 @@ export function installedStates(rows: readonly Listed[]): unknown[] {
   return rows.map((row) => {
     if (row.kind !== 'installed') return { id: row.id, unreadable: true }
     const { source } = row.installed
+    // Either direction: `previousBlocked` is asked of the kept copy.
+    const kept = row.previous_version ?? row.kept_newer_version ?? null
     return {
       id: row.installed.id,
       version: row.installed.version,
       source: isDeveloperFolder(source) ? 'dir' : source.kind === 'index' ? 'index' : 'file',
       blocked: blockOf(row.installed) !== null,
-      ...(row.previous_version === null ? {} : { previousVersion: row.previous_version }),
+      ...(kept === null ? {} : { previousVersion: kept }),
     }
   })
 }
@@ -168,17 +171,21 @@ export function listedFileUrl(source: string, path: string, commit: string | und
 /** A fetch failure under its Library code, in the desktop shell's words. */
 export function fetchRefusal(e: unknown): PluginError {
   if (!(e instanceof RemoteFetchError)) return toPluginError(e)
+  const { status } = e
   const text: Record<RemoteFetchError['code'], string> = {
-    offline: 'You are offline.',
-    network: 'Hefty could not reach the server.',
-    timeout: 'The server took too long to answer.',
-    rate_limited: 'The server is limiting requests. Try again later.',
-    http_status: e.status === undefined ? 'The server answered with an error.' : `The server answered ${e.status}.`,
-    too_many_redirects: 'The server redirected too many times.',
-    not_https: 'The address is not https.',
-    too_large: 'The download is too large.',
+    offline: i18n._(msg`You are offline.`),
+    network: i18n._(msg`Hefty could not reach the server.`),
+    timeout: i18n._(msg`The server took too long to answer.`),
+    rate_limited: i18n._(msg`The server is limiting requests. Try again later.`),
+    http_status:
+      status === undefined
+        ? i18n._(msg`The server answered with an error.`)
+        : i18n._(msg`The server answered ${status}.`),
+    too_many_redirects: i18n._(msg`The server redirected too many times.`),
+    not_https: i18n._(msg`The address is not https.`),
+    too_large: i18n._(msg`The download is too large.`),
   }
-  return new PluginError(e.code, text[e.code])
+  return new PluginError(e.code, text[e.code], status === undefined ? {} : { status })
 }
 
 // ---- the view, the blocks and the start check ----------------------------
@@ -217,7 +224,7 @@ const emptyView = (state: IndexView['state'], stale: boolean): IndexView => ({
 })
 
 export function makePluginIndex(deps: PluginIndexDeps): PluginIndex {
-  const opfsRoot = deps.opfsRoot ?? (() => navigator.storage.getDirectory())
+  const opfsRoot = deps.opfsRoot ?? originRoot
   const now = deps.now ?? (() => Date.now())
   const hewVersion = deps.hewVersion ?? appVersionString
   const { fetcher, url, off } = listSource(deps)
@@ -243,7 +250,7 @@ export function makePluginIndex(deps: PluginIndexDeps): PluginIndex {
   const kernelView = async (text: string, installed: unknown[]): Promise<IndexView> => {
     const wasm = await deps.wasm()
     if (wasm.plugin_list_view === undefined) {
-      throw new PluginError('unsupported', 'This build of Hefty cannot read the plugin list.')
+      throw new PluginError('unsupported', i18n._(msg`This build of Hefty cannot read the plugin list.`), { what: 'list' })
     }
     try {
       return JSON.parse(wasm.plugin_list_view(text, JSON.stringify(installed), hewVersion())) as IndexView
@@ -298,7 +305,7 @@ export function makePluginIndex(deps: PluginIndexDeps): PluginIndex {
   /** Fetches the list and caches it. A failure leaves the cache; a list
    *  that could not be reached also marks it stale. */
   async function fetchList(): Promise<void> {
-    const invalid = (): PluginError => new PluginError('plugin_list_invalid', 'Hefty could not read the plugin list.')
+    const invalid = (): PluginError => new PluginError('plugin_list_invalid', i18n._(msg`Hefty could not read the plugin list.`))
     let bytes: Uint8Array
     try {
       bytes = await fetcher.fetchBytes(url, MAX_LIST_BYTES)

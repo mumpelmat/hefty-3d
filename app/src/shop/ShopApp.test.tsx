@@ -171,13 +171,16 @@ const pluginHostControl = vi.hoisted(() => ({
   load: null as (() => Promise<(opts: unknown) => () => void>) | null,
   enabled: false,
   gateOff: false,
+  manager: null as null | { label: string; Manager: () => React.ReactNode },
 }))
 vi.mock('../preview/loaderRoots', () => ({
   get loadPluginHost() {
     return pluginHostControl.load
   },
   ProbeRoot: null,
-  shopPluginManager: null,
+  get shopPluginManager() {
+    return pluginHostControl.manager
+  },
 }))
 vi.mock('../preview', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../preview')>()
@@ -220,7 +223,7 @@ vi.mock('./arQuickLook', () => ({
 
 import { ShopApp, LONG_PRESS_MS, RECENT_THUMB_SIZE_PX } from './ShopApp'
 import Viewport from '../viewport/Viewport'
-import { makeFileHost } from '../io/fileHost'
+import { makeFileHost, UnsupportedFileError } from '../io/fileHost'
 import { listRecents, recordRecent } from '../io/recents'
 import { isArQuickLookCandidate, launchArQuickLook } from './arQuickLook'
 import { setLengthUnit } from '../settings/units'
@@ -228,7 +231,10 @@ import { setThemeSetting } from '../settings/theme'
 import { getSceneTransitions, SCENE_TRANSITION_MS } from '../settings/sceneTransitions'
 import { HINT_STORAGE_KEYS } from './hints'
 import { loadKernel } from '../wasm/loader'
+import { REPORT } from '../health/healthCopy'
 import { pumpEvents } from '../api/eventPump'
+import { receiveSiteHandoffFile, siteHandoffRequested, stripSiteHandoffParam, type SiteHandoffFile } from '../io/siteHandoff'
+import { getBusyPulse, setBusy } from '../api/busyState'
 import { createContributionStore, type ContributionStore } from '../plugins/contributionStore'
 import { hostToast } from '../plugins/pluginToast'
 import { createPluginUi } from '../plugins/pluginUi'
@@ -248,6 +254,18 @@ vi.mock('../io/recents', () => ({
   listRecents: vi.fn(async () => []),
   recordRecent: vi.fn(async () => undefined),
 }))
+
+// The site handoff (`?handoff=1`, D36): jsdom has no opener, so the protocol
+// is driven through these three mocks. The defaults mean "not requested".
+vi.mock('../io/siteHandoff', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../io/siteHandoff')>()
+  return {
+    ...actual,
+    siteHandoffRequested: vi.fn(() => false),
+    receiveSiteHandoffFile: vi.fn(() => Promise.resolve(null)),
+    stripSiteHandoffParam: vi.fn(),
+  }
+})
 
 /** The imperative surface ShopApp calls on the (real) Viewport's `apiRef` —
  *  a plain object of spies, the same "populate apiRef.current manually"
@@ -1483,6 +1501,215 @@ describe('ShopApp — link-arrived #recv= receive gate (adversarial-review findi
   })
 })
 
+describe('ShopApp — site handoff (?handoff=1) receives the shared file (D36)', () => {
+  const SENDER = 'site.example:8443'
+  const ORIGINAL_HREF = window.location.href
+
+  /** A file as `receiveSiteHandoffFile` resolves it, with a spy `reply`. */
+  function handoffFile(name: string, host = SENDER) {
+    const reply = vi.fn()
+    const file = { host, name, bytes: new Uint8Array([1, 2, 3]), reply }
+    return { file, reply }
+  }
+
+  /** Makes the handoff requested, and the wait resolve with `file`. */
+  function primeHandoff(file: SiteHandoffFile | null) {
+    window.history.replaceState(null, '', '/?handoff=1')
+    vi.mocked(siteHandoffRequested).mockReturnValue(true)
+    vi.mocked(receiveSiteHandoffFile).mockResolvedValue(file)
+  }
+
+  const sentence = (name: string) => `${SENDER} wants to open ${name}.`
+
+  beforeEach(() => {
+    const m = mockScene as unknown as Record<string, unknown>
+    m.open_skp = vi.fn(() => ({ container: 'skp2023' }))
+    m.save = vi.fn(() => new Uint8Array([7]))
+    m.free = vi.fn()
+  })
+
+  afterEach(() => {
+    vi.mocked(siteHandoffRequested).mockReturnValue(false)
+    vi.mocked(receiveSiteHandoffFile).mockResolvedValue(null)
+    vi.mocked(stripSiteHandoffParam).mockClear()
+    act(() => setBusy(null))
+    window.history.replaceState(null, '', ORIGINAL_HREF)
+  })
+
+  it('stays idle while the kernel is still loading', async () => {
+    vi.mocked(loadKernel).mockReturnValueOnce(new Promise(() => {}))
+    primeHandoff(null)
+
+    render(<ShopApp />)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(receiveSiteHandoffFile).not.toHaveBeenCalled()
+    expect(stripSiteHandoffParam).not.toHaveBeenCalled()
+  })
+
+  it('receives once the scene exists, then strips the parameter, in that order', async () => {
+    primeHandoff(null)
+
+    render(<ShopApp />)
+    await waitFor(() => expect(stripSiteHandoffParam).toHaveBeenCalled())
+
+    expect(receiveSiteHandoffFile).toHaveBeenCalledTimes(1)
+    const receiveOrder = vi.mocked(receiveSiteHandoffFile).mock.invocationCallOrder[0]
+    const stripOrder = vi.mocked(stripSiteHandoffParam).mock.invocationCallOrder[0]
+    expect(receiveOrder).toBeLessThan(stripOrder)
+  })
+
+  it('does not wait for a handoff when none is requested', async () => {
+    render(<ShopApp />)
+    await screen.findByRole('button', { name: /^open a model…$/i })
+
+    expect(receiveSiteHandoffFile).not.toHaveBeenCalled()
+  })
+
+  it('strips the parameter whenever it is present, even when the handoff cannot run', async () => {
+    window.history.replaceState(null, '', '/?handoff=1')
+
+    render(<ShopApp />)
+    await waitFor(() => expect(stripSiteHandoffParam).toHaveBeenCalledTimes(1))
+
+    expect(receiveSiteHandoffFile).not.toHaveBeenCalled()
+  })
+
+  it('does not strip when the parameter is absent', async () => {
+    window.history.replaceState(null, '', '/')
+
+    render(<ShopApp />)
+    await screen.findByRole('button', { name: /^open a model…$/i })
+
+    expect(stripSiteHandoffParam).not.toHaveBeenCalled()
+  })
+
+  it.each(['Bench.skp', 'Bench.hew'])('a valid %s shows the sheet with the sender named', async (name) => {
+    const { file, reply } = handoffFile(name)
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+
+    expect(within(dialog).getByText(sentence(name))).toBeInTheDocument()
+    expect(reply).not.toHaveBeenCalled()
+  })
+
+  it('Cancel replies declined and opens nothing', async () => {
+    const { file, reply } = handoffFile('Bench.hew')
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^cancel$/i }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Open shared model?' })).not.toBeInTheDocument())
+    expect(reply).toHaveBeenCalledWith('declined')
+    expect(mockScene.load).not.toHaveBeenCalled()
+  })
+
+  it('Open of a .hew loads it read-only and replies opened', async () => {
+    const { file, reply } = handoffFile('Bench.hew')
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^open$/i }))
+
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('opened'))
+    expect(mockScene.load).toHaveBeenCalledWith(file.bytes)
+    expect(screen.queryByRole('dialog', { name: 'Open shared model?' })).not.toBeInTheDocument()
+  })
+
+  it('Open of a .skp opens it through open_skp and replies opened', async () => {
+    const { file, reply } = handoffFile('Bench.skp')
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^open$/i }))
+
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('opened'))
+    const m = mockScene as unknown as { open_skp: ReturnType<typeof vi.fn> }
+    expect(m.open_skp).toHaveBeenCalledWith(file.bytes)
+    await waitFor(() => expect(screen.getByText('Bench.skp')).toBeInTheDocument())
+  })
+
+  it('a .skp the kernel refuses replies failed and shows the Open failed toast', async () => {
+    const { file, reply } = handoffFile('Broken.skp')
+    primeHandoff(file)
+    const m = mockScene as unknown as { open_skp: ReturnType<typeof vi.fn> }
+    m.open_skp = vi.fn(() => {
+      throw new Error('SKP: could not read the model')
+    })
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^open$/i }))
+
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('failed'))
+    expect(screen.getByText(/open failed: .*could not read the model/i)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Open shared model?' })).not.toBeInTheDocument()
+  })
+
+  it('a .hew the kernel refuses replies failed', async () => {
+    const { file, reply } = handoffFile('Broken.hew')
+    primeHandoff(file)
+    mockScene.load.mockImplementationOnce(() => {
+      throw new Error('bad document')
+    })
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^open$/i }))
+
+    await waitFor(() => expect(reply).toHaveBeenCalledWith('failed'))
+    expect(screen.queryByRole('dialog', { name: 'Open shared model?' })).not.toBeInTheDocument()
+  })
+
+  it('another kind shows the unsupported toast, replies unsupported, and shows no sheet', async () => {
+    const { file, reply } = handoffFile('Part.stl')
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    await screen.findByText('Hefty cannot open this kind of file.')
+
+    expect(reply).toHaveBeenCalledWith('unsupported')
+    expect(screen.queryByRole('dialog', { name: 'Open shared model?' })).not.toBeInTheDocument()
+  })
+
+  it('a held Shop keeps the sheet open and sends nothing', async () => {
+    const { file, reply } = handoffFile('Bench.hew')
+    primeHandoff(file)
+
+    render(<ShopApp />)
+    const dialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    act(() => setBusy({ plugin: 'com.example.parts', pluginName: 'Parts Lists', label: 'Cut list', startedAt: 0, cancel: vi.fn() }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /^open$/i }))
+
+    expect(screen.getByRole('dialog', { name: 'Open shared model?' })).toBeInTheDocument()
+    expect(reply).not.toHaveBeenCalled()
+    expect(mockScene.load).not.toHaveBeenCalled()
+  })
+
+  it('with a #recv= link too, the #recv= sheet comes first and the handoff sheet shows after it closes', async () => {
+    const TOKEN = 'a'.repeat(22)
+    const KEY = 'k'.repeat(43)
+    const { file } = handoffFile('Bench.skp')
+    primeHandoff(file)
+    window.history.replaceState(null, '', `/?handoff=1#recv=${TOKEN}.${KEY}.LinkTable`)
+
+    render(<ShopApp />)
+    const recvDialog = await screen.findByRole('dialog', { name: 'Open shared model?' })
+    expect(within(recvDialog).getByText(/LinkTable/)).toBeInTheDocument()
+    expect(screen.queryByText(sentence('Bench.skp'))).not.toBeInTheDocument()
+
+    fireEvent.click(within(recvDialog).getByRole('button', { name: /^cancel$/i }))
+
+    expect(await screen.findByText(sentence('Bench.skp'))).toBeInTheDocument()
+  })
+})
+
 // ---------------------------------------------------------------------------
 // Playtest finding 8: tapping a dock action button used to leave the Select
 // inspect chip up, visually "riding along" to whichever button was tapped.
@@ -2248,6 +2475,24 @@ describe('ShopApp — plugin menus', () => {
     expect(screen.queryByText('Wombat prefs')).toBeNull()
   })
 
+  it('shows the busy notice when the host answers that the document is busy', async () => {
+    await started()
+    const before = getBusyPulse()
+    runAction.mockResolvedValueOnce('busy' as never)
+    openDocumentMenu()
+    fireEvent.click(row('Wombat info'))
+    await waitFor(() => expect(getBusyPulse()).toBeGreaterThan(before))
+  })
+
+  it('puts up the notice with its generic text when the busy store has nothing to show', async () => {
+    await started()
+    expect(screen.queryByTestId('busy-notice')).toBeNull()
+    runAction.mockResolvedValueOnce('busy' as never)
+    openDocumentMenu()
+    fireEvent.click(row('Wombat info'))
+    expect(await screen.findByTestId('busy-notice')).toHaveTextContent('A plugin is working…')
+  })
+
   it('runs one with Shop’s own state, and closes the menu', async () => {
     await started()
     openDocumentMenu()
@@ -2883,5 +3128,166 @@ describe('ShopApp: a blocked typed value', () => {
     act(() => onMeasurement('51'))
     expect(screen.queryByText(reason)).toBeNull()
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  })
+})
+
+// A .skp opened in Shop Mode used to throw its import report away, so a face
+// the import split into flat pieces (a change Hew makes on its own) came with
+// no notice. The notice is the main app's ImportReportDialog, the same
+// sentence (REPORT.facesSplit), and it stays until dismissed (not a toast).
+describe('ShopApp — .skp import report', () => {
+  const HEALTH = {
+    objects: 1, solids: 1, flat_sheets: 0, bent_sheets: 0, cappable: 0, holes: 0, mixed: 0, non_manifold: 0, seam_families: 0,
+  }
+  function reportWith(extra: Record<string, unknown>) {
+    return {
+      objects_created: 1, lines_added: 0, watertight: 1, leaky: 0, health: HEALTH,
+      skipped: [], textures_missing: [], warnings: [], ...extra,
+    }
+  }
+  async function openSkpWith(report: unknown) {
+    const host = { openAny: vi.fn(async () => ({ kind: 'skp' as const, name: 'Bench.skp', bytes: new Uint8Array([9]) })) }
+    vi.mocked(makeFileHost).mockReturnValue(host as never)
+    const m = mockScene as unknown as Record<string, unknown>
+    m.open_skp = vi.fn(() => report)
+    m.save = vi.fn(() => new Uint8Array([7]))
+    m.free = vi.fn()
+    await renderAndLoad()
+    fireEvent.click(screen.getByRole('button', { name: /^open a model…$/i }))
+    await waitFor(() => expect(screen.getByText('Bench.skp')).toBeInTheDocument())
+  }
+
+  it('shows the faces-split sentence for 2 faces, and keeps it until it is dismissed', async () => {
+    await openSkpWith(reportWith({ faces_split: 2 }))
+    const note = await waitFor(() => {
+      const el = document.querySelector('[data-import-split]')
+      expect(el).not.toBeNull()
+      return el as Element
+    })
+    expect(note.textContent).toBe(REPORT.facesSplit(2))
+    // Past the 4 s a toast lives: this is not one.
+    await new Promise((r) => setTimeout(r, 4400))
+    expect(document.querySelector('[data-import-split]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^ok$/i }))
+    await waitFor(() => expect(document.querySelector('[data-import-split]')).toBeNull())
+  }, 15000)
+
+  it('uses the singular for 1 face', async () => {
+    await openSkpWith(reportWith({ faces_split: 1 }))
+    const note = await waitFor(() => {
+      const el = document.querySelector('[data-import-split]')
+      expect(el).not.toBeNull()
+      return el as Element
+    })
+    expect(note.textContent).toBe(REPORT.facesSplit(1))
+  })
+
+  it.each([0, undefined])('shows nothing when faces_split is %s and nothing was left out', async (n) => {
+    await openSkpWith(reportWith({ faces_split: n }))
+    // Give a (wrongly) async notice time to appear.
+    await new Promise((r) => setTimeout(r, 300))
+    expect(document.querySelector('[data-import-split]')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the Parts left out list as well as the split line when both are present', async () => {
+    await openSkpWith(reportWith({ faces_split: 3, skipped: [{ name: 'Gasket', reason: 'face 4 is not planar' }] }))
+    await waitFor(() => expect(document.querySelector('[data-import-split]')).not.toBeNull())
+    // Listed in the Parts left out section and again under Details.
+    expect(screen.getAllByText('Gasket')).toHaveLength(2)
+    expect(screen.getByText(REPORT.leftOut(1))).toBeInTheDocument()
+  })
+
+  it('shows the Parts left out list on its own too', async () => {
+    await openSkpWith(reportWith({ skipped: [{ name: 'Gasket', reason: 'face 4 is not planar' }] }))
+    await waitFor(() => expect(screen.getAllByText('Gasket')).toHaveLength(2))
+    expect(document.querySelector('[data-import-split]')).toBeNull()
+  })
+})
+
+describe('ShopApp — .skp import notice on a later open', () => {
+  const HEALTH = {
+    objects: 1, solids: 1, flat_sheets: 0, bent_sheets: 0, cappable: 0, holes: 0, mixed: 0, non_manifold: 0, seam_families: 0,
+  }
+  const report = (extra: Record<string, unknown>) => ({
+    objects_created: 1, lines_added: 0, watertight: 1, leaky: 0, health: HEALTH,
+    skipped: [], textures_missing: [], warnings: [], ...extra,
+  })
+
+  it.each([
+    ['a clean .skp', { kind: 'skp' as const, name: 'Clean.skp', bytes: new Uint8Array([8]) }],
+    ['a .hew', { kind: 'hew' as const, name: 'Second.hew', bytes: new Uint8Array([2]), handle: null }],
+  ])('clears the notice when a later open is %s', async (_label, second) => {
+    const host = { openAny: vi.fn(async (): Promise<unknown> => ({ kind: 'skp' as const, name: 'Bench.skp', bytes: new Uint8Array([9]) })) }
+    vi.mocked(makeFileHost).mockReturnValue(host as never)
+    const m = mockScene as unknown as Record<string, unknown>
+    m.open_skp = vi.fn(() => report({ faces_split: 2 }))
+    m.save = vi.fn(() => new Uint8Array([7]))
+    m.free = vi.fn()
+    await renderAndLoad()
+    fireEvent.click(screen.getByRole('button', { name: /^open a model…$/i }))
+    await waitFor(() => expect(document.querySelector('[data-import-split]')).not.toBeNull())
+
+    m.open_skp = vi.fn(() => report({ faces_split: 0 }))
+    host.openAny.mockResolvedValueOnce(second)
+    fireEvent.click(screen.getByLabelText(/^document menu/i))
+    fireEvent.click(screen.getByRole('button', { name: /^open…$/i }))
+    await waitFor(() => expect(screen.getByText(second.name)).toBeInTheDocument())
+    expect(document.querySelector('[data-import-split]')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+// D26: a `.hewplugin` handed to Shop Mode is never staged or opened.
+describe('ShopApp — a plugin package', () => {
+  const NOTICE = 'Plugins are installed from the Library.'
+  const UNSUPPORTED = 'Hefty cannot open this kind of file.'
+  const pkg = () => new File([new Uint8Array([0x50, 0x4b, 3, 4])], 'Tool.HewPlugin')
+  const drop = () => fireEvent.drop(screen.getByRole('button', { name: /^open a model…$/i }), { dataTransfer: { files: [pkg()], items: [], types: ['Files'] } })
+
+  beforeEach((ctx) => {
+    requiresPreview(ctx, 'plugins')
+    pluginHostControl.enabled = true
+    pluginHostControl.load = () => Promise.resolve(() => () => {})
+    pluginHostControl.manager = { label: 'Plugins', Manager: () => <div data-testid="shop-plugin-manager-stub" /> }
+  })
+  afterEach(() => {
+    pluginHostControl.enabled = false
+    pluginHostControl.load = null
+    pluginHostControl.manager = null
+  })
+
+  it('shows the notice for a dropped one, and Open Plugins opens the plugin manager', async () => {
+    await renderAndLoad()
+    drop()
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText(UNSUPPORTED)).toBeNull()
+    expect(mockScene.load).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Plugins' }))
+    expect(screen.getByTestId('shop-plugin-manager-stub')).toBeInTheDocument()
+  })
+
+  // A modal sheet is never covered or closed: the open waits for it.
+  it('with a sheet open, Open Plugins opens the plugin manager only once the sheet has closed', async () => {
+    await renderAndLoad()
+    fireEvent.click(screen.getByRole('button', { name: /^from your desktop…$/i }))
+    await screen.findByRole('dialog', { name: 'Scan from desktop' })
+    drop()
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Plugins' }))
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    expect(screen.queryByTestId('shop-plugin-manager-stub')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Scan from desktop' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }))
+    expect(await screen.findByTestId('shop-plugin-manager-stub')).toBeInTheDocument()
+  })
+
+  it('shows the notice when the open picker hands one over', async () => {
+    vi.mocked(makeFileHost).mockReturnValue({ openAny: vi.fn(async () => Promise.reject(new UnsupportedFileError('tool.hewplugin'))) } as never)
+    await renderAndLoad()
+    fireEvent.click(screen.getByRole('button', { name: /^open a model…$/i }))
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open Plugins' })).toBeInTheDocument()
+    expect(screen.queryByText(UNSUPPORTED)).toBeNull()
   })
 })

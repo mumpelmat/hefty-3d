@@ -194,9 +194,15 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   DraftNotOpen: msg`There is no drawing step in progress to finish.`,
   DraftBoundaryEdgeTouched:
     msg`A solid's own edges can't be moved or erased by drawing. Push/Pull or a boolean changes the solid itself.`,
+  RetraceReplayDiverged:
+    msg`Hefty couldn't finish that drawing on the face, and nothing was changed. If this keeps happening, use Report Bug.`,
   RegionNotPushable:
     msg`That shape can't be pushed or pulled: part of it is drawn on the solid's face and part is loose, so the face can't hold it. Move the drawing clear of the edge, or push/pull the neighboring pieces instead.`,
   RegionSliver: msg`That shape is too thin to push or pull — the face can't hold a sliver that small.`,
+  // App-minted (viewport/lockEndOn.ts): shown before the click as the
+  // end-on lock's blocked state, never toasted.
+  LockEndOn:
+    msg`The pointer can’t set a length along this lock from here. Type one, point at something to match it, or use Orbit to change the view.`,
   SketchGestureNotOpen: msg`The drawing tools got out of step. Press Escape and try again.`,
   DegenerateGuide: msg`The guide needs a definite direction. Drag a little further before dropping it.`,
   DuplicateTag: msg`A tag with that name already exists. Choose a different name.`,
@@ -229,6 +235,8 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   RadiusVanishes: msg`Pushing that far would shrink the curved wall to nothing. Push a shorter distance.`,
   WallNeighborNonPlanar:
     msg`Moving this face would bend a face that touches it out of flat, so it was refused. Adjust or simplify the touching faces first.`,
+  TouchingHolesThrough:
+    msg`Pushing all the way through here would leave walls that touch along a single line, which a solid can’t have. Push less than the full thickness.`,
 
   // -------------------------------------------------------- follow me
   EmptyPath: msg`Follow Me needs a path. Select or click the line, curve, or face edge to follow.`,
@@ -282,8 +290,6 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
     msg`Only a shape drawn fully inside a face can be removed this way. Select the imprinted inner face itself.`,
   NotInPlane:
     msg`A shape on a face can only move within the face's plane. Slide, turn, or scale it on the face, or delete it and draw it again where you want it.`,
-  DrawingKeepsTags:
-    msg`In this component, Hefty can't yet take these lines out of their plane without losing the drawing's tags. You can still move whole shapes, or work within the plane.`,
   NestedNotFlat:
     msg`Something inside this shape has already been pushed or pulled, so the shape cannot move. Undo that push/pull or flatten it first.`,
   NotAChord:
@@ -610,6 +616,41 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
 }
 
 /**
+ * Copy for one case of a code whose family is wider than the case, keyed
+ * `Code/case`: the wasm-api verdict names the code and carries the case's
+ * English sentence (from `refusal_copy.gen.rs`, generated from this table
+ * too), which picks the copy here. `source` is that sentence, the
+ * descriptor's own English.
+ */
+const DETAILS: Record<string, { source: string; copy: MessageDescriptor }> = {
+  // A blind push that would leave a sliver joined to the solid only along
+  // lines (`Document::push_pull_check`, the `non_manifold_result` row).
+  'NonManifoldResult/sliver': {
+    // oxlint-disable-next-line lingui/no-unlocalized-strings -- the English sentence the verdict carries, matched to pick the copy below
+    source: 'Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them.',
+    copy: msg`Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them.`,
+  },
+}
+
+/** The `Code/case` keys of the case copy, for `refusal_copy.gen.rs`. */
+export function detailCopyKeys(): string[] {
+  return Object.keys(DETAILS)
+}
+
+/** The English sentence a `Code/case` key stands for, as the API carries it. */
+export function detailCopySource(key: string): string | undefined {
+  return DETAILS[key]?.source
+}
+
+/** The case copy for `code` whose sentence is `rawMsg`, else null. */
+function detailMessage(code: string, rawMsg: string): string | null {
+  for (const [key, { source, copy }] of Object.entries(DETAILS)) {
+    if (key.startsWith(`${code}/`) && source === rawMsg) return i18n._(copy)
+  }
+  return null
+}
+
+/**
  * Parse a `"CODE: message"` thrown error string, returning the code prefix.
  * Returns null if the format doesn't match.
  */
@@ -647,6 +688,8 @@ export function kernelErrorMessage(code: string, rawMsg: string): string {
   }
   const versioned = versionedMessage(code, rawMsg)
   if (versioned !== null) return versioned
+  const detail = detailMessage(code, rawMsg)
+  if (detail !== null) return detail
   const described = DESCRIPTIONS[code]
   if (described !== undefined) return i18n._(described)
   return t`Hefty couldn't complete that (${code}: ${rawMsg}). If this keeps happening, use Report Bug.`
