@@ -58,7 +58,7 @@ import { applyGuideStipple, GUIDE_DEFAULT_STIPPLE } from './guideStipple'
 import { GUIDE_COLOR } from './guideColors'
 import { drawnAsClay, makeClayable, setClay, type ClayView } from './clayView'
 import { ReflectiveMaterial } from './reflectiveMaterial'
-import { ownLook, plainFaceLook, setFaceLook } from './faceLook'
+import { RESTING_KEY, ownLook, plainFaceLook, setFaceLook, type Resting } from './faceLook'
 import { axisEdges, edgeLook, setEdgeLook } from './edgeLook'
 import { noMirrors } from './mirrorLook'
 import type { ReflectedScene, ReflectiveFace } from './sceneReflections'
@@ -259,6 +259,16 @@ const CONTEXT_DIM_OPACITY: Record<'light' | 'dark', number> = {
  * editing-context dim already applies; edges fade with it.
  */
 export const ISOLATION_FADE_OPACITY = 0.25
+/** Opacity of a thing where it still stands while it is being moved: its
+ *  ghost, drawn in full, is what the eye is to follow. */
+const LIFTED_OPACITY = 0.25
+
+/** What is being moved (`dragLook.ts`): objects, and placements, whole
+ *  (null) or some of their members. */
+export interface Lifted {
+  objects: ReadonlySet<bigint>
+  instances: ReadonlyMap<bigint, ReadonlySet<bigint> | null>
+}
 /** Half-length (meters) a line guide is first built with, before the first
  *  frame's `updateGuideExtents` sizes it to the view (see guideWindow.ts). */
 const GUIDE_INITIAL_HALF_LENGTH = 1
@@ -6480,6 +6490,51 @@ export class SceneRenderer implements ReflectedScene {
     return CONTEXT_DIM_OPACITY[this.env.theme()]
   }
 
+  private lifted: Lifted | null = null
+
+  /** Fade what is being moved where it stands; null when nothing is. */
+  setLifted(lifted: Lifted | null): void {
+    if (lifted === null && this.lifted === null) return
+    const last = this.lifted
+    this.lifted = lifted
+    this.contentRevision++
+    for (const id of new Set([...(last?.objects ?? []), ...(lifted?.objects ?? [])])) {
+      const g = this.objectGroups.get(id)
+      if (g !== undefined) this._setObjectOpacity(g, 1)
+    }
+    for (const id of new Set([...(last?.instances.keys() ?? []), ...(lifted?.instances.keys() ?? [])])) {
+      const g = this.instanceGroups.get(id)
+      if (g !== undefined) this._setInstanceOpacity(g, 1)
+    }
+  }
+
+  private _memberLift(instanceId: bigint, memberId: bigint): number {
+    const members = this.lifted?.instances.get(instanceId)
+    return members === undefined || (members !== null && !members.has(memberId)) ? 1 : LIFTED_OPACITY
+  }
+
+  /** `_applyFaceMat` under `lift`, noting how the face is drawn without it:
+   *  a ghost made while the original is faded is not to be faint itself. */
+  private _applyLiftedFaceMat(m: THREE.Material, factor: number, dimmed: boolean, lift: number): void {
+    this._applyFaceMat(m, factor, dimmed)
+    if (lift === 1) {
+      delete m.userData[RESTING_KEY]
+      return
+    }
+    m.userData[RESTING_KEY] = { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite } satisfies Resting
+    this._applyFaceMat(m, factor * lift, dimmed)
+  }
+
+  private _applyLiftedEdge(m: THREE.LineBasicMaterial, opacity: number, lift: number): void {
+    if (lift === 1) delete m.userData[RESTING_KEY]
+    else m.userData[RESTING_KEY] = { opacity, transparent: opacity < 1, depthWrite: m.depthWrite } satisfies Resting
+    m.opacity = opacity * lift
+    const transparent = m.opacity < 1
+    // As in `_applyFaceMat`: the opaque variant ignores the opacity.
+    if (m.transparent !== transparent) m.needsUpdate = true
+    m.transparent = transparent
+  }
+
   private _anyContextActive(): boolean {
     return this.activeLitSet !== null || this.activeLitInstanceSet !== null
   }
@@ -6895,9 +6950,10 @@ export class SceneRenderer implements ReflectedScene {
       // Isolation fades the members that are only context.
       const factor = this._isolationMemberFactor(g.instanceId, g.memberIds[i])
       const op = opacity * factor
+      const lift = this._memberLift(g.instanceId, g.memberIds[i])
       const setFaceMatOpacity = (m: THREE.Material) => {
         this._setTagColor(m, 'instance', g.instanceId)
-        this._applyFaceMat(m, op, dimmed)
+        this._applyLiftedFaceMat(m, op, dimmed, lift)
       }
       const mat = mesh.material
       if (Array.isArray(mat)) {
@@ -6908,10 +6964,9 @@ export class SceneRenderer implements ReflectedScene {
         setFaceMatOpacity(mat as THREE.Material)
       }
       const edgeMat = g.edgesLines[i].material as THREE.LineBasicMaterial
-      edgeMat.opacity = op * lineDim
-      edgeMat.transparent = edgeMat.opacity < 1
+      this._applyLiftedEdge(edgeMat, op * lineDim, lift)
       const tangent = g.tangentLines[i]
-      if (tangent !== null) (tangent.material as THREE.LineBasicMaterial).opacity = op * lineDim * TANGENT_EDGE_OPACITY
+      if (tangent !== null) (tangent.material as THREE.LineBasicMaterial).opacity = op * lineDim * lift * TANGENT_EDGE_OPACITY
     })
   }
 
@@ -6920,10 +6975,11 @@ export class SceneRenderer implements ReflectedScene {
     const opacity = baseOpacity * (this.isolationFade?.objects.has(g.objectId) ? ISOLATION_FADE_OPACITY : 1)
     const dimmed = this._objectDimmed(g.objectId)
     const lineOpacity = opacity * (dimmed ? this._dimOpacity() : 1)
+    const lift = this.lifted?.objects.has(g.objectId) ? LIFTED_OPACITY : 1
     const mat = g.facesMesh.material
     const setFaceMatOpacity = (m: THREE.Material) => {
       this._setTagColor(m, 'object', g.objectId)
-      this._applyFaceMat(m, opacity, dimmed)
+      this._applyLiftedFaceMat(m, opacity, dimmed, lift)
     }
     if (Array.isArray(mat)) {
       for (const m of mat) {
@@ -6933,10 +6989,9 @@ export class SceneRenderer implements ReflectedScene {
       setFaceMatOpacity(mat as THREE.Material)
     }
     const edgeMat = g.edgesLines.material as THREE.LineBasicMaterial
-    edgeMat.opacity = lineOpacity
-    edgeMat.transparent = lineOpacity < 1
+    this._applyLiftedEdge(edgeMat, lineOpacity, lift)
     if (g.tangentLines !== null) {
-      ;(g.tangentLines.material as THREE.LineBasicMaterial).opacity = lineOpacity * TANGENT_EDGE_OPACITY
+      ;(g.tangentLines.material as THREE.LineBasicMaterial).opacity = lineOpacity * lift * TANGENT_EDGE_OPACITY
     }
   }
 

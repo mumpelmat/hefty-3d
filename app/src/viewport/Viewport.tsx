@@ -53,6 +53,7 @@ import type { Scene as WasmScene, DocChangeJs } from '../wasm/loader'
 import type { HealthOverlay } from '../health/healthReport'
 import { CueLayer, REFERENCE_EDGE_COLOR } from './CueLayer'
 import { SiblingPreviewMirror } from './siblingPreview'
+import { DragLook } from './dragLook'
 import { DrawPlaneCueLayer, planeCueFor, type PlaneCueSpec } from './DrawPlaneCueLayer'
 import { FaceCueLayer, type FaceCueShown, type FaceCueSource } from './FaceCueLayer'
 import { mapThroughPose } from './faceCueGeometry'
@@ -3510,6 +3511,8 @@ export default function Viewport({
     // on every copy as the commit will. Its own scene-level group: a tool's
     // `clearPreview` disposes what it finds under the preview group, and
     // the mirrors share the ghosts' geometry. Synced before each render.
+    // A thing being moved is faint where it stands and whole where it goes.
+    const dragLook = new DragLook(previewGroup, sceneRenderer)
     const siblingPreviewGroup = new THREE.Group()
     siblingPreviewGroup.name = 'SiblingPreview'
     threeScene.add(siblingPreviewGroup)
@@ -8097,6 +8100,7 @@ export default function Viewport({
       syncGuides(rig.effectiveDistance(controls.getDistance()))
       // The sibling mirrors too: a capture between a tool's `clearPreview`
       // and the next loop frame must not draw clones of disposed geometry.
+      dragLook.sync(toolController.activeTool)
       siblingPreview.sync()
       // The transform tools' hover highlight is pre-click feedback, not the
       // model: a Scene thumbnail or an API capture leaves it out.
@@ -11789,6 +11793,7 @@ export default function Viewport({
         // (or drop the mirrors once the preview is empty) — after the tool's
         // own per-frame hooks above, so a ghost they moved is mirrored where
         // it is now.
+        dragLook.sync(toolController.activeTool)
         siblingPreview.sync()
         const statsActive = isRenderStatsActive()
         const renderStart = statsActive ? performance.now() : 0

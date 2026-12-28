@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three'
+import { RESTING_KEY, cloneFaceMaterial, type Resting } from '../viewport/faceLook'
 import { PREVIEW_EDGE_FALLBACK, PREVIEW_EDGE_TOKEN, readPreviewTint } from './previewTint'
 
 /**
@@ -42,13 +43,55 @@ export function isSessionGhost(obj: THREE.Object3D): boolean {
   return obj.userData[SESSION_GHOST_KEY] === true
 }
 
+/** `userData` key on the root of a cloned object or placement: what it is a
+ *  ghost of. As text: three copies `userData` by way of JSON. */
+const GHOST_OF_KEY = 'ghostOf'
+interface GhostOfText { kind: GhostOf['kind']; id: string; member?: string }
+export type GhostOf = { kind: 'object'; id: bigint } | { kind: 'instance'; id: bigint; member: bigint | null }
+
+/** What the ghosts under `root` are ghosts of. */
+export function ghostSources(root: THREE.Object3D): GhostOf[] {
+  const out: GhostOf[] = []
+  root.traverse((o) => {
+    const of = o.userData[GHOST_OF_KEY] as GhostOfText | undefined
+    if (of === undefined) return
+    const id = BigInt(of.id)
+    out.push(of.kind === 'object' ? { kind: 'object', id } : { kind: 'instance', id, member: of.member === undefined ? null : BigInt(of.member) })
+  })
+  return out
+}
+
+/** Draw a ghost's faces in full, as the thing itself on its way, or half
+ *  see-through, as a copy that is not there yet (how a ghost is built). */
+export function setGhostSolid(root: THREE.Object3D, solid: boolean): void {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || isLineLike(o)) return
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      const rest = (m as THREE.Material).userData[RESTING_KEY] as Resting | undefined
+      if (rest === undefined) continue
+      const transparent = solid ? rest.transparent : true
+      // three compiles an opaque variant of a material that is not
+      // `transparent`, so flipping the flag needs a recompile.
+      if (m.transparent !== transparent) m.needsUpdate = true
+      m.transparent = transparent
+      m.opacity = solid ? rest.opacity : GHOST_OPACITY
+      m.depthWrite = solid && rest.depthWrite
+    }
+  })
+}
+
+const GHOST_OPACITY = 0.5
+
 /** A clone of `m` for a drag overlay. A transform ghost is a drag overlay,
  *  never a sectioned solid — but Material.clone() deep-copies clippingPlanes
  *  into a FROZEN snapshot, so a clone of a clipped object would render cut at
  *  the grab-time plane position no matter where it's dragged. Strip the clip
  *  so the ghost is never clipped, like every other overlay. */
 function overlayMaterial(m: THREE.Material): THREE.Material {
-  const c = m.clone()
+  const c = cloneFaceMaterial(m)
+  const rest = (m.userData[RESTING_KEY] as Resting | undefined) ?? { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite }
+  c.userData[RESTING_KEY] = rest
+  c.opacity = rest.opacity
   c.transparent = true
   c.depthWrite = false
   c.clippingPlanes = null
@@ -66,7 +109,7 @@ function fadePreviewMaterial(
 ): THREE.Material | THREE.Material[] {
   const fade = (m: THREE.Material): THREE.Material => {
     const c = overlayMaterial(m)
-    c.opacity = 0.5
+    c.opacity = GHOST_OPACITY
     return c
   }
   return Array.isArray(material) ? material.map(fade) : fade(material)
@@ -115,6 +158,7 @@ function cloneObjectMesh(
 
   const clone = sourceGroup.clone(true)
   clone.traverse(ghostNode)
+  clone.userData = { ...clone.userData, [GHOST_OF_KEY]: { kind: 'object', id: objectId.toString() } satisfies GhostOfText }
   return clone
 }
 
@@ -204,6 +248,7 @@ export function buildInstanceMemberPreviewClone(
     posed.add(clone)
   }
   if (posed.children.length === 0) return null
+  posed.userData[GHOST_OF_KEY] = { kind: 'instance', id: instanceId.toString(), member: memberId.toString() } satisfies GhostOfText
   const wrapper = new THREE.Group()
   wrapper.name = 'InstanceMemberPreview'
   wrapper.add(posed)
@@ -235,6 +280,8 @@ function clonePosedInstanceGroup(
   posed.matrix.copy(instanceGroup.matrix)
   posed.matrixWorldNeedsUpdate = true
   posed.traverse(ghostNode)
+  const id = /^Instance_(\d+)$/.exec(instanceGroup.name)?.[1]
+  if (id !== undefined) posed.userData = { ...posed.userData, [GHOST_OF_KEY]: { kind: 'instance', id } satisfies GhostOfText }
   return posed
 }
 

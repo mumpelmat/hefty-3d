@@ -146,6 +146,38 @@ function replaced(source: string, from: string, to: string): string {
   return source.replace(from, to)
 }
 
+/** `userData` key on a live material faded because its ghost is on the way
+ *  (`SceneRenderer.setLifted`): how it is drawn otherwise. */
+export const RESTING_KEY = 'resting'
+export interface Resting { opacity: number; transparent: boolean; depthWrite: boolean }
+
+/** What each material was told to follow, for a clone to follow too. */
+const followed = new WeakMap<THREE.Material, { look: FaceLook; clayColor: THREE.Color }>()
+
+/** A clone of a face material that is drawn as the original is: in the clay
+ *  view, in a style's colors, by its tag. three's own `clone` drops the
+ *  shader change behind that, and copies `userData` by way of JSON. Not
+ *  dimmed: a clone is what is being handled. */
+export function cloneFaceMaterial<M extends THREE.Material>(m: M): M {
+  const { look: _own, ...rest } = m.userData
+  const saved = m.userData
+  m.userData = {}
+  const c = m.clone()
+  m.userData = saved
+  c.userData = { ...rest }
+  const to = followed.get(m)
+  const own = ownLook(m)
+  if (to !== undefined && own !== undefined && (c instanceof THREE.MeshPhongMaterial || c instanceof THREE.MeshStandardMaterial)) {
+    followFaceLook(c, to.look, to.clayColor)
+    const mine = ownLook(c)!
+    mine.hewClay.value = own.hewClay.value
+    mine.hewCover.value = own.hewCover.value
+    mine.hewFlip.value = own.hewFlip.value
+    mine.hewTag.value.copy(own.hewTag.value)
+  }
+  return c
+}
+
 /** Prepares a face material to follow `look`, uncovered. A material with a
  *  shader change of its own (`ReflectiveMaterial`) keeps it. */
 export function followFaceLook(
@@ -161,6 +193,7 @@ export function followFaceLook(
     hewDim: { value: 0 },
   }
   m.userData.look = mine
+  followed.set(m, { look, clayColor })
   const own = m.onBeforeCompile
   const ownKey = m.customProgramCacheKey()
   m.onBeforeCompile = (shader, renderer) => {

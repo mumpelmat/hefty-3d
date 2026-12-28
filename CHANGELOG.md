@@ -18,6 +18,7 @@ files altogether says so under **Changed**.
 
 ### Changed in Hefty
 
+- While you move, turn, or scale something, it is drawn with its full material where it is going and goes faint where it stood. A copy still shows see-through beside the untouched original. In a style or the clay view, what you move looks as it does at rest.
 - The Materials and Styles sections are clearer. On top is the overview, with materials as small tiles and a **+** for a new one. Below it, in a box of its own, you edit the one you chose, and see only the settings that have an effect on it. Materials can be duplicated with everything they carry. Every button says what it does when you rest the pointer on it.
 - Deleting a material that the model wears can put another in its place: check **Replace it with** and choose one. Faces, components, and backs take it, and one Undo brings the old one back. A material on something locked says so before you click.
 - The welcome screen shows the version under the logo. The wall clock and the café table are gone; **Models in the Library…** opens the Library on its models instead.

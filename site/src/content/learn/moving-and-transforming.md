@@ -10,7 +10,7 @@ Move, Rotate, and Scale all work on the current selection — but they don't dem
 
 The fastest move doesn't even need the Move tool: with **Select** active, press on an object and **drag** it. Past a few pixels the drag becomes a real move — full snapping, axis locks, the copy modifier, typed distances — and releasing the button commits it. The tool stays Select throughout, like dragging an icon on your desktop. Dragging a member of a multi-selection drags the whole selection.
 
-All three transform tools show a live ghost preview of the result and a live readout, and all three accept typed exact values mid-gesture.
+All three transform tools show the result live, with a readout. What you move is drawn in full where it is going and faint where it still stands. With copying on, the original stays as it is and the copy is see-through until you place it. All three accept typed exact values mid-gesture.
 
 ## Select (`Space`)
 

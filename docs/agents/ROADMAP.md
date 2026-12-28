@@ -787,6 +787,10 @@ below.
   edges at full strength, fat lines included; kernel previews (Revolve,
   Deform, Loft, Shell, Project) draw their edges in the contour color.
   One theme token, `--preview-edge`, sets it in light and dark
+- A drag shows a thing where it goes in full and where it stands faint; a
+  copy the other way round (`viewport/dragLook.ts` over the preview group;
+  `SceneRenderer.setLifted`). A ghost follows styles and the clay view
+  (`cloneFaceMaterial`)
 
 ### Curves and curved surfaces
 
