@@ -4,7 +4,7 @@ description: "The five profile tools, drawing on a face exactly as on the ground
 order: 5
 ---
 
-Hew's five drawing tools create 2D profiles. On the empty ground plane, a closed profile becomes a **sketch region** ready to extrude. Drawn directly on a solid's face, the same tools work the same way: the face is a drawing plane just like the ground, and a closed profile on it becomes a region you can push in or pull out. The tool decides which plane you are on from what's under your cursor; there is no explicit switch.
+Hew's five drawing tools create 2D profiles. On the empty ground plane, a closed profile becomes a **sketch region** ready to extrude. On the face of a solid you have opened, the same tools work the same way: the face is a drawing plane just like the ground, and a closed profile on it becomes a region you can push in or pull out. On a solid that is closed, the shape lies on the face as a drawing of its own ([Drawing on a face](#drawing-on-a-face)). The tool decides which plane you are on from what's under your cursor; there is no explicit switch.
 
 <docs-video theme="dark" slug="drawing" label="drawing demonstration"></docs-video>
 
@@ -103,9 +103,13 @@ A typed length after the third click works too: the arc you just drew redraws wi
 
 ## Drawing on a face
 
-Point any drawing tool at a solid's face and draw. A face is a drawing plane exactly like the ground, so every gesture in this chapter does the same thing on a face that it does on the ground: the same shapes, the same snapping, the same selecting, moving, and deleting. What changes is only where the result lives.
+**Open the solid first:** double-click it with the Select tool. Opening a group or component that holds a single solid opens that solid too. What you draw then becomes part of its faces. To step out, press `Esc` or click outside it with the Select tool.
 
-Two colors tell you what a drawing belongs to. **Orange** drawing is part of a solid's face: a shape drawn on a face, and a loose line on it, show in orange, and pushing or pulling an orange region changes the solid itself. **Blue** drawing belongs to no solid: anything you draw on the ground or in empty space, a detached shape, and a shape inside a group show in blue, and pushing or pulling a blue region makes a new object. While you draw, the outline is orange only when the shape will land on a face; on the ground, or with Detached on, it is blue. A shape that hangs over a face's edge shows orange where it is part of the face and blue where it lies past the edge. Moving a blue shape onto a face turns it orange when it joins that face, and a detached shape stays blue wherever it lands. Lines that came in with an imported file draw like ordinary edges until you draw on them.
+On a solid that is closed, a shape stays apart from the face: it lies on the face's plane as a sketch of its own, in blue, the solid keeps its faces, and Push/Pull on the shape makes a new solid. That is how you stand one thing on another without changing the thing below. To draw on every solid at once without opening it, turn on [Draw directly on closed solids](/learn/settings/#editing).
+
+Point any drawing tool at a face of the open solid and draw. A face is a drawing plane exactly like the ground, so every gesture in this chapter does the same thing on a face that it does on the ground: the same shapes, the same snapping, the same selecting, moving, and deleting. What changes is only where the result lives.
+
+Two colors tell you what a drawing belongs to. **Orange** drawing is part of a solid's face: a shape drawn on an open solid's face, and a loose line on it, show in orange, and pushing or pulling an orange region changes the solid itself. **Blue** drawing belongs to no solid: anything you draw on the ground, in empty space or on a closed solid, a detached shape, and a shape inside a group show in blue, and pushing or pulling a blue region makes a new object. While you draw, the outline is orange only when the shape will land on a face; on the ground, or with Detached on, it is blue. A shape that hangs over a face's edge shows orange where it is part of the face and blue where it lies past the edge. Moving a blue shape onto a face turns it orange when it joins that face, and a detached shape stays blue wherever it lands. Lines that came in with an imported file draw like ordinary edges until you draw on them.
 
 - **A closed shape over the face** becomes part of the solid's face, cutting it into regions. Push or pull a region and you get a recess, a through-hole, or a raised boss. Shapes can touch the face's own edges, run flush against them, cross each other, or sit inside each other; the face splits into the same pieces the ground would.
 - **A loose line stays.** A line that starts or ends inside the face, without closing a loop or reaching an edge, is kept as it is, like a construction line on the ground. It belongs to the solid: move the face by push/pull and the line goes with it, and deleting the solid deletes it.
@@ -115,7 +119,7 @@ Two colors tell you what a drawing belongs to. **Orange** drawing is part of a s
 
 ### Detaching a shape
 
-A shape drawn on a face normally joins that face's drawing: it cuts the face into regions, and a shape that hangs over the edge splits in two. To draw a shape that stays whole instead, tap `Ctrl` (`⌘` on a Mac) with Line, Rectangle, Circle, Polygon, or Arc active. The cursor gains a small `+`, the readout gains a "Detached ·" prefix, the hint at the bottom says Detach is on, and the outline you are drawing turns from orange to blue. Orange means the shape will join the face under it; blue means it stays apart, as with Push/Pull's extrude-as-new.
+A shape drawn on an open solid's face normally joins that face's drawing: it cuts the face into regions, and a shape that hangs over the edge splits in two. To draw a shape that stays whole instead, tap `Ctrl` (`⌘` on a Mac) with Line, Rectangle, Circle, Polygon, or Arc active. The cursor gains a small `+`, the readout gains a "Detached ·" prefix, the hint at the bottom says Detach is on, and the outline you are drawing turns from orange to blue. Orange means the shape will join the face under it; blue means it stays apart, as with Push/Pull's extrude-as-new.
 
 A detached shape touches nothing until you push it. It sits on the plane as a sketch of its own, and the face under it keeps its edges and regions. Snapping still sees it, and it snaps to everything else. Later drawing never joins it, and Push/Pull on it makes a new object, never a change to the face. Detached stays on until you tap the key again or switch tools.
 

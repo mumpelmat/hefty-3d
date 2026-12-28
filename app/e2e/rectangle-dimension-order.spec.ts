@@ -1,5 +1,8 @@
 import { test, expect, type Page } from './helpers/pointer'
 import { inferenceChip } from './helpers/inferenceChip'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 /**
  * A rectangle's two numbers read width across the surface, then height up

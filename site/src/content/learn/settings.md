@@ -43,6 +43,8 @@ The View pane is about how the viewport feels. Everything in it starts out the w
 
 **Tell me when a change reaches linked copies** is on by default. When a rename or a paint lands on every copy, or a shape edit changes a copy of a different size, Hew says so and offers a button that takes it back ([Linked copies](/learn/groups-and-components/#linked-copies)). Each of the three messages shows three times and then stays quiet. Turn the switch off to stop them now. Turn it back on and the count starts over. This choice is also yours alone and isn't saved in the file.
 
+**Draw directly on closed solids** is off by default. A shape drawn on a solid that isn't open stays a drawing of its own, and you open the solid with a double-click to draw on its faces ([Drawing on a face](/learn/drawing/#drawing-on-a-face)). Turn it on and a shape joins the face under it at once, as in earlier versions. This choice is yours alone too.
+
 ## Theme
 
 **Auto** follows your operating system's light/dark appearance, live. Pick **Light** or **Dark** to override.

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 /**
  * Push/Pull is about faces: even a face a few pixels across must be the

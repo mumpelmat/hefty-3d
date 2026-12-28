@@ -12,6 +12,9 @@
  * Ctrl+Shift+Z walk the three deletes back and forth.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

@@ -5284,6 +5284,11 @@ msgstr ""
 msgid "Draw a straight edge between two points. Ctrl detaches the shape from the face."
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Draw directly on closed solids"
+msgstr ""
+
 #: src/i18n/historyLabels.ts
 msgid "Draw on face"
 msgstr ""
@@ -5295,6 +5300,10 @@ msgstr ""
 #. Where a drawn shape sits when it floats free of any object, shown under its type
 #: src/panels/ObjectInfoPanel.tsx
 msgid "drawing"
+msgstr ""
+
+#: src/settings/EditingPane.tsx
+msgid "Drawing"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -10136,6 +10145,11 @@ msgstr ""
 #: src/plugins/InstalledView.tsx
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
+msgstr ""
+
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces."
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -16462,6 +16476,10 @@ msgstr ""
 
 #: src/panels/PrintDialog.tsx
 msgid "Title block"
+msgstr ""
+
+#: src/tools/detachedMode.ts
+msgid "To draw on the faces of a solid, open it with a double-click first."
 msgstr ""
 
 #: src/health/healthCopy.ts

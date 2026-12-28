@@ -98,6 +98,7 @@ import { routeBooleanMany, subtractThroughPlacement, opLabel, OP_SUBTRACT } from
 import { unlinkedLabel, unlinkedToJoin, cutOnlyThisOne, cutOneSolidAtATime } from '../linkedCopyCopy'
 import { DEFAULT_POLYGON_SIDES } from '../tools/PolygonTool'
 import type { TouchedIds } from '../tools/offsetShared'
+import type { ClosedSolids } from '../tools/detachedMode'
 import { PaintTool, MATERIAL_SENTINEL, type PaintFillPlan, type PaintTarget } from '../tools/PaintTool'
 import { EyedropperTool } from '../tools/EyedropperTool'
 import type { LinkedPaint } from '../linkedNoticeReach'
@@ -221,7 +222,7 @@ import { dedupeRefs, invertWithin, objectDrawingIslands } from './drawnSelection
 import { contextSelectableRefs, marqueeDrawnRefs } from './contextSelection'
 import { cursorFor as toolIconCursor } from '../tools/toolIcons'
 import { copyBadgeText } from '../tools/copyMode'
-import { getCopiesLinked, subscribeCopiesLinked } from '../settings/editing'
+import { getCopiesLinked, getDrawOnClosedSolids, subscribeCopiesLinked } from '../settings/editing'
 import {
   getShowToolPointer,
   subscribeShowToolPointer,
@@ -5093,6 +5094,23 @@ export default function Viewport({
       return resolved !== null && resolved.kind === 'object' && resolved.id === objectId
     }
 
+    /** The solids that are not open: a shape drawn on one is a drawing of its
+     *  own on that face, and Push/Pull makes a new solid of it. A member
+     *  edited through its placement cannot be opened, so it counts as open. */
+    const closedSolids: ClosedSolids = {
+      has(object) {
+        if (getDrawOnClosedSolids()) return false
+        const ctx = activeContextRef.current
+        const deepest = ctx.length > 0 ? ctx[ctx.length - 1].kind : null
+        return deepest !== 'object' && deepest !== 'instance' && openOnlySolid() !== object
+      },
+      applies() {
+        const ctx = activeContextRef.current
+        const deepest = ctx.length > 0 ? ctx[ctx.length - 1].kind : null
+        return !getDrawOnClosedSolids() && deepest !== 'object' && deepest !== 'instance' && openOnlySolid() === null
+      },
+    }
+
     /**
      * Push/Pull's eligibility: everything a draw tool may draw on, plus a face
      * reached through a placement of a LINKED set. That pushes the shared
@@ -9452,6 +9470,7 @@ export default function Viewport({
       // A1 — the single channel every tool consults).
       scopeToEditContext: (tool) => { applyEditContext(tool, computeEditContext(wasmScene, activeContextRef.current)) },
       faceEligibility: faceDrawEligible,
+      closedSolids,
       pushPullEligibility: pushPullEligible,
       resolveSelectable: (snap, ray) => resolveSelectableRef(snap, ray, selectionDeps()),
       selectClickAt,
@@ -9573,19 +9592,18 @@ export default function Viewport({
       const deepest = ctx.length > 0 ? ctx[ctx.length - 1] : undefined
       if (deepest?.kind === 'object' && deepest.id === pickedObject && pickedInstance === undefined) return null
       if (deepest?.kind === 'instance' && deepest.id === pickedInstance) return null
-      if (pickedInstance === undefined && openLinkedSolid() === pickedObject) return null
+      if (pickedInstance === undefined && openOnlySolid() === pickedObject) return null
       const node = inContext ?? resolvePickToSelectable(wasmScene, pickedObject, [], pickedInstance)
       return node === null ? null : [node]
     }
 
-    /** The one solid of a linked copy that is open: a copy reads as the
-     *  solid it is, so opening it opens that solid. Null otherwise. */
-    function openLinkedSolid(): bigint | null {
-      const stack = sessionStackRef.current
-      const frame = stack.length > 0 ? stack[stack.length - 1] : undefined
-      if (frame?.kind !== 'instance' || !linkedSessionLabels.has(frame.id)) return null
-      const objects = wasmScene.explode_session_objects()
-      return objects?.length === 1 ? objects[0] : null
+    /** The one solid an open group, component or linked copy holds, when it
+     *  holds nothing else: opening the container opened it, so nobody has to
+     *  open it a second time to draw on it or paint its faces. Null when it
+     *  holds more, or nothing is open. */
+    function openOnlySolid(): bigint | null {
+      const members = sessionStackRef.current.length > 0 ? sessionDirectMembersRef.current : null
+      return members?.length === 1 && members[0].kind === 'object' ? members[0].id : null
     }
 
     /** `nodes` as Paint fills them. A component placement carries its own
@@ -9628,7 +9646,7 @@ export default function Viewport({
       },
       facesOpen() {
         const ctx = activeContextRef.current
-        return ctx.length > 0 ? ctx[ctx.length - 1].kind !== 'group' : openLinkedSolid() !== null
+        return ctx.length > 0 ? ctx[ctx.length - 1].kind !== 'group' : openOnlySolid() !== null
       },
     }
 

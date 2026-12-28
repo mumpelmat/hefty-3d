@@ -90,8 +90,8 @@ We'll learn two new moves here: drawing a circle and hollowing a solid by pushin
 
 1. Pick the **Circle** tool (`C`), click a center point on the ground beside the tray, type `3cm`, and press `Enter`. What you type is the **radius**, so this makes a 6 cm-wide Sketch of a disk.
 2. With **Push/Pull** (`P`), click the disk and pull it up to `9cm`. You now have a solid cylinder.
-3. Hollow it. Drawing works directly on a solid's face: with the **Circle** tool (`C`), click the center of the cylinder's top face (the cursor will snap to the center if you get close) and type `2.4cm`; then take **Push/Pull** (`P`) and push that inner disk *down* `7.5cm` (eyeballing it or type it in).
-4. Switch to **Select** (`Space`) and simply **drag** the cup onto the tray. Or, for more precision, pressing `M` changes to the **Move** tool with the ability to click to a specific location (and to copy, but not now).
+3. Hollow it. To draw on a solid's faces you open the solid: with **Select** (`Space`), double-click the cylinder. Now, with the **Circle** tool (`C`), click the center of the cylinder's top face (the cursor will snap to the center if you get close) and type `2.4cm`; then take **Push/Pull** (`P`) and push that inner disk *down* `7.5cm` (eyeballing it or type it in).
+4. Switch to **Select** (`Space`) and click once on empty space to step out of the cup. Then simply **drag** it onto the tray. Or, for more precision, pressing `M` changes to the **Move** tool with the ability to click to a specific location (and to copy, but not now).
 
 ![The tray with the hollowed pen cup being moved into place](/docs/tray-with-cup.webp)
 
@@ -123,9 +123,9 @@ It is worth saying that you don't always *have* to use the arrow keys to lock to
 
 Our goal is to make a "cutter" out of a cylinder that we construct to lie *across* the bin. It'll be easier to do this if you **Orbit** the model to show the right face of the bin more clearly. Alternatively, you can choose **Camera ▸ Standard Views ▸ Right**. Play around with this - being able to master the camera is a critical skill working in 3D.
 
-A plain click with a draw tool on the right face would split the new circle where it meets the face's edge, because the circle would join the face's drawing. We want the disk to stay whole, so we turn on **Detached** first. Detached mode is how you draw on a face and keep the shape apart from it.
+This time we don't open the bin. A shape drawn on a solid that is closed stays apart from the face it is drawn on, so our disk stays whole where it meets the face's edge. (With the bin open, a tap of `Ctrl`, or `⌘` on a Mac, does the same: it turns on **Detached**.)
 
-1. Choose the **Circle** (`C`) tool and hover over the bin's right face. Tap `Ctrl` (`⌘` on a Mac). The cursor gains a small `+`, the hint at the bottom says Detach is on, and the readout gains a "Detached ·" prefix: the next shape stays apart from the face it is drawn on.
+1. Choose the **Circle** (`C`) tool and hover over the bin's right face.
 2. Click the upper left corner of the right face as the circle center, type `2cm`, and press `Enter`. The disk is a Sketch in the Outliner, on the face's plane but not part of the face. The face itself is untouched. The disk is blue, the color of drawing that belongs to no solid.
 3. Choose **Push/Pull** (`P`), click the disk, type `-7cm`, and press `Enter`. The minus sign pushes the disk across the bin to its far side. We now have a cylinder along the bin's top edge, sunk into the wall.
 

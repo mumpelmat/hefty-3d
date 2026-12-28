@@ -15,6 +15,9 @@
  * box, with the real Rectangle, Circle, and Select tools.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

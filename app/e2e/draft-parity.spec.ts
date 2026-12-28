@@ -10,6 +10,9 @@
  * Each case boots a fresh page per surface, so cases are independent.
  */
 import { test, expect, type Page } from './helpers/pointer'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

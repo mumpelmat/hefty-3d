@@ -1,5 +1,8 @@
 import { test, expect, type Page } from './helpers/pointer'
 import { inferenceChip } from './helpers/inferenceChip'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 /**
  * Inference-permissiveness fixes, driven with REAL pointer events over a

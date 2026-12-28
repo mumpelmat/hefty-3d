@@ -13,6 +13,9 @@
  * 10.3 µm and leaves a sliver there, as on the ground.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

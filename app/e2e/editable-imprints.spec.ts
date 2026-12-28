@@ -6,6 +6,9 @@
  * harness's own view of the document (`getImprints`, `getSelection`).
  */
 import { test, expect, type Page } from './helpers/pointer'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

@@ -15,6 +15,9 @@
  *     "Arc" curve unit of three runs), one undo step.
  */
 import { test, expect, type Page } from './helpers/pointer'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

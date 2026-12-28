@@ -2,6 +2,9 @@ import { test, expect, type Page, type TestInfo } from './helpers/pointer'
 import { settleFrame } from './helpers/render'
 import { MULTI_CLICK_MS } from '../src/viewport/multiClick'
 import { requiresPreview } from './helpers/preview'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 // Drives a Preview feature: skipped in the production-shape run (e2e/helpers/preview.ts).
 requiresPreview('fillet')

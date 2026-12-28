@@ -63,7 +63,7 @@ import { useAutoUpdateSetting } from './autoUpdate'
 import { CLOUD_ORIGIN } from './server'
 import { isComposingKey } from '../input/keyboard'
 import { ControlsPane } from './ControlsPane'
-import { getCopiesLinked, setCopiesLinked, subscribeCopiesLinked } from './editing'
+import { getCopiesLinked, getDrawOnClosedSolids, setCopiesLinked, setDrawOnClosedSolids, subscribeCopiesLinked, subscribeDrawOnClosedSolids } from './editing'
 import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
 import { useViewSetting } from './useViewSetting'
 import { isRecordingChord } from '../keymap/keymap'
@@ -468,6 +468,7 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
   const checkLibraryUpdates = useCheckLibraryUpdates()
   const checkSources = useCheckSources()
   const copiesLinked = useViewSetting(getCopiesLinked, subscribeCopiesLinked)
+  const drawOnClosed = useViewSetting(getDrawOnClosedSolids, subscribeDrawOnClosedSolids)
   const linkedNotices = useViewSetting(getLinkedCopyNotices, subscribeLinkedCopyNotices)
   const [language, setLanguage] = useState<LanguageSetting>(() => getLanguageSetting())
   const libStore = libraryStore()
@@ -627,6 +628,12 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           </SettingsCard>
           <SettingsCard title={t`Tell me when a change reaches linked copies`}>
             <ToggleSwitch checked={linkedNotices.on} onChange={setLinkedCopyNoticesOn} ariaLabel={t`Tell me when a change reaches linked copies`} />
+          </SettingsCard>
+          <SettingsCard
+            title={t`Draw directly on closed solids`}
+            description={t`Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces.`}
+          >
+            <ToggleSwitch checked={drawOnClosed} onChange={setDrawOnClosedSolids} ariaLabel={t`Draw directly on closed solids`} />
           </SettingsCard>
 
           <div style={sectionHeaderStyle}>{t`Appearance`}</div>

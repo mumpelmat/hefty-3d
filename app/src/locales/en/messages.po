@@ -5293,6 +5293,11 @@ msgstr "Draw a regular N-sided polygon from a center point. Ctrl detaches the sh
 msgid "Draw a straight edge between two points. Ctrl detaches the shape from the face."
 msgstr "Draw a straight edge between two points. Ctrl detaches the shape from the face."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Draw directly on closed solids"
+msgstr "Draw directly on closed solids"
+
 #: src/i18n/historyLabels.ts
 msgid "Draw on face"
 msgstr "Draw on face"
@@ -5305,6 +5310,10 @@ msgstr "Draw one open line or arc that runs from one side to the other without d
 #: src/panels/ObjectInfoPanel.tsx
 msgid "drawing"
 msgstr "drawing"
+
+#: src/settings/EditingPane.tsx
+msgid "Drawing"
+msgstr "Drawing"
 
 #: src/palette/registry.ts
 msgid "drawing axes"
@@ -10150,6 +10159,11 @@ msgstr "Object: {label}"
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
 msgstr "Off"
+
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces."
+msgstr "Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces."
 
 #: src/i18n/nativeMenu.ts
 msgid "Offset"
@@ -16487,6 +16501,10 @@ msgstr "Tinted glass"
 #: src/panels/PrintDialog.tsx
 msgid "Title block"
 msgstr "Title block"
+
+#: src/tools/detachedMode.ts
+msgid "To draw on the faces of a solid, open it with a double-click first."
+msgstr "To draw on the faces of a solid, open it with a double-click first."
 
 #: src/health/healthCopy.ts
 msgid "To push, pull, combine, or 3D print one, make it solid first with Make Solid."

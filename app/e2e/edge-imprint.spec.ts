@@ -6,6 +6,9 @@
  * split, and the enclosed piece is a face that push/pull acts on.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

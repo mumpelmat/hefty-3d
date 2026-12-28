@@ -6,6 +6,9 @@
  * all as undoable steps.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

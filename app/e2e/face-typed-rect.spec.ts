@@ -7,6 +7,9 @@
  * the fix it grew left, off the face, and was refused LoopNotStrictlyInside.
  */
 import { test, expect, type Page } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

@@ -8,6 +8,9 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { segmentsPerTurn } from '../src/tools/arcMath'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {

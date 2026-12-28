@@ -18,6 +18,7 @@ import type { Scene as WasmScene } from '../wasm/loader'
 import type { NodeRef, SelItem } from '../panels/treeModel'
 import type { RefreshTouched } from '../viewport/SceneRenderer'
 import type { Ray } from '../viewport/math'
+import type { ClosedSolids } from './detachedMode'
 import type { TouchedIds } from './offsetShared'
 import type { OnMeasurement, Snap, StrokeSample, Tool } from './types'
 import type { ToolName } from './toolIcons'
@@ -74,6 +75,9 @@ export interface ToolContext {
   /** Whether a face of this object/placement is directly drawable in the
    *  current editing context. */
   faceEligibility(objectId: bigint, instanceId: bigint | undefined): boolean
+  /** The solids a shape drawn on stays apart from: every one that is not
+   *  open, unless Settings ▸ Editing says to draw on them. */
+  closedSolids: ClosedSolids
   /** Like `faceEligibility`, and also true for a face of a linked copy's
    *  placement: Push/Pull edits a copy's shared solid from outside the
    *  component. */

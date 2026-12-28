@@ -97,8 +97,8 @@ import { extendsEntry, isEntryKey, refusalFor, typeInto } from './typedEntry'
 import { RetypeWindow, idleRetypeCapturesKey } from './retypeWindow'
 import { segmentLength } from './lineInput'
 import type { SketchTarget } from './sketchGesture'
-import { DetachedMode, type OnDetachedChange } from './detachedMode'
-import { runDraft, addDraftLoop, refreshAfterDraft, refreshAfterUndone, draftTargetFromSketchTarget, faceDrawsDetached } from './draftCommit'
+import { DetachedMode, type ClosedSolids, type OnDetachedChange } from './detachedMode'
+import { runDraft, addDraftLoop, refreshAfterDraft, refreshAfterUndone, draftTargetFromSketchTarget } from './draftCommit'
 import { cameraView } from './viewPlaneInference'
 import { namedPointLeavesPlane, isNamedPointSnap, drawPlaneThrough, isGroundPlane, SketchPickCache, resolveIdleDrawTarget, resolveClickDrawTarget, nextGestureLockPlane, groundNaturalTarget, DrawPlaneTracker, pinnedPlaneThrough, faceStageDrawPlane, idleFallbackPlane, customPipPlaneFor, pinCustomPlane, type DrawPlane, type IdleDrawTarget, type CameraView, type DrawPlaneState, type IdleHoverResolution } from './drawPlane'
 import { getDrawingAxes } from './drawingAxes'
@@ -1354,6 +1354,11 @@ export class PolygonTool implements Tool {
     this.sep.toggle()
   }
 
+  /** Keep shapes apart from the solids the host calls closed. */
+  setClosedSolids(closed: ClosedSolids | null): void {
+    this.sep.setClosedSolids(closed)
+  }
+
   /** Whether Detach is on. */
   get detachedOn(): boolean {
     return this.sep.on
@@ -1889,7 +1894,7 @@ export class PolygonTool implements Tool {
   /** Detached on this face: the toggle, or a locked Object (its face is
    *  never imprinted; the kernel opens a free sketch there). */
   private _faceDetached(object: bigint): boolean {
-    return this.sep.on || faceDrawsDetached(this.wasmScene, object)
+    return this.sep.on || this.sep.apartFrom(this.wasmScene, object)
   }
 
   private _clearPreview(): void {

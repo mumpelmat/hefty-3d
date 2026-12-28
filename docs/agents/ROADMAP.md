@@ -254,6 +254,10 @@ below.
   the per-edge polygon mark (`docs/dev/HEW_FILE_FORMAT.md`); the wasm and
   Hew API surfaces address drawing by plane context and unit key
   (`plane_units`, `draft_*`)
+- A closed solid's faces take no drawing: Line, Rectangle, Circle, Polygon
+  and Arc draw detached on them (`ClosedSolids` in `detachedMode.ts`, the
+  rule a locked solid's faces already had), until the solid is open or
+  Settings ▸ Editing ▸ Draw directly on closed solids is on
 - Detached shapes: Ctrl/Cmd on a draw tool keeps the shape apart from the
   plane's drawing (`Sketch::detached`, sketch-only draft scope,
   `draft_begin_detached`, API `detached`); Push/Pull on it makes a new

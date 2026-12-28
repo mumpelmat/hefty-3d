@@ -5213,6 +5213,11 @@ msgstr "Ein regelmäßiges N-seitiges Polygon von einem Mittelpunkt aus zeichnen
 msgid "Draw a straight edge between two points. Ctrl detaches the shape from the face."
 msgstr "Eine gerade Kante zwischen zwei Punkten zeichnen. Strg löst die Form von der Fläche."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Draw directly on closed solids"
+msgstr "Direkt auf geschlossenen Körpern zeichnen"
+
 #: src/i18n/historyLabels.ts
 msgid "Draw on face"
 msgstr "Auf Fläche zeichnen"
@@ -5225,6 +5230,10 @@ msgstr "Zeichnen Sie eine offene Linie oder einen Bogen, der von einer Seite zur
 #: src/panels/ObjectInfoPanel.tsx
 msgid "drawing"
 msgstr "Zeichnung"
+
+#: src/settings/EditingPane.tsx
+msgid "Drawing"
+msgstr "Zeichnen"
 
 #: src/palette/registry.ts
 msgid "drawing axes"
@@ -10050,6 +10059,11 @@ msgstr "Objekt: {label}"
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
 msgstr "Aus"
+
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces."
+msgstr "Ausgeschaltet bleibt eine Form auf einem geschlossenen Körper eine eigene Zeichnung. Öffnen Sie den Körper mit einem Doppelklick, um auf seinen Flächen zu zeichnen."
 
 #: src/i18n/nativeMenu.ts
 msgid "Offset"
@@ -16250,6 +16264,10 @@ msgstr "Getöntes Glas"
 #: src/panels/PrintDialog.tsx
 msgid "Title block"
 msgstr "Schriftfeld"
+
+#: src/tools/detachedMode.ts
+msgid "To draw on the faces of a solid, open it with a double-click first."
+msgstr "Um auf den Flächen eines Körpers zu zeichnen, öffnen Sie ihn zuerst mit einem Doppelklick."
 
 #: src/health/healthCopy.ts
 msgid "To push, pull, combine, or 3D print one, make it solid first with Make Solid."

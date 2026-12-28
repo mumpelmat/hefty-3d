@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 /**
  * Playtest item 7: a Line chain anchored on the midpoint of an edge shared

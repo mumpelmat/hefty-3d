@@ -38,7 +38,7 @@ Push/pull also turns an imported **flat panel** into a solid. A single flat face
 
 Push/pulling an existing face of a solid moves that face in or out, keeping the object watertight the whole time. Pull the top of a box up to make it taller; push a side inward to make it thinner.
 
-Any plain object's face works directly, no editing step needed. Faces inside a **group or component** are the exception, here as everywhere: double-click in first, then push/pull — the same rule the drawing tools follow.
+Any plain object's face works directly, no editing step needed. Faces inside a **group or component** are the exception: double-click in first, then push/pull. Drawing on a face is stricter: it takes the solid itself open.
 
 This works on angled faces too, not just box-like geometry. The face moves straight along its own normal, and where a neighbor meets it at an angle a new side wall grows to connect them — pull the cut face of a sliced wedge outward and the wedge gains a prism of material along its slope; pull a facet of a circle-based solid and it grows a small pad.
 
@@ -52,7 +52,7 @@ The same refusal rule applies here: if changing the radius would bend a neighbor
 
 ## Recesses, bosses, and through-cuts
 
-Draw directly on a solid's face to split it into regions (see [Drawing](/learn/drawing/)) — or let the Offset tool inset the face's own boundary in one gesture — then push/pull the new region:
+Open a solid with a double-click and draw on its face to split it into regions (see [Drawing](/learn/drawing/#drawing-on-a-face)) — or let the Offset tool inset the face's own boundary in one gesture — then push/pull the new region:
 
 - **Pull outward** → a boss or pad growing from the face.
 - **Push inward** → a recess or pocket.

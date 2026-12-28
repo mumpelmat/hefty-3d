@@ -1,14 +1,15 @@
 /**
  * EditingPane — the "Editing" settings pane.
  *
- * Whether copies are linked, and whether Hew says so when a change reaches
- * them. Changes apply instantly
+ * Whether copies are linked, whether Hew says so when a change reaches them,
+ * and whether a shape drawn on a closed solid splits its face. Changes apply
+ * instantly
  * — no OK/Cancel. Laid out on the shared form grid (SettingsForm.tsx).
  */
 
 import type { CSSProperties } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { getCopiesLinked, setCopiesLinked, subscribeCopiesLinked } from './editing'
+import { getCopiesLinked, getDrawOnClosedSolids, setCopiesLinked, setDrawOnClosedSolids, subscribeCopiesLinked, subscribeDrawOnClosedSolids } from './editing'
 import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
 import { useViewSetting } from './useViewSetting'
 import { SettingsForm, SettingsRow, SettingsNote } from './SettingsForm'
@@ -26,6 +27,7 @@ export function EditingPane() {
   const { t } = useLingui()
   const linked = useViewSetting(getCopiesLinked, subscribeCopiesLinked)
   const notices = useViewSetting(getLinkedCopyNotices, subscribeLinkedCopyNotices)
+  const drawOnClosed = useViewSetting(getDrawOnClosedSolids, subscribeDrawOnClosedSolids)
   return (
     <SettingsForm>
       <SettingsRow label={t`Copies`} alignTop>
@@ -43,6 +45,15 @@ export function EditingPane() {
           <span><Trans>Tell me when a change reaches linked copies</Trans></span>
         </label>
       </SettingsRow>
+      <SettingsRow label={t`Drawing`} alignTop>
+        <label style={choiceLabelStyle}>
+          <input type="checkbox" checked={drawOnClosed} onChange={(e) => setDrawOnClosedSolids(e.target.checked)} />
+          <span><Trans>Draw directly on closed solids</Trans></span>
+        </label>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces.</Trans>
+      </SettingsNote>
     </SettingsForm>
   )
 }

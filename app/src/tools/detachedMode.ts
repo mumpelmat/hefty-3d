@@ -12,6 +12,7 @@
 
 import { t } from '@lingui/core/macro'
 import { DETACH_MODIFIER_LABEL } from '../platform'
+import { faceDrawsDetached } from './draftCommit'
 import { PREVIEW_LINE_STYLE, type FatSegmentsOpts } from '../viewport/fatLine'
 import {
   readPreviewTint,
@@ -23,10 +24,19 @@ import {
 
 export type OnDetachedChange = (on: boolean) => void
 
+/** Whether a solid is closed to drawing: a shape drawn on its face stays
+ *  apart from it, as if Detach were on. Null where every solid takes it. */
+export interface ClosedSolids {
+  has(object: bigint): boolean
+  /** Whether the rule holds here at all, for the hint while no face is hit. */
+  applies(): boolean
+}
+
 export class DetachedMode {
   private _on = false
   /** The last UNdecorated readout text, so a toggle re-reports at once. */
   private lastText = ''
+  private closed: ClosedSolids | null = null
 
   constructor(
     private readonly sink: (text: string) => void,
@@ -35,6 +45,16 @@ export class DetachedMode {
 
   get on(): boolean {
     return this._on
+  }
+
+  setClosedSolids(closed: ClosedSolids | null): void {
+    this.closed = closed
+  }
+
+  /** Whether a face of `object` takes no drawing, whatever the toggle says: a
+   *  locked solid's, or a closed one's. */
+  apartFrom(scene: Parameters<typeof faceDrawsDetached>[0], object: bigint): boolean {
+    return this.closed?.has(object) === true || faceDrawsDetached(scene, object)
   }
 
   /** The tool's readout callback: routes every readout through the prefix. */
@@ -95,6 +115,7 @@ export class DetachedMode {
       return `${base} ${tail}`
     }
     if (!idle) return base
+    if (this.closed?.applies() === true) return `${base} ${t`To draw on the faces of a solid, open it with a double-click first.`}`
     const key = DETACH_MODIFIER_LABEL
     return `${base} ${t`Tap ${key} to detach the shape from the face.`}`
   }

@@ -102,8 +102,8 @@ import { segmentLength, directionBetween, rehomePlaneNormal, dotV3 } from './lin
 import { FROM_POINT_SNAP_PX, ReferenceLines, drawingFrame, resolveDrawCursor, resolveIdleReference, faceEdgeSnap, edgeUsableOn, type DrawCursor } from './referenceLines'
 import { SNAP_BREAK_RADIUS_PX } from '../viewport/snapService'
 import type { SketchTarget } from './sketchGesture'
-import { DetachedMode, type OnDetachedChange } from './detachedMode'
-import { runDraft, addDraftSegment, refreshAfterDraft, refreshAfterUndone, draftClosedLoop, draftTargetFromSketchTarget, faceDrawsDetached, type DraftTarget } from './draftCommit'
+import { DetachedMode, type ClosedSolids, type OnDetachedChange } from './detachedMode'
+import { runDraft, addDraftSegment, refreshAfterDraft, refreshAfterUndone, draftClosedLoop, draftTargetFromSketchTarget, type DraftTarget } from './draftCommit'
 import { cameraView } from './viewPlaneInference'
 import { namedPointLeavesPlane, isNamedPointSnap, pointOnPlane, drawPlaneThrough, isGroundPlane, isPointOnDrawPlane, planeKey, SketchPickCache, resolveIdleDrawTarget, resolveClickDrawTarget, DrawPlaneTracker, pinnedPlaneThrough, faceStageDrawPlane, idleFallbackPlane, customPipPlaneFor, pinCustomPlane, type DrawPlane, type IdleDrawTarget, type CameraView, type DrawPlaneState, type IdleHoverResolution } from './drawPlane'
 import { getDrawingAxes } from './drawingAxes'
@@ -1432,7 +1432,7 @@ export class LineTool implements Tool {
     const last = points[points.length - 1]
     this.shiftHold.observe(last, cursor, shown)
     this._clearPreview()
-    this._drawRubberBandSegment(last, cursor, this._previewStyle(shown, !faceDrawsDetached(this.wasmScene, this.faceStage.object)))
+    this._drawRubberBandSegment(last, cursor, this._previewStyle(shown, !this.sep.apartFrom(this.wasmScene, this.faceStage.object)))
     if (this._judgeEndOn(snap, ray, last, cursor)) this.endOn.show(this.preview, last)
     this._reportMeasurement(last, cursor)
     this._publishTransient()
@@ -2276,6 +2276,11 @@ export class LineTool implements Tool {
     this.sep.toggle()
   }
 
+  /** Keep shapes apart from the solids the host calls closed. */
+  setClosedSolids(closed: ClosedSolids | null): void {
+    this.sep.setClosedSolids(closed)
+  }
+
   /** Whether Detach is on. */
   get detachedOn(): boolean {
     return this.sep.on
@@ -2871,7 +2876,7 @@ export class LineTool implements Tool {
       // Detached (D12): the first segment opens a new detached sketch on the
       // face's plane; the rest continue into it. A detached commit changes no
       // object, so `onFaceImprint` is never called for it.
-      const detached = this._latchChain(faceDrawsDetached(this.wasmScene, object))
+      const detached = this._latchChain(this.sep.apartFrom(this.wasmScene, object))
       const liveSketch = detached ? this._liveChainSketch() : null
       let outcome: ReturnType<typeof run>
       try {

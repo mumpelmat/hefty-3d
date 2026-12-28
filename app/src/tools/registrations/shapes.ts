@@ -31,13 +31,18 @@ function solidFormed(ctx: ToolContext): (objectId: bigint) => void {
 }
 
 /** Scope a drawing tool to the editing context. Plain objects are directly
- *  drawable (context-path-aware eligibility). */
-function scopeDrawing<T extends { setFaceEligibility(f: ToolContext['faceEligibility']): void }>(
+ *  drawable (context-path-aware eligibility); on a closed one the shape
+ *  stays apart from the face. */
+function scopeDrawing<T extends {
+  setFaceEligibility(f: ToolContext['faceEligibility']): void
+  setClosedSolids(c: ToolContext['closedSolids']): void
+}>(
   ctx: ToolContext,
   tool: T,
 ): T {
   ctx.scopeToEditContext(tool as never)
   tool.setFaceEligibility(ctx.faceEligibility)
+  tool.setClosedSolids(ctx.closedSolids)
   return tool
 }
 

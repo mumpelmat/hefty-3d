@@ -5123,6 +5123,11 @@ msgstr "Нарисуйте правильный N-угольник от цент
 msgid "Draw a straight edge between two points. Ctrl detaches the shape from the face."
 msgstr "Нарисуйте прямую линию между двумя точками. Ctrl отсоединяет фигуру от грани."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Draw directly on closed solids"
+msgstr ""
+
 #: src/i18n/historyLabels.ts
 msgid "Draw on face"
 msgstr "Рисование на грани"
@@ -5135,6 +5140,10 @@ msgstr "Нарисуйте одну открытую линию или дугу,
 #: src/panels/ObjectInfoPanel.tsx
 msgid "drawing"
 msgstr "рисование"
+
+#: src/settings/EditingPane.tsx
+msgid "Drawing"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "drawing axes"
@@ -9930,6 +9939,11 @@ msgstr "Объект: {label}"
 #: src/settings/FluentSettingsPage.tsx
 msgid "Off"
 msgstr "Выкл."
+
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces."
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 msgid "Offset"
@@ -16077,6 +16091,10 @@ msgstr ""
 #: src/panels/PrintDialog.tsx
 msgid "Title block"
 msgstr "Штамп"
+
+#: src/tools/detachedMode.ts
+msgid "To draw on the faces of a solid, open it with a double-click first."
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "To push, pull, combine, or 3D print one, make it solid first with Make Solid."

@@ -1,5 +1,8 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { inferenceChip } from './helpers/inferenceChip'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 /**
  * A value you CLICK is exactly the value the measurement box shows, as if

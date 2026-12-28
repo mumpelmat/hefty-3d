@@ -11,6 +11,9 @@
  *    face part (the box grows), in either order.
  */
 import { test, expect, type Page } from './helpers/pointer'
+import { drawOnClosedSolids } from './helpers/drawOnClosedSolids'
+
+drawOnClosedSolids()
 
 declare global {
   interface Window {
