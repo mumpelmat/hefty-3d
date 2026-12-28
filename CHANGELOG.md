@@ -16,6 +16,10 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Fixed in Hefty
+
+- The German interface is complete again. About 180 texts, most of them for the sources in the Library, showed in English.
+
 ### Added, from Hew
 
 - `<hew-viewer>` shows SketchUp files. A `.skp` from SketchUp 3 through SketchUp 2027 appears with its materials, textures, groups, and components, read by the importer Hew itself uses. A large file shows a percentage while it loads. Two new files in the bundle, `hew-viewer-skp.js` and `hew-viewer-skp.wasm`, hold the importer; a page that shows only `.hew` files never downloads them.
