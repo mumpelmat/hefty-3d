@@ -589,6 +589,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         "BadImagePlacement" => {
             "Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug."
         }
+        "ImportTooLarge" => {
+            "This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first."
+        }
         "ImageUnreadable" => {
             "Hefty can't read that picture. Save it as a PNG or JPEG and place it again."
         }

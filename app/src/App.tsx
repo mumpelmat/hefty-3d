@@ -625,6 +625,9 @@ function basenameOf(path: string): string {
  *  `isSceneEmpty` alone: a saved-then-emptied document (currentRef set, but
  *  the model has since been deleted down to nothing) still has a real file
  *  behind it and must not be silently abandoned by reusing the window. */
+/** An import over this many bytes is checked against the memory left. */
+const LARGE_IMPORT = 8 * 1024 * 1024
+
 /** What the import-size modal asks about (see `ImportSizeDialog`). */
 interface PendingImportSize {
   name: string
@@ -4854,6 +4857,13 @@ export default function App() {
       release()
     }
     if (documentGenerationRef.current !== generation) return
+    // Said before anything is asked: a file that does not fit would take the
+    // open model down with it.
+    if (file.bytes.length > LARGE_IMPORT && !scene.has_room_for(file.bytes)) {
+      // oxlint-disable-next-line lingui/no-unlocalized-strings -- kernel error code identifier
+      handleToast(kernelErrorMessage('ImportTooLarge', ''), 'ImportTooLarge', { persistent: true })
+      return
+    }
     if (file.empty) {
       const fileName = pick.name
       handleToast(t`"${fileName}" holds nothing to import.`)

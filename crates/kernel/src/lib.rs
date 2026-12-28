@@ -151,7 +151,7 @@ pub use section_planes::{SectionPlane, SectionPlaneEdit, SectionPlanePatch};
 pub use serialize::{
     DecodeError, GEOMETRY_FORMAT_VERSION, GEOMETRY_MAX_READ, GeometryBlock, ItemSummary, LoadError,
     MANIFEST_FORMAT_VERSION, MANIFEST_MAX_READ, MaterialSummary, NEEDS_HEW_CONTAINER_34,
-    NO_MATERIAL, read_item_asset, read_item_summary, read_item_summary_from_reader,
+    NO_MATERIAL, geometry_bytes, read_item_asset, read_item_summary, read_item_summary_from_reader,
 };
 pub use shape_error::ShapeError;
 pub use sketch::{

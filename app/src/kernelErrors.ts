@@ -583,6 +583,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   BadImagePlacement:
     msg`Hefty's own request to the model kernel placed a picture on a plane it can't hold. If this keeps happening, use Report Bug.`,
   // ------------------------------------------------------- Place Image
+  ImportTooLarge: msg`This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first.`,
   ImageUnreadable: msg`Hefty can't read that picture. Save it as a PNG or JPEG and place it again.`,
   ImageTooLarge: msg`That picture is larger than 64 megapixels. Save a smaller copy of it and place that instead.`,
   ImageTooSmall: msg`That picture would be too small to place: each side needs to be at least 0.001 mm. Drag it out larger or type a bigger width.`,

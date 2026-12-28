@@ -16043,6 +16043,10 @@ msgid "This file is not a plugin package. Plugin packages end in .hewplugin."
 msgstr "This file is not a plugin package. Plugin packages end in .hewplugin."
 
 #: src/kernelErrors.ts
+msgid "This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first."
+msgstr "This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first."
+
+#: src/kernelErrors.ts
 msgid "This file isn't a Hew document. Pick a .hew file saved by Hefty."
 msgstr "This file isn't a Hew document. Pick a .hew file saved by Hefty."
 

@@ -835,6 +835,37 @@ fn reserve_for_file(len: usize) {
     }
 }
 
+/// The memory bringing the `.hew` `bytes` into an open document takes at its
+/// peak, when the file and its copy both stand in it. Measured: 16 times the
+/// geometry for a 200 MB building, 20 to 25 for small files, so this errs
+/// toward letting a file in.
+fn insert_need(bytes: &[u8]) -> u64 {
+    let geometry = kernel::geometry_bytes(bytes).unwrap_or(0);
+    let rest = (bytes.len() as u64).saturating_sub(geometry);
+    geometry.saturating_mul(17).saturating_add(rest * 3)
+}
+
+/// Whether the module can have `need` more bytes. Asks for them in blocks,
+/// so what earlier documents left free counts, and gives them back: the
+/// memory is then there for the work that follows. Always true for a small
+/// need, and off the web, where memory has no fixed ceiling.
+fn memory_for(need: u64) -> bool {
+    const SMALL: u64 = 256 << 20;
+    const BLOCK: usize = 16 << 20;
+    if !cfg!(target_arch = "wasm32") || need < SMALL {
+        return true;
+    }
+    let mut blocks: Vec<Vec<u8>> = Vec::new();
+    for _ in 0..need.div_ceil(BLOCK as u64) {
+        let mut block = Vec::new();
+        if block.try_reserve_exact(BLOCK).is_err() {
+            return false;
+        }
+        blocks.push(std::hint::black_box(block));
+    }
+    true
+}
+
 /// Milliseconds on a wall clock, for an open step's budget.
 fn now_ms() -> f64 {
     #[cfg(target_arch = "wasm32")]
@@ -15823,7 +15854,10 @@ impl Scene {
     /// Returns [`Scene::insert_item`]'s report.
     ///
     /// # Errors
-    /// As [`Scene::insert_item`] for a Library item.
+    /// - `ImportTooLarge` — [`Scene::has_room_for`] says no; the document is
+    ///   unchanged. Without this check the module would run out of memory
+    ///   halfway and take the open document with it.
+    /// - Otherwise as [`Scene::insert_item`] for a Library item.
     pub fn insert_as_one(
         &mut self,
         bytes: &[u8],
@@ -15845,6 +15879,12 @@ impl Scene {
         affine: &[f64],
         name: String,
     ) -> Result<kernel::InsertReport, ApiError> {
+        if !memory_for(insert_need(bytes)) {
+            return Err(ApiError::new(
+                "ImportTooLarge",
+                "the file and the open model need more memory than there is",
+            ));
+        }
         reserve_for_file(bytes.len());
         let item = Document::load(bytes).map_err(|e: LoadError| api_err(&e, &e))?;
         let pose = affine_transform(affine)?;
@@ -15866,6 +15906,13 @@ impl Scene {
             }
         });
         Ok(report)
+    }
+
+    /// Whether the `.hew` file `bytes` fits into this document's memory, for
+    /// [`Scene::insert_as_one`]: a browser gives the module 4 GB at most. An
+    /// estimate from the file's geometry. Read-only, not recorded.
+    pub fn has_room_for(&self, bytes: &[u8]) -> bool {
+        memory_for(insert_need(bytes))
     }
 
     /// Copies a material item's palette into the document's, content-
@@ -21090,6 +21137,22 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// What an import is expected to take follows the file's geometry, not
+    /// its pictures.
+    #[test]
+    fn the_memory_an_import_needs_follows_its_geometry() {
+        let mut file = Scene::new();
+        let (s, r) = ground_unit_square(&mut file);
+        file.extrude_region(s, r, 1.0).unwrap();
+        let bytes = file.doc.save();
+        let geometry = kernel::geometry_bytes(&bytes).unwrap();
+        assert!(geometry > 0 && geometry < bytes.len() as u64);
+        let rest = bytes.len() as u64 - geometry;
+        assert_eq!(insert_need(&bytes), geometry * 17 + rest * 3);
+        assert_eq!(kernel::geometry_bytes(b"not a container"), None);
+        assert!(file.has_room_for(&bytes));
     }
 
     /// File ▸ Import into the open model records the file it brought in, so

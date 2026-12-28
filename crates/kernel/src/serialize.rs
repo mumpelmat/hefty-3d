@@ -8217,6 +8217,22 @@ pub struct ItemSummary {
     pub profile_chain_only: bool,
 }
 
+/// How many bytes of geometry a `.hew` holds, from its directory alone; the
+/// rest of the file is its manifest and pictures. What a document takes in
+/// memory follows the geometry, so a caller short of memory can tell before
+/// it loads one. `None` for bytes that are no container.
+pub fn geometry_bytes(bytes: &[u8]) -> Option<u64> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).ok()?;
+    let mut total = 0u64;
+    for i in 0..zip.len() {
+        let entry = zip.by_index_raw(i).ok()?;
+        if entry.name().is_ok_and(|n| n.starts_with("geometry/")) {
+            total = total.saturating_add(entry.size());
+        }
+    }
+    Some(total)
+}
+
 /// Reads an [`ItemSummary`] from `.hew` bytes — `manifest.json` (plus, for
 /// each material's swatch, its texture asset entry) only, never geometry
 /// buffers. Applies the same container and version gates as a full load

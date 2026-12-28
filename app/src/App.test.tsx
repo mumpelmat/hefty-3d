@@ -20,6 +20,7 @@
  * against the in-memory Storage polyfill provided by src/test/setup.ts.
  */
 
+import { convertForImport } from './import/convertForImport'
 import { resetHealthReportCache } from './health/healthReport'
 import { BANNED_RE, readableText } from './health/bannedWords'
 import { StrictMode } from 'react'
@@ -1884,6 +1885,28 @@ describe('App — import seeds hidden tags and hidden node keys', () => {
 
     // Both hides reached the kernel via the same union push.
     expect(mockScene.set_hidden).toHaveBeenCalled()
+  })
+
+  it('File ▸ Import… says a file is too large for the open model before it asks anything', async () => {
+    const insert = vi.fn()
+    Object.assign(mockScene, { insert_as_one: insert, has_room_for: () => false })
+    mockScene.group_ids = () => new BigUint64Array([9n])
+    vi.mocked(convertForImport).mockResolvedValueOnce({
+      bytes: new Uint8Array(9 * 1024 * 1024),
+      report: null,
+      ghost: null,
+      bboxMin: [0, 0, 0],
+      bboxMax: [1, 1, 1],
+      empty: false,
+      scenes: 0,
+      sectionPlanes: 0,
+    })
+    await renderAndLoad()
+    fireEvent.click(screen.getByRole('button', { name: /^file$/i }))
+    fireEvent.mouseDown(menubar().getByText('Import…'))
+    expect(await screen.findByText(/too large to add to the open model/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /import size/i })).not.toBeInTheDocument()
+    expect(insert).not.toHaveBeenCalled()
   })
 })
 

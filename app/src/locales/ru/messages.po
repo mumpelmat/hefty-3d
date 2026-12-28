@@ -15662,6 +15662,10 @@ msgid "This file is not a plugin package. Plugin packages end in .hewplugin."
 msgstr "Этот файл — не пакет плагина. Имена пакетов плагинов заканчиваются на .hewplugin."
 
 #: src/kernelErrors.ts
+msgid "This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first."
+msgstr ""
+
+#: src/kernelErrors.ts
 msgid "This file isn't a Hew document. Pick a .hew file saved by Hefty."
 msgstr "Это не документ Hew. Выберите файл .hew, сохранённый в Hefty."
 
