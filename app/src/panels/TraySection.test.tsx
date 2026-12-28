@@ -62,7 +62,7 @@ describe('TraySection content height', () => {
     })
     // Every element measures as the content does, so what stands around the
     // content is its padding alone (9 px).
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => contentHeight)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ height: contentHeight }) as DOMRect)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -79,6 +79,9 @@ describe('TraySection content height', () => {
     measured(40)
     expect(section().style.maxHeight).toBe('49px')
     expect(section().style.minHeight).toBe('49px')
+    // Half a pixel short, the section would scroll.
+    measured(40.4)
+    expect(section().style.maxHeight).toBe('50px')
   })
 
   it('a reserve keeps the height while the content shrinks', () => {

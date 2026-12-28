@@ -53,6 +53,7 @@ files altogether says so under **Changed**.
 
 - A Scene notices at once that the view was turned, and **Update** keeps the turned view. Before, it waited until the camera had stopped gliding, and the glide moved the view away from what was saved.
 - Ambient occlusion no longer draws mirrored copies of a component almost black.
+- A section of the tray no longer jumps between two heights without end at certain tray widths. This happened where scrollbars take up room, on Windows and on a Mac with a mouse.
 
 ## [1.6.1] (2026-12-26) - The "Clay Model" Release
 

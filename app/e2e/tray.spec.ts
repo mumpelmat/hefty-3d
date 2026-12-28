@@ -199,3 +199,67 @@ test('tray: section heights drag independently and overflowing sections remain r
   await page.keyboard.press('ArrowDown')
   expect((await section.boundingBox())!.height).toBeCloseTo(chosen + 800, 0)
 })
+
+/** Scrollbars that take room (Windows, a Mac with a mouse) narrow a section's
+ *  content. Where that alone rewraps a row, the section must settle: it once
+ *  grew and shrank with every frame, for as long as the tray had that width. */
+test('tray: a section settles where its scrollbar alone rewraps the content', async ({ playwright, browserName, launchOptions, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can be told to show its scrollbars')
+  // Playwright hides scrollbars, and with them what this is about. Half
+  // pixels count only on a real 2x display, not on an emulated one.
+  const browser = await playwright.chromium.launch({
+    ...launchOptions,
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+    args: [...(launchOptions.args ?? []), '--force-device-scale-factor=2', '--window-size=1400,1400'],
+  })
+  const page = await browser.newPage({ baseURL, locale: 'en-US', viewport: null, deviceScaleFactor: undefined })
+  await page.goto('/')
+  await ready(page)
+  const header = page.getByRole('complementary', { name: 'Tray' }).getByRole('button', { name: 'Materials', exact: true })
+  if ((await header.getAttribute('aria-expanded')) === 'false') await header.click()
+  await expect(header).toHaveAttribute('aria-expanded', 'true')
+  const result = await page.locator('[data-tray-section-body="Materials"]').evaluate(async (body) => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r))
+    }
+    // Two blocks that share a line only while no scrollbar takes its room.
+    const content = body.firstElementChild!
+    const row = document.createElement('div')
+    row.style.cssText = 'display: flex; flex-wrap: wrap; flex-shrink: 0'
+    for (const width of [100, content.clientWidth - 105]) {
+      const block = document.createElement('div')
+      block.style.cssText = `width: ${width}px; height: 25px; flex-shrink: 0`
+      row.append(block)
+    }
+    content.append(row)
+    await frames(10)
+    // One more material in the list, heights off the whole pixel included.
+    const added = document.createElement('div')
+    added.style.cssText = 'flex-shrink: 0'
+    content.append(added)
+    const unsettled: string[] = []
+    const header = body.parentElement!.firstElementChild as HTMLElement
+    for (const part of [0, 0.5]) {
+      header.style.paddingBottom = `${part}px`
+      for (const height of [42, 42.25, 42.5, 42.75]) {
+        added.style.height = '0px'
+        await frames(4)
+        added.style.height = `${height}px`
+        await frames(4)
+        const seen = new Set<string>()
+        for (let i = 0; i < 4; i++) {
+          await frames(1)
+          seen.add(`${body.clientWidth} x ${body.clientHeight}`)
+        }
+        // `scrollHeight` rounds away the half pixel that brings the scrollbar.
+        const short = content.getBoundingClientRect().height + 9 - body.getBoundingClientRect().height
+        if (seen.size > 1 || short > 0.01) unsettled.push(`${part} + ${height}: ${[...seen].join(', ')}, ${short} px short`)
+      }
+    }
+    ;(body as HTMLElement).style.overflowY = 'scroll'
+    return { unsettled, scrollbar: (body as HTMLElement).offsetWidth - body.clientWidth }
+  })
+  await browser.close()
+  expect(result.scrollbar).toBeGreaterThan(0)
+  expect(result.unsettled).toEqual([])
+})

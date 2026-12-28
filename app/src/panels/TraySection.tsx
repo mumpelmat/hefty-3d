@@ -66,8 +66,11 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
     const observer = new ResizeObserver(() => {
       // Everything around the content: header, body padding, drag handle.
       const body = content.parentElement!
-      const around = section.offsetHeight - body.offsetHeight + BODY_PADDING_BOTTOM
-      const full = Math.ceil(around + content.offsetHeight)
+      // Exact heights: `offsetHeight` rounds, and a section half a pixel
+      // short of its content scrolls.
+      const heightOf = (el: HTMLElement) => el.getBoundingClientRect().height
+      const around = heightOf(section) - heightOf(body) + BODY_PADDING_BOTTOM
+      const full = Math.ceil(around + heightOf(content))
       setFullHeight((before) => (reserve === undefined ? full : Math.max(full, before ?? 0, reserve)))
     })
     observer.observe(content)
@@ -139,7 +142,10 @@ export function TraySection({ title, collapsed, onToggle, children, headerRight,
         // `data-tray-section-body` lets App find this body to settle focus
         // inside it before a menu or shortcut collapses the section — see
         // App.tsx's blurFocusWithin.
-        <div id={bodyId} data-tray-section-body={title} style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', padding: `0 13px ${BODY_PADDING_BOTTOM}px` }}>
+        // The scrollbar's room is kept while there is no scrollbar: the
+        // section's height follows its content, and content that rewraps as
+        // the scrollbar comes and goes would switch between the two forever.
+        <div id={bodyId} data-tray-section-body={title} style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', scrollbarGutter: fill ? undefined : 'stable', padding: `0 13px ${BODY_PADDING_BOTTOM}px` }}>
           {fill ? children : <div ref={contentRef}>{children}</div>}
         </div>
       )}
