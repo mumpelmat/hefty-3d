@@ -13018,6 +13018,51 @@ impl Document {
             .find_map(|&i| self.instances.get(i).and_then(|r| r.material))
     }
 
+    /// What the parts of an open component session inherit from the
+    /// placements they were entered through: each live session object and
+    /// placement with the material of the nearest painted placement on the
+    /// way in ([`Document::inherited_material`]). The entered placements are
+    /// hidden for the session and their parts stand in the world, so
+    /// nothing else says that an unpainted part still shows that material.
+    /// Parts that inherit nothing are left out, and so is what stands
+    /// outside every component frame. A part's own paint still wins.
+    pub fn session_inherited_materials(&self) -> Vec<(NodeId, MaterialId)> {
+        let mut path: Vec<InstanceId> = Vec::new();
+        let mut objects: BTreeMap<ObjectId, MaterialId> = BTreeMap::new();
+        let mut instances: BTreeMap<InstanceId, MaterialId> = BTreeMap::new();
+        for (k, frame) in self.sessions.iter().enumerate() {
+            let SessionFrame::Component(sess) = frame else {
+                continue;
+            };
+            path.push(sess.instance);
+            // An inner frame's path holds the outer one's, so what an outer
+            // frame gives an inner frame's part is always overwritten here.
+            let Some(material) = self.inherited_material(&path) else {
+                continue;
+            };
+            for o in self.explode_frame_scope_at(sess, k).0 {
+                if self.objects.get(o).is_some_and(|r| !r.hidden) {
+                    objects.insert(o, material);
+                }
+            }
+            let minted = self
+                .nodes_surfaced_since(sess.undo_len_at_open)
+                .into_iter()
+                .filter_map(|n| match n {
+                    NodeId::Instance(i) => Some(i),
+                    _ => None,
+                });
+            for i in sess.surfaced_instances.iter().copied().chain(minted) {
+                if self.instances.get(i).is_some_and(|r| !r.hidden) {
+                    instances.insert(i, material);
+                }
+            }
+        }
+        let objects = objects.into_iter().map(|(o, m)| (NodeId::Object(o), m));
+        let instances = instances.into_iter().map(|(i, m)| (NodeId::Instance(i), m));
+        objects.chain(instances).collect()
+    }
+
     /// Set the base material of every object `component` owns — its member
     /// objects and the leaves of its member groups, however deep; never the
     /// geometry of a nested placement's own definition — in ONE undo entry

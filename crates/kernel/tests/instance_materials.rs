@@ -569,3 +569,64 @@ fn state_hash_moves_only_with_an_instance_material() {
         "no instance material: the same state as before the field existed"
     );
 }
+
+#[test]
+fn the_parts_of_an_open_session_still_inherit_the_entered_placements_material() {
+    let mut n = nest();
+    let red = solid(&mut n.doc, "Red", 200);
+    let blue = solid(&mut n.doc, "Blue", 20);
+    let outside = extrude_box(&mut n.doc, 5.0, 0.0, 6.0, 1.0, 1.0);
+    n.doc.set_instance_material(n.c1, Some(red)).unwrap();
+    assert_eq!(n.doc.session_inherited_materials(), vec![]);
+
+    // Entered placements hide, and what they hold still shows their paint.
+    n.doc.open_explode_session(n.c1).unwrap();
+    assert_eq!(
+        n.doc.session_inherited_materials(),
+        vec![(NodeId::Instance(n.b1), red)]
+    );
+    n.doc.open_explode_session(n.b1).unwrap();
+    n.doc.open_explode_session(n.a1).unwrap();
+    assert_eq!(
+        n.doc.session_inherited_materials(),
+        vec![(NodeId::Object(n.leaf), red)]
+    );
+
+    // A solid drawn in the session is part of it, one outside is not.
+    let drawn = extrude_box(&mut n.doc, 0.0, 2.0, 1.0, 3.0, 1.0);
+    let got = n.doc.session_inherited_materials();
+    assert!(got.contains(&(NodeId::Object(drawn), red)));
+    assert!(!got.iter().any(|(x, _)| *x == NodeId::Object(outside)));
+
+    // Undo steps back through the opens, redo forward again.
+    while n.doc.undo_depth() > 0 && n.doc.session_stack().len() == 3 {
+        n.doc.undo().unwrap();
+    }
+    assert_eq!(
+        n.doc.session_inherited_materials(),
+        vec![(NodeId::Instance(n.a1), red)]
+    );
+    n.doc.redo().unwrap();
+    assert_eq!(
+        n.doc.session_inherited_materials(),
+        vec![(NodeId::Object(n.leaf), red)]
+    );
+    n.doc.close_explode_session().unwrap();
+    n.doc.close_explode_session().unwrap();
+
+    // The nearest painted placement on the way in wins.
+    n.doc.set_instance_material(n.b1, Some(blue)).unwrap();
+    n.doc.open_explode_session(n.b1).unwrap();
+    assert_eq!(
+        n.doc.session_inherited_materials(),
+        vec![(NodeId::Instance(n.a1), blue)]
+    );
+}
+
+#[test]
+fn an_unpainted_entered_placement_gives_its_parts_nothing() {
+    let mut doc = Document::new();
+    let (_, inst, _) = one_component(&mut doc);
+    doc.open_explode_session(inst).unwrap();
+    assert_eq!(doc.session_inherited_materials(), vec![]);
+}

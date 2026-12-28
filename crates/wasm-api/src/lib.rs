@@ -9463,6 +9463,30 @@ impl Scene {
             .collect()
     }
 
+    /// What the parts of an open component session inherit from the hidden
+    /// placements they were entered through, as `[kind, id, material]`
+    /// triples (kind 0 an object, 2 an instance, as [`Scene::node_frozen`]
+    /// takes them). The renderer draws a listed object through
+    /// [`Scene::member_mesh`] with that material, and a listed instance's
+    /// placements with it where they inherit none of their own. Empty with
+    /// no session open or nothing inherited
+    /// ([`kernel::Document::session_inherited_materials`]).
+    pub fn session_inherited_materials(&self) -> Vec<u64> {
+        self.doc
+            .session_inherited_materials()
+            .into_iter()
+            .filter_map(|(node, m)| {
+                let (kind, id) = match node {
+                    NodeId::Object(o) => (0, o.data().as_ffi()),
+                    NodeId::Instance(i) => (2, i.data().as_ffi()),
+                    _ => return None,
+                };
+                Some([kind, id, m.data().as_ffi()])
+            })
+            .flatten()
+            .collect()
+    }
+
     /// Whether each expanded placement is shown, 1 or 0 per entry,
     /// parallel to [`Scene::instance_expanded_members`]: a placement is
     /// hidden when a member on its path through the definition is

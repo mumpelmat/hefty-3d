@@ -691,6 +691,11 @@ interface Placement {
 /** `u64::MAX`, the kernel's "no inherited material" sentinel. */
 const NO_INHERITED = 0xffff_ffff_ffff_ffffn
 
+interface SessionInherited {
+  objects: Map<bigint, bigint>
+  instances: Map<bigint, bigint>
+}
+
 /** Renderer-side book-keeping for one placement, batched or materialized. */
 interface InstanceRecord {
   instanceId: bigint
@@ -1269,6 +1274,7 @@ export class SceneRenderer implements ReflectedScene {
   /** Rebuild all object geometry from the WASM scene. Returns watertight map. */
   refresh(): Map<bigint, boolean> {
     this.built = true
+    this._readSessionInherited()
     const ids = this.wasmScene.object_ids()
 
     // Determine which object IDs are new, existing, or removed
@@ -1332,8 +1338,9 @@ export class SceneRenderer implements ReflectedScene {
    * Returns the (full) watertight map, like `refresh()`.
    */
   refreshTouched(touched: RefreshTouched): Map<bigint, boolean> {
-    const touchedObjects = touched.objectIds ?? []
-    const touchedInstances = touched.instanceIds ?? []
+    const session = this._readSessionInherited()
+    const touchedObjects = [...(touched.objectIds ?? []), ...session.objects]
+    const touchedInstances = [...(touched.instanceIds ?? []), ...session.instances]
     const touchedComponents = touched.componentIds ?? []
 
     // ---- objects: diff live ids against rendered groups.
@@ -1709,6 +1716,7 @@ export class SceneRenderer implements ReflectedScene {
     // The material each placement inherits (the instance's own, else a
     // nested placement's on the way in), parallel to the members.
     const inherited = this.wasmScene.instance_expanded_inherited(instanceId)
+    const fromSession = this.sessionInherited.instances.get(instanceId) ?? NO_INHERITED
     const placements: Placement[] = []
     for (let i = 0; i < expandedMembers.length; i++) {
       const base = i * 12
@@ -1731,7 +1739,7 @@ export class SceneRenderer implements ReflectedScene {
         reflected: this._poseDet(composed) < 0,
         orthogonal: this._poseHasOrthogonalColumns(composed),
         shown: shown[i],
-        inherited: inherited[i] ?? NO_INHERITED,
+        inherited: (inherited[i] ?? NO_INHERITED) === NO_INHERITED ? fromSession : inherited[i],
       })
     }
     const memberIds = [...new Set(placements.map((p) => p.memberId))]
@@ -1746,6 +1754,24 @@ export class SceneRenderer implements ReflectedScene {
     return rec
   }
 
+  /** The material each part of an open component session inherits from the
+   *  hidden placement it was entered through, by object and by instance. */
+  private sessionInherited: SessionInherited = { objects: new Map(), instances: new Map() }
+
+  /** Ask the kernel anew what session parts inherit, and return the ids
+   *  whose answer changed. A model viewer's kernel has no sessions. */
+  private _readSessionInherited(): { objects: bigint[]; instances: bigint[] } {
+    const fn = (this.wasmScene as { session_inherited_materials?: () => BigUint64Array }).session_inherited_materials
+    const rows = fn === undefined ? new BigUint64Array() : fn.call(this.wasmScene)
+    const next: SessionInherited = { objects: new Map(), instances: new Map() }
+    for (let i = 0; i + 2 < rows.length; i += 3) (rows[i] === 0n ? next.objects : next.instances).set(rows[i + 1], rows[i + 2])
+    const last = this.sessionInherited
+    this.sessionInherited = next
+    const changed = (a: Map<bigint, bigint>, b: Map<bigint, bigint>): bigint[] =>
+      [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id))
+    return { objects: changed(last.objects, next.objects), instances: changed(last.instances, next.instances) }
+  }
+
   /** Tessellate one object, or null when the kernel refuses (a face imported
    * from an older file that cannot be drawn, e.g. UnbridgeableHole). The
    * object is then left out instead of crashing selection/rendering, and
@@ -1754,7 +1780,10 @@ export class SceneRenderer implements ReflectedScene {
    * is a kernel stop, not "part left out", and propagates to the crash
    * screen (see `log/kernelStopNote`). */
   private _tryObjectMesh(objectId: bigint): ViewerMeshJs | null {
-    return this._tryMesh(() => this.wasmScene.object_mesh(objectId))
+    const inherited = this.sessionInherited.objects.get(objectId)
+    return this._tryMesh(() =>
+      inherited === undefined ? this.wasmScene.object_mesh(objectId) : this.wasmScene.member_mesh(objectId, inherited),
+    )
   }
 
   /** `_tryObjectMesh`'s refusal handling around any mesh fetch. */
