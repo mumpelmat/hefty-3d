@@ -160,7 +160,7 @@ async function material(page: Page, name = 'Notice Red', rgb: Vec3 = [220, 40, 4
 
 /** Arm the Paint tool with a material from the palette. */
 async function paintWith(page: Page, name = 'Notice Red'): Promise<void> {
-  const swatch = page.getByTitle(name)
+  const swatch = page.getByTitle(name, { exact: true })
   if (!(await swatch.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Materials', exact: true }).click()
   await swatch.click()
   await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
@@ -239,7 +239,7 @@ async function openEditingSettings(page: Page) {
 }
 
 async function undoKey(page: Page): Promise<void> {
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await page.waitForTimeout(150)
 }
 
@@ -311,7 +311,7 @@ test.describe('rename notice', () => {
   test('object_info_name_of_one_linked_copy_says_nothing', async ({ page }) => {
     const { ids } = await fourCopies(page)
     await page.evaluate((id) => window.__hew_test!.selectNodes([{ kind: 'instance', id }]), ids[1])
-    const field = page.getByRole('textbox', { name: /^Object \d$/ })
+    const field = page.getByRole('textbox', { name: 'Name', exact: true })
     await field.fill('Mine')
     await field.press('Enter')
     await expect.poll(() => page.evaluate((id) => window.__hew_test!.getNodeName('instance', id), ids[1])).toBe('Mine')
@@ -657,7 +657,7 @@ test.describe('the notice closes', () => {
     await renamed(page)
     await undoKey(page)
     await expectClosed(page)
-    await page.keyboard.press('Control+y')
+    await page.keyboard.press('ControlOrMeta+Shift+z')
     await page.waitForTimeout(200)
     expect(await rowLabels(page)).toContain('Leg')
     await expectNoNotice(page)
