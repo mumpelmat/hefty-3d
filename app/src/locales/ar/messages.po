@@ -3423,6 +3423,10 @@ msgstr "انقر كائنا لتدويره"
 msgid "Click an object to scale it"
 msgstr "انقر كائنا لتحجيمه"
 
+#: src/tools/PaintTool.ts
+msgid "Click something to paint all of it with the current material. To paint single faces, open the solid with a double-click first. Shift-click replaces the material everywhere, Ctrl/Cmd+Shift-click within the object, Alt = eyedropper."
+msgstr ""
+
 #: src/tools/ArcTool.ts
 msgid "Click the arc's first endpoint — on the ground plane or any face or sketch."
 msgstr "انقر نقطة النهاية الأولى للقوس — على المستوى الأرضي أو أي وجه أو رسم."

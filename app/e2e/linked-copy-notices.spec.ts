@@ -163,7 +163,7 @@ async function paintWith(page: Page, name = 'Notice Red'): Promise<void> {
   const swatch = page.getByTitle(name, { exact: true })
   if (!(await swatch.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Materials', exact: true }).click()
   await swatch.click()
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 }
 
 /** Double-click into copy `i` with Select. */

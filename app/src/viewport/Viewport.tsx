@@ -98,7 +98,7 @@ import { routeBooleanMany, subtractThroughPlacement, opLabel, OP_SUBTRACT } from
 import { unlinkedLabel, unlinkedToJoin, cutOnlyThisOne, cutOneSolidAtATime } from '../linkedCopyCopy'
 import { DEFAULT_POLYGON_SIDES } from '../tools/PolygonTool'
 import type { TouchedIds } from '../tools/offsetShared'
-import { PaintTool, MATERIAL_SENTINEL, type PaintFillPlan } from '../tools/PaintTool'
+import { PaintTool, MATERIAL_SENTINEL, type PaintFillPlan, type PaintTarget } from '../tools/PaintTool'
 import { EyedropperTool } from '../tools/EyedropperTool'
 import type { LinkedPaint } from '../linkedNoticeReach'
 import { PositionTextureTool } from '../tools/PositionTextureTool'
@@ -9522,32 +9522,50 @@ export default function Viewport({
           handleSceneRefresh({ objectIds })
         },
       )
-      tool.setSelectionFill(paintFillForClick)
+      tool.setTarget(paintTarget)
       tool.setOnLinkedPaint((paint) => { onLinkedPaintRef.current?.(paint) })
       return tool
     }
 
     /**
-     * A plain Paint click on something selected paints the whole selection
-     * (SketchUp parity). The click counts as "on the selection" when the
-     * picked solid resolves, in the current context, to a selected node.
-     * A component placement carries its own material (`set_instance_material`),
-     * so a selected placement is painted as a placement: its copies and the
-     * definition's members keep their look. Solids and groups' solids get a
-     * whole-solid fill (RPT-1).
+     * What a plain Paint click paints: what a Select click there would
+     * select, whole. On something selected, that is the whole selection
+     * (SketchUp parity). Null when the click goes to the face: the solid is
+     * open, or it is a member edited through its placement, which cannot be
+     * opened by itself. Outside the open context a click selects nothing, but
+     * it still paints: the outermost thing under it.
      */
-    function paintFillForClick(pickedObject: bigint, pickedInstance: bigint | undefined): PaintFillPlan | null {
+    function paintNodesFor(pickedObject: bigint, pickedInstance: bigint | undefined): readonly NodeRef[] | null {
+      const ctx = activeContextRef.current
+      const inContext = resolvePickToSelectable(wasmScene, pickedObject, ctx, pickedInstance, sessionScopeFor(ctx))
       const selected = selectedIdsRef.current
-      if (selected.length === 0) return null
-      const node = resolvePickToSelectable(
-        wasmScene, pickedObject, activeContextRef.current, pickedInstance, sessionScopeFor(activeContextRef.current),
-      )
-      if (node === null) return null
-      const selectedKeys = new Set(selected.map(nodeKey))
-      if (!selectedKeys.has(nodeKey(node))) return null
+      if (inContext !== null && selected.some((ref) => nodeEq(ref, inContext))) return selected
+      const deepest = ctx.length > 0 ? ctx[ctx.length - 1] : undefined
+      if (deepest?.kind === 'object' && deepest.id === pickedObject && pickedInstance === undefined) return null
+      if (deepest?.kind === 'instance' && deepest.id === pickedInstance) return null
+      if (pickedInstance === undefined && openLinkedSolid() === pickedObject) return null
+      const node = inContext ?? resolvePickToSelectable(wasmScene, pickedObject, [], pickedInstance)
+      return node === null ? null : [node]
+    }
+
+    /** The one solid of a linked copy that is open: a copy reads as the
+     *  solid it is, so opening it opens that solid. Null otherwise. */
+    function openLinkedSolid(): bigint | null {
+      const stack = sessionStackRef.current
+      const frame = stack.length > 0 ? stack[stack.length - 1] : undefined
+      if (frame?.kind !== 'instance' || !linkedSessionLabels.has(frame.id)) return null
+      const objects = wasmScene.explode_session_objects()
+      return objects?.length === 1 ? objects[0] : null
+    }
+
+    /** `nodes` as Paint fills them. A component placement carries its own
+     *  material (`set_instance_material`), so it is painted as a placement:
+     *  its copies and the definition's members keep their look. Solids and
+     *  groups' solids get a whole-solid fill (RPT-1). */
+    function paintFillFor(nodes: readonly NodeRef[]): PaintFillPlan | null {
       const objects = new Set<bigint>()
       const instances = new Set<bigint>()
-      for (const ref of selected) {
+      for (const ref of nodes) {
         if (ref.kind !== 'object' && ref.kind !== 'group' && ref.kind !== 'instance') continue
         const leaves = visibleLeaves(ref)
         if (leaves === null) continue
@@ -9556,6 +9574,32 @@ export default function Viewport({
       }
       if (objects.size === 0 && instances.size === 0) return null
       return { objects: [...objects], instances: [...instances], message: null }
+    }
+
+    /** What Paint outlines now, so a move within it draws nothing anew. */
+    let paintHovered: readonly NodeRef[] | null = null
+    const paintTarget: PaintTarget = {
+      plan(object, instance) {
+        const nodes = paintNodesFor(object, instance)
+        // One placement is the pick's own: the tool paints and explains it.
+        if (nodes === null || (nodes.length === 1 && nodes[0].kind === 'instance' && nodes !== selectedIdsRef.current)) return null
+        return paintFillFor(nodes)
+      },
+      hover(pick) {
+        const nodes = pick === null ? null : paintNodesFor(pick.object, pick.instance)
+        if (nodes === paintHovered || (nodes?.length === 1 && paintHovered?.length === 1 && nodeEq(nodes[0], paintHovered[0]))) return
+        paintHovered = nodes
+        const fill = nodes === null ? null : paintFillFor(nodes)
+        sceneRenderer.setHoverHighlight(fill === null ? null : {
+          objects: fill.objects, instances: fill.instances ?? [], member: null, sketches: [],
+          sketchInstance: null, draftSegments: new Float32Array(), guide: null, annotation: null,
+        })
+        scheduleRender()
+      },
+      facesOpen() {
+        const ctx = activeContextRef.current
+        return ctx.length > 0 ? ctx[ctx.length - 1].kind !== 'group' : openLinkedSolid() !== null
+      },
     }
 
     function makePositionTextureTool(): PositionTextureTool {

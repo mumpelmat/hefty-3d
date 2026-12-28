@@ -6,7 +6,7 @@
  * PushPullTool.test.ts/CircleTool.test.ts.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { PaintTool, MATERIAL_SENTINEL, resetInstancePaintExplained } from './PaintTool'
+import { PaintTool, MATERIAL_SENTINEL, resetInstancePaintExplained, type PaintTarget } from './PaintTool'
 import type { NodeRef } from '../panels/treeModel'
 import type { Snap } from './types'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -80,6 +80,11 @@ function makeWasmScene(opts: {
       if (opts.replaceMaterialThrows !== undefined) throw new Error(opts.replaceMaterialThrows)
     }),
   } as unknown as WasmScene
+}
+
+/** An editing context that fills what `plan` says; `open`, a solid is open. */
+function target(plan: PaintTarget['plan'], open = false): PaintTarget & { hover: ReturnType<typeof vi.fn<PaintTarget['hover']>> } {
+  return { plan, hover: vi.fn<PaintTarget['hover']>(), facesOpen: () => open }
 }
 
 function makeTool(scene: WasmScene) {
@@ -522,7 +527,7 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
     const onCommitMany = vi.fn()
     const tool = new PaintTool(scene, made.onCommit, made.onToast, made.onSample, made.onReplace, () => [], () => {}, () => {}, onCommitMany)
     const resolver = vi.fn(() => plan)
-    tool.setSelectionFill(resolver)
+    tool.setTarget(target(resolver))
     return { tool, onCommitMany, onCommit: made.onCommit, onToast: made.onToast, resolver }
   }
 
@@ -555,7 +560,7 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
       scene, made.onCommit, made.onToast, made.onSample, made.onReplace,
       () => [{ kind: 'instance', id: 9n }], onInstanceCommit, () => {}, onFill,
     )
-    tool.setSelectionFill(() => ({ objects: [], instances: [9n], message: null }))
+    tool.setTarget(target(() => ({ objects: [], instances: [9n], message: null })))
     tool.setCurrentMaterial(7n)
     tool.onPointerDown(makeSnap(), RAY)
     expect(scene.set_instance_material).toHaveBeenCalledTimes(1)
@@ -577,7 +582,7 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
       scene, made.onCommit, made.onToast, made.onSample, made.onReplace, () => [], onInstanceCommit,
     )
     const resolver = vi.fn(() => ({ objects: [3n], instances: [9n, 10n], message: null }))
-    tool.setSelectionFill(resolver)
+    tool.setTarget(target(resolver))
     tool.setCurrentMaterial(7n)
     tool.onPointerDown(makeSnap(), RAY)
     expect(scene.history_bracket_open).toHaveBeenCalledTimes(1)
@@ -602,7 +607,7 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
     const scene = makeWasmScene({ facePick: makeFacePick(3n, 4n, 9n) })
     const made = makeTool(scene)
     const tool = new PaintTool(scene, made.onCommit, made.onToast, made.onSample, made.onReplace, () => [], vi.fn())
-    tool.setSelectionFill(() => null)
+    tool.setTarget(target(() => null))
     tool.setCurrentMaterial(7n)
     tool.onPointerDown(makeSnap(), RAY)
     expect(scene.set_instance_material).toHaveBeenCalledTimes(1)
@@ -617,7 +622,7 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
     const tool = new PaintTool(
       scene, made.onCommit, made.onToast, made.onSample, made.onReplace, () => [], onInstanceCommit,
     )
-    tool.setSelectionFill(() => ({ objects: [3n], instances: [9n], message: null }))
+    tool.setTarget(target(() => ({ objects: [3n], instances: [9n], message: null })))
     tool.setCurrentMaterial(7n)
     tool.onPointerDown(makeSnap(), RAY)
     expect(scene.history_bracket_open).toHaveBeenCalledTimes(1)
@@ -638,7 +643,40 @@ describe('PaintTool — a click on the selection paints the whole selection', ()
     expect(onToast).toHaveBeenCalledWith('Painted the component. All 3 copies changed. Make Unique first to paint just one.')
   })
 
-  it('a click off the selection (resolver says null) still paints one face', () => {
+  it('outlines what a click would fill, and nothing while sampling or off the model', () => {
+    const scene = makeWasmScene({ facePick: makeFacePick(3n, 4n) })
+    const { tool } = makeTool(scene)
+    const t = target(() => null)
+    tool.setTarget(t)
+    tool.onPointerMove(makeSnap(), RAY)
+    expect(t.hover).toHaveBeenLastCalledWith({ object: 3n, instance: undefined })
+    tool.setEyedropper(true)
+    tool.onPointerMove(makeSnap(), RAY)
+    expect(t.hover).toHaveBeenLastCalledWith(null)
+    tool.setEyedropper(false)
+    tool.onPointerMove(makeSnap(), RAY)
+    tool.cancel()
+    expect(t.hover).toHaveBeenLastCalledWith(null)
+  })
+
+  it('the hint says how to paint single faces while no solid is open', () => {
+    const { tool } = makeTool(makeWasmScene())
+    tool.setTarget(target(() => null))
+    expect(tool.statusHint()).toContain('Click something to paint all of it')
+    tool.setTarget(target(() => null, true))
+    expect(tool.statusHint()).toContain('Click a face to paint it')
+  })
+
+  it('the eyedropper reads what a part of an open component inherits', () => {
+    const scene = makeWasmScene({ facePick: makeFacePick(3n, 4n), faceMaterial: { face: () => MATERIAL_SENTINEL, object_default: () => MATERIAL_SENTINEL, free: () => {} } as never })
+    ;(scene as unknown as { session_inherited_materials: () => BigUint64Array }).session_inherited_materials = () => BigUint64Array.from([2n, 3n, 8n, 0n, 3n, 9n])
+    const { tool, onSample } = makeTool(scene)
+    tool.setEyedropper(true)
+    tool.onPointerDown(makeSnap(), RAY)
+    expect(onSample).toHaveBeenCalledWith(9n)
+  })
+
+  it('a click the context leaves to the pick (null) paints one face', () => {
     const scene = makeWasmScene({ facePick: makeFacePick(3n, 4n) })
     const { tool } = withSelection(scene, null)
     tool.setCurrentMaterial(7n)

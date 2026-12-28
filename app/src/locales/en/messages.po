@@ -3470,6 +3470,10 @@ msgstr "Click an object to rotate it"
 msgid "Click an object to scale it"
 msgstr "Click an object to scale it"
 
+#: src/tools/PaintTool.ts
+msgid "Click something to paint all of it with the current material. To paint single faces, open the solid with a double-click first. Shift-click replaces the material everywhere, Ctrl/Cmd+Shift-click within the object, Alt = eyedropper."
+msgstr "Click something to paint all of it with the current material. To paint single faces, open the solid with a double-click first. Shift-click replaces the material everywhere, Ctrl/Cmd+Shift-click within the object, Alt = eyedropper."
+
 #: src/tools/ArcTool.ts
 msgid "Click the arc's first endpoint — on the ground plane or any face or sketch."
 msgstr "Click the arc's first endpoint — on the ground plane or any face or sketch."

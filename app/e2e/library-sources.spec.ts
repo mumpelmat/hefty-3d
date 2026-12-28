@@ -409,7 +409,7 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await libraryTile(dialog, 'Part 15').click()
     await dialog.locator('.hwlib__btn-primary', { hasText: 'Paint' }).click()
     await expect(dialog).not.toBeVisible()
-    await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+    await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
     const box = await page.locator('canvas').first().boundingBox()
     if (box === null) throw new Error('viewport canvas has no bounding box')
     const vp = buildViewProjection(camera, box.width / box.height)

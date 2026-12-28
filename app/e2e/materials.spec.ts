@@ -43,7 +43,7 @@ test('selecting a material activates the Paint tool; no Fill button remains', as
   // Picking a swatch activates Paint — proven by the Paint tool's own status
   // hint (only shown when PaintTool is the active tool) appearing.
   await defaultSwatch.click()
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 })
 
 /** Reveals the Materials tray if it's collapsed (same toggle the first test
@@ -181,7 +181,7 @@ test('losing window focus while Alt is held clears the stuck eyedropper status',
   await revealMaterialsTray(page)
   await page.getByTitle('Blue', { exact: true }).click()
   await expect(page.getByLabel('Opacity for Blue')).toBeVisible()
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 
   await page.keyboard.down('Alt')
   await expect(page.getByText(/Alt-click a face to sample/i)).toBeVisible()
@@ -191,13 +191,13 @@ test('losing window focus while Alt is held clears the stuck eyedropper status',
   // cannot drive, but it is the same `window` `blur` event the app's own
   // listener reacts to.
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
   await expect(page.getByText(/Alt-click a face to sample/i)).toHaveCount(0)
 
   // Alt releasing later (the physical key coming up once the user is back,
   // as it would after a real Cmd-Tab) must not re-arm anything.
   await page.keyboard.up('Alt')
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 })
 
 test('double-click renames a material in place, undoably', async ({ page }) => {

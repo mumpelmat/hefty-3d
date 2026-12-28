@@ -1281,8 +1281,10 @@ below.
 
 ### Materials
 
-- A document-wide material palette: flat colors and image textures, painted
-  per face
+- A document-wide material palette: flat colors and image textures. A click
+  with Paint fills what a Select click would pick (a solid, a group's solids
+  and placements, a placement), outlined on hover; a solid's faces take paint
+  one by one while the solid is open (`PaintTarget` in `PaintTool.ts`)
 - An object-level default material so newly extruded or grown faces inherit
   a sensible color automatically
 - Materials survive splitting, imprinting, and boolean operations

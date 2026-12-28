@@ -16,6 +16,10 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Changed in Hefty
+
+- Paint colors what a click would select: a whole solid, a whole group, or a component copy, outlined while the pointer is over it. To paint single faces, open the solid with a double-click first.
+
 ### Fixed in Hefty
 
 - Turning the view with the middle mouse button shows the Orbit cursor, and the Pan cursor with `Shift` held. The cursor of the tool in hand used to stay.

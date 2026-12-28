@@ -79,12 +79,13 @@ The change applies to every face and object currently painted with that material
 
 Click the swatch you want — that makes it the current material and switches you to the **Paint** tool automatically (you can also pick Paint yourself with `B`). Then:
 
-- **Click a face** to paint only that face.
-- **`⌘`/`Ctrl`-click** to set the whole object's **base material** in one go.
+- **Click something** to paint all of it: a solid, every solid and component copy in a group, or a component copy. It is what a click with the Select tool would pick. Faces painted one by one before take the new material too.
+- **To paint a single face**, open the solid first with a double-click. Each click then paints the face under it, and `⌘`/`Ctrl`-click paints the whole solid.
+- **`⌘`/`Ctrl`-click** in a group paints only the one solid or copy under the pointer.
 
 To use a material that's already on the model, take the **Eyedropper** (`I`) and click a face. Its material becomes the current one, and you're back in Paint to put it somewhere else. Beside the pointer you see the name of the material you'd pick up.
 
-The hovered face highlights so you can see what you're about to paint. To un-paint, select the **Default** swatch and paint again.
+What a click will paint lights up under the pointer. To un-paint, select the **Default** swatch and paint again.
 
 ## Sampling a material already in the model
 

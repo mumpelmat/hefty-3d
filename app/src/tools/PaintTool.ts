@@ -98,9 +98,8 @@ export function resetInstancePaintExplained(): void {
   linkedPaintExplained = false
 }
 
-/** What a click on the selection fills: every solid to paint (a component's
- *  definition members and a group's solids included) and an optional note for
- *  the user (a component paint changes every copy). */
+/** What a plain click fills: every solid to paint (a group's solids
+ *  included) and an optional note for the user. */
 export interface PaintFillPlan {
   objects: bigint[]
   /** Component placements to paint (`set_instance_material`: each keeps its
@@ -109,9 +108,19 @@ export interface PaintFillPlan {
   message: string | null
 }
 
-/** Asked at each plain click with the picked solid (and the instance it was
- *  seen through); `null` when the click is off the selection. */
-export type SelectionFillResolver = (object: bigint, instance: bigint | undefined) => PaintFillPlan | null
+/** What a plain click paints, by the editing context the host keeps: a click
+ *  paints what it would select, and the faces of a solid one by one only
+ *  once that solid is open. */
+export interface PaintTarget {
+  /** Asked at each plain click with the picked solid (and the instance it
+   *  was seen through). `null` leaves it to the pick: a face of an open
+   *  solid, or the one placement under the click. */
+  plan(object: bigint, instance: bigint | undefined): PaintFillPlan | null
+  /** Asked at each hover: outline what `plan` fills. Null outlines nothing. */
+  hover(pick: { object: bigint; instance: bigint | undefined } | null): void
+  /** Whether a solid is open, whose faces take paint one by one. */
+  facesOpen(): boolean
+}
 
 /** Fired after a whole-selection fill — the caller re-tessellates all of them. */
 export type OnFillCommit = (objectIds: bigint[]) => void
@@ -152,7 +161,10 @@ export class PaintTool implements Tool {
     if (this.eyedropper) {
       return t`Alt-click a face to sample its material.`
     }
-    return t`Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper.`
+    if (this.target === null || this.target.facesOpen()) {
+      return t`Click a face to paint it with the current material. Click something selected to paint all of it. Shift-click replaces it everywhere, Ctrl/Cmd+Shift-click replaces within the object, Ctrl/Cmd-click fills the whole object, Alt = eyedropper.`
+    }
+    return t`Click something to paint all of it with the current material. To paint single faces, open the solid with a double-click first. Shift-click replaces the material everywhere, Ctrl/Cmd+Shift-click within the object, Alt = eyedropper.`
   }
 
   private wasmScene: WasmScene
@@ -161,7 +173,7 @@ export class PaintTool implements Tool {
   private onSample: OnSampleMaterial
   private onReplace: OnReplaceCommit
   private onFill: OnFillCommit
-  private selectionFill: SelectionFillResolver | null = null
+  private target: PaintTarget | null = null
   private currentMaterialId: bigint = MATERIAL_SENTINEL
   /** When true, the next click fills the whole object (base material). */
   private wholeObject = false
@@ -255,9 +267,10 @@ export class PaintTool implements Tool {
     this.onHoverInstance(id)
   }
 
-  /** Let a plain click on the selection paint all of it (see `PaintFillPlan`). */
-  setSelectionFill(resolver: SelectionFillResolver | null): void {
-    this.selectionFill = resolver
+  /** Let the editing context say what a plain click paints (`PaintTarget`).
+   *  Without one, a click paints the face or the placement it hits. */
+  setTarget(target: PaintTarget | null): void {
+    this.target = target
   }
 
   /** Set the active material id. `MATERIAL_SENTINEL` = unpaint. */
@@ -311,6 +324,7 @@ export class PaintTool implements Tool {
   onPointerLeave(): void {
     this._hoverLock = null
     this._hoverRay = null
+    this.target?.hover(null)
   }
 
   onPointerMove(snap: Snap | null, ray: Ray): void {
@@ -329,6 +343,8 @@ export class PaintTool implements Tool {
         this.hoveredFace = pick.face()
         this._hoverLock = lockHintForPick(this.wasmScene, this.hoveredObject, pick.instance())
         this._setHoveredInstance(this._paintableInstance(pick) ?? null)
+        // Sampling reads one face, so nothing is about to be filled.
+        this.target?.hover(this.eyedropper ? null : { object: this.hoveredObject, instance: pick.instance() })
       } finally {
         pick.free()
       }
@@ -337,6 +353,7 @@ export class PaintTool implements Tool {
       this.hoveredObject = null
       this.hoveredFace = null
       this._setHoveredInstance(null)
+      this.target?.hover(null)
     }
   }
 
@@ -367,10 +384,10 @@ export class PaintTool implements Tool {
           return
         }
       }
-      // A plain click on a selected thing (a placement included) paints the
-      // whole selection; ⌘/Ctrl-click stays single-target.
-      const plan = wholeObject || this.eyedropper || replaceScope !== null ? null : (this.selectionFill?.(objectHandle, pick.instance()) ?? null)
-      const selectionPlan =
+      // A plain click paints what it would select, or the whole selection
+      // when it lands on it; ⌘/Ctrl-click stays single-target.
+      const plan = wholeObject || this.eyedropper || replaceScope !== null ? null : (this.target?.plan(objectHandle, pick.instance()) ?? null)
+      const fill =
         plan !== null && (plan.objects.length > 0 || (plan.instances?.length ?? 0) > 0) ? plan : null
       // Alt (eyedropper) takes priority over every other modifier — SketchUp
       // parity, and it keeps the gesture unambiguous (Alt+Shift held together
@@ -386,14 +403,13 @@ export class PaintTool implements Tool {
         }
       } else if (replaceScope !== null) {
         this._commitReplace(objectHandle, faceHandle, replaceScope, pick.instance(), instance)
-      } else if (selectionPlan !== null) {
-        this._fill(selectionPlan.objects, selectionPlan.message, selectionPlan.instances ?? [], {
+      } else if (fill !== null) {
+        this._fill(fill.objects, fill.message, fill.instances ?? [], {
           object: objectHandle,
           face: faceHandle,
         })
       } else if (instance !== undefined) {
-        // ⌘/Ctrl-click, or a plain click off the selection: just this
-        // placement (it has one knob).
+        // Just this placement (it has one knob).
         this._commitInstance(instance)
       } else if (wholeObject) {
         this._fill([objectHandle], null, [], { object: objectHandle, face: faceHandle })
@@ -418,6 +434,7 @@ export class PaintTool implements Tool {
     this._hoverLock = null
     this._hoverRay = null
     this._setHoveredInstance(null)
+    this.target?.hover(null)
   }
 
   /** An undo or redo can lock, unlock or remove what is under the pointer. */
@@ -562,7 +579,12 @@ export class PaintTool implements Tool {
     const info = this.wasmScene.face_material(objectHandle, faceHandle)
     if (info === undefined) return
     try {
-      const effective = this._effectiveMaterial(info)
+      let effective = this._effectiveMaterial(info)
+      // A part of an open component shows what it was entered through.
+      if (effective === MATERIAL_SENTINEL) {
+        const rows = this.wasmScene.session_inherited_materials?.() ?? []
+        for (let i = 0; i + 2 < rows.length; i += 3) if (rows[i] === 0n && rows[i + 1] === objectHandle) effective = rows[i + 2]
+      }
       this.currentMaterialId = effective
       this.onSample(effective)
     } finally {

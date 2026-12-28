@@ -98,7 +98,7 @@ test('paint one placement, then a member face inside another', async ({ page }) 
     await page.getByText('Materials', { exact: true }).first().click()
   }
   await swatch.click()
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
   await clickWorld(page, ctx, 3.5, 0.5, 1)
   await expect(page.getByText(/Painting a component colors this placement/i)).toBeVisible()
 
@@ -184,7 +184,7 @@ test('a plain click on a selected placement paints the whole selection in one un
     await page.getByText('Materials', { exact: true }).first().click()
   }
   await swatch.click()
-  await expect(page.getByText(/Click a face to paint it with the current material/i)).toBeVisible()
+  await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 
   // Select two placements and the box, then click one SELECTED placement.
   await page.evaluate(

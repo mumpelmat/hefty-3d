@@ -3417,6 +3417,10 @@ msgstr "Klicken Sie auf ein Objekt, um es zu drehen"
 msgid "Click an object to scale it"
 msgstr "Klicken Sie auf ein Objekt, um es zu skalieren"
 
+#: src/tools/PaintTool.ts
+msgid "Click something to paint all of it with the current material. To paint single faces, open the solid with a double-click first. Shift-click replaces the material everywhere, Ctrl/Cmd+Shift-click within the object, Alt = eyedropper."
+msgstr "Klicken Sie auf etwas, um es ganz mit dem aktuellen Material einzufärben. Um einzelne Flächen einzufärben, öffnen Sie den Körper zuerst mit einem Doppelklick. Umschalt-Klick ersetzt das Material überall, Strg/Cmd+Umschalt-Klick innerhalb des Objekts, Alt = Pipette."
+
 #: src/tools/ArcTool.ts
 msgid "Click the arc's first endpoint — on the ground plane or any face or sketch."
 msgstr "Klicken Sie auf den ersten Endpunkt des Bogens – auf der Bodenebene oder einer beliebigen Fläche oder Skizze."

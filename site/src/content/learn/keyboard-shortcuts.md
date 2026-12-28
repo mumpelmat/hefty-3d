@@ -98,7 +98,7 @@ These keys change what the *current tool operation* does. Each is covered in mor
 | `⌘`/`Option`-click (Mac) · `Ctrl`/`Alt`-click (Windows, Linux) | Add to the selection, never removing (Select tool); same for a marquee drag. On a Mac, `Ctrl`-click is a right-click, so use `⌘` or `Option` there |
 | `Shift` + `⌘`/`Option`-click (Mac) · `Shift` + `Ctrl`/`Alt`-click (Windows, Linux) | Subtract from the selection, never adding (Select tool); same for a marquee drag |
 | Triple-click | Select a line's whole connected shape (Select tool) |
-| `⌘`/`Ctrl`-click | Paint the whole object instead of one face (Paint tool) |
+| `⌘`/`Ctrl`-click | Paint one solid of a group, or all of an open solid instead of one face (Paint tool) |
 | Double-click | Enter a group/component/object's editing context; end a Line chain |
 | `Delete` / `Backspace` | Delete the selection (any tool) |
 
