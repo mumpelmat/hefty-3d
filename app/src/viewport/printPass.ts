@@ -30,6 +30,7 @@ import type { CameraRig } from './cameraRig'
 import type { RenderMode, SceneRenderer } from './SceneRenderer'
 import type { StyleView } from './styleView'
 import type { SceneReflections } from './sceneReflections'
+import { faceNormalMaterial } from './faceNormalMaterial'
 import { needsLinePass } from './linePass'
 import { getFatLineResolution, makeFatSegments, disposeFatSegments, setFatLineWidthScale, updateFatLineResolutions } from './fatLine'
 import { GUIDE_COLOR } from './guideColors'
@@ -484,7 +485,7 @@ const FACES_LAYER = 30
 class SilhouetteCompositor {
   private normalRt: THREE.WebGLRenderTarget | null = null
   private outRt: THREE.WebGLRenderTarget | null = null
-  private readonly normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide })
+  private readonly normalMat = faceNormalMaterial()
   private readonly quadScene = new THREE.Scene()
   private readonly quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private readonly mat: THREE.ShaderMaterial

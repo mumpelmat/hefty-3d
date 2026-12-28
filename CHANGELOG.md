@@ -52,6 +52,7 @@ files altogether says so under **Changed**.
 ### Fixed in Hefty
 
 - A Scene notices at once that the view was turned, and **Update** keeps the turned view. Before, it waited until the camera had stopped gliding, and the glide moved the view away from what was saved.
+- Ambient occlusion no longer draws mirrored copies of a component almost black.
 
 ## [1.6.1] (2026-12-26) - The "Clay Model" Release
 

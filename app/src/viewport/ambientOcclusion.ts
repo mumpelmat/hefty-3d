@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
+import { faceNormalMaterial } from './faceNormalMaterial'
 
 /**
  * View ▸ Ambient Occlusion: soft contact shading in corners and creases,
@@ -45,7 +46,7 @@ export function aoRadiusFor(distance: number): number {
 export class AmbientOcclusion {
   private readonly renderer: THREE.WebGLRenderer
   private gbufferRt: THREE.WebGLRenderTarget | null = null
-  private readonly normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide })
+  private readonly normalMat = faceNormalMaterial()
   /** One pass per camera: GTAO fixes perspective or parallel when it is built. */
   private readonly passes = new Map<AoCamera, GTAOPass>()
   /** Draws a pass's blend (canvas × occlusion) over the whole canvas. */
