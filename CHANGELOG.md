@@ -18,6 +18,7 @@ files altogether says so under **Changed**.
 
 ### Changed in Hefty
 
+- One click with the Select tool outside an open group, component, or solid steps out of it, one level at a time. It used to take a double-click on empty space. A double-click opens what the first click selects, on its edges as well as its faces.
 - Paint colors what a click would select: a whole solid, a whole group, or a component copy, outlined while the pointer is over it. To paint single faces, open the solid with a double-click first.
 
 ### Fixed in Hefty

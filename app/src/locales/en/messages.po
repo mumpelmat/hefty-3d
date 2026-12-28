@@ -9900,8 +9900,12 @@ msgid "Nothing has happened yet."
 msgstr "Nothing has happened yet."
 
 #: src/viewport/Viewport.tsx
-msgid "Nothing here to select. Double-click empty space to leave this context."
-msgstr "Nothing here to select. Double-click empty space to leave this context."
+msgid "Nothing here to select. Click outside to leave this context."
+msgstr "Nothing here to select. Click outside to leave this context."
+
+#: src/viewport/Viewport.tsx
+#~ msgid "Nothing here to select. Double-click empty space to leave this context."
+#~ msgstr "Nothing here to select. Double-click empty space to leave this context."
 
 #: src/palette/CommandPalette.tsx
 msgid "nothing is locked"

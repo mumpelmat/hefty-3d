@@ -3946,7 +3946,7 @@ export default function Viewport({
             onSelectManyRef.current?.(refs, 'replace')
             scheduleRender()
           } else {
-            onToastRef.current?.(t`Nothing here to select. Double-click empty space to leave this context.`)
+            onToastRef.current?.(t`Nothing here to select. Click outside to leave this context.`)
           }
           return
         }
@@ -4007,7 +4007,7 @@ export default function Viewport({
         if (top.kind !== 'group') {
           candidates = contextClickableRefs()
           if (candidates.length === 0) {
-            onToastRef.current?.(t`Nothing here to select. Double-click empty space to leave this context.`)
+            onToastRef.current?.(t`Nothing here to select. Click outside to leave this context.`)
             return
           }
         } else {
@@ -4418,6 +4418,34 @@ export default function Viewport({
         return
       }
       toolController.activeTool.onPointerDown(snap, ray)
+    }
+
+    /** Whether a Select click there lands outside what is open: on empty
+     *  space, or on something that is no part of it. False with nothing open. */
+    function clickIsOutside(ndcX: number, ndcY: number, ray: Ray): boolean {
+      const ctx = activeContextRef.current
+      if (ctx.length === 0 && sessionStackRef.current.length === 0) return false
+      if (selectClickItem(ndcX, ndcY, ray) !== null) return false
+      // An open solid is not selectable itself, and a click on it is inside.
+      const open = ctx.length > 0 ? ctx[ctx.length - 1] : undefined
+      if (open?.kind !== 'object') return true
+      const snap = selectClickSnap(ray)
+      if (snap?.object === open.id && snap.instance === undefined) return false
+      const pick = wasmScene.pick_face(...ray.origin, ...ray.direction)
+      if (pick === undefined) return true
+      try {
+        return pick.object() !== open.id || pick.instance() !== undefined
+      } finally {
+        pick.free()
+      }
+    }
+
+    /** Leave the innermost open level: the solid or placement open on top of
+     *  the sessions, else the innermost session. */
+    function closeOneLevel(): void {
+      if (activeContextRef.current.length > 0) onExitContextRef.current?.()
+      else if (sessionStackRef.current.length > 0) runCloseInnermostSession()
+      scheduleRender()
     }
 
     /**
@@ -5116,6 +5144,8 @@ export default function Viewport({
       crossing: boolean
       /** The arming pointer: other pointers' moves never drive this gesture. */
       pointerId: number
+      /** Which press of a click run this is: 1, or 2 for a double-click. */
+      clicks: number
     }
     let marqueeDrag: MarqueeDrag | null = null
 
@@ -12662,7 +12692,7 @@ export default function Viewport({
           if (readOnlyRef.current) {
             deferredTapDrag = { startX: px, startY: py, active: false, pointerId: ev.pointerId }
           } else {
-            marqueeDrag = { startX: px, startY: py, mode: selectModeFor(ev), active: false, crossing: false, pointerId: ev.pointerId }
+            marqueeDrag = { startX: px, startY: py, mode: selectModeFor(ev), active: false, crossing: false, pointerId: ev.pointerId, clicks: clickCount }
           }
           // Track the drag even when it leaves the canvas.
           renderer.domElement.setPointerCapture(ev.pointerId)
@@ -12953,6 +12983,16 @@ export default function Viewport({
         }
       }
 
+      // What the click selected is what opens, wherever on it the click
+      // landed: a face, an edge at its outline, or a drawing it holds.
+      if (toolController.activeToolName === 'Select') {
+        const item = selectClickItem(ndcX, ndcY, ray)?.item
+        if (item?.kind === 'object' || item?.kind === 'group' || item?.kind === 'instance') {
+          enterSelectable(item)
+          return
+        }
+      }
+
       // A line drawn inside a component under the cursor is what the click
       // selected (the component, or the group around it): open that, through
       // the same branches as a solid hit, and let no solid behind the line
@@ -12985,27 +13025,20 @@ export default function Viewport({
         } finally {
           pick.free()
         }
-      } else if (!toolHasArmedGesture(toolController.activeTool)) {
-        // A drawn line under the cursor is not empty space.
-        if (toolController.activeToolName === 'Select') {
-          const drawn = selectClickItem(ndcX, ndcY, ray)
-          if (drawn !== null && drawn.item.kind !== 'annotation' && drawn.item.kind !== 'guide' && drawn.item.kind !== 'section' && isDraftKind(drawn.item.kind)) return
-        }
-        // Double-click on empty space: pop the object context first if one
-        // is open, else close the innermost session frame — one layer per
-        // gesture (docs/design/group-session.md), mirroring the Escape
-        // gesture's own layering below. Like Escape, this must NOT yank
+      } else if (toolController.activeToolName !== 'Select' && !toolHasArmedGesture(toolController.activeTool)) {
+        // Double-click on empty space with a tool in hand: pop the object
+        // context first if one is open, else close the innermost session
+        // frame — one layer per gesture (docs/design/group-session.md),
+        // mirroring the Escape gesture's own layering below. With Select, the
+        // first of the two clicks closed a level already
+        // (`clickIsOutside`). Like Escape, this must NOT yank
         // anything out from under an armed tool gesture (adversarial-review
         // finding, the explode-session-only precedent this generalizes):
         // the double-click's own first click already went to the tool, so
         // closing here mid-gesture would fold state back between a
         // gesture's arm and its commit. An armed tool keeps the
         // double-click; the user cancels or commits first, then closes.
-        if (activeContextRef.current.length > 0) {
-          onExitContextRef.current?.()
-        } else if (sessionStackRef.current.length > 0) {
-          runCloseInnermostSession()
-        }
+        closeOneLevel()
       }
     }
 
@@ -13462,7 +13495,14 @@ export default function Viewport({
         // camera moved between press and release (scroll zoom, inertia), the
         // pick lands on what is visibly under the cursor now.
         const [ndcX, ndcY] = pointerToNDC(ev, renderer.domElement)
-        dispatchSelectPick(ndcX, ndcY, makeWorldRay(ndcX, ndcY, camera))
+        const ray = makeWorldRay(ndcX, ndcY, camera)
+        // Outside what is open it closes one level instead. The second click
+        // of a double-click closes none: the first one did.
+        if (drag.mode === 'replace' && drag.clicks < 2 && clickIsOutside(ndcX, ndcY, ray)) {
+          closeOneLevel()
+          return
+        }
+        dispatchSelectPick(ndcX, ndcY, ray)
         return
       }
 

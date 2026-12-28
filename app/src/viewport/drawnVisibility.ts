@@ -7,7 +7,8 @@
  * The rule reads the RENDER meshes themselves (a ray cast over the solid face
  * meshes), so every state that decides whether a face hides what is behind it
  * is honoured with no second copy of the logic: the material's `depthWrite`
- * (glass, the edit-session dim, isolation and shop-mode fades, X-ray),
+ * (glass, isolation and shop-mode fades, X-ray; what surrounds an open group
+ * is drawn opaque and hides),
  * `visible` flags, section-plane `clippingPlanes`, and `material.side` (a
  * single-sided solid's back faces never hide). The kernel's face pick is only
  * an exact fast path for "nothing is in front at all".

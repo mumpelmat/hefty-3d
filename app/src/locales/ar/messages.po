@@ -9815,8 +9815,12 @@ msgid "Nothing has happened yet."
 msgstr "لم يحدث شيء بعد."
 
 #: src/viewport/Viewport.tsx
-msgid "Nothing here to select. Double-click empty space to leave this context."
-msgstr "لا شيء هنا لتحديده. انقر نقرًا مزدوجًا على مساحة فارغة لمغادرة هذا السياق."
+msgid "Nothing here to select. Click outside to leave this context."
+msgstr ""
+
+#: src/viewport/Viewport.tsx
+#~ msgid "Nothing here to select. Double-click empty space to leave this context."
+#~ msgstr "لا شيء هنا لتحديده. انقر نقرًا مزدوجًا على مساحة فارغة لمغادرة هذا السياق."
 
 #: src/palette/CommandPalette.tsx
 msgid "nothing is locked"

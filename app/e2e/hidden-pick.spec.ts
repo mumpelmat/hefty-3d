@@ -264,7 +264,7 @@ test('row 5: a glass box hides nothing, the guide behind it is picked', async ({
   expect((await picked(page)).guide).toBe(guide)
 })
 
-test('row 6: edit session dims the context; its dimmed box hides nothing, the lit one does', async ({ page }) => {
+test('row 6: edit session dims the context; its dimmed box is opaque and hides what is behind it, as the lit one does', async ({ page }) => {
   const setup = await page.evaluate(() => {
     const h = window.__hew_test!
     h.setAxesVisible(false)
@@ -285,12 +285,10 @@ test('row 6: edit session dims the context; its dimmed box hides nothing, the li
   await page.mouse.click(p.x, p.y, { clickCount: 2 })
   await page.waitForTimeout(300)
   await page.keyboard.press(' ')
-  await clearSelection(page)
   await expectFadedNotHidden(page)
-  await clickWorld(page, [2, 2, 1]) // the guide's own pixel, behind box B
-  expect((await picked(page)).guide).toBe(setup.guideB)
-  await clearSelection(page)
   await clickWorld(page, [-2, 2, 1]) // the guide's own pixel, behind box A
+  expect((await picked(page)).guide).toBeNull()
+  await clickWorld(page, [2, 2, 1]) // the guide's own pixel, behind box B
   expect((await picked(page)).guide).toBeNull()
 })
 

@@ -637,7 +637,7 @@ below.
   instance's pose, always the innermost frame, with every other placement
   of the definition staying visible and showing the edit live through its
   own pose (the live-sibling rule, ARCHITECTURE.md 2.11). Frames nest
-  per container level and close LIFO (Escape, double-click outside),
+  per container level and close LIFO (Escape, or one Select click outside per level),
   folding edits and mid-session creations back into the container; both
   entry paths — viewport drill-down and Outliner double-click — produce
   the same breadcrumb, with every level on it marked as editing. A
@@ -1048,7 +1048,7 @@ below.
   as for one guide. Scale's grips and Flip's mirror plane come from the
   nodes alone, so guides alone are refused there. A guide, dimension or leader is
   picked only where it is drawn: a solid in front of it takes the click
-  instead, while glass, dimmed or faded context, X-ray, Wireframe and
+  instead, while glass, faded context, X-ray, Wireframe and
   cut-away section parts hide nothing
 - Tape Measure (point-to-point distance, or drop a parallel guide at an
   offset — sourced from an edge (a plain object's, a group member's, or a

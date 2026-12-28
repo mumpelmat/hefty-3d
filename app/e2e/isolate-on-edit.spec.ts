@@ -75,10 +75,14 @@ test('the rest hides with the open group, follows a nested one, and returns on t
   await enter(page, TOP(0))
   expect(await shown(page, boxes)).toEqual([0, 1])
 
-  // What is hidden is not under the pointer either.
+  // What is hidden is not under the pointer either: the click is one on
+  // empty space, which steps out of the inner group.
   const s = await at(page, TOP(3))
   await page.mouse.click(s.x, s.y)
   expect(await page.evaluate(() => window.__hew_test!.getSelection().length)).toBe(0)
+  await expect.poll(() => shown(page, boxes)).toEqual([0, 1, 2])
+  await enter(page, TOP(0))
+  expect(await shown(page, boxes)).toEqual([0, 1])
 
   // An object of the inner group, then one Escape per level.
   await enter(page, TOP(1))

@@ -734,12 +734,15 @@ test('in a group, a line inside a component outside the group is out of scope an
   await dblClickWorld(page, ctx, 0.5, 3.5, 1) // enter the group
   await page.waitForTimeout(250)
   await page.evaluate(() => window.__hew_test!.selectNodes([]))
-  // B's line (outside the group): nothing.
-  await clickWorld(page, ctx, b.mid[0], b.mid[1], b.mid[2])
-  expect(await selectionKinds(page)).toEqual([])
-  // A's line (inside it): the component.
+  // A's line (inside the group): the component.
   await clickWorld(page, ctx, a.mid[0], a.mid[1], a.mid[2])
   await expect.poll(() => selectionKinds(page)).toEqual(['instance'])
+  // B's line (outside it) is no part of what is open: the click selects
+  // nothing and steps out of the group, where A's line means the group.
+  await clickWorld(page, ctx, b.mid[0], b.mid[1], b.mid[2])
+  expect(await selectionKinds(page)).toEqual([])
+  await clickWorld(page, ctx, a.mid[0], a.mid[1], a.mid[2])
+  await expect.poll(() => selectionKinds(page)).toEqual(['group'])
   expect(group).toBeTruthy()
 })
 
