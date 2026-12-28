@@ -18,9 +18,15 @@ order: 19
 
 ## Importing
 
-**File ▸ Import…** accepts SketchUp, COLLADA, glTF, and STL files; the format is detected from the file you pick. (To work on a `.skp` file itself, open it with File ▸ Open instead; see [Files, saving, and recovery](/learn/files-and-saving/#sketchup-files).) Imported geometry is rebuilt into real, editable Hew Objects that you can keep modeling, and Hew checks on the way in which ones are solid.
+**File ▸ Import…** adds a file to the model you have open. It accepts Hefty, SketchUp, COLLADA, glTF, and STL files; the format is detected from the file you pick. (To work on a `.skp` file itself, open it with File ▸ Open instead; see [Files, saving, and recovery](/learn/files-and-saving/#sketchup-files).) Imported geometry is rebuilt into real, editable Hew Objects that you can keep modeling, and Hew checks on the way in which ones are solid.
 
-After every import, an **Import Complete** report says what came in. For example: "Imported 66 objects. 27 are solid. The other 39 are panels, sheets, and open shapes, like glass, terrain, and pipes, which SketchUp models often have. They work as they are." It also lists any meshes that had to be skipped and why, and any texture images the file referenced but Hew couldn't find. Nothing is repaired or dropped behind your back.
+Hefty first shows how large the file is. If that is wrong, its numbers were meant in another unit: choose the unit the file was drawn in, and every row shows the size it would give. Then the file hangs on the pointer and snaps like Move does. Click to set it down, or press `Esc` to leave it. Several parts, and loose lines with them, arrive as one group named after the file, in one undo step. A file far from its own origin hangs by the middle of its underside instead of its origin.
+
+A material or component your model already has, with the same name and content, is used again rather than added twice, so importing the same chair four times gives you four copies of one component. Scenes, section planes, texts, and dimensions stay in the file, and Hefty says so; to see them, open the file on its own.
+
+In a model that is still empty, the file keeps its own coordinates and the view moves to show all of it. An untouched new document takes a SketchUp or Hefty file whole, scenes and section planes included. A very large file (over two million triangles) can't follow the pointer and is placed at its own coordinates too. File ▸ Open, or a file dropped on the window, makes the file the document instead.
+
+When there is something to say about the file, an **Import Complete** report says what came in. For example: "Imported 66 objects. 27 are solid. The other 39 are panels, sheets, and open shapes, like glass, terrain, and pipes, which SketchUp models often have. They work as they are." It also lists any meshes that had to be skipped and why, and any texture images the file referenced but Hew couldn't find. Nothing is repaired or dropped behind your back.
 
 **OK** closes the report and leaves everything as it came in. **Make Solid…** opens [Make Solid](#making-imported-shapes-solid) on what you imported. Opening a `.skp` with File ▸ Open shows the same report, titled **Open Complete**, and its summary starts with "Opened". If Hew can read only part of a `.skp`, the report says so, and Hew won't save over the original: **Save** asks where to put the document.
 
@@ -40,7 +46,7 @@ Both `.gltf` and `.glb` import, with embedded textures and the full node hierarc
 
 STL is where downloaded prints live — Printables, Thingiverse, anywhere makers share models — and Hew reads both the binary and text (ASCII) flavors, auto-detected from the file itself. STL is the crudest format Hew imports: no object grouping, no names, no materials, no units, and its per-triangle normals are unreliable enough that Hew ignores them and works out which way is "outward" from the geometry itself, the same way every other importer does.
 
-Because STL carries no unit information at all, Hew asks once per import: millimeters (the default — the near-universal maker convention), centimeters, inches, or meters. Picking wrong is the single most common STL headache ("why is my model 1000× too big"), so there's no silent guess. Your last choice is remembered for the rest of the session.
+Because STL carries no unit information at all, Hefty asks before each import and shows the size each unit would give: millimeters (the default — the near-universal maker convention), centimeters, inches, or meters. Picking wrong is the single most common STL headache ("why is my model 1000× too big"), so there's no silent guess. Your last choice is remembered for the rest of the session.
 
 A single-part file becomes one Object. A multi-part plate — several disconnected shapes saved into one `.stl`, common for a print batch — comes back as one Object per part, each independently assessed for watertightness. Objects are named from the file: `bunny.stl` gives you "bunny", or "bunny", "bunny (2)", "bunny (3)" for a multi-part file. A part with a gap in it imports anyway as an open shape, exactly like a COLLADA or glTF mesh with a gap: never refused, never patched shut behind your back.
 
@@ -48,7 +54,7 @@ A hollow model — one whose outer wall encloses a separate inner wall (vase-mod
 
 ### Pictures (`.png`, `.jpg`)
 
-To trace over a floor plan, a photo of a wall, or a sketch, place it in the model as a picture: **File ▸ Import Image…**, or drop a PNG or JPEG onto the view. Unlike File ▸ Import…, this adds to the model you have open.
+To trace over a floor plan, a photo of a wall, or a sketch, place it in the model as a picture: **File ▸ Import Image…**, or drop a PNG or JPEG onto the view.
 
 The picture follows the cursor, 1 m wide, on the face under it or on the ground. Click where one corner goes, then move to size it: it keeps its proportions, and it grows toward whichever side of that corner you move to. Click again to place it, or type the width: the picture takes that width at once, and Enter or a click places it. Esc after the first click starts over; Esc before it cancels. To place a picture on a plane of its own, press an arrow key before the first click, the same way you lock a plane for the drawing tools: right for red, left for green, up for blue. With a plane locked, the first Esc unlocks it and leaves the picture ready to place; the next Esc cancels.
 

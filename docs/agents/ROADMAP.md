@@ -1852,6 +1852,16 @@ below.
 | USDZ | — | yes |
 | SVG line drawing | — | yes |
 | PNG / JPEG picture | — | yes |
+- File ▸ Import… adds to the open model (Hefty). A worker with a kernel of its
+  own reads the file (`app/src/import/convertWorker.ts`: `import_as_document`,
+  then `save`), `ImportSizeDialog` shows its size in every unit, and
+  `LibraryPlaceTool` places it with `Scene::insert_as_one`
+  (`Document::insert_document_as_one`): one group holding the loose drawing, a
+  definition of equal name and content reused, one undo step. An empty model
+  and a file over two million triangles take it at its own coordinates. An
+  untouched new document takes a `.skp` or `.hew` whole instead. Scenes,
+  section planes and annotations stay behind and are named. Open and a drop
+  on the window still replace the document.
 - Reference pictures: File ▸ Import Image… (or a PNG or JPEG dropped on the
   viewport) arms `PlaceImageTool`: a ghost follows the cursor on the face
   under it or the ground (arrow keys lock the plane), the first click sets a

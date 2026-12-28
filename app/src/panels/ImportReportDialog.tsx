@@ -24,9 +24,9 @@
  */
 
 import { useEffect, useCallback } from 'react'
-import { plural } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { ImportReport } from '../io/fileHost'
+import type { ImportReport, LeftBehind } from '../io/fileHost'
 import { REPORT, ACTION, importSummary } from '../health/healthCopy'
 import { isComposingKey } from '../input/keyboard'
 
@@ -120,6 +120,33 @@ const SECONDARY_BUTTON_STYLE: React.CSSProperties = {
   border: '1px solid var(--border-strong)',
 }
 
+/** "Left in the file: 3 scenes, 1 section plane. Open it to see them.", or
+ *  null when nothing was. */
+export function leftBehindText(left: LeftBehind): string | null {
+  const parts = [
+    left.scenes > 0 ? plural(left.scenes, { one: '# scene', other: '# scenes' }) : null,
+    left.sectionPlanes > 0 ? plural(left.sectionPlanes, { one: '# section plane', other: '# section planes' }) : null,
+    left.texts > 0 ? plural(left.texts, { one: '# text or dimension', other: '# texts and dimensions' }) : null,
+  ].filter((p) => p !== null)
+  if (parts.length === 0) return null
+  const list = parts.join(', ')
+  return t`Not imported: ${list}. Open the file on its own to see them.`
+}
+
+/** Whether an import into the open model has anything to say beyond what the
+ *  person sees standing there. */
+export function importNeedsReport(report: ImportReport): boolean {
+  const { health } = report
+  return (
+    report.incomplete === true ||
+    (report.faces_split ?? 0) > 0 ||
+    report.skipped.length > 0 ||
+    report.textures_missing.length > 0 ||
+    report.warnings.length > 0 ||
+    health.solids < report.objects_created
+  )
+}
+
 export function ImportReportDialog({ report, opened = false, shop = false, onClose, onMakeSolid }: ImportReportDialogProps) {
   const { t } = useLingui()
   const handleKeyDown = useCallback(
@@ -208,6 +235,12 @@ export function ImportReportDialog({ report, opened = false, shop = false, onClo
         {(report.faces_split ?? 0) > 0 && (
           <div style={{ ...SECTION_STYLE, fontSize: '13px', color: 'var(--text-secondary)' }} data-import-split>
             {REPORT.facesSplit(report.faces_split ?? 0)}
+          </div>
+        )}
+
+        {report.left !== undefined && leftBehindText(report.left) !== null && (
+          <div style={{ ...SECTION_STYLE, fontSize: '13px', color: 'var(--text-secondary)' }} data-import-left>
+            {leftBehindText(report.left)}
           </div>
         )}
 

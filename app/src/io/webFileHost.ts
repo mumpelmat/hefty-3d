@@ -399,11 +399,11 @@ export class WebFileHost implements FileHost {
     })
   }
 
-  async openForImport(): Promise<ImportPick | null> {
+  async openForImport(): Promise<OpenPick | null> {
     const FILE_TYPES: FilePickerAcceptType[] = [
       {
-        description: t`Model files (COLLADA, SketchUp, glTF, STL)`,
-        accept: IMPORT_ACCEPT,
+        description: t`Model files (Hefty, SketchUp, COLLADA, glTF, STL)`,
+        accept: OPEN_FILE_TYPES[0].accept,
       },
     ]
 
@@ -434,7 +434,7 @@ export class WebFileHost implements FileHost {
         input.type = 'file'
         // Omit `accept` on coarse pointers — see isCoarsePointer().
         if (!isCoarsePointer()) {
-          input.accept = '.dae,.skp,.glb,.gltf,.stl'
+          input.accept = '.hew,.dae,.skp,.glb,.gltf,.stl'
         }
         input.style.display = 'none'
         document.body.appendChild(input)
@@ -466,6 +466,7 @@ export class WebFileHost implements FileHost {
       fileName = result.name
     }
 
+    if (/\.hew$/i.test(fileName)) return { kind: 'hew', name: fileName, bytes, handle: null }
     return this.resolveImportPick(bytes, fileName)
   }
 

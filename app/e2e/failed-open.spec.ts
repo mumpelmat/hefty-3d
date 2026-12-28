@@ -167,7 +167,6 @@ for (const input of [
 
     await serve(page, input.name, input.bytes())
     await importThroughMenu(page)
-    await dontSave(page)
     if (input.label === 'STL') {
       // STL carries no units: the person answers the dialog first.
       const chooser = page.getByRole('dialog', { name: /stl import units/i })

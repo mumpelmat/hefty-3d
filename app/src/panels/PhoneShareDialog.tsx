@@ -25,7 +25,7 @@
  * + display name `Save` would write (App.tsx already has that path via
  * `scene.save()`); this dialog never touches the kernel itself, the same
  * "renders chrome, the caller owns the data" split ExportDialog/
- * StlUnitsDialog use.
+ * ImportSizeDialog use.
  *
  * Closing the dialog needs nothing torn down server-side (unlike the old
  * LAN-server design, which owned a listening socket) — it best-effort

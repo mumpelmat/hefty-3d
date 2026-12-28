@@ -46,7 +46,7 @@ describe('linked paste into an open group', () => {
       new THREE.Group(),
       {
         bytes, sourceId: null, contentHash: null, origin: 'w', displayName: 'Pasted objects', ghost: new THREE.Group(), bboxMin: [0, 0, 0], bboxMax: [1, 1, 1],
-        linkedCommit: (affine) => {
+        commit: (affine) => {
           const nodes = resolveLinkSource(w, source, 'w', 0)
           return nodes === null ? null : pasteLinked(w, nodes, null, affine).result
         },

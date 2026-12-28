@@ -30,6 +30,10 @@ msgstr "· зелёный"
 msgid "· red"
 msgstr "· красный"
 
+#: src/App.tsx
+msgid "\"{fileName}\" holds nothing to import."
+msgstr ""
+
 #: src/plugins/errorCopy.ts
 msgid "\"{id}\" has no change waiting for review."
 msgstr "Для «{id}» нет изменений, ожидающих проверки."
@@ -190,6 +194,16 @@ msgstr "{0, plural, one {# часть} few {# части} many {# частей} 
 msgid "{0, plural, one {# plugin installed} other {# plugins installed}}"
 msgstr "{0, plural, one {Установлен # плагин} few {Установлено # плагина} many {Установлено # плагинов} other {Установлено # плагина}}"
 
+#. placeholder {0}: left.scenes
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# scene} other {# scenes}}"
+msgstr ""
+
+#. placeholder {0}: left.sectionPlanes
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# section plane} other {# section planes}}"
+msgstr ""
+
 #. placeholder {0}: item.summary.objects
 #: src/library/libraryModel.ts
 msgid "{0, plural, one {# solid} other {# solids}}"
@@ -203,6 +217,11 @@ msgstr "{0, plural, one {# станция} few {# станции} many {# ста
 #. placeholder {0}: pendingStylePurge.length
 #: src/App.tsx
 msgid "{0, plural, one {# style} other {# styles}}: {names}"
+msgstr ""
+
+#. placeholder {0}: left.texts
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# text or dimension} other {# texts and dimensions}}"
 msgstr ""
 
 #. placeholder {0}: objects + shapes
@@ -1417,7 +1436,7 @@ msgstr "TTL {ttlMin} мин"
 msgid "{turned, plural, one {Reversed the faces of # surface.} other {Reversed the faces of # surfaces.}}"
 msgstr ""
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "{unitLabel} (default)"
 msgstr "{unitLabel} (по умолчанию)"
 
@@ -1909,6 +1928,10 @@ msgstr "Добавить {name}"
 msgid "Add a description — it shows on the phone."
 msgstr "Добавьте описание — оно отображается на телефоне."
 
+#: src/palette/registry.ts
+msgid "Add a Hefty, SketchUp, COLLADA, glTF, or STL model to this one."
+msgstr ""
+
 #: src/settings/ControlsPane.tsx
 msgid "Add a shortcut"
 msgstr "Добавить сочетание клавиш"
@@ -2311,6 +2334,14 @@ msgstr "Инструмент «Массив вдоль пути» уже зав�
 #: src/viewport/typedValueUnused.ts
 msgid "Array along Path has no value to type right now."
 msgstr "Для инструмента «Массив вдоль пути» сейчас нечего вводить."
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "As in the file"
+msgstr ""
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "As in the file ({unitName})"
+msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "As in the View menu"
@@ -2798,6 +2829,7 @@ msgstr "отмена"
 #: src/panels/ConfirmDialog.tsx
 #: src/panels/CutScopeStrip.tsx
 #: src/panels/ExportDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/SourceBrowser.tsx
@@ -2812,7 +2844,6 @@ msgstr "отмена"
 #: src/panels/ScenesPanel.tsx
 #: src/panels/SentReportsDialog.tsx
 #: src/panels/SourceUpdateReview.tsx
-#: src/panels/StlUnitsDialog.tsx
 #: src/panels/TextDialog.tsx
 #: src/panels/UnsavedChangesDialog.tsx
 #: src/plugins/AskSheet.tsx
@@ -3045,6 +3076,10 @@ msgstr "Убедитесь, что графические драйверы ус�
 #: src/settings/FoldersPane.tsx
 msgid "Check the Library for newer parts"
 msgstr "Проверить библиотеку на более новые элементы"
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "Check the size. If it is wrong, choose the unit the file was drawn in."
+msgstr ""
 
 #: src/library/sourceModel.ts
 msgid "Checked {date}"
@@ -5668,6 +5703,10 @@ msgstr "Быстрее"
 msgid "feedback"
 msgstr "обратная связь"
 
+#: src/settings/stlImportUnit.ts
+msgid "Feet"
+msgstr ""
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Field of View"
 msgstr "Угол обзора"
@@ -6950,6 +6989,10 @@ msgstr "Hefty остановился при его открытии."
 msgid "Hefty stopped while opening the file"
 msgstr "Hefty остановился при открытии файла"
 
+#: src/import/convertForImport.ts
+msgid "Hefty stopped while reading the file. It may need more memory than Hefty can use."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
 msgstr "Hefty попытался превратить этот размер или метку в другой тип объекта, что недопустимо. Если это повторяется, воспользуйтесь пунктом Сообщить об ошибке."
@@ -7357,17 +7400,17 @@ msgstr "Имперские"
 msgid "import"
 msgstr "импорт"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "Import"
 msgstr "Импорт"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "Import “{fileName}”"
 msgstr "Импорт «{fileName}»"
 
 #: src/palette/registry.ts
-msgid "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
-msgstr "Импорт модели COLLADA (.dae), SketchUp (.skp), glTF или STL."
+#~ msgid "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
+#~ msgstr "Импорт модели COLLADA (.dae), SketchUp (.skp), glTF или STL."
 
 #: src/panels/ImportReportDialog.tsx
 msgid "Import Complete"
@@ -7387,11 +7430,19 @@ msgstr "Импорт изображения…"
 msgid "Import report"
 msgstr "Отчёт об импорте"
 
+#: src/panels/ImportSizeDialog.tsx
+msgid "Import size"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
 #: src/panels/MenuBar.tsx
 msgid "Import…"
 msgstr "Импорт…"
+
+#: src/App.tsx
+msgid "Imported"
+msgstr ""
 
 #: src/io/documentSession.ts
 msgid "Imported {quoted}"
@@ -7404,6 +7455,10 @@ msgstr "Импортированные файлы"
 #: src/health/healthCopy.ts
 msgid "Imported meshes often have points that miss each other by a hair, parts that touch at a single point, or small gaps. Mend repairs those. Click one to see what it will do."
 msgstr "В импортированных сетках часто встречаются точки, которые чуть расходятся, части, соприкасающиеся в одной точке, или небольшие зазоры. Инструмент «Исправление» устраняет их. Щёлкните объект, чтобы увидеть, что будет сделано."
+
+#: src/log/reportImports.ts
+msgid "Imported model"
+msgstr ""
 
 #: src/panels/ImportingOverlay.tsx
 msgid "Importing <0>“{fileName}”</0>…"
@@ -9050,8 +9105,13 @@ msgstr "Файл модели"
 
 #: src/io/tauriFileHost.ts
 #: src/io/webFileHost.ts
-msgid "Model files (COLLADA, SketchUp, glTF, STL)"
-msgstr "Файлы моделей (COLLADA, SketchUp, glTF, STL)"
+#~ msgid "Model files (COLLADA, SketchUp, glTF, STL)"
+#~ msgstr "Файлы моделей (COLLADA, SketchUp, glTF, STL)"
+
+#: src/io/tauriFileHost.ts
+#: src/io/webFileHost.ts
+msgid "Model files (Hefty, SketchUp, COLLADA, glTF, STL)"
+msgstr ""
 
 #: src/settings/FluentSettingsPage.tsx
 msgid "Model geometry is always stored in meters internally."
@@ -9744,6 +9804,10 @@ msgstr "Ещё не проверено"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Not closed"
 msgstr "Не замкнуто"
+
+#: src/panels/ImportReportDialog.tsx
+msgid "Not imported: {list}. Open the file on its own to see them."
+msgstr ""
 
 #: src/library/libraryUpdates.ts
 msgid "Not in the Library any more"
@@ -13947,11 +14011,11 @@ msgstr "STL (Бинарный)"
 msgid "STL binary (.stl)"
 msgstr "STL бинарный (.stl)"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "STL files don’t record their units. Import as:"
 msgstr "Файлы STL не сохраняют свои единицы измерения. Импортировать как:"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "STL import units"
 msgstr "Единицы импорта STL"
 
@@ -16798,7 +16862,7 @@ msgstr "Объединение"
 msgid "unique component"
 msgstr "уникальный компонент"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 #: src/panels/WelcomeScreen.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx

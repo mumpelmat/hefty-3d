@@ -377,6 +377,7 @@ longer replay.
 | `place_text` | `sketch`, `regions[]`, `distance`, `name`, `group` | extrude the fill regions, fold them into one component, and place one instance; the glyph-injection gesture before it joins the same undo step |
 | `place_image` | `image[]`, `format`, `name`, `origin[3]`, `u[3]`, `v[3]`, `width` | place a PNG or JPEG picture as a new image component, sized by `width` on the frame `origin`, `u`, `v` |
 | `insert_item` | `bytes[]`, `affine[12]`, `source_id`, `content_hash`, `origin` | place a library item or paste: embeds the item file, the placement pose, and the provenance that drives definition reuse |
+| `insert_as_one` | `bytes[]`, `affine[12]`, `name` | File ▸ Import into the open model: embeds the file as the `.hew` it was read into |
 | `insert_item_palette` | `bytes[]` | add a material library item to the palette, embedding the item file |
 | `stamp_library_source` | `kinds[]`, `ids[]`, `source_id`, `content_hash`, `def_sid` | mark a saved item's source selection (changes the attribute dictionaries) |
 | `load` | `bytes[]` | replace the whole document — a mid-session File ▸ Open/New (embeds the `.hew` bytes) |
@@ -593,7 +594,7 @@ only) raw input events — each shown with its size
 and a preview, any of which can be unticked before sending. Imported files
 are the user files recorded calls embed as byte arrays: the `import_*`
 calls, `add_texture_material`'s image, `insert_item` and
-`insert_item_palette`, and a mid-session `load` (`FILE_CALLS` in
+`insert_item_palette`, `insert_as_one`, and a mid-session `load` (`FILE_CALLS` in
 `reportImports.ts`). Unticking that row empties those arrays (and
 `import_dae`'s `images`) and marks the bundle `importsStripped`, so the
 steps no longer replay.

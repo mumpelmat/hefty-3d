@@ -185,6 +185,7 @@ mod import_split_specs;
 mod import_split_twin_specs;
 mod imported_mark_specs;
 mod imprint_edit_specs;
+mod insert_as_one_specs;
 mod insert_definition;
 mod insert_generated_specs;
 mod instance_materials;

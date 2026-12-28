@@ -15781,6 +15781,63 @@ impl Scene {
         Ok(report)
     }
 
+    /// Brings a whole `.hew` file into the open document as one thing at
+    /// `affine` (row-major 3×4): File ▸ Import into the open model
+    /// ([`kernel::Document::insert_document_as_one`]). Several parts, or any
+    /// loose drawing, arrive in one new group named `name` that holds the
+    /// drawing; a lone part arrives as itself. A definition whose name and
+    /// content equal a live one places that one. One undo step, and nothing
+    /// already in the document changes. A file of another format is read
+    /// into a scene of its own first ([`Scene::import_as_document`]) and
+    /// passed here saved.
+    ///
+    /// Returns [`Scene::insert_item`]'s report.
+    ///
+    /// # Errors
+    /// As [`Scene::insert_item`] for a Library item.
+    pub fn insert_as_one(
+        &mut self,
+        bytes: &[u8],
+        affine: &[f64],
+        name: String,
+    ) -> Result<JsValue, JsError> {
+        self.ensure_not_busy()?;
+        let report = self
+            .insert_as_one_core(bytes, affine, name)
+            .map_err(|e| JsError::new(&e.0))?;
+        Ok(insert_report_to_js(&report))
+    }
+
+    /// [`Scene::insert_as_one`] minus the JS-value plumbing, for the replay
+    /// arm and native tests.
+    fn insert_as_one_core(
+        &mut self,
+        bytes: &[u8],
+        affine: &[f64],
+        name: String,
+    ) -> Result<kernel::InsertReport, ApiError> {
+        let item = Document::load(bytes).map_err(|e: LoadError| api_err(&e, &e))?;
+        let pose = affine_transform(affine)?;
+        let (report, change) = self
+            .doc
+            .insert_document_as_one(&item, &pose, &name)
+            .map_err(doc_err)?;
+        // Additive: do NOT clear the caches like `load`.
+        self.reconcile(&change);
+        self.last_import_objects = change.objects_touched.clone();
+        // affine_transform validated the length, so this cannot fail.
+        let mut rec_affine = [0.0f64; 12];
+        rec_affine.copy_from_slice(affine);
+        recording::record_import("insert_as_one", bytes, |bytes| {
+            recording::RecordedCall::InsertAsOne {
+                bytes,
+                affine: rec_affine,
+                name,
+            }
+        });
+        Ok(report)
+    }
+
     /// Copies a material item's palette into the document's, content-
     /// deduplicated ([`kernel::Document::insert_palette`]) — the "Add to
     /// palette" / "Paint with this" action. Returns the resolved material
@@ -17416,6 +17473,13 @@ impl Scene {
                     origin,
                 } => {
                     self.insert_item_core(&bytes, &affine, source_id, content_hash, origin)?;
+                }
+                InsertAsOne {
+                    bytes,
+                    affine,
+                    name,
+                } => {
+                    self.insert_as_one_core(&bytes, &affine, name)?;
                 }
                 InsertItemPalette { bytes } => {
                     self.insert_item_palette_core(&bytes)?;
@@ -20995,6 +21059,40 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// File ▸ Import into the open model records the file it brought in, so
+    /// a session with an import replays to the same document.
+    #[test]
+    fn an_import_into_the_open_model_records_and_replays() {
+        recording::reset();
+        let mut file = Scene::new();
+        for x in [0.0, 3.0] {
+            let (s, r) = ground_unit_square_at(&mut file, x, 0.0);
+            file.extrude_region(s, r, 1.0).unwrap();
+        }
+        let bytes = file.doc.save();
+
+        let mut scene = Scene::new();
+        scene.start_recording();
+        let (s, r) = ground_unit_square(&mut scene);
+        scene.extrude_region(s, r, 2.0).unwrap();
+        let at = [1.0, 0.0, 0.0, 9.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+        let report = scene
+            .insert_as_one_core(&bytes, &at, "house".into())
+            .unwrap();
+        assert_eq!(report.roots.len(), 1);
+        assert_eq!(scene.last_import_objects.len(), 2);
+        scene.scene_undo().unwrap();
+        scene.scene_redo().unwrap();
+
+        let recorded = scene.take_recording();
+        assert!(recorded.contains("\"insert_as_one\""));
+        assert_eq!(
+            Scene::new().replay(&recorded).unwrap(),
+            scene.doc.state_hash()
+        );
+        recording::reset();
     }
 
     /// The UI routes EVERY boolean through `boolean_nodes` — plain

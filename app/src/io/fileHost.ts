@@ -71,9 +71,19 @@ export interface ImageEntry {
  *  causes it names (`kernel::skip_code`); absent for any other cause. */
 export type SkipCode = 'non_manifold_edge' | 'split_too_complex' | 'non_planar_face'
 
+/** What an import into the open model did not bring along. */
+export interface LeftBehind {
+  scenes: number
+  sectionPlanes: number
+  texts: number
+}
+
 /** Result of a successful import (mirrors the kernel ImportReport). */
 export interface ImportReport {
   objects_created: number
+  /** An import into the open model: what of the file belongs to a whole
+   *  document and stayed behind. */
+  left?: LeftBehind
   /** Drawing segments that came in: lines bounding no face in the source. */
   lines_added: number
   watertight: number
@@ -177,7 +187,7 @@ export interface FileHost {
    * `name` is the display name (basename) of the chosen file, used by the
    * importing overlay to show "Importing "<name>"…" while the parse runs.
    */
-  openForImport(): Promise<ImportPick | null>
+  openForImport(): Promise<OpenPick | null>
 
   /**
    * Prompt the user with ONE dialog that accepts every format Hew can open:

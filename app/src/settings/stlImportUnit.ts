@@ -4,7 +4,7 @@
  * STL files carry no unit information: the
  * near-universal maker convention is millimeters, but a file could just as
  * easily be centimeters, inches, or meters. The units-chooser modal
- * (`StlUnitsDialog`) asks on every `.stl` import; this module remembers the
+ * (`ImportSizeDialog`) asks on every `.stl` import; this module remembers the
  * user's last answer so re-importing several STLs in one session doesn't
  * repeat the same click, WITHOUT persisting across app restarts — unlike the
  * display length format in `units.ts`, there is no single "correct" default
@@ -29,6 +29,20 @@ export const STL_UNIT_OPTIONS: StlUnitOption[] = [
   { value: 'cm', label: msg`Centimeters`, unitScale: 0.01 },
   { value: 'in', label: msg`Inches`, unitScale: 0.0254 },
   { value: 'm', label: msg`Meters`, unitScale: 1.0 },
+]
+
+/** One unit a file's numbers can be read in. */
+export interface ImportUnitOption {
+  value: StlUnitOption['value'] | 'ft'
+  label: MessageDescriptor
+  /** Meters per file unit. */
+  unitScale: number
+}
+
+/** Offered for a file that comes with a size of its own. */
+export const IMPORT_UNIT_OPTIONS: ImportUnitOption[] = [
+  ...STL_UNIT_OPTIONS,
+  { value: 'ft', label: msg`Feet`, unitScale: 0.3048 },
 ]
 
 const DEFAULT_UNIT: StlUnitOption['value'] = 'mm'

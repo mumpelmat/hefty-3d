@@ -173,7 +173,7 @@ import { makeRecoveryStore, shouldPromptRecovery, type RecoveryListing, type Rec
 import { loadHewBytes, isPanicError, isSceneEmpty, seedHiddenKeysFromRegistry, seedHiddenTagPathsFromRegistry, unionHiddenLeafIds } from './io/documentLoad'
 import { writeShellModeOverride } from './shop/shellMode'
 import { listRecents, recordRecent, type RecentEntry } from './io/recents'
-import { ImportReportDialog } from './panels/ImportReportDialog'
+import { ImportReportDialog, importNeedsReport, leftBehindText } from './panels/ImportReportDialog'
 import { SaveFormatDialog, type SaveFormatAnswer } from './panels/SaveFormatDialog'
 import { SkpLossNotice, type SkpLossNoticeData } from './panels/SkpLossNotice'
 import { NewerDataBar } from './panels/NewerDataBar'
@@ -188,7 +188,7 @@ import { WelcomeScreen } from './panels/WelcomeScreen'
 import { getShowWelcome, setShowWelcome } from './settings/welcomeScreen'
 import { formatLength, getLengthUnit, setLengthUnit, homeFramingScale, subscribe as subscribeLengthUnit, type LengthFormat } from './settings/units'
 import { StlExportDialog } from './panels/StlExportDialog'
-import { StlUnitsDialog } from './panels/StlUnitsDialog'
+import { ImportSizeDialog } from './panels/ImportSizeDialog'
 import { RescaleConfirmDialog } from './panels/RescaleConfirmDialog'
 import { setLastStlImportUnit } from './settings/stlImportUnit'
 import { ExportDialog, type ExportFormat } from './panels/ExportDialog'
@@ -218,7 +218,7 @@ import { listLibraryStyles, type LibraryStyleRow } from './styles/libraryStyles'
 import { styleTheme, type StyleSettings } from './styles/styleSettings'
 import type { PictureSource } from './viewport/styleView'
 import { useLibraryEditRegistration } from './library/editRegistration'
-import { buildItemGhost } from './library/ghostBuilder'
+import { buildItemGhost, ghostGroup } from './library/ghostBuilder'
 import { readItemSummary, renderItemThumbnail, sha256Hex, withoutRemoteNote, withoutRemoteNoteIfAny } from './library/itemFiles'
 import { loadThumbnails as loadSceneThumbnails, saveThumbnails as saveSceneThumbnails } from './scenes/sceneThumbnails'
 import {
@@ -235,7 +235,11 @@ import { useProfileSections } from './library/useProfileSections'
 import { itemFileName } from './library/fileNaming'
 import type { LibraryCategory, LibraryItem, LibraryItemMeta } from './library/types'
 import type { LibraryPlacement } from './tools/LibraryPlaceTool'
-import { parseInsertResult } from './tools/LibraryPlaceTool'
+import { parseInsertResult, type LibraryInsertResult } from './tools/LibraryPlaceTool'
+import { convertForImport, type Converted } from './import/convertForImport'
+import { colladaUnit, comparedUnit, stlExtent } from './import/fileSize'
+import { importPlacement, scaledInPlace } from './import/placement'
+import type { V3 } from './viewport/geoHelpers'
 import { childPopupOpen } from './settingsEscape'
 import { copiedForOthers, copiedToast, cutTargets, isCopyableDrawing, nothingToCopyToast, pastedDrawingRefs, withClipboardDrawing, type ClipboardDrawing } from './clipboard/drawingClipboard'
 import { prepareImageForPlacement, pictureName } from './tools/imageInfo'
@@ -621,6 +625,14 @@ function basenameOf(path: string): string {
  *  `isSceneEmpty` alone: a saved-then-emptied document (currentRef set, but
  *  the model has since been deleted down to nothing) still has a real file
  *  behind it and must not be silently abandoned by reusing the window. */
+/** What the import-size modal asks about (see `ImportSizeDialog`). */
+interface PendingImportSize {
+  name: string
+  size: V3 | null
+  fileUnit?: number
+  unitNamed?: boolean
+}
+
 export function isPristineDocument(session: DocSessionState, scene: Scene): boolean {
   return session.currentRef === null && !session.dirty && isSceneEmpty(scene)
 }
@@ -1358,8 +1370,8 @@ export default function App() {
       notifyBusy()
     }
   }, [])
-  /** STL units-chooser modal: the picked file's name, or null when closed. */
-  const [pendingStlImport, setPendingStlImport] = useState<{ name: string } | null>(null)
+  /** Import-size modal: the picked file and its size, or null when closed. */
+  const [pendingImportSize, setPendingImportSize] = useState<PendingImportSize | null>(null)
   /** Tape Measure "resize the model?" confirmation (design tool-parity §3,
    *  and group-session.md's scoped-rescale phase); null when closed. `scope`
    *  is the decision made HERE, in `handleRescaleArmed`, from the same
@@ -1548,9 +1560,9 @@ export default function App() {
   const printHostRef = useRef(makePrintHost())
   // Test-only recording print host (harness.ts `setPrintRecorder`).
   const printRecorderRef = useRef<PrintRecorder | null>(null)
-  // Resolver for the in-flight StlUnitsDialog promise (see promptStlUnits);
+  // Resolver for the in-flight ImportSizeDialog promise (see promptImportSize);
   // null when no chooser is open.
-  const stlUnitsResolveRef = useRef<((unitScale: number | null) => void) | null>(null)
+  const importSizeResolveRef = useRef<((unitScale: number | null) => void) | null>(null)
   // Guards openDocument/importDocument against re-entry: a second gesture
   // started while the first is mid-flight (e.g. Ctrl+K ▸ "import" ▸ Enter
   // behind the units modal) would otherwise orphan the first, hanging it
@@ -4461,7 +4473,7 @@ export default function App() {
   // the entries since the saved mark AND the non-undoable reasons
   // (Scenes/Library/…), and offers Save (runs the current save flow and
   // only proceeds on success) as a third option alongside Discard/Cancel.
-  // Promise-plus-ref-resolver, same shape as promptStlUnits above: the
+  // Promise-plus-ref-resolver, same shape as promptImportSize above: the
   // dialog itself is rendered declaratively near the bottom of this
   // component; this bridges that to the imperative call sites (confirmDiscard,
   // the Tauri close guard) that need to await a decision.
@@ -4470,7 +4482,7 @@ export default function App() {
 
   const requestUnsavedChangesDecision = useCallback((): Promise<UnsavedChangesDecision> => {
     return new Promise((resolve) => {
-      // Defense in depth, mirroring promptStlUnits: a clobbered prior
+      // Defense in depth, mirroring promptImportSize: a clobbered prior
       // prompt resolves 'cancel' rather than hanging forever.
       if (unsavedChangesResolveRef.current !== null) {
         unsavedChangesResolveRef.current('cancel')
@@ -4645,38 +4657,39 @@ export default function App() {
     }
   }, [confirmDiscard, applyLoadedBytes, clearRecoverySnapshot, pulseIfHeld])
 
-  // Show the STL units-chooser modal and resolve with the chosen unit_scale,
-  // or null if the user cancels (Escape / backdrop click / Cancel button).
+  // Show the import-size modal and resolve with the chosen scale (meters per
+  // unit for an STL, a factor for a file that has a size of its own), or null if the user cancels (Escape / backdrop click / Cancel button).
   // A promise-plus-ref-resolver bridges the imperative runImportPick flow
   // below to the declarative modal rendered near the bottom of this
-  // component (see the `pendingStlImport` block).
-  const promptStlUnits = useCallback((fileName: string): Promise<number | null> => {
+  // component (see the `pendingImportSize` block).
+  const promptImportSize = useCallback((ask: PendingImportSize): Promise<number | null> => {
     return new Promise((resolve) => {
       // Defense in depth: if a chooser is somehow already open, fail its
       // promise cleanly (null) before taking over the resolver slot, so a
       // clobbered import bails rather than hanging forever.
-      if (stlUnitsResolveRef.current !== null) {
-        stlUnitsResolveRef.current(null)
+      if (importSizeResolveRef.current !== null) {
+        importSizeResolveRef.current(null)
       }
-      stlUnitsResolveRef.current = resolve
-      setPendingStlImport({ name: fileName })
+      importSizeResolveRef.current = resolve
+      setPendingImportSize(ask)
     })
   }, [])
 
-  // The post-pick import steps, shared by openDocument (the unified Open
-  // dialog's non-hew branch) and importDocument (File ▸ Import…'s explicit,
-  // import-only dialog) — both converge here once a pick is in hand. The
+  // The steps that make a picked model file the document: the unified Open
+  // dialog's non-hew branch, a model dropped on the window, and File ▸ Import…
+  // into a document that is still untouched. The
   // caller has already confirmed discard and holds openInFlightRef for the
   // whole gesture; `scene` is the live Scene it captured at the top of that
   // gesture.
-  const runImportPick = useCallback(async (scene: Scene, pick: ImportPick): Promise<boolean> => {
+  const runImportPick = useCallback(async (scene: Scene, pick: ImportPick, unitScale?: number): Promise<boolean> => {
     // STL carries no units of its own — ask before doing any blocking work
     // (unlike the other formats, which get no prompt at all). Cancelling
     // here leaves the current document untouched, same as cancelling the
     // file picker.
-    let stlUnitScale = 0.001 // unused for non-STL kinds
-    if (pick.kind === 'stl') {
-      const chosen = await promptStlUnits(pick.name)
+    // `unitScale`: the caller has asked already.
+    let stlUnitScale = unitScale ?? 0.001 // unused for non-STL kinds
+    if (pick.kind === 'stl' && unitScale === undefined) {
+      const chosen = await promptImportSize({ name: pick.name, size: stlExtent(pick.bytes) })
       if (chosen === null) return false
       // A hold may have begun while the units dialog was up.
       if (pulseIfHeld()) return false
@@ -4779,7 +4792,156 @@ export default function App() {
       setIsImporting(false)
       release()
     }
-  }, [handleToast, clearRecoverySnapshot, promptStlUnits, holdOpen, savesSettled, noteDocumentEvent, armAutosaveTick])
+  }, [handleToast, clearRecoverySnapshot, promptImportSize, holdOpen, savesSettled, noteDocumentEvent, armAutosaveTick])
+
+  // File ▸ Import… into the open model. The file is read beside it
+  // (`convertForImport`), its size is shown and its unit can be corrected,
+  // then it hangs on the pointer until a click sets it down: one undo step.
+  // A model that is still empty has nothing to place it against, and a very
+  // large file no preview that could follow the pointer, so both keep the
+  // file's own coordinates. Its scenes and section planes belong to a whole
+  // document; the report says they stayed behind.
+  const importIntoModel = useCallback(async (scene: Scene, pick: ImportPick | { kind: 'hew'; name: string; bytes: Uint8Array }): Promise<void> => {
+    const generation = documentGenerationRef.current
+    // The document may be replaced, or taken by a command, while a dialog waits.
+    const stillHere = () => documentGenerationRef.current === generation && !pulseIfHeld()
+    const pristine = isPristineDocument(docSessionRef.current, scene)
+    const name = pick.name.replace(/\.[^.]+$/, '').trim() || t`Imported`
+    let stlScale = 1
+    if (pick.kind === 'stl') {
+      const chosen = await promptImportSize({ name: pick.name, size: stlExtent(pick.bytes) })
+      if (chosen === null || !stillHere()) return
+      if (pristine) {
+        await runImportPick(scene, pick, chosen)
+        return
+      }
+      stlScale = chosen
+    }
+
+    const release = holdOpen()
+    if (release === null) return
+    let file: Converted
+    try {
+      flushSync(() => {
+        setImportingName(pick.name)
+        setReportOpened(false)
+        setIsImporting(true)
+      })
+      await nextPaint()
+      let bytes = pick.bytes
+      let kind = pick.kind
+      if (pick.kind === 'skp' && pick.convert === true) {
+        // Too large for the page's kernel: the shell reads it.
+        const { invoke } = await import('@tauri-apps/api/core')
+        bytes = new Uint8Array(await invoke<ArrayBuffer>('convert_skp', { path: pick.path }))
+        kind = 'hew'
+      }
+      beginOpenAttempt({ name: pick.name, label: OPEN_FILE_LABELS[pick.kind], bytes: pick.bytes })
+      file = await convertForImport({
+        kind,
+        bytes,
+        images: pick.kind === 'dae' && Object.keys(pick.images).length > 0 ? pick.images : null,
+        unitScale: stlScale,
+        name,
+      })
+      clearOpenAttempt()
+    } catch (err: unknown) {
+      noteOpenFailure('Import', err, pick)
+      handleToast(t`Import failed: ${ph({ reason: friendlyErrorText(err) })}`, undefined, { persistent: true })
+      return
+    } finally {
+      setIsImporting(false)
+      release()
+    }
+    if (documentGenerationRef.current !== generation) return
+    if (file.empty) {
+      const fileName = pick.name
+      handleToast(t`"${fileName}" holds nothing to import.`)
+      return
+    }
+
+    let scale = 1
+    if (pick.kind !== 'stl') {
+      const size: V3 = [0, 1, 2].map((i) => file.bboxMax[i] - file.bboxMin[i]) as V3
+      const unitNamed = pick.kind === 'dae' || pick.kind === 'gltf'
+      const fileUnit = pick.kind === 'dae' ? colladaUnit(pick.bytes) : pick.kind === 'gltf' ? 1 : comparedUnit(size)
+      const chosen = await promptImportSize({ name: pick.name, size, fileUnit, unitNamed })
+      if (chosen === null || !stillHere()) return
+      if (pristine && chosen === 1 && pick.kind !== 'hew') {
+        // As it is, into nothing: the file becomes the document.
+        await runImportPick(scene, pick)
+        return
+      }
+      scale = chosen
+    }
+
+    const left = { scenes: file.scenes, sectionPlanes: file.sectionPlanes, texts: 0 }
+    const place = (affine: Float64Array): LibraryInsertResult => {
+      const result = parseInsertResult(scene.insert_as_one(file.bytes, affine, name))
+      left.texts = result.annotationsSkipped
+      return { ...result, annotationsSkipped: 0 }
+    }
+    const placed = () => {
+      // Tags and parts the file holds hidden stay hidden.
+      reseedHiddenStateRef.current(scene)
+      const report: ImportReport | null = file.report === null ? null : { ...file.report, left }
+      const words = leftBehindText(left)
+      if (report !== null && importNeedsReport(report)) {
+        setReportOpened(false)
+        setImportReport(report)
+        for (const note of importReportLogNotes(report)) LogStore.log.warn('app', `Imported ${pick.kind}: ${note}`)
+      } else if (words !== null) {
+        handleToast(words)
+      }
+      LogStore.log.info('app', `Imported ${pick.kind} into the open model`)
+    }
+
+    if (file.ghost === null || isSceneEmpty(scene)) {
+      const hold = holdOpen()
+      if (hold === null) return
+      let result: LibraryInsertResult
+      try {
+        flushSync(() => { setIsImporting(true) })
+        await nextPaint()
+        result = place(scaledInPlace(scale))
+        viewportApi.current?.refreshScene()
+      } catch (err) {
+        const code = parseKernelErrorCode(err)
+        const rawMsg = err instanceof Error ? err.message : String(err)
+        handleToast(kernelErrorMessage(code ?? 'Unknown', rawMsg), code ?? undefined)
+        return
+      } finally {
+        setIsImporting(false)
+        hold()
+      }
+      if (pristine) commitLoadedSession(afterImport(pick.name, Date.now()))
+      setSelection(result.rootKinds.map((k, i) => ({
+        kind: k === 0 ? 'object' as const : k === 1 ? 'group' as const : 'instance' as const,
+        id: result.rootIds[i],
+      })))
+      placed()
+      requestAnimationFrame(() => { viewportApi.current?.zoomExtents() })
+      return
+    }
+
+    const gen = ++insertingGenRef.current
+    setInsertingItem(name)
+    viewportApi.current?.armLibraryPlacement(
+      {
+        bytes: file.bytes,
+        sourceId: null,
+        contentHash: null,
+        displayName: name,
+        ghost: ghostGroup(file.ghost.positions, file.ghost.normals, file.ghost.indices, file.ghost.edges),
+        ...importPlacement(file, scale),
+        commit: place,
+      },
+      (done) => {
+        if (insertingGenRef.current === gen) setInsertingItem(null)
+        if (done) placed()
+      },
+    )
+  }, [handleToast, holdOpen, promptImportSize, runImportPick, commitLoadedSession])
 
   // The ONE open-skp path: every route that opens a `.skp` as the document's
   // OWN file (File ▸ Open, Open Recent, drag-drop, argv / single-instance /
@@ -4790,8 +4952,8 @@ export default function App() {
   // load (notify loaded, seed hidden keys/tags, scenes, the report), and
   // commits `afterOpen` with the container's format — NOT `afterImport`. The
   // result is a clean document titled `Model.skp` whose Save writes the file
-  // back in its own container. File ▸ Import… stays runImportPick: additive
-  // semantics, no rebinding. Resolves true when the document landed.
+  // back in its own container. File ▸ Import… (importIntoModel) adds to the
+  // open model instead and binds nothing. Resolves true when the document landed.
   const runOpenSkp = useCallback(async (
     scene: Scene,
     pick: { name: string; bytes: Uint8Array; handle: unknown },
@@ -5098,10 +5260,24 @@ export default function App() {
     }
   }, [confirmDiscard, applyLoadedBytes, handleToast, clearRecoverySnapshot, runImportPick, runOpenSkp, openConvertedSkp, pulseIfHeld, pushRecent])
 
-  // File ▸ Import…'s explicit, import-only dialog (no `.hew` in its filter) —
-  // kept alongside the unified Open dialog above for users who specifically
-  // want an import-labeled entry point. Converges on the same runImportPick
-  // steps once a pick is in hand.
+  /** A Library item's bytes without its remote note, for opening it as an
+   * ordinary document (design 7.2). When that cannot be done the open fails
+   * the way any open does (a refusal toast), and `null` comes back: the
+   * document is never opened with the note. */
+  const withoutNoteOrReport = useCallback(
+    async (bytes: Uint8Array): Promise<Uint8Array | null> => {
+      try {
+        return await withoutRemoteNote(bytes)
+      } catch (err) {
+        toastOpenFailure(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, isKernelRefusal(err), parseKernelErrorCode(err))
+        return null
+      }
+    },
+    [toastOpenFailure],
+  )
+
+  // File ▸ Import…: brings a file into the open model (`importIntoModel`).
+  // Open, and a model dropped on the window, make the file the document.
   const importDocument = useCallback(async () => {
     const scene = sceneRef.current
     if (scene === null || pulseIfHeld()) return
@@ -5127,27 +5303,12 @@ export default function App() {
     if (openInFlightRef.current || skpOpenStepsRef.current) return
     openInFlightRef.current = true
     try {
-      // Same pristine-else-new-window rule as openDocument (see
-      // isPristineDocument): reuse THIS window only when it's pristine;
-      // otherwise the pick lands in a fresh window on the desktop (Tauri),
-      // leaving the current document completely untouched. Only the web
-      // build, which can't open OS windows, falls back to a guarded
-      // replace-in-place — and only that fallback needs the discard prompt
-      // (a pristine reuse discards nothing, and the new-window path never
-      // touches this window at all).
-      const pristine = isPristineDocument(docSessionRef.current, scene)
-      const opensNewWindow = !pristine && isTauri
-      if (!pristine && !opensNewWindow) {
-        if (!(await confirmDiscard())) return
-        if (pulseIfHeld()) return
-      }
-
       // Known limitation: openForImport() couples the picker with the file read
       // (and, for COLLADA on the web, a texture-directory picker AFTER the
       // read), so reading a large file happens before the overlay below can
       // appear.  Separating "picker closed" from "bytes read" needs a FileHost
       // API change; until then the overlay covers everything from here on.
-      let pick: ImportPick | null
+      let pick: OpenPick | null
       try {
         pick = await fileHostRef.current.openForImport()
       } catch (err: unknown) {
@@ -5160,31 +5321,32 @@ export default function App() {
         return
       }
       if (pick === null) return // user cancelled — current document unchanged
+      // The welcome screen lies over the size dialog and the view it leads to.
+      setWelcomeOpen(false)
       // A hold may have begun while the picker was up.
       if (pulseIfHeld()) return
 
-      if (opensNewWindow) {
-        // Every Tauri import pick carries a real filesystem path (see
-        // openDocument's identical comment) — the fallback below only
-        // matters against an older shell.
-        if (typeof pick.path === 'string') {
-          try {
-            const { invoke } = await import('@tauri-apps/api/core')
-            await invoke('open_in_new_window', { path: pick.path })
-            return
-          } catch {
-            // fall through to the guarded in-place replace below
-          }
+      // A new model that is still untouched takes a SketchUp or Hefty file
+      // whole, its scenes and section planes included, as Open would, only
+      // without tying the document to that file.
+      if (isPristineDocument(docSessionRef.current, scene)) {
+        if (pick.kind === 'skp' && pick.convert !== true) {
+          await runImportPick(scene, pick)
+          return
         }
-        if (!(await confirmDiscard())) return
-        if (pulseIfHeld()) return
+        if (pick.kind === 'hew') {
+          const opened = await withoutNoteOrReport(pick.bytes)
+          if (opened !== null && applyLoadedBytes(opened, { name: pick.name, label: OPEN_FILE_LABELS.hew })) {
+            commitLoadedSession(afterImport(pick.name, Date.now()))
+          }
+          return
+        }
       }
-
-      await runImportPick(scene, pick)
+      await importIntoModel(scene, pick)
     } finally {
       openInFlightRef.current = false
     }
-  }, [confirmDiscard, handleToast, runImportPick, componentFrameOpen, pulseIfHeld])
+  }, [handleToast, runImportPick, importIntoModel, applyLoadedBytes, commitLoadedSession, withoutNoteOrReport, componentFrameOpen, pulseIfHeld])
 
   // Place Image (File ▸ Import Image…, a picture dropped on the viewport):
   // arm the placement gesture with the picture. Unlike File ▸ Import…, it
@@ -5776,21 +5938,6 @@ export default function App() {
     [handleToast, setLibraryEdit],
   )
   bindLibraryItemRef.current = bindLibraryItemForPath
-  /** A Library item's bytes without its remote note, for opening it as an
-   * ordinary document (design 7.2). When that cannot be done the open fails
-   * the way any open does (a refusal toast), and `null` comes back: the
-   * document is never opened with the note. */
-  const withoutNoteOrReport = useCallback(
-    async (bytes: Uint8Array): Promise<Uint8Array | null> => {
-      try {
-        return await withoutRemoteNote(bytes)
-      } catch (err) {
-        toastOpenFailure(t`Open failed: ${ph({ reason: friendlyErrorText(err) })}`, isKernelRefusal(err), parseKernelErrorCode(err))
-        return null
-      }
-    },
-    [toastOpenFailure],
-  )
   // ---------------------------------------------------------------- open by path (Tauri only)
   // Reads the file at `path` and applies it to the CURRENT window
   // unconditionally — no pristine check, no discard guard. Callers must have
@@ -6331,7 +6478,7 @@ export default function App() {
   // the recovery prompt pre-empted is offered now, unless the user turned it
   // off or a document loaded in the meantime (KB-39).
   const offerWelcomeAfterDecline = useCallback(() => {
-    if (getShowWelcome() && !documentLoadedRef.current) setWelcomeOpen(true)
+    if (getShowWelcome() && !documentLoadedRef.current && !openInFlightRef.current) setWelcomeOpen(true)
   }, [])
 
   const handleDiscardRecovery = useCallback(() => {
@@ -8923,7 +9070,7 @@ export default function App() {
         ghost: ghost.group,
         bboxMin: ghost.bboxMin,
         bboxMax: ghost.bboxMax,
-        linkedCommit:
+        commit:
           linkNodes === null
             ? undefined
             : (affine) => {
@@ -9814,7 +9961,7 @@ export default function App() {
       // Bare launch confirmed: nothing pending, nothing to recover, primary
       // window. Offer the welcome screen (unless the user turned it off, or
       // a live file-open landed while the recovery check above was in flight).
-      if (getShowWelcome() && !documentLoadedRef.current && !libraryEditBootingRef.current && !bootedAsHandoff) setWelcomeOpen(true)
+      if (getShowWelcome() && !documentLoadedRef.current && !openInFlightRef.current && !libraryEditBootingRef.current && !bootedAsHandoff) setWelcomeOpen(true)
     })()
   }, [state]) // runs once, after the kernel is ready; handlers accessed via refs
 
@@ -12500,21 +12647,24 @@ export default function App() {
       {busyNote !== null && <BusyOverlay message={busyNote} />}
 
       {/* STL units-chooser — shown before the overlay above, since STL
-          carries no unit information (see promptStlUnits). */}
-      {pendingStlImport !== null && (
-        <StlUnitsDialog
-          fileName={pendingStlImport.name}
+          carries no unit information (see promptImportSize). */}
+      {pendingImportSize !== null && (
+        <ImportSizeDialog
+          fileName={pendingImportSize.name}
+          fileUnit={pendingImportSize.fileUnit}
+          unitNamed={pendingImportSize.unitNamed}
+          size={pendingImportSize.size}
           onChoose={(unitScale, value) => {
             if (pulseIfHeld()) return
-            setLastStlImportUnit(value)
-            setPendingStlImport(null)
-            stlUnitsResolveRef.current?.(unitScale)
-            stlUnitsResolveRef.current = null
+            if (pendingImportSize.fileUnit === undefined && value !== null && value !== 'ft') setLastStlImportUnit(value)
+            setPendingImportSize(null)
+            importSizeResolveRef.current?.(unitScale)
+            importSizeResolveRef.current = null
           }}
           onCancel={() => {
-            setPendingStlImport(null)
-            stlUnitsResolveRef.current?.(null)
-            stlUnitsResolveRef.current = null
+            setPendingImportSize(null)
+            importSizeResolveRef.current?.(null)
+            importSizeResolveRef.current = null
           }}
         />
       )}

@@ -72,6 +72,12 @@ const FILE_CALLS: Record<string, { key: string; label: string }> = {
       return t`Library item`
     },
   },
+  insert_as_one: {
+    key: 'bytes',
+    get label() {
+      return t`Imported model`
+    },
+  },
   insert_item_palette: {
     key: 'bytes',
     get label() {

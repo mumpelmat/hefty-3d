@@ -423,8 +423,9 @@ test.describe('Library sources (section 11 acceptance)', () => {
     await page.mouse.up()
     await page.waitForTimeout(150)
     const painted = await page.evaluate(({ o, f }) => window.__hew_test!.getFaceMaterial(o, f!), { o: object, f: topFace })
-    expect(painted?.face).not.toBeNull()
-    expect(await page.evaluate((m) => window.__hew_test!.materialUsage(m!), painted?.face ?? null)).toBe(1)
+    // The box isn't open, so the click paints all of it.
+    expect(painted?.objectDefault).not.toBeNull()
+    expect(await page.evaluate((m) => window.__hew_test!.materialUsage(m!), painted?.objectDefault ?? null)).toBe(1)
 
     // Add the model, then open it as a document. The web build opens a Library item as
     // a document only in an empty window, so reload (the Library and sources persist).

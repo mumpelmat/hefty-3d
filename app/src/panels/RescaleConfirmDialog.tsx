@@ -21,7 +21,7 @@
  * definition. `scope` is null — the whole-model copy below, unchanged — at
  * the top level.
  *
- * Styling follows the StlUnitsDialog family — theme tokens with the same
+ * Styling follows the ImportSizeDialog family — theme tokens with the same
  * dark fallbacks the rest of the token consumers carry. Escape cancels,
  * same as the STL units chooser.
  */

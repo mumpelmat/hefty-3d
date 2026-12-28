@@ -80,11 +80,11 @@ describe('WebFileHost fallback <input> accept attribute', () => {
     expect(input.accept).toBe('')
   })
 
-  it('openForImport(): keeps the import-format filter on a fine pointer', () => {
+  it('openForImport(): offers every format it can bring into the open model on a fine pointer', () => {
     mockPointer(false)
     void new WebFileHost().openForImport()
     const input = document.querySelector('input[type=file]') as HTMLInputElement
-    expect(input.accept).toBe('.dae,.skp,.glb,.gltf,.stl')
+    expect(input.accept).toBe('.hew,.dae,.skp,.glb,.gltf,.stl')
   })
 
   it('openAny(): omits accept on a coarse pointer', () => {

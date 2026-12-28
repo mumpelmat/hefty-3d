@@ -2,7 +2,7 @@
  * TextDialog — the "3D Text…" dialog (docs/design/3d-text.md,
  * docs/design/3d-text-fonts.md).
  *
- * Styling follows the StlUnitsDialog / StlExportDialog / RecoveryDialog
+ * Styling follows the ImportSizeDialog / StlExportDialog / RecoveryDialog
  * family — theme tokens with the same dark fallbacks the rest of the token
  * consumers carry. Escape cancels. OK resolves `{ text, font, heightMeters,
  * depthMeters }` and hands off to the caller, which lays out the glyph run

@@ -411,13 +411,10 @@ const triggerImport = () => {
   fireEvent.mouseDown(menubar().getByText('Import…'))
 }
 
-// File ▸ Import… (importDocument) is a SEPARATE function from the unified
-// Open dialog (openDocument) — its own explicit, import-only picker — and
-// had the identical pristine-bypass defect: it always replaced the current
-// window in place after a legacy discard prompt, with no pristine check and
-// no `open_in_new_window` routing at all, even on Tauri.
+// File ▸ Import… brings the file into the open model: it discards nothing,
+// so it neither asks nor opens a window.
 describe('App — File ▸ Import… onto a non-pristine window (Tauri)', () => {
-  it('opens a picked import file into a NEW window, leaving the current (non-pristine) window untouched, no discard prompt', async () => {
+  it('stays in this window, asks the size, and replaces nothing', async () => {
     await renderAndLoad()
     await makeNonPristine()
 
@@ -429,14 +426,11 @@ describe('App — File ▸ Import… onto a non-pristine window (Tauri)', () => 
     })
     triggerImport()
 
-    await waitFor(() =>
-      expect(invokeMock).toHaveBeenCalledWith('open_in_new_window', { path: '/tmp/bracket.stl' }),
-    )
+    expect(await screen.findByRole('dialog', { name: /stl import units/i })).toBeInTheDocument()
+    expect(invokeMock).not.toHaveBeenCalledWith('open_in_new_window', expect.anything())
     expect(screen.getByText('my-house.hew')).toBeInTheDocument()
     expect(mockScene.load).toHaveBeenCalledTimes(1) // only the earlier makeNonPristine() open
     expect(askMock).not.toHaveBeenCalled() // nothing discarded — no prompt
-    // No STL units chooser in this window — the import never ran here.
-    expect(screen.queryByRole('dialog', { name: /stl import units/i })).not.toBeInTheDocument()
   })
 
   it('onto a pristine window: applies in place, no new window', async () => {
@@ -450,8 +444,6 @@ describe('App — File ▸ Import… onto a non-pristine window (Tauri)', () => 
     })
     triggerImport()
 
-    // The STL units chooser DOES appear here — the import runs in this
-    // (pristine) window, unlike the non-pristine case above.
     expect(await screen.findByRole('dialog', { name: /stl import units/i })).toBeInTheDocument()
     expect(invokeMock).not.toHaveBeenCalledWith('open_in_new_window', expect.anything())
   })

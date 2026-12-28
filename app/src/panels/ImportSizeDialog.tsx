@@ -1,34 +1,40 @@
 /**
- * StlUnitsDialog — shown once per `.stl` import, before the blocking parse
- * begins, to ask which unit the file's numbers are in.
+ * ImportSizeDialog — how large a file will be, before it comes in.
  *
- * STL carries no unit information at all (unlike COLLADA/glTF/SketchUp,
- * which all record real-world scale); the maker-community convention is
- * millimeters, but a slicer-bound file could be centimeters, inches, or
- * meters just as easily. Getting this wrong is the single most common STL
- * import frustration ("my model is 1000x too big/small"), so the prompt is
- * mandatory rather than a silently-assumed default — an explicit design
- * call (DESIGN §5). The last choice is remembered for the rest of the session
- * (`settings/stlImportUnit.ts`) so importing several STLs in a row doesn't
- * repeat the same click.
+ * STL records no unit at all (unlike COLLADA, glTF and SketchUp), so there the
+ * choice is mandatory rather than a silently assumed default; the last answer
+ * is remembered for the session (`settings/stlImportUnit.ts`). Any other file
+ * comes with its own size preselected, and the other units stand below it for
+ * a file whose numbers were meant in another one. Every row shows the size it
+ * would give, so the right one is the one that looks right.
  *
  * Styling follows the StlExportDialog / RecoveryDialog / ImportReportDialog
  * family — theme tokens with the same dark fallbacks the rest of the token
- * consumers carry. Escape cancels (leaves the current document untouched,
- * same as cancelling the file picker).
+ * consumers carry. Escape cancels and leaves the document untouched.
  */
 
 import { i18n } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useCallback, useEffect, useState } from 'react'
-import { STL_UNIT_OPTIONS, getLastStlImportUnit, type StlUnitOption } from '../settings/stlImportUnit'
+import { IMPORT_UNIT_OPTIONS, STL_UNIT_OPTIONS, getLastStlImportUnit, type ImportUnitOption } from '../settings/stlImportUnit'
 import { isComposingKey } from '../input/keyboard'
+import { sizeText } from '../import/fileSize'
+import type { V3 } from '../viewport/geoHelpers'
 
-interface StlUnitsDialogProps {
+interface ImportSizeDialogProps {
   /** Display name of the file being imported. */
   fileName: string
-  /** Proceed with the given unit choice's `unitScale`. */
-  onChoose: (unitScale: number, value: StlUnitOption['value']) => void
+  /** The file's own unit in meters, when it records one; its `size` is then
+   *  in meters. Without it (STL) `size` is in the file's own numbers. */
+  fileUnit?: number
+  /** Whether the file names that unit (COLLADA, glTF), so its row can. */
+  unitNamed?: boolean
+  /** The extent along x, y and z; null when it could not be read. */
+  size?: V3 | null
+  /** Proceed with meters per file unit, or, for a file with its own unit,
+   *  the factor its size is multiplied by. `value` is null for "as in the
+   *  file". */
+  onChoose: (scale: number, value: ImportUnitOption['value'] | null) => void
   /** Abort the import (also triggered by Escape). */
   onCancel: () => void
 }
@@ -115,9 +121,34 @@ const IMPORT_BUTTON_STYLE: React.CSSProperties = {
   cursor: 'pointer',
 }
 
-export function StlUnitsDialog({ fileName, onChoose, onCancel }: StlUnitsDialogProps) {
+/** A row's size, at the right edge. */
+const SIZE_STYLE: React.CSSProperties = {
+  marginInlineStart: 'auto',
+  paddingInlineStart: '24px',
+  fontVariantNumeric: 'tabular-nums',
+  color: 'var(--text-tertiary, #ccc)',
+  whiteSpace: 'nowrap',
+}
+
+export function ImportSizeDialog({ fileName, fileUnit, unitNamed = false, size = null, onChoose, onCancel }: ImportSizeDialogProps) {
   const { t } = useLingui()
-  const [selected, setSelected] = useState<StlUnitOption['value']>(getLastStlImportUnit())
+  const isStl = fileUnit === undefined
+  const [selected, setSelected] = useState<ImportUnitOption['value'] | null>(isStl ? getLastStlImportUnit() : null)
+  const named = IMPORT_UNIT_OPTIONS.find((o) => unitNamed && fileUnit !== undefined && Math.abs(o.unitScale / fileUnit - 1) < 1e-6)
+  const unitName = named === undefined ? '' : i18n._(named.label)
+  const rows: { value: ImportUnitOption['value'] | null; scale: number; label: string }[] = isStl
+    ? STL_UNIT_OPTIONS.map((o) => {
+        const unitLabel = i18n._(o.label)
+        return { value: o.value, scale: o.unitScale, label: o.value === 'mm' ? t`${unitLabel} (default)` : unitLabel }
+      })
+    : [
+        { value: null, scale: 1, label: named === undefined ? t`As in the file` : t`As in the file (${unitName})` },
+        ...IMPORT_UNIT_OPTIONS.filter((o) => Math.abs(o.unitScale / fileUnit - 1) >= 1e-6).map((o) => ({
+          value: o.value,
+          scale: o.unitScale / fileUnit,
+          label: i18n._(o.label),
+        })),
+      ]
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -137,8 +168,8 @@ export function StlUnitsDialog({ fileName, onChoose, onCancel }: StlUnitsDialogP
   }, [handleKeyDown])
 
   const commit = () => {
-    const option = STL_UNIT_OPTIONS.find((o) => o.value === selected) ?? STL_UNIT_OPTIONS[0]
-    onChoose(option.unitScale, option.value)
+    const row = rows.find((r) => r.value === selected) ?? rows[0]
+    onChoose(row.scale, row.value)
   }
 
   return (
@@ -148,30 +179,32 @@ export function StlUnitsDialog({ fileName, onChoose, onCancel }: StlUnitsDialogP
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={t`STL import units`}
+        aria-label={isStl ? t`STL import units` : t`Import size`}
       >
         <div style={HEADING_STYLE}>
           <Trans>Import &ldquo;{fileName}&rdquo;</Trans>
         </div>
         <div style={BODY_STYLE}>
-          <Trans>STL files don&rsquo;t record their units. Import as:</Trans>
+          {isStl ? (
+            <Trans>STL files don&rsquo;t record their units. Import as:</Trans>
+          ) : (
+            <Trans>Check the size. If it is wrong, choose the unit the file was drawn in.</Trans>
+          )}
         </div>
         <div style={OPTIONS_STYLE} role="radiogroup" aria-label={t`Units`}>
-          {STL_UNIT_OPTIONS.map((option) => {
-            const unitLabel = i18n._(option.label)
-            return (
-              <label key={option.value} style={OPTION_LABEL_STYLE}>
-                <input
-                  type="radio"
-                  name="stl-import-unit"
-                  value={option.value}
-                  checked={selected === option.value}
-                  onChange={() => setSelected(option.value)}
-                />
-                {option.value === 'mm' ? t`${unitLabel} (default)` : unitLabel}
-              </label>
-            )
-          })}
+          {rows.map((row) => (
+            <label key={row.value ?? 'file'} style={OPTION_LABEL_STYLE}>
+              <input
+                type="radio"
+                name="import-unit"
+                value={row.value ?? 'file'}
+                checked={selected === row.value}
+                onChange={() => setSelected(row.value)}
+              />
+              {row.label}
+              {size !== null && <span style={SIZE_STYLE}>{sizeText([size[0] * row.scale, size[1] * row.scale, size[2] * row.scale])}</span>}
+            </label>
+          ))}
         </div>
         <div style={BUTTON_ROW_STYLE}>
           <button style={CANCEL_BUTTON_STYLE} onClick={onCancel}>

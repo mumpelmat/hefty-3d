@@ -17,7 +17,7 @@
  * (runs the caller's current save flow and only proceeds on success — a
  * failed or cancelled save leaves the dialog up), Don't Save (discard),
  * Cancel (back out, nothing happens). Styling follows the
- * RescaleConfirmDialog/StlUnitsDialog family.
+ * RescaleConfirmDialog/ImportSizeDialog family.
  */
 
 import { useCallback, useEffect, useState } from 'react'

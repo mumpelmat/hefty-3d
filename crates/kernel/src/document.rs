@@ -10092,7 +10092,7 @@ impl Document {
             DrawingInsert::Draw => item.carried_drawing(),
         };
         if carried.is_empty() {
-            return self.insert_document_nodes(item, options);
+            return self.insert_document_nodes(item, options, None);
         }
         info!(target: "kernel::op", op = "insert_document", drawing = carried.len());
         self.refuse_during_component_session()?;
@@ -10133,7 +10133,7 @@ impl Document {
             || item.guides.iter().any(|(_, r)| !r.hidden)
             || item.components.iter().any(|(_, d)| !d.hidden);
         let (mut report, mut change) = if has_nodes {
-            self.insert_document_nodes(item, options)?
+            self.insert_document_nodes(item, options, None)?
         } else {
             (InsertReport::default(), DocChange::default())
         };
@@ -10145,12 +10145,57 @@ impl Document {
         Ok((report, change))
     }
 
+    /// Brings another document's whole world content into this one as ONE
+    /// thing placed at `pose`: File ▸ Import into the open model.
+    ///
+    /// [`Document::insert_document`]'s lossless graft, with three
+    /// differences:
+    /// - More than one top-level node, or any loose drawing, arrives in one
+    ///   new group named `name`; the group holds the drawing
+    ///   ([`Document::group_member_sketches`]), so no face or edge already
+    ///   in this document is drawn on. A lone node arrives as itself.
+    /// - A definition whose name and content ([`Document::content_print`])
+    ///   equal those of a live definition here is not copied: its
+    ///   placements place that one
+    ///   ([`InsertReport::definitions_reused`]). Definitions made by the
+    ///   same call are never merged with each other.
+    /// - No provenance is stamped, and no clipboard origin is followed.
+    ///
+    /// Materials are deduplicated by content as in every insert. One undo
+    /// step. An item with no world content adds what else it carries
+    /// (definitions, guides, tags) and reports no roots.
+    ///
+    /// A loose sketch `pose` cannot map (it would collapse under tolerance)
+    /// is left out and counted in [`InsertReport::world_sketches_skipped`].
+    /// The item's annotations are not carried
+    /// ([`InsertReport::annotations_skipped`]).
+    ///
+    /// # Errors
+    /// As [`Document::insert_document`] under [`DrawingInsert::Skip`].
+    pub fn insert_document_as_one(
+        &mut self,
+        item: &Document,
+        pose: &Transform,
+        name: &str,
+    ) -> Result<(InsertReport, DocChange), DocumentError> {
+        let options = InsertOptions {
+            pose: *pose,
+            provenance: None,
+            origin: None,
+            drawing: DrawingInsert::Skip,
+            hidden_objects: BTreeSet::new(),
+        };
+        self.insert_document_nodes(item, &options, Some(name))
+    }
+
     /// [`Document::insert_document`]'s nodes, guides, and tags, as one
-    /// import step; the item's world sketches are counted as skipped.
+    /// import step; the item's world sketches are counted as skipped. With
+    /// `as_one`, [`Document::insert_document_as_one`] under that name.
     fn insert_document_nodes(
         &mut self,
         item: &Document,
         options: &InsertOptions,
+        as_one: Option<&str>,
     ) -> Result<(InsertReport, DocChange), DocumentError> {
         info!(target: "kernel::op", op = "insert_document");
         self.refuse_during_component_session()?;
@@ -10174,6 +10219,9 @@ impl Document {
 
         let mut ctx = LibraryCopy::new(options.provenance.clone());
         ctx.origin = options.origin.clone();
+        if as_one.is_some() {
+            ctx.equal = Some(EqualDefinitions::of(self));
+        }
 
         // ── 1. Definitions: origin-link, provenance-reuse, or lossless copy
         // Slotmap (dense) order — deterministic for a loaded item. Copied
@@ -10194,14 +10242,56 @@ impl Document {
         }
 
         // ── 2. World tree, placed through the pose ────────────────────────
-        for root in item.top_level_nodes() {
-            let nid = library_copy_node(self, item, root, None, &options.pose, &mut ctx);
+        let roots = item.top_level_nodes();
+        let loose = match as_one {
+            Some(_) => item.carried_drawing(),
+            None => Vec::new(),
+        };
+        let gather = as_one
+            .filter(|_| roots.len() > 1 || !loose.is_empty())
+            .map(|name| {
+                let gid = self.insert_group_record(GroupRecord {
+                    members: Vec::new(),
+                    parent: None,
+                    owner_def: None,
+                    hidden: false,
+                    name: Some(name.to_string()),
+                    tags: Vec::new(),
+                    locked: false,
+                });
+                ctx.all_groups.push(gid);
+                gid
+            });
+        for root in roots {
+            let nid = library_copy_node(self, item, root, gather, &options.pose, &mut ctx);
             // Stamp the created root so "in this model" queries can count
             // every placement of this item, group-shaped items included.
             if let Some(prov) = options.provenance.clone() {
                 self.stamp_library_provenance(entity_ref_of_node(nid), &prov, None);
             }
             ctx.report.roots.push(nid);
+        }
+        let mut loose_left_out = 0;
+        if let Some(gid) = gather {
+            self.groups[gid].members = std::mem::take(&mut ctx.report.roots);
+            for &s in &loose {
+                let mut sk = item.sketches[s].clone();
+                if sk.apply_transform(&options.pose).is_err() {
+                    loose_left_out += 1;
+                    continue;
+                }
+                let new_s = self.insert_sketch_record(sk);
+                library_copy_entity_attrs(
+                    self,
+                    item,
+                    &EntityRef::Sketch(s),
+                    EntityRef::Sketch(new_s),
+                );
+                library_copy_sketch_tags(self, item, s, new_s);
+                self.group_sketches.insert(new_s, gid);
+                ctx.all_sketches.push(new_s);
+            }
+            ctx.report.roots.push(NodeId::Group(gid));
         }
 
         // ── 3. Construction guides, carried through the pose ──────────────
@@ -10268,13 +10358,16 @@ impl Document {
         // ── 5. v1-scope skips, counted honestly ───────────────────────────
         // Object-owned sketches travelled with their objects, group-held
         // ones with their groups.
-        ctx.report.world_sketches_skipped = item
-            .sketch_ids()
-            .into_iter()
-            .filter(|s| {
-                !item.object_sketches.contains_key(s) && !item.group_sketches.contains_key(s)
-            })
-            .count();
+        ctx.report.world_sketches_skipped = match as_one {
+            Some(_) => loose_left_out,
+            None => item
+                .sketch_ids()
+                .into_iter()
+                .filter(|s| {
+                    !item.object_sketches.contains_key(s) && !item.group_sketches.contains_key(s)
+                })
+                .count(),
+        };
         ctx.report.annotations_skipped = item.annotations.iter().filter(|(_, r)| !r.hidden).count();
 
         // ── 6. One undo step ──────────────────────────────────────────────
@@ -39301,6 +39394,10 @@ struct LibraryCopy {
     /// The same-document clipboard origin to link stamped definitions
     /// against ([`InsertOptions::origin`]; insert only).
     origin: Option<String>,
+    /// The definitions the destination held before the insert, to reuse
+    /// instead of copying an equal one ([`Document::insert_document_as_one`]
+    /// only).
+    equal: Option<EqualDefinitions>,
     report: InsertReport,
     all_objects: Vec<ObjectId>,
     all_components: Vec<ComponentId>,
@@ -39317,6 +39414,7 @@ impl LibraryCopy {
             def_map: BTreeMap::new(),
             provenance,
             origin: None,
+            equal: None,
             report: InsertReport::default(),
             all_objects: Vec::new(),
             all_components: Vec::new(),
@@ -39325,6 +39423,49 @@ impl LibraryCopy {
             all_sketches: Vec::new(),
             all_guides: Vec::new(),
         }
+    }
+}
+
+/// The live definitions of a document by name, and the comparisons already
+/// made against them: how [`Document::insert_document_as_one`] finds the
+/// definition an incoming one equals. Contents are compared only between
+/// definitions of one name and one member count, so a file of thousands of
+/// parts does not compare each with each.
+struct EqualDefinitions {
+    by_name: BTreeMap<(Option<String>, usize), Vec<ComponentId>>,
+    memo: library_link::EqualMemo,
+}
+
+impl EqualDefinitions {
+    fn of(doc: &Document) -> EqualDefinitions {
+        let mut by_name: BTreeMap<_, Vec<ComponentId>> = BTreeMap::new();
+        for (cid, def) in doc.components.iter().filter(|(_, d)| !d.hidden) {
+            by_name
+                .entry(EqualDefinitions::key(doc, def))
+                .or_default()
+                .push(cid);
+        }
+        EqualDefinitions {
+            by_name,
+            memo: library_link::EqualMemo::new(),
+        }
+    }
+
+    fn key(doc: &Document, def: &ComponentDef) -> (Option<String>, usize) {
+        let live = def.members.iter().filter(|&&m| !copy_skips(doc, m)).count();
+        (def.name.clone(), live)
+    }
+
+    /// The first definition of `dst` with the name and content of `src`'s
+    /// `cid`.
+    fn find(&mut self, dst: &Document, src: &Document, cid: ComponentId) -> Option<ComponentId> {
+        let same_name = self
+            .by_name
+            .get(&EqualDefinitions::key(src, &src.components[cid]))?;
+        same_name
+            .iter()
+            .copied()
+            .find(|&d| dst.content_equal_with(d, src, cid, &mut self.memo))
     }
 }
 
@@ -39686,6 +39827,11 @@ fn library_resolve_def(
             Some((src, cid)),
         )
     {
+        ctx.def_map.insert(cid, existing);
+        ctx.report.definitions_reused += 1;
+        return existing;
+    }
+    if let Some(existing) = ctx.equal.as_mut().and_then(|e| e.find(dst, src, cid)) {
         ctx.def_map.insert(cid, existing);
         ctx.report.definitions_reused += 1;
         return existing;

@@ -331,6 +331,20 @@ vi.mock('./io/libraryStore', async (importOriginal) => {
 // library/ghostBuilder — passthrough, except that a test can make the ghost
 // build throw a kernel refusal (the Library insert / paste preview paths).
 const ghostFailure = vi.hoisted(() => ({ message: '' }))
+// The worker's side of an import into a model that has content: an empty
+// report and no ghost, so the file is placed at once.
+vi.mock('./import/convertForImport', () => ({
+  convertForImport: vi.fn(async () => ({
+    bytes: new Uint8Array([1]),
+    report: null,
+    ghost: null,
+    bboxMin: [0, 0, 0],
+    bboxMax: [1, 1, 1],
+    empty: false,
+    scenes: 0,
+    sectionPlanes: 0,
+  })),
+}))
 vi.mock('./library/ghostBuilder', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./library/ghostBuilder')>()
   return {
@@ -1832,8 +1846,12 @@ describe('App — import seeds hidden tags and hidden node keys', () => {
   })
 
   it('File ▸ Import… seeds both hiddenTagPaths and hiddenKeys from the post-import registries', async () => {
-    // The import populates one hidden tag and one hidden (imported) group —
-    // both registries only reflect this *after* scene.import_skp runs.
+    // The import brings one hidden tag and one hidden group into a model
+    // that has content.
+    const insert = vi.fn(() => ({ rootKinds: [1], rootIds: ['9'] }))
+    Object.assign(mockScene, { insert_as_one: insert })
+    // The imported group is selected, and jsdom has no scrolling.
+    Element.prototype.scrollIntoView = vi.fn()
     mockScene.tag_meta_paths = () => ['Imported/HiddenLayer']
     mockScene.tag_meta_hidden = () => new Uint8Array([1])
     mockScene.user_hidden_kinds = () => new Uint8Array([1]) // 1 = group
@@ -1849,8 +1867,10 @@ describe('App — import seeds hidden tags and hidden node keys', () => {
     fireEvent.click(screen.getByRole('button', { name: /^file$/i }))
     fireEvent.mouseDown(menubar().getByText('Import…'))
 
+    const dialog = await screen.findByRole('dialog', { name: /import size/i })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^import$/i }))
     await waitFor(() => {
-      expect(mockScene.import_skp).toHaveBeenCalled()
+      expect(insert).toHaveBeenCalled()
     })
 
     // Hidden node: the group's eye toggle now reads "Show" (hidden).

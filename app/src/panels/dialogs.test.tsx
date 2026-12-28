@@ -3,7 +3,7 @@
  *
  * Covers: RecoveryDialog, ImportingOverlay, ImportReportDialog, the STL
  * solid-gating dialog StlExportDialog, the STL import units-chooser
- * StlUnitsDialog, and the "Open on Phone…" handoff dialog PhoneShareDialog.
+ * ImportSizeDialog, and the "Open on Phone…" handoff dialog PhoneShareDialog.
  * None of these touch WASM or three.js, so no mocks beyond callbacks are
  * needed — except PhoneShareDialog, which calls through
  * `@tauri-apps/api/core`'s `invoke` for everything it does against the
@@ -26,7 +26,7 @@ import { ImportingOverlay } from './ImportingOverlay'
 import { ImportReportDialog } from './ImportReportDialog'
 import { StlExportDialog } from './StlExportDialog'
 import { BANNED_RE, readableText } from '../health/bannedWords'
-import { StlUnitsDialog } from './StlUnitsDialog'
+import { ImportSizeDialog } from './ImportSizeDialog'
 import { ExportDialog } from './ExportDialog'
 import { RescaleConfirmDialog } from './RescaleConfirmDialog'
 import { PhoneShareDialog } from './PhoneShareDialog'
@@ -591,38 +591,38 @@ describe('StlExportDialog', () => {
 })
 
 // ---------------------------------------------------------------------------
-// StlUnitsDialog (STL import units-chooser — DESIGN §5/§7: default
+// ImportSizeDialog (STL import units-chooser — DESIGN §5/§7: default
 // selection is Millimeters, and the chosen unit_scale threads through to
 // onChoose exactly as import_stl expects)
 // ---------------------------------------------------------------------------
 
-describe('StlUnitsDialog', () => {
+describe('ImportSizeDialog', () => {
   beforeEach(() => {
     resetStlImportUnitForTest()
   })
 
   it('defaults to Millimeters', () => {
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
     const mm = screen.getByRole('radio', { name: /millimeters/i })
     expect(mm).toBeChecked()
   })
 
   it('shows the file name and the units prompt', () => {
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
     expect(screen.getByText(/bracket\.stl/)).toBeInTheDocument()
     expect(screen.getByText(/don.t record their units/i)).toBeInTheDocument()
   })
 
   it('calls onChoose with unit_scale 0.001 for the default Millimeters selection', () => {
     const onChoose = vi.fn()
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={onChoose} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={onChoose} onCancel={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /^import$/i }))
     expect(onChoose).toHaveBeenCalledWith(0.001, 'mm')
   })
 
   it('threads the chosen unit through to onChoose (Inches -> 0.0254)', () => {
     const onChoose = vi.fn()
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={onChoose} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={onChoose} onCancel={vi.fn()} />)
     fireEvent.click(screen.getByRole('radio', { name: /inches/i }))
     fireEvent.click(screen.getByRole('button', { name: /^import$/i }))
     expect(onChoose).toHaveBeenCalledWith(0.0254, 'in')
@@ -630,13 +630,13 @@ describe('StlUnitsDialog', () => {
 
   it('preselects the last choice made this session', () => {
     setLastStlImportUnit('m')
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
     expect(screen.getByRole('radio', { name: /^meters$/i })).toBeChecked()
   })
 
   it('calls onCancel when Cancel is clicked', () => {
     const onCancel = vi.fn()
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={onCancel} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={onCancel} />)
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
     expect(onCancel).toHaveBeenCalledOnce()
   })
@@ -644,19 +644,19 @@ describe('StlUnitsDialog', () => {
   it('calls onCancel — never onChoose — when Escape is pressed', () => {
     const onChoose = vi.fn()
     const onCancel = vi.fn()
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={onChoose} onCancel={onCancel} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={onChoose} onCancel={onCancel} />)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onChoose).not.toHaveBeenCalled()
   })
 
   it('stops Escape from bubbling to window (so it does not also fire the Viewport handler)', () => {
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
     expectEscapeStopsPropagationToWindow()
   })
 
   it('has the expected ARIA dialog role and label', () => {
-    render(<StlUnitsDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
+    render(<ImportSizeDialog fileName="bracket.stl" onChoose={vi.fn()} onCancel={vi.fn()} />)
     expect(screen.getByRole('dialog', { name: /stl import units/i })).toBeInTheDocument()
   })
 })

@@ -576,7 +576,8 @@ test('line 22 (import): a GLB written by export imports with its factors: Mirror
   const chooser = page.waitForEvent('filechooser')
   await clickMenu(page, 'File', /^Import…$/)
   await (await chooser).setFiles({ name: 'roundtrip.glb', mimeType: 'model/gltf-binary', buffer: original })
-  // The app reports the import in a modal; read it, then dismiss it.
+  // The size first, then the app reports the import in a modal; read it, then dismiss it.
+  await page.getByRole('dialog', { name: 'Import size' }).getByRole('button', { name: 'Import', exact: true }).click()
   await expect(page.getByText(/^Imported 3 objects\./)).toBeVisible()
   await page.getByRole('button', { name: 'OK', exact: true }).click()
 

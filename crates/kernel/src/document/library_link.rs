@@ -389,7 +389,7 @@ fn material_bytes(m: &Material) -> Vec<u8> {
 type DigestMemo = BTreeMap<ComponentId, [u8; 32]>;
 
 /// A memo of definition pairs already compared ([`Document::content_equal`]).
-type EqualMemo = BTreeMap<(ComponentId, ComponentId), bool>;
+pub(super) type EqualMemo = BTreeMap<(ComponentId, ComponentId), bool>;
 
 impl Document {
     // ------------------------------------------------------- content print
@@ -567,7 +567,20 @@ impl Document {
         other: &Document,
         other_def: ComponentId,
     ) -> bool {
-        self.content_equal_memo(def, other, other_def, &mut EqualMemo::new(), 0)
+        self.content_equal_with(def, other, other_def, &mut EqualMemo::new())
+    }
+
+    /// [`Document::content_equal`] over a memo the caller keeps: comparing
+    /// many definitions of the same two documents reads each nested pair
+    /// once. The compared definitions must not change while it is kept.
+    pub(super) fn content_equal_with(
+        &self,
+        def: ComponentId,
+        other: &Document,
+        other_def: ComponentId,
+        memo: &mut EqualMemo,
+    ) -> bool {
+        self.content_equal_memo(def, other, other_def, memo, 0)
     }
 
     fn content_equal_memo(

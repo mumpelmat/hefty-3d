@@ -278,16 +278,17 @@ export class TauriFileHost implements FileHost {
     return { name: basename(filePath), bytes: new Uint8Array(fileBuf) }
   }
 
-  async openForImport(): Promise<ImportPick | null> {
+  async openForImport(): Promise<OpenPick | null> {
     const { invoke } = await import('@tauri-apps/api/core')
     // The native picker grants sibling reads only when the picked file is
     // COLLADA, whose texture scan needs textures/-style subfolders.
     const filePath = await invoke<string | null>('pick_open_path', {
       filters: [
         {
-          name: t`Model files (COLLADA, SketchUp, glTF, STL)`,
-          extensions: ['dae', 'skp', 'glb', 'gltf', 'stl'],
+          name: t`Model files (Hefty, SketchUp, COLLADA, glTF, STL)`,
+          extensions: ['hew', 'dae', 'skp', 'glb', 'gltf', 'stl'],
         },
+        { name: t`Hefty model`, extensions: ['hew'] },
         { name: t`COLLADA model`, extensions: ['dae'] },
         { name: t`SketchUp Model`, extensions: ['skp'] },
         { name: t`glTF model`, extensions: ['glb', 'gltf'] },
@@ -297,8 +298,13 @@ export class TauriFileHost implements FileHost {
     })
     if (filePath === null) return null
 
+    if (await skpNeedsConvert(filePath)) {
+      return { kind: 'skp', name: basename(filePath), bytes: new Uint8Array(0), path: filePath, convert: true }
+    }
+
     const fileBuf = await invoke<ArrayBuffer>('read_file', { path: filePath })
     const fileBytes = new Uint8Array(fileBuf)
+    if (/\.hew$/i.test(filePath)) return { kind: 'hew', name: basename(filePath), bytes: fileBytes, handle: null }
     return resolveImportPickFromPath(filePath, fileBytes)
   }
 

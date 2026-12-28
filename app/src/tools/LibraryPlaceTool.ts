@@ -79,14 +79,18 @@ export interface LibraryPlacement {
   /** Item-space bounds (origin-marker scale + status). */
   bboxMin: V3
   bboxMax: V3
+  /** The point of the item that follows the pointer, in item coordinates:
+   *  its origin, unless the item lies far from it (an imported file can). */
+  anchor?: V3
   /**
-   * A linked paste: given the item→world affine the click resolved, place
-   * linked copies and report them (the tool then skips `insert_item`).
-   * Returns `null` when the copy can no longer link (a source was deleted
-   * while the ghost was up), and the tool places an independent copy as
-   * usual. Throws like the kernel on a refusal.
+   * What the click does instead of `insert_item`: given the item→world
+   * affine it resolved, place the thing and report it. A linked paste
+   * places linked copies, an import its file. Returns `null` when that is no
+   * longer possible (a linked paste's source was deleted while the ghost was
+   * up), and the tool places an independent copy as usual. Throws like the
+   * kernel on a refusal.
    */
-  linkedCommit?: (affine: Float64Array) => LibraryInsertResult | null
+  commit?: (affine: Float64Array) => LibraryInsertResult | null
 }
 
 export type OnPlaced = (result: LibraryInsertResult) => void
@@ -191,14 +195,15 @@ export class LibraryPlaceTool implements Tool {
     return lines
   }
 
-  /** The item→world affine that puts the item's origin at `point`, in the
-   *  item's `orientation`. */
+  /** The item→world affine that puts the item's origin (or `anchor`) at
+   *  `point`, in the item's `orientation`. */
   private _affineAt(point: V3): Float64Array {
     const m = this.placement.orientation ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+    const [x, y, z] = this.placement.anchor ?? [0, 0, 0]
     return new Float64Array([
-      m[0], m[1], m[2], point[0],
-      m[4], m[5], m[6], point[1],
-      m[8], m[9], m[10], point[2],
+      m[0], m[1], m[2], point[0] - (m[0] * x + m[1] * y + m[2] * z),
+      m[4], m[5], m[6], point[1] - (m[4] * x + m[5] * y + m[6] * z),
+      m[8], m[9], m[10], point[2] - (m[8] * x + m[9] * y + m[10] * z),
     ])
   }
 
@@ -229,9 +234,9 @@ export class LibraryPlaceTool implements Tool {
     const affine = this._affineAt(point)
     let result: LibraryInsertResult
     try {
-      const linked = this.placement.linkedCommit?.(affine) ?? null
-      if (linked !== null) {
-        result = linked
+      const done = this.placement.commit?.(affine) ?? null
+      if (done !== null) {
+        result = done
       } else {
         result = parseInsertResult(
           this.wasmScene.insert_item(

@@ -36,6 +36,10 @@ msgstr "· green"
 msgid "· red"
 msgstr "· red"
 
+#: src/App.tsx
+msgid "\"{fileName}\" holds nothing to import."
+msgstr "\"{fileName}\" holds nothing to import."
+
 #: src/plugins/errorCopy.ts
 msgid "\"{id}\" has no change waiting for review."
 msgstr "\"{id}\" has no change waiting for review."
@@ -209,6 +213,16 @@ msgstr "{0, plural, one {# part} other {# parts}}"
 msgid "{0, plural, one {# plugin installed} other {# plugins installed}}"
 msgstr "{0, plural, one {# plugin installed} other {# plugins installed}}"
 
+#. placeholder {0}: left.scenes
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# scene} other {# scenes}}"
+msgstr "{0, plural, one {# scene} other {# scenes}}"
+
+#. placeholder {0}: left.sectionPlanes
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# section plane} other {# section planes}}"
+msgstr "{0, plural, one {# section plane} other {# section planes}}"
+
 #. placeholder {0}: item.summary.objects
 #: src/library/libraryModel.ts
 msgid "{0, plural, one {# solid} other {# solids}}"
@@ -223,6 +237,11 @@ msgstr "{0, plural, one {# station} other {# stations}}"
 #: src/App.tsx
 msgid "{0, plural, one {# style} other {# styles}}: {names}"
 msgstr "{0, plural, one {# style} other {# styles}}: {names}"
+
+#. placeholder {0}: left.texts
+#: src/panels/ImportReportDialog.tsx
+msgid "{0, plural, one {# text or dimension} other {# texts and dimensions}}"
+msgstr "{0, plural, one {# text or dimension} other {# texts and dimensions}}"
 
 #. placeholder {0}: objects + shapes
 #: src/clipboard/drawingClipboard.ts
@@ -1461,7 +1480,7 @@ msgstr "{ttlMin} min TTL"
 msgid "{turned, plural, one {Reversed the faces of # surface.} other {Reversed the faces of # surfaces.}}"
 msgstr "{turned, plural, one {Reversed the faces of # surface.} other {Reversed the faces of # surfaces.}}"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "{unitLabel} (default)"
 msgstr "{unitLabel} (default)"
 
@@ -1961,6 +1980,10 @@ msgstr "Add {name}"
 msgid "Add a description — it shows on the phone."
 msgstr "Add a description — it shows on the phone."
 
+#: src/palette/registry.ts
+msgid "Add a Hefty, SketchUp, COLLADA, glTF, or STL model to this one."
+msgstr "Add a Hefty, SketchUp, COLLADA, glTF, or STL model to this one."
+
 #: src/settings/ControlsPane.tsx
 msgid "Add a shortcut"
 msgstr "Add a shortcut"
@@ -2373,6 +2396,14 @@ msgstr "Array along Path has no value to type right now."
 #: src/tools/RotateTool.ts
 #~ msgid "Array entry ended — the model changed since the copy"
 #~ msgstr "Array entry ended — the model changed since the copy"
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "As in the file"
+msgstr "As in the file"
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "As in the file ({unitName})"
+msgstr "As in the file ({unitName})"
 
 #: src/panels/StylesPanel.tsx
 msgid "As in the View menu"
@@ -2865,6 +2896,7 @@ msgstr "cancel"
 #: src/panels/ConfirmDialog.tsx
 #: src/panels/CutScopeStrip.tsx
 #: src/panels/ExportDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/SourceBrowser.tsx
@@ -2879,7 +2911,6 @@ msgstr "cancel"
 #: src/panels/ScenesPanel.tsx
 #: src/panels/SentReportsDialog.tsx
 #: src/panels/SourceUpdateReview.tsx
-#: src/panels/StlUnitsDialog.tsx
 #: src/panels/TextDialog.tsx
 #: src/panels/UnsavedChangesDialog.tsx
 #: src/plugins/AskSheet.tsx
@@ -3112,6 +3143,10 @@ msgstr "Check that your graphics drivers are installed and that hardware acceler
 #: src/settings/FoldersPane.tsx
 msgid "Check the Library for newer parts"
 msgstr "Check the Library for newer parts"
+
+#: src/panels/ImportSizeDialog.tsx
+msgid "Check the size. If it is wrong, choose the unit the file was drawn in."
+msgstr "Check the size. If it is wrong, choose the unit the file was drawn in."
 
 #: src/library/sourceModel.ts
 msgid "Checked {date}"
@@ -5846,6 +5881,10 @@ msgstr "Faster"
 msgid "feedback"
 msgstr "feedback"
 
+#: src/settings/stlImportUnit.ts
+msgid "Feet"
+msgstr "Feet"
+
 #: src/viewport/MeasurementBox.tsx
 msgid "Field of View"
 msgstr "Field of View"
@@ -7132,6 +7171,10 @@ msgstr "Hefty stopped while opening it."
 msgid "Hefty stopped while opening the file"
 msgstr "Hefty stopped while opening the file"
 
+#: src/import/convertForImport.ts
+msgid "Hefty stopped while reading the file. It may need more memory than Hefty can use."
+msgstr "Hefty stopped while reading the file. It may need more memory than Hefty can use."
+
 #: src/kernelErrors.ts
 msgid "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
 msgstr "Hefty tried to turn this dimension or label into a different kind of entity, which isn't allowed. If this keeps happening, use Report Bug."
@@ -7551,17 +7594,17 @@ msgstr "Imperial"
 msgid "import"
 msgstr "import"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "Import"
 msgstr "Import"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "Import “{fileName}”"
 msgstr "Import “{fileName}”"
 
 #: src/palette/registry.ts
-msgid "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
-msgstr "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
+#~ msgid "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
+#~ msgstr "Import a COLLADA (.dae), SketchUp (.skp), glTF, or STL model."
 
 #: src/panels/ImportReportDialog.tsx
 msgid "Import Complete"
@@ -7581,11 +7624,19 @@ msgstr "Import Image…"
 msgid "Import report"
 msgstr "Import report"
 
+#: src/panels/ImportSizeDialog.tsx
+msgid "Import size"
+msgstr "Import size"
+
 #: src/i18n/nativeMenu.ts
 #: src/palette/registry.ts
 #: src/panels/MenuBar.tsx
 msgid "Import…"
 msgstr "Import…"
+
+#: src/App.tsx
+msgid "Imported"
+msgstr "Imported"
 
 #: src/io/documentSession.ts
 msgid "Imported {quoted}"
@@ -7598,6 +7649,10 @@ msgstr "Imported files"
 #: src/health/healthCopy.ts
 msgid "Imported meshes often have points that miss each other by a hair, parts that touch at a single point, or small gaps. Mend repairs those. Click one to see what it will do."
 msgstr "Imported meshes often have points that miss each other by a hair, parts that touch at a single point, or small gaps. Mend repairs those. Click one to see what it will do."
+
+#: src/log/reportImports.ts
+msgid "Imported model"
+msgstr "Imported model"
 
 #: src/panels/ImportingOverlay.tsx
 msgid "Importing <0>“{fileName}”</0>…"
@@ -9257,8 +9312,13 @@ msgstr "Model file"
 
 #: src/io/tauriFileHost.ts
 #: src/io/webFileHost.ts
-msgid "Model files (COLLADA, SketchUp, glTF, STL)"
-msgstr "Model files (COLLADA, SketchUp, glTF, STL)"
+#~ msgid "Model files (COLLADA, SketchUp, glTF, STL)"
+#~ msgstr "Model files (COLLADA, SketchUp, glTF, STL)"
+
+#: src/io/tauriFileHost.ts
+#: src/io/webFileHost.ts
+msgid "Model files (Hefty, SketchUp, COLLADA, glTF, STL)"
+msgstr "Model files (Hefty, SketchUp, COLLADA, glTF, STL)"
 
 #: src/settings/FluentSettingsPage.tsx
 msgid "Model geometry is always stored in meters internally."
@@ -9960,6 +10020,10 @@ msgstr "Not checked yet"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Not closed"
 msgstr "Not closed"
+
+#: src/panels/ImportReportDialog.tsx
+msgid "Not imported: {list}. Open the file on its own to see them."
+msgstr "Not imported: {list}. Open the file on its own to see them."
 
 #: src/library/libraryUpdates.ts
 msgid "Not in the Library any more"
@@ -14279,11 +14343,11 @@ msgstr "STL (Binary)"
 msgid "STL binary (.stl)"
 msgstr "STL binary (.stl)"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "STL files don’t record their units. Import as:"
 msgstr "STL files don’t record their units. Import as:"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 msgid "STL import units"
 msgstr "STL import units"
 
@@ -17216,7 +17280,7 @@ msgstr "Union"
 msgid "unique component"
 msgstr "unique component"
 
-#: src/panels/StlUnitsDialog.tsx
+#: src/panels/ImportSizeDialog.tsx
 #: src/panels/WelcomeScreen.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx

@@ -320,7 +320,6 @@ describe('busy begins while the unsaved-changes dialog is up (D1)', () => {
   it.each([
     ['New', 'new'],
     ['Open', 'open'],
-    ['Import', 'import'],
   ] as const)("%s: Don't Save then stops with the notice", async (_name, id) => {
     probe.openAny = async () => hewPick()
     probe.openForImport = async () => stlPick()
@@ -393,10 +392,12 @@ describe('busy begins while the STL units dialog is up (D3)', () => {
   it.each([
     ['Import', 'import'],
     ['Open', 'open'],
-  ] as const)('%s: choosing units afterwards imports nothing and pulses', async (_name, id) => {
+    // Nothing is discarded, so no question comes before this one.
+    ['Import into a model with content', 'import', true],
+  ] as [string, string, boolean?][])('%s: choosing units afterwards imports nothing and pulses', async (_name, id, dirty = false) => {
     probe.openAny = async () => stlPick()
     probe.openForImport = async () => stlPick()
-    await mountApp()
+    await (dirty ? dirtyApp() : mountApp())
     act(() => probe.rail.onRunExtra(id))
     const dialog = await waitForDialog(/STL import units/i)
     await hold()

@@ -968,6 +968,14 @@ pub enum RecordedCall {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         origin: Option<String>,
     },
+    /// `insert_as_one(bytes, affine, name)` — File ▸ Import into the open
+    /// model: embeds the file as the `.hew` it was read into. Additive
+    /// variant, same posture as [`RecordedCall::InsertItem`].
+    InsertAsOne {
+        bytes: Vec<u8>,
+        affine: [f64; 12],
+        name: String,
+    },
     /// `insert_item_palette(bytes)` — a material item's Add-to-palette:
     /// embeds the item file. Additive variant, same posture as
     /// [`RecordedCall::InsertItem`].

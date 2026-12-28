@@ -1,3 +1,4 @@
+import { materialTile, revealMaterials } from './helpers/materials'
 import { test, expect, type Locator, type Page } from './helpers/test'
 import { requiresPreview } from './helpers/preview'
 import { raiseFormatVersion } from './helpers/raiseFormatVersion'
@@ -426,8 +427,8 @@ test('the dimension is drawn in the app unit; changing the unit with the viewer 
 test('a material item has no "View in 3D" in the pane or the menu', async ({ page }) => {
   // A saved material: a real swatch in the Materials tray, saved from its palette.
   await page.evaluate(() => window.__hew_test!.addMaterial('Oak', 180, 130, 70, 255))
-  await page.getByText('Materials', { exact: true }).first().click()
-  await page.getByTitle('Oak', { exact: true }).click()
+  await revealMaterials(page)
+  await materialTile(page, 'Oak').click()
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click()
   const prompt = page.getByRole('dialog', { name: 'Save to Library' })
   if (await prompt.isVisible().catch(() => false)) {

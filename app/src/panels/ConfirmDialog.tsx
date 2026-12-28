@@ -6,7 +6,7 @@
  * material used on N faces, a component definition with N instances) and
  * the Purge Unused preview.
  *
- * Escape cancels, same as RescaleConfirmDialog and StlUnitsDialog.
+ * Escape cancels, same as RescaleConfirmDialog and ImportSizeDialog.
  */
 
 import { useCallback, useLayoutEffect } from 'react'

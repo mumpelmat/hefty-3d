@@ -21,7 +21,7 @@ Before anything would discard unsaved work — closing the window or tab, openin
 
 ## SketchUp files
 
-A SketchUp `.skp` file opens as a document, not only as an import. File ▸ Open takes a `.skp` of any SketchUp version, from SketchUp 3 through 2027 (3 to 8, then 2013 to 2027), the same way it takes a `.hew`: the title shows `Model.skp`, the document starts clean, and Save writes the file back in the SketchUp version it was opened in. Open Recent, drag-and-drop, and the desktop app's Open With menu all work the same way. File ▸ Import… is separate and unchanged: it adds a SketchUp file's contents to the current document and does not bind the document to that file.
+A SketchUp `.skp` file opens as a document, not only as an import. File ▸ Open takes a `.skp` of any SketchUp version, from SketchUp 3 through 2027 (3 to 8, then 2013 to 2027), the same way it takes a `.hew`: the title shows `Model.skp`, the document starts clean, and Save writes the file back in the SketchUp version it was opened in. Open Recent, drag-and-drop, and the desktop app's Open With menu all work the same way. File ▸ Import… is separate: it adds a SketchUp file's contents to the current document and does not bind the document to that file.
 
 If Hew can read only part of a `.skp`, because the file was cut short or is damaged, it opens as a document with no file of its own. The open report says that Hew couldn't read all of it and won't save over the original, and Save asks where to put the document. The original file stays as it is. A fresh copy of the file, if you can get one, may open whole.
 
