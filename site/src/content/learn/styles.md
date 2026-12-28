@@ -32,7 +32,7 @@ Below the pictures are the settings of the style in use, one icon for each part.
 | **Watermarks** | Up to two pictures, such as a logo: where they are, how large, how strong, and whether they are in front of the model or behind it. |
 | **Section** | The color and width of the line where a section cuts the model, and a color that fills the cut faces. |
 
-**Reset** appears once you change a style that came with the app, and takes your changes back. Type in the name field to rename a style. **Duplicate** makes a copy to try something out. Undo does not cover styles, as it does not cover the camera.
+**Reset** appears once you change a style that came with the app, and takes your changes back. Type in the name field to rename a style. The buttons beside it duplicate the style to try something out, save it to the Library, and delete it. **`+`** beside the Library tab starts a new style in the plain look. A setting that has no effect as things stand, such as the edge color with edges off, is not shown. Undo does not cover styles, as it does not cover the camera.
 
 ## Standing in a picture
 

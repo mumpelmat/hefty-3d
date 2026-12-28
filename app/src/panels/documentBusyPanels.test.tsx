@@ -350,6 +350,7 @@ describe('document_busy: Material palette', () => {
       onSaveToLibrary: vi.fn(),
       onRenameMaterial: vi.fn(() => null),
       onDeleteMaterial: vi.fn(),
+      onDuplicateMaterial: vi.fn(() => null),
     }
     const utils = render(<MaterialPalette {...props} scene={fake(scene)} />)
     return { ...utils, scene, props }
@@ -357,8 +358,8 @@ describe('document_busy: Material palette', () => {
 
   it('swatches (they arm Paint) are aria-disabled; a click pulses and selects nothing', () => {
     const { props } = setup()
-    const pine = screen.getByTitle('Pine')
-    const plain = screen.getByTitle('Default (unpainted)')
+    const pine = screen.getByRole('button', { name: 'Pine' })
+    const plain = screen.getByRole('button', { name: 'Default (unpainted)' })
     hold()
     expectBlockedRow(pine)
     expectBlockedRow(plain)
@@ -367,20 +368,20 @@ describe('document_busy: Material palette', () => {
     expect(props.onSelectMaterial).not.toHaveBeenCalled()
   })
 
-  it('two quick clicks or a double-click open no rename editor', () => {
+  it('a double-click on a tile does not go to the name', () => {
     setup()
     hold()
-    const name = screen.getByText('Pine')
-    fireEvent.click(name)
-    fireEvent.click(name)
-    fireEvent.doubleClick(name)
-    expect(screen.queryByRole('textbox', { name: 'Rename material Pine' })).toBeNull()
+    const pine = screen.getByRole('button', { name: 'Pine' })
+    fireEvent.click(pine)
+    fireEvent.click(pine)
+    fireEvent.doubleClick(pine)
+    expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name of the material' }))
   })
 
-  it('Rename, Delete and Save to Library are disabled with the reason', () => {
+  it('Duplicate, Delete and Save to Library are disabled with the reason', () => {
     const { props } = setup()
     const buttons = [
-      screen.getByRole('button', { name: 'Rename material Oak' }),
+      screen.getByRole('button', { name: 'Duplicate material' }),
       screen.getByRole('button', { name: 'Delete material Oak' }),
       screen.getByRole('button', { name: 'Save to Library' }),
     ]
@@ -415,52 +416,22 @@ describe('document_busy: Material palette', () => {
     expect(props.onAlphaCommitted).not.toHaveBeenCalled()
   })
 
-  it('Add color: the typed name stays read-only, the button is disabled, Enter adds nothing', () => {
+  it('nothing new is made: "+" is disabled, and a picture that arrives late adds nothing', async () => {
     const { scene } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    const name = screen.getByPlaceholderText('Name…') as HTMLInputElement
-    fireEvent.change(name, { target: { value: 'Teal' } })
-    fireEvent.change(screen.getByLabelText('Choose color'), { target: { value: '#008080' } })
-    const add = screen.getByRole('button', { name: '+ Add color' })
+    const picture = screen.getByLabelText('Picture for a new material')
     hold()
-    expect(name.readOnly).toBe(true)
-    expect(name.value).toBe('Teal')
-    expectOff(add)
-    fireEvent.click(add)
-    fireEvent.keyDown(name, { key: 'Enter' })
-    expect(scene.add_material).not.toHaveBeenCalled()
-    release()
-    expect(name.readOnly).toBe(false)
-    fireEvent.click(add)
-    expect(scene.add_material).toHaveBeenCalledWith('Teal', 0, 128, 128, 255)
-  })
-
-  it('Add texture: typed fields stay read-only and the button is disabled', async () => {
-    const { scene } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Add texture' }))
-    const name = screen.getByPlaceholderText('Name…') as HTMLInputElement
-    const width = screen.getByRole('textbox', { name: 'Texture width' }) as HTMLInputElement
-    const height = screen.getByRole('textbox', { name: 'Texture height' }) as HTMLInputElement
-    fireEvent.change(name, { target: { value: 'Brick' } })
-    fireEvent.change(width, { target: { value: '2' } })
+    expectOff(screen.getByRole('button', { name: 'New material' }))
     const file = new File([new Uint8Array([1])], 'brick.png', { type: 'image/png' })
-    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } })
-    const add = screen.getByRole('button', { name: '+ Add texture' })
-    hold()
-    for (const field of [name, width, height]) expect(field.readOnly).toBe(true)
-    expect(name.value).toBe('Brick')
-    expect(width.value).toBe('2')
-    expectOff(add)
     await act(async () => {
-      fireEvent.click(add)
+      fireEvent.change(picture, { target: { files: [file] } })
     })
+    expect(scene.add_material).not.toHaveBeenCalled()
     expect(scene.add_texture_material).not.toHaveBeenCalled()
   })
 
   it('an open rename keeps its text in a read-only field, commits nothing, and commits after', () => {
     const { props } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Rename material Oak' }))
-    const input = screen.getByRole('textbox', { name: 'Rename material Oak' }) as HTMLInputElement
+    const input = screen.getByRole('textbox', { name: 'Name of the material' }) as HTMLInputElement
     fireEvent.change(input, { target: { value: 'Ash' } })
     hold()
     expect(input.readOnly).toBe(true)

@@ -1351,13 +1351,17 @@ below.
   is the Paint tool's Shift-click, and `hew.library.save {material}` /
   `hew.library.insert` save a material to the Library and add it back to
   the palette
-- A searchable material palette, with the add-color and add-texture panels
-  collapsed until needed
+- The Materials and Styles sections share one layout
+  (`panels/collectionParts.tsx`): a sparse overview of tiles named by their
+  tooltips, with a "+" for a new entry, and the chosen entry's editor on a
+  surface of its own, showing only settings that have an effect. A material
+  can be duplicated with everything it carries (`materials/duplicateMaterial.ts`)
 - Rename and delete a palette material from the Materials panel; deleting
   one that is used asks first, and can put another material in its place
-  everywhere in the same undo step (`MaterialDeleteDialog.tsx`)
-- Edit a palette material in place (the ⚙ on its row, or the panel's
-  "Edit" section for the selected swatch): its color, or for a texture the
+  everywhere in the same undo step (`MaterialDeleteDialog.tsx`); Purge
+  Unused clears out whatever nothing references
+- Edit a palette material in place (the section's "Edit" box, for the
+  selected swatch): its color, or for a texture the
   Colorize tint (white shows the image as it is), a new or replaced image,
   removing the image, and the real-world tile size with its proportions
   kept; each one undo step (`Document::set_material_color` /

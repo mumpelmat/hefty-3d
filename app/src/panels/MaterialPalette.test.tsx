@@ -154,16 +154,11 @@ describe('material presets: the row (D21)', () => {
 })
 
 describe('material presets: availability (D23, D33)', () => {
-  it('are disabled with the sliders tooltip when the Default swatch is selected', () => {
-    const h = setup({ selected: MATERIAL_SENTINEL })
-    expect(metallic().disabled).toBe(true)
-    for (const name of NAMES) {
-      const button = preset(name)
-      expect(button).toBeDisabled()
-      expect(button.getAttribute('title')).toBe(metallic().getAttribute('title'))
-      fireEvent.click(button)
-    }
-    expect(h.scene.set_material_look).not.toHaveBeenCalled()
+  it('are not there for the Default swatch, which has nothing to set', () => {
+    setup({ selected: MATERIAL_SENTINEL })
+    for (const name of NAMES) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.queryAllByRole('slider')).toEqual([])
+    expect(screen.getByText(/Default has nothing to set/)).toBeInTheDocument()
   })
 
   it('are disabled with the busy reason while a plugin holds the document', () => {

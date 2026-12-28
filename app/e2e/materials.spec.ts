@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { defaultTile, materialTile, newColor } from './helpers/materials'
 
 /**
  * Materials pane wiring — the cross-layer behavior a component test can't reach
@@ -31,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 
 test('selecting a material activates the Paint tool; no Fill button remains', async ({ page }) => {
   // Reveal the Materials tray if collapsed.
-  const defaultSwatch = page.getByTitle('Default (unpainted)', { exact: true })
+  const defaultSwatch = defaultTile(page)
   if (!(await defaultSwatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }
@@ -49,7 +50,7 @@ test('selecting a material activates the Paint tool; no Fill button remains', as
 /** Reveals the Materials tray if it's collapsed (same toggle the first test
  *  uses), so every test below can rely on the swatches being visible. */
 async function revealMaterialsTray(page: import('@playwright/test').Page): Promise<void> {
-  const defaultSwatch = page.getByTitle('Default (unpainted)', { exact: true })
+  const defaultSwatch = defaultTile(page)
   if (!(await defaultSwatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }
@@ -58,54 +59,78 @@ async function revealMaterialsTray(page: import('@playwright/test').Page): Promi
 
 test('filtering the materials list narrows by name, keeps the Default row, and clears back', async ({ page }) => {
   await revealMaterialsTray(page)
-  const defaultSwatch = page.getByTitle('Default (unpainted)', { exact: true })
+  const defaultSwatch = defaultTile(page)
 
-  // Add two colors through the Add-color flow so there is something to filter.
-  await page.getByRole('button', { name: 'Add color', exact: true }).click()
-  await page.getByLabel('Choose color').fill('#ff0000')
-  await page.getByPlaceholder('Name…').first().fill('Red Paint')
-  await page.getByRole('button', { name: '+ Add color' }).click()
+  // Two colors through the "+", so there is something to filter.
+  await newColor(page, 'Red Paint', '#ff0000')
+  await newColor(page, 'Sky Blue', '#0000ff')
 
-  await page.getByLabel('Choose color').fill('#0000ff')
-  await page.getByPlaceholder('Name…').first().fill('Sky Blue')
-  await page.getByRole('button', { name: '+ Add color' }).click()
-
-  await expect(page.getByTitle('Red Paint', { exact: true })).toBeVisible()
-  await expect(page.getByTitle('Sky Blue', { exact: true })).toBeVisible()
+  await expect(materialTile(page, 'Red Paint')).toBeVisible()
+  await expect(materialTile(page, 'Sky Blue')).toBeVisible()
 
   const filterInput = page.getByLabel('Filter materials')
   await filterInput.fill('blue')
-  await expect(page.getByTitle('Sky Blue', { exact: true })).toBeVisible()
-  await expect(page.getByTitle('Red Paint', { exact: true })).toHaveCount(0)
+  await expect(materialTile(page, 'Sky Blue')).toBeVisible()
+  await expect(materialTile(page, 'Red Paint')).toHaveCount(0)
   await expect(defaultSwatch).toBeVisible()
 
   await filterInput.fill('nonexistent material name')
   await expect(page.getByText('No materials match')).toBeVisible()
 
   await page.getByRole('button', { name: 'Clear filter' }).click()
-  await expect(page.getByTitle('Red Paint', { exact: true })).toBeVisible()
-  await expect(page.getByTitle('Sky Blue', { exact: true })).toBeVisible()
+  await expect(materialTile(page, 'Red Paint')).toBeVisible()
+  await expect(materialTile(page, 'Sky Blue')).toBeVisible()
 })
 
-test('Add color sub-pane starts collapsed and requires a chosen color before it can be added', async ({ page }) => {
+test('a new color is one tile that can be named and colored; adding it does not take the Paint tool', async ({ page }) => {
   await revealMaterialsTray(page)
-
-  const colorHeader = page.getByRole('button', { name: 'Add color', exact: true })
-  await expect(colorHeader).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('button', { name: '+ Add color' })).toHaveCount(0)
-
-  await colorHeader.click()
-  await expect(colorHeader).toHaveAttribute('aria-expanded', 'true')
-  const addButton = page.getByRole('button', { name: '+ Add color' })
-  await expect(addButton).toBeVisible()
-  await expect(addButton).toBeDisabled()
-
-  await page.getByLabel('Choose color').fill('#33cc99')
-  await expect(addButton).toBeEnabled()
-  await page.getByPlaceholder('Name…').first().fill('Fresh Mint')
-  await addButton.click()
-  await expect(page.getByTitle('Fresh Mint', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'New material' }).click()
+  await page.getByRole('menuitem', { name: 'New color' }).click()
+  await expect(materialTile(page, 'Color 1')).toHaveAttribute('aria-pressed', 'true')
+  const field = page.getByRole('textbox', { name: 'Name of the material' })
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Fresh Mint')
+  await page.keyboard.press('Enter')
+  await page.getByLabel('Color for Fresh Mint').fill('#33cc99')
+  await expect(materialTile(page, 'Fresh Mint')).toHaveCSS('background-color', 'rgb(51, 204, 153)')
+  await expect(page.getByText(/with the current material/i)).toHaveCount(0)
 })
+
+/** A copy has everything the original has, its picture and tile included, and
+ *  is a material of its own from then on. */
+test('Duplicate copies the picture, the tile and the surface, and leaves the original alone', async ({ page }) => {
+  await revealMaterialsTray(page)
+  await page.getByLabel('Picture for a new material').setInputFiles({ name: 'plank.png', mimeType: 'image/png', buffer: await twoByOne(page) })
+  await expect(materialTile(page, 'plank')).toBeVisible()
+  await expect(page.getByLabel('Tile height')).toHaveValue('0.5')
+  await page.getByLabel('Tile width').fill('3')
+  await page.getByLabel('Tile width').press('Enter')
+  await page.getByRole('group', { name: 'Presets' }).getByRole('button', { name: 'Water', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Duplicate material' }).click()
+  await expect(materialTile(page, 'plank copy')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Tile width')).toHaveValue('3')
+  await expect(page.getByLabel('Tile height')).toHaveValue('1.5')
+  await expect(page.getByLabel('Opacity for plank copy')).toHaveValue('178')
+  await expect(page.getByLabel('Metallic for plank copy')).toHaveValue('50')
+
+  await page.getByRole('group', { name: 'Presets' }).getByRole('button', { name: 'Matte', exact: true }).click()
+  await materialTile(page, 'plank').click()
+  await expect(page.getByLabel('Opacity for plank', { exact: true })).toHaveValue('178')
+  await expect(page.getByLabel('Tile width')).toHaveValue('3')
+})
+
+/** A picture twice as wide as high. */
+async function twoByOne(page: import('@playwright/test').Page): Promise<Buffer> {
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 8
+    c.height = 4
+    c.getContext('2d')!.fillRect(0, 0, 4, 4)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  return Buffer.from(b64, 'base64')
+}
 
 test('Alt-click samples a face\'s material and makes it current (palette follows)', async ({ page }) => {
   await page.evaluate(() => {
@@ -129,7 +154,7 @@ test('Alt-click samples a face\'s material and makes it current (palette follows
   await revealMaterialsTray(page)
   // Pick Blue as current (activates Paint), so the eyedropper's "makes it
   // current" is a REAL change, not a no-op that happened to already match.
-  await page.getByTitle('Blue', { exact: true }).click()
+  await materialTile(page, 'Blue').click()
   await expect(page.getByLabel('Opacity for Blue')).toBeVisible()
 
   const canvas = await page.locator('canvas').first().boundingBox()
@@ -172,14 +197,14 @@ test('Alt-click samples a face\'s material and makes it current (palette follows
 test('losing window focus while Alt is held clears the stuck eyedropper status', async ({ page }) => {
   // Root cause of this test's flake reputation: NOT a timing race — the
   // palette never had a material named "Blue" to click in the first place,
-  // so `page.getByTitle('Blue', { exact: true }).click()` below deterministically hung on
+  // so `materialTile(page, 'Blue').click()` below deterministically hung on
   // an element that would never appear, until the fixed 30s Playwright
   // test timeout killed it. Every other test in this file adds its own
   // fixture material(s) before referencing them; this one was missing that
   // setup line entirely.
   await page.evaluate(() => window.__hew_test!.addMaterial('Blue', 30, 30, 220, 255))
   await revealMaterialsTray(page)
-  await page.getByTitle('Blue', { exact: true }).click()
+  await materialTile(page, 'Blue').click()
   await expect(page.getByLabel('Opacity for Blue')).toBeVisible()
   await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()
 
@@ -203,20 +228,20 @@ test('losing window focus while Alt is held clears the stuck eyedropper status',
 test('double-click renames a material in place, undoably', async ({ page }) => {
   await revealMaterialsTray(page)
   await page.evaluate(() => window.__hew_test!.addMaterial('Oak', 180, 140, 90, 255))
-  await expect(page.getByTitle('Oak', { exact: true })).toBeVisible()
+  await expect(materialTile(page, 'Oak')).toBeVisible()
 
-  await page.getByText('Oak', { exact: true }).dblclick()
-  const input = page.getByRole('textbox', { name: 'Rename material Oak' })
-  await expect(input).toBeVisible()
+  await materialTile(page, 'Oak').dblclick()
+  const input = page.getByRole('textbox', { name: 'Name of the material' })
+  await expect(input).toBeFocused()
   await input.fill('Walnut')
   await input.press('Enter')
-  await expect(page.getByTitle('Walnut', { exact: true })).toBeVisible()
-  await expect(page.getByTitle('Oak', { exact: true })).toHaveCount(0)
+  await expect(materialTile(page, 'Walnut')).toBeVisible()
+  await expect(materialTile(page, 'Oak')).toHaveCount(0)
 
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('ControlOrMeta+z')
-  await expect(page.getByTitle('Oak', { exact: true })).toBeVisible()
-  await expect(page.getByTitle('Walnut', { exact: true })).toHaveCount(0)
+  await expect(materialTile(page, 'Oak')).toBeVisible()
+  await expect(materialTile(page, 'Walnut')).toHaveCount(0)
 })
 
 /** Deleting an unused material removes it with no confirmation; deleting one
@@ -237,6 +262,7 @@ test('deleting a used material confirms, then unpaints every face it painted', a
   )
 
   await revealMaterialsTray(page)
+  await materialTile(page, 'Red').click()
   await page.getByRole('button', { name: 'Delete material Red' }).click()
 
   // Used on 1 face — a confirmation names it, nothing deleted yet.
@@ -262,7 +288,7 @@ test('deleting a used material confirms, then unpaints every face it painted', a
 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTitle('Red', { exact: true })).toHaveCount(0)
+  await expect(materialTile(page, 'Red')).toHaveCount(0)
   const after = await page.evaluate(
     ({ box, face }) => window.__hew_test!.getFaceMaterial(box, face),
     { box: boxId, face: topFace!.face },
@@ -283,7 +309,7 @@ test('deleting a used material confirms, then unpaints every face it painted', a
 
   // One undo restores the material AND its paint.
   await page.evaluate(() => window.__hew_test!.undo())
-  await expect(page.getByTitle('Red', { exact: true })).toBeVisible()
+  await expect(materialTile(page, 'Red')).toBeVisible()
   const restored = await page.evaluate(
     ({ box, face }) => window.__hew_test!.getFaceMaterial(box, face),
     { box: boxId, face: topFace!.face },
@@ -293,15 +319,13 @@ test('deleting a used material confirms, then unpaints every face it painted', a
 
 test('deleting an unused material removes it immediately, with no confirmation', async ({ page }) => {
   await revealMaterialsTray(page)
-  // Named "Spare", not "Unused" — the panel's own Purge Unused button's
-  // title text contains the word "unused" and would make a plain
-  // getByTitle('Unused', { exact: true }) ambiguous.
   await page.evaluate(() => window.__hew_test!.addMaterial('Spare', 10, 20, 30, 255))
-  await expect(page.getByTitle('Spare', { exact: true })).toBeVisible()
+  await expect(materialTile(page, 'Spare')).toBeVisible()
 
+  await materialTile(page, 'Spare').click()
   await page.getByRole('button', { name: 'Delete material Spare' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTitle('Spare', { exact: true })).toHaveCount(0)
+  await expect(materialTile(page, 'Spare')).toHaveCount(0)
 })
 
 test('Shift-click replaces every matching assignment document-wide; one undo restores it all', async ({ page }) => {
@@ -334,7 +358,7 @@ test('Shift-click replaces every matching assignment document-wide; one undo res
   expect(topB.object).toBe(boxB)
 
   await revealMaterialsTray(page)
-  await page.getByTitle('Blue', { exact: true }).click()
+  await materialTile(page, 'Blue').click()
   await expect(page.getByLabel('Opacity for Blue')).toBeVisible()
 
   // Shift-click box B's (unpainted) top face: fills every genuinely-unpainted
@@ -424,7 +448,7 @@ test('Ctrl/Cmd+Shift-click replaces only the clicked object; one undo restores i
       { box: boxB, face: topB.face, red: redId },
     )
 
-    await page.getByTitle('Blue', { exact: true }).click()
+    await materialTile(page, 'Blue').click()
     await expect(page.getByLabel('Opacity for Blue')).toBeVisible()
 
     const aScreen = await page.evaluate(

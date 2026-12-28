@@ -1124,6 +1124,14 @@ msgstr "{objects, plural, zero {إزالة الأوجه التي لا مساحة
 msgid "{objects, plural, one {Showing # object} other {Showing # objects}}"
 msgstr "{objects, plural, zero {عرض # كائنات} one {عرض # كائن} two {عرض كائنين} few {عرض # كائنات} many {عرض # كائنًا} other {عرض # كائن}}"
 
+#: src/panels/MaterialPalette.tsx
+msgid "{of} copy"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "{of} copy {n}"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "{ok, plural, one {Added thickness to # object.} other {Added thickness to # objects.}}"
 msgstr "{ok, plural, zero {أضيفت سماكة إلى # كائنات.} one {أضيفت سماكة إلى # كائن.} two {أضيفت سماكة إلى كائنين.} few {أضيفت سماكة إلى # كائنات.} many {أضيفت سماكة إلى # كائنًا.} other {أضيفت سماكة إلى # كائن.}}"
@@ -1482,12 +1490,12 @@ msgid "↑ ↓ navigate · ↵ run · esc close"
 msgstr "↑ ↓ تنقل · ↵ تشغيل · esc إغلاق"
 
 #: src/panels/MaterialPalette.tsx
-msgid "+ Add color"
-msgstr "+ إضافة لون"
+#~ msgid "+ Add color"
+#~ msgstr "+ إضافة لون"
 
 #: src/panels/MaterialPalette.tsx
-msgid "+ Add texture"
-msgstr "+ إضافة خامة"
+#~ msgid "+ Add texture"
+#~ msgstr "+ إضافة خامة"
 
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "+ keyword"
@@ -1954,8 +1962,8 @@ msgstr ""
 #~ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Add color"
-msgstr "إضافة لون"
+#~ msgid "Add color"
+#~ msgstr "إضافة لون"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Add image"
@@ -1989,8 +1997,8 @@ msgid "Add tag to all selected"
 msgstr "إضافة وسم إلى جميع المحددات"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Add texture"
-msgstr "إضافة نسيج"
+#~ msgid "Add texture"
+#~ msgstr "إضافة نسيج"
 
 #: src/health/healthCopy.ts
 #: src/i18n/historyLabels.ts
@@ -3103,20 +3111,20 @@ msgid "Choose a style to change its colors, lines, and background."
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose an image file first."
-msgstr "اختر ملف صورة أولا."
+#~ msgid "Choose an image file first."
+#~ msgstr "اختر ملف صورة أولا."
 
 #: src/health/healthCopy.ts
 msgid "Choose at least one step."
 msgstr "اختر خطوة واحدة على الأقل."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose color"
-msgstr "اختيار لون"
+#~ msgid "Choose color"
+#~ msgstr "اختيار لون"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose color…"
-msgstr "اختيار لون…"
+#~ msgid "Choose color…"
+#~ msgstr "اختيار لون…"
 
 #: src/plugins/DevRequestNotice.tsx
 msgid "Choose Folder…"
@@ -3810,6 +3818,10 @@ msgstr "لون"
 
 #: src/panels/StylesPanel.tsx
 msgid "Color"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "Color {n}"
 msgstr ""
 
 #: src/styles/builtinStyles.ts
@@ -4574,7 +4586,6 @@ msgstr ""
 msgid "Declined: {summary}"
 msgstr ""
 
-#: src/panels/MaterialPalette.tsx
 #: src/panels/ScenesPanel.tsx
 msgid "Default"
 msgstr "افتراضي"
@@ -4582,6 +4593,10 @@ msgstr "افتراضي"
 #: src/panels/MaterialPalette.tsx
 msgid "Default (unpainted)"
 msgstr "افتراضي (بدون طلاء)"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Default has nothing to set. Choose a material to edit it."
+msgstr ""
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Definition Name"
@@ -4731,6 +4746,10 @@ msgstr "حذف مادة"
 msgid "Delete material {name}"
 msgstr "حذف المادة {name}"
 
+#: src/panels/MaterialPalette.tsx
+#~ msgid "Delete material {selectedName}"
+#~ msgstr ""
+
 #: src/App.tsx
 msgid "Delete material failed: {reason}"
 msgstr "تعذر حذف المادة: {reason}"
@@ -4778,6 +4797,10 @@ msgstr "حذف التحديد الحالي."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "احذف الأوجه التي لا مساحة لها. قد تمنع الكائن من الاندماج مع غيره"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Delete this material"
+msgstr ""
 
 #: src/panels/ScenesPanel.tsx
 msgid "Delete this Scene"
@@ -5295,6 +5318,10 @@ msgstr "تكرار"
 msgid "Duplicate"
 msgstr ""
 
+#: src/panels/MaterialPalette.tsx
+msgid "Duplicate material"
+msgstr ""
+
 #: src/settings/ViewPane.tsx
 msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
 msgstr ""
@@ -5339,6 +5366,7 @@ msgstr "الحواف فقط"
 
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
+#: src/panels/collectionParts.tsx
 #: src/panels/dockLogic.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
@@ -5348,8 +5376,8 @@ msgid "Edit"
 msgstr "تحرير"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Edit — {selectedName}"
-msgstr ""
+#~ msgid "Edit — {selectedName}"
+#~ msgstr ""
 
 #: src/i18n/historyLabels.ts
 msgid "Edit {what}"
@@ -5372,8 +5400,8 @@ msgid "Edit material"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Edit material {name}"
-msgstr ""
+#~ msgid "Edit material {name}"
+#~ msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -6397,6 +6425,10 @@ msgstr "أتريد الرجوع إلى {version}؟"
 msgid "Go back to {version}? It will be able to:"
 msgstr "أتريد الرجوع إلى {version}؟ سيكون بإمكانها:"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Go back to a plain color"
+msgstr ""
+
 #: src/health/healthCopy.ts
 msgid "Go step by step"
 msgstr "سيرًا خطوة بخطوة"
@@ -6598,7 +6630,6 @@ msgctxt "cut list"
 msgid "H"
 msgstr "H"
 
-#. Abbreviation for height, label beside the texture height field
 #. Abbreviation for height, label beside the texture height field
 #: src/panels/MaterialPalette.tsx
 msgid "H:"
@@ -8071,6 +8102,10 @@ msgstr "أبقِ السطح المنعّم للكائنات المنعّمة ا�
 msgid "Keep the tile's proportions"
 msgstr ""
 
+#: src/panels/MaterialPalette.tsx
+msgid "Keep this material for other models"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Keep this style for other models"
 msgstr ""
@@ -8687,6 +8722,10 @@ msgstr ""
 msgid "Main file"
 msgstr "الملف الرئيسي"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Make a copy of this material"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Make a copy of this style in the model"
 msgstr ""
@@ -8859,6 +8898,10 @@ msgid "Materials added from the Library"
 msgstr "مواد مضافة من المكتبة"
 
 #: src/panels/MaterialPalette.tsx
+msgid "Materials in this model"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
 msgid "Matte"
 msgstr "مطفي"
 
@@ -9016,8 +9059,8 @@ msgid "Metallic"
 msgstr "معدني"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Metallic (select a material swatch first)"
-msgstr "معدني (حدد عيّنة مادة أولاً)"
+#~ msgid "Metallic (select a material swatch first)"
+#~ msgstr "معدني (حدد عيّنة مادة أولاً)"
 
 #: src/kernelErrors.ts
 msgid "Metallic and roughness must each be between 0 and 100%."
@@ -9369,13 +9412,17 @@ msgstr "مضلّع n"
 msgid "Name"
 msgstr "الاسم"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Name of the material"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Name of the style"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Name…"
-msgstr "الاسم…"
+#~ msgid "Name…"
+#~ msgstr "الاسم…"
 
 #: src/palette/registry.ts
 msgid "named view"
@@ -9472,9 +9519,21 @@ msgstr "اسم المجموعة الجديدة"
 msgid "New collection path"
 msgstr "مسار المجموعة الجديدة"
 
+#: src/panels/MaterialPalette.tsx
+msgid "New color"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "New from a picture…"
+msgstr ""
+
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "New keyword"
 msgstr "كلمة مفتاحية جديدة"
+
+#: src/panels/MaterialPalette.tsx
+msgid "New material"
+msgstr ""
 
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
@@ -9483,6 +9542,10 @@ msgstr "الجديد منذ {fromVersion}"
 #: src/i18n/dialogText.ts
 msgid "New since v{version}:"
 msgstr "الجديد منذ v{version}:"
+
+#: src/panels/StylesPanel.tsx
+msgid "New style"
+msgstr ""
 
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "New tag for all selected"
@@ -10357,8 +10420,8 @@ msgstr "العتامة"
 #~ msgstr "العتامة — {selectedName}"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Opacity (select a material swatch first)"
-msgstr "العتامة (حدد عينة مادة أولًا)"
+#~ msgid "Opacity (select a material swatch first)"
+#~ msgstr "العتامة (حدد عينة مادة أولًا)"
 
 #: src/library/libraryModel.ts
 msgid "opacity {percent}%"
@@ -11026,6 +11089,10 @@ msgstr ""
 msgid "Picture empty"
 msgstr ""
 
+#: src/panels/MaterialPalette.tsx
+msgid "Picture for a new material"
+msgstr ""
+
 #: src/io/webFileHost.ts
 msgid "Pictures (PNG, JPEG)"
 msgstr "الصور (PNG، JPEG)"
@@ -11517,6 +11584,10 @@ msgstr "الدفع إلى هذا الحد سيقلص الجدار المنحني
 msgid "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
 msgstr "دفع هذا الشكل سيترك شريحة متصلة بالمجسّم المصمت على امتداد حوافها فقط. ادفع الشكل الصغير المجاور له أيضًا، أو امسح الخط الفاصل بينهما."
 
+#: src/panels/MaterialPalette.tsx
+msgid "Put another picture in its place"
+msgstr ""
+
 #: src/panels/PhoneShareDialog.tsx
 msgid "QR code to open this model on your phone"
 msgstr "رمز QR لفتح هذا النموذج على هاتفك"
@@ -11812,8 +11883,8 @@ msgid "Reflection"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Reflection (select a material swatch first)"
-msgstr ""
+#~ msgid "Reflection (select a material swatch first)"
+#~ msgstr ""
 
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
@@ -12045,8 +12116,8 @@ msgid "Rename material"
 msgstr "إعادة تسمية مادة"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Rename material {name}"
-msgstr "إعادة تسمية المادة {name}"
+#~ msgid "Rename material {name}"
+#~ msgstr "إعادة تسمية المادة {name}"
 
 #: src/i18n/historyLabels.ts
 msgid "Rename section plane"
@@ -13068,8 +13139,8 @@ msgid "Select a drawn open line or arc first, then save it as a profile."
 msgstr "حدد خطًا أو قوسًا مفتوحًا مرسومًا أولاً، ثم احفظه كمقطع."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Select a material swatch to adjust its opacity"
-msgstr "حدد عينة مادة لضبط شفافيتها"
+#~ msgid "Select a material swatch to adjust its opacity"
+#~ msgstr "حدد عينة مادة لضبط شفافيتها"
 
 #: src/plugins/PluginsSide.tsx
 msgid "Select a plugin to see what it can do."
@@ -13284,6 +13355,10 @@ msgstr ""
 msgid "Set geo-location"
 msgstr "تعيين الموقع الجغرافي"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Set opacity, metallic and reflection to this look"
+msgstr ""
+
 #: src/App.tsx
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -13383,6 +13458,10 @@ msgstr "إظهار 200 أخرى"
 
 #: src/panels/StylesPanel.tsx
 msgid "Show a ground"
+msgstr ""
+
+#: src/panels/MaterialPalette.tsx
+msgid "Show a picture on this material"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
@@ -13566,8 +13645,8 @@ msgid "Show tags"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "Show the materials saved in your Library"
-msgstr ""
+#~ msgid "Show the materials saved in your Library"
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Show the version, the project Hefty is based on and where its source is."
@@ -14138,6 +14217,10 @@ msgstr "النمط"
 msgid "Style (built-in)"
 msgstr ""
 
+#: src/panels/StylesPanel.tsx
+msgid "Style {n}"
+msgstr ""
+
 #: src/App.tsx
 #: src/i18n/nativeMenu.ts
 #: src/panels/LibraryDialog.tsx
@@ -14428,16 +14511,16 @@ msgid "texture"
 msgstr "خامة"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Texture height"
-msgstr "ارتفاع الخامة"
+#~ msgid "Texture height"
+#~ msgstr "ارتفاع الخامة"
 
 #: src/log/reportImports.ts
 msgid "Texture image"
 msgstr "صورة خامة"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Texture width"
-msgstr "عرض الخامة"
+#~ msgid "Texture width"
+#~ msgstr "عرض الخامة"
 
 #: src/kernelErrorCopy/shapeCommon.ts
 msgid "That amount is out of range."
@@ -17402,7 +17485,6 @@ msgid "W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fas
 msgstr "W S للأمام/للخلف · A D للتحرك جانبياً · E Q للأعلى/للأسفل · عجلة الماوس للسرعة · Shift للسرعة العالية"
 
 #. Abbreviation for width, label beside the texture width field
-#. Abbreviation for width, label beside the texture width field
 #: src/panels/MaterialPalette.tsx
 msgid "W:"
 msgstr "العرض:"
@@ -17680,8 +17762,8 @@ msgid "Workshop drawing"
 msgstr ""
 
 #: src/panels/MaterialPalette.tsx
-msgid "World size must be positive numbers."
-msgstr "يجب أن يكون حجم العالم أرقاماً موجبة."
+#~ msgid "World size must be positive numbers."
+#~ msgstr "يجب أن يكون حجم العالم أرقاماً موجبة."
 
 #: src/palette/curveEntries.ts
 msgid "wrap"

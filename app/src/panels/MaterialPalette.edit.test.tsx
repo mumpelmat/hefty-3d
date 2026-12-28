@@ -3,8 +3,7 @@
  * The Materials palette's edit pane: a swatch's colour (or the Colorize tint
  * of a textured one), its image, and its tile size, each one undo step
  * through `set_material_color` / `set_material_texture` /
- * `clear_material_texture`; the ⚙ row button that opens it; and the
- * "From Library…" entry.
+ * `clear_material_texture`; its name; a copy of it; and the "+" menu.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -65,13 +64,11 @@ function renderPalette(scene: ReturnType<typeof makeScene>, over: Partial<Parame
     onDocumentChanged: vi.fn(),
     onAlphaCommitted: vi.fn(),
     onLookChanged: vi.fn(),
-    onFocusMaterial: vi.fn(),
     ...over,
   }
   render(<MaterialPalette {...props} />)
   return props
 }
-const openPane = () => fireEvent.click(screen.getByRole('button', { name: /^Edit — / }))
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
@@ -87,20 +84,31 @@ describe('imageFormatOf', () => {
 })
 
 describe('the edit pane', () => {
-  it('is not offered for the Default swatch, nor without onLookChanged', () => {
+  const pane = () => document.querySelector('[data-material-edit-pane]')
+
+  it('is not there for the Default swatch, nor without onLookChanged', () => {
     const scene = makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] } })
     renderPalette(scene, { currentMaterialId: MATERIAL_SENTINEL })
-    expect(screen.queryByRole('button', { name: /^Edit — / })).toBeNull()
+    expect(pane()).toBeNull()
     cleanup()
     renderPalette(scene, { onLookChanged: undefined })
-    expect(screen.queryByRole('button', { name: /^Edit — / })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Edit material Red' })).toBeNull()
+    expect(pane()).toBeNull()
+    cleanup()
+    renderPalette(scene)
+    expect(pane()).not.toBeNull()
+  })
+
+  it('shows only what this material has: a color no tile size and no Colorize', () => {
+    renderPalette(makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] } }))
+    expect(screen.queryByLabelText('Tile width')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Colorize' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove image' })).toBeNull()
+    expect(screen.getByLabelText('Color for Red')).toBeInTheDocument()
   })
 
   it('commits a colour when the picker closes, once, and tells the viewport', () => {
     const scene = makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] } })
     const props = renderPalette(scene)
-    openPane()
     const well = screen.getByLabelText('Color for Red') as HTMLInputElement
     expect(well.value).toBe('#c80000')
     fireEvent.input(well, { target: { value: '#00ff00' } })
@@ -111,20 +119,17 @@ describe('the edit pane', () => {
     expect(props.onLookChanged).toHaveBeenCalledTimes(1)
   })
 
-  it('a colour material can take a first image at the typed tile size', async () => {
+  it('a color takes a first picture 1 m wide, in the proportions of the picture', async () => {
     const scene = makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] } })
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 200, height: 100, close: () => {} }))
     renderPalette(scene)
-    openPane()
-    fireEvent.change(screen.getByLabelText('Tile width'), { target: { value: '600mm' } })
-    fireEvent.change(screen.getByLabelText('Tile height'), { target: { value: '0.3' } })
     const file = new File(['x'], 'tile.jpg', { type: 'image/jpeg' })
     file.arrayBuffer = async () => JPEG.slice().buffer
     fireEvent.change(screen.getByLabelText('Add image'), { target: { files: [file] } })
     await waitFor(() => expect(scene.set_material_texture).toHaveBeenCalledTimes(1))
+    vi.unstubAllGlobals()
     const [id, bytes, format, w, h] = scene.set_material_texture.mock.calls[0]
-    expect([id, Array.from(bytes as Uint8Array), format]).toEqual([7n, Array.from(JPEG), 1])
-    expect(w).toBeCloseTo(0.6)
-    expect(h).toBeCloseTo(0.3)
+    expect([id, Array.from(bytes as Uint8Array), format, w, h]).toEqual([7n, Array.from(JPEG), 1, 1, 0.5])
   })
 
   describe('for a textured material', () => {
@@ -135,7 +140,6 @@ describe('the edit pane', () => {
     it('hides the tint until Colorize is on, and turning it off sends white', () => {
       const scene = makeScene(wood())
       renderPalette(scene)
-      openPane()
       const colorize = screen.getByRole('checkbox', { name: 'Colorize' })
       expect(colorize).not.toBeChecked()
       expect(screen.queryByLabelText('Tint for Wood')).toBeNull()
@@ -146,7 +150,6 @@ describe('the edit pane', () => {
 
       const tinted = makeScene(wood([120, 60, 30]))
       renderPalette(tinted)
-      openPane()
       const on = screen.getByRole('checkbox', { name: 'Colorize' })
       expect(on).toBeChecked()
       fireEvent.click(on)
@@ -156,7 +159,6 @@ describe('the edit pane', () => {
     it('resizes the tile with its own image, keeping proportions by default', () => {
       const scene = makeScene(wood())
       renderPalette(scene)
-      openPane()
       const width = screen.getByLabelText('Tile width') as HTMLInputElement
       const height = screen.getByLabelText('Tile height') as HTMLInputElement
       expect([width.value, height.value]).toEqual(['2', '1'])
@@ -171,7 +173,6 @@ describe('the edit pane', () => {
     it('turns a tile side that is not a length red and never sends it', () => {
       const scene = makeScene(wood())
       renderPalette(scene)
-      openPane()
       const width = screen.getByLabelText('Tile width')
       for (const bad of ['0', '-1', 'abc']) {
         fireEvent.change(width, { target: { value: bad } })
@@ -186,7 +187,6 @@ describe('the edit pane', () => {
     it('replaces the image at the same tile size, and removes it', async () => {
       const scene = makeScene(wood())
       const props = renderPalette(scene)
-      openPane()
       const file = new File(['x'], 'new.jpg', { type: 'image/jpeg' })
       file.arrayBuffer = async () => JPEG.slice().buffer
       fireEvent.change(screen.getByLabelText('Replace image'), { target: { files: [file] } })
@@ -203,7 +203,6 @@ describe('the edit pane', () => {
         throw new Error('UnknownMaterial: no such material')
       })
       const props = renderPalette(scene)
-      openPane()
       fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
       expect(props.onLookChanged).not.toHaveBeenCalled()
       expect(document.querySelector('[data-material-edit-pane]')?.textContent).toMatch(/material/i)
@@ -211,20 +210,74 @@ describe('the edit pane', () => {
   })
 })
 
-describe('from the list', () => {
-  it('the ⚙ button makes the material current without the Paint tool and opens its pane', () => {
-    const scene = makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] }, '8': { name: 'Blue', rgb: [0, 0, 200] } })
-    const props = renderPalette(scene)
-    fireEvent.click(screen.getByRole('button', { name: 'Edit material Blue' }))
-    expect(props.onFocusMaterial).toHaveBeenCalledWith(8n)
+describe('the name', () => {
+  const looks = { '7': { name: 'Red', rgb: [200, 0, 0] as [number, number, number] } }
+  const field = () => screen.getByRole('textbox', { name: 'Name of the material' }) as HTMLInputElement
+
+  it('is renamed with Enter; Escape leaves it', () => {
+    const onRenameMaterial = vi.fn(() => null)
+    renderPalette(makeScene(looks), { onRenameMaterial })
+    fireEvent.change(field(), { target: { value: 'Rust' } })
+    fireEvent.keyDown(field(), { key: 'Escape' })
+    expect(field().value).toBe('Red')
+    fireEvent.change(field(), { target: { value: ' Rust ' } })
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    expect(onRenameMaterial).toHaveBeenCalledTimes(1)
+    expect(onRenameMaterial).toHaveBeenCalledWith(7n, 'Rust')
+  })
+
+  it('keeps a refused name to be put right, and says why', () => {
+    renderPalette(makeScene(looks), { onRenameMaterial: () => 'That name is too long.' })
+    fireEvent.change(field(), { target: { value: 'Rust' } })
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    expect(field().value).toBe('Rust')
+    expect(screen.getByRole('alert')).toHaveTextContent('That name is too long.')
+  })
+
+  it('takes the focus after a double-click on a tile, not after a click', () => {
+    renderPalette(makeScene(looks), { onRenameMaterial: () => null })
+    const tile = screen.getByRole('button', { name: 'Red' })
+    fireEvent.click(tile)
+    expect(document.activeElement).not.toBe(field())
+    fireEvent.doubleClick(tile)
+    expect(document.activeElement).toBe(field())
+  })
+})
+
+describe('making materials', () => {
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'New material' }))
+
+  it('a copy is asked for under a free name, and becomes the current one', () => {
+    const onDuplicateMaterial = vi.fn(() => 9n)
+    const props = renderPalette(makeScene({ '7': { name: 'Red', rgb: [200, 0, 0] }, '8': { name: 'Red copy', rgb: [200, 0, 0] } }), { onDuplicateMaterial })
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate material' }))
+    expect(onDuplicateMaterial).toHaveBeenCalledWith(7n, 'Red copy 2')
+    expect(props.onMaterialCreated).toHaveBeenCalledWith(9n)
     expect(props.onSelectMaterial).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: /^Edit — / })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('"From Library…" opens the Library on its Materials row', () => {
     const onOpenLibraryMaterials = vi.fn()
     renderPalette(makeScene({}), { currentMaterialId: MATERIAL_SENTINEL, onOpenLibraryMaterials })
-    fireEvent.click(screen.getByRole('button', { name: 'From Library…' }))
+    open()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'From Library…' }))
     expect(onOpenLibraryMaterials).toHaveBeenCalledTimes(1)
+  })
+
+  it('the menu goes with Escape and gives the focus back', () => {
+    renderPalette(makeScene({}), { currentMaterialId: MATERIAL_SENTINEL })
+    open()
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'New color' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New material' }))
+  })
+
+  it('every button and tile says what it is when the pointer rests on it', () => {
+    renderPalette(makeScene({ '7': { name: 'Wood', rgb: [255, 255, 255], texture: { w: 2, h: 1, bytes: PNG } } }), {
+      onDuplicateMaterial: vi.fn(), onDeleteMaterial: vi.fn(), onRenameMaterial: () => null, onSaveToLibrary: vi.fn(),
+    })
+    const silent = screen.getAllByRole('button').filter((b) => !b.dataset.tip)
+    expect(silent.map((b) => b.outerHTML.slice(0, 80))).toEqual([])
   })
 })

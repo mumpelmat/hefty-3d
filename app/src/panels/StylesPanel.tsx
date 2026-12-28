@@ -2,9 +2,10 @@
  * StylesPanel — the Styles section of the tray: how the model is drawn.
  *
  * On top the choice, as pictures: the styles in this model, or the Library's
- * (the ones that come with the app and your own). A click shows one; a
- * Library style is copied into the model by that. Below, the active style in
- * six tabs. Every change shows at once.
+ * (the ones that come with the app and your own), and a "+" for a new one. A
+ * click shows one; a Library style is copied into the model by that. Below,
+ * on a surface of its own, the active style in seven tabs. Every change shows
+ * at once, and a setting that has no effect as things stand is not there.
  *
  * All state and every write is `styles/useStyles.ts`; the panel draws it.
  */
@@ -31,12 +32,12 @@ import {
   type StyleSettings,
   type Watermark,
 } from '../styles/styleSettings'
+import { copyName } from '../materials/copyName'
 import { BUILTIN_STYLES, STYLE_GROUPS, builtinSettings, type BuiltinStyle } from '../styles/builtinStyles'
 import { styleThumbnail } from '../styles/styleThumbnails'
 import type { StyleEntry, StylesController } from '../styles/useStyles'
 import type { PictureSource } from '../viewport/styleView'
 import type { LibraryStyleRow } from '../styles/libraryStyles'
-import { isComposingKey } from '../input/keyboard'
 import { InlineIcon } from './InlineIcon'
 import fillSvg from '@material-symbols/svg-400/outlined/format_color_fill.svg?raw'
 import lineStyleSvg from '@material-symbols/svg-400/outlined/line_weight.svg?raw'
@@ -45,6 +46,11 @@ import landscapeSvg from '@material-symbols/svg-400/outlined/landscape.svg?raw'
 import watermarkSvg from '@material-symbols/svg-400/outlined/branding_watermark.svg?raw'
 import { useBusyReason } from './busyReason'
 import { tipProps } from './QuickTips'
+import { AddButton, EditSection, IconButton, NameField } from './collectionParts'
+import copySvg from '@material-symbols/svg-400/outlined/content_copy.svg?raw'
+import deleteSvg from '@material-symbols/svg-400/outlined/delete.svg?raw'
+import saveSvg from '@material-symbols/svg-400/outlined/library_add.svg?raw'
+import resetSvg from '@material-symbols/svg-400/outlined/restart_alt.svg?raw'
 import { DARK_AXIS_COLORS, LIGHT_AXIS_COLORS } from '../viewport/axisColors'
 
 export interface StylesPanelProps {
@@ -120,16 +126,16 @@ function Row({ label, children }: { label: string; children: (id: string) => Rea
   )
 }
 
-function Check({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', fontSize: '11px', opacity: disabled === true ? 0.5 : 1 }}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} style={{ margin: 0 }} />
+    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', fontSize: '11px' }}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ margin: 0 }} />
       {label}
     </label>
   )
 }
 
-function Color({ label, value, disabled, onChange }: { label: string; value: Hex; disabled?: boolean; onChange: (c: Hex) => void }) {
+function Color({ label, value, onChange }: { label: string; value: Hex; onChange: (c: Hex) => void }) {
   return (
     <Row label={label}>
       {(id) => (
@@ -137,17 +143,17 @@ function Color({ label, value, disabled, onChange }: { label: string; value: Hex
           id={id}
           type="color"
           value={value}
-          disabled={disabled}
+         
           onChange={(e) => onChange(e.target.value as Hex)}
-          style={{ flex: 1, height: '20px', padding: 0, border: '1px solid var(--border-strong, #555)', borderRadius: '3px', cursor: 'pointer', opacity: disabled === true ? 0.4 : 1 }}
+          style={{ flex: 1, height: '20px', padding: 0, border: '1px solid var(--border-strong, #555)', borderRadius: '3px', cursor: 'pointer' }}
         />
       )}
     </Row>
   )
 }
 
-function Slider({ label, value, min, max, step, show, disabled, onChange }: {
-  label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; disabled?: boolean; onChange: (v: number) => void
+function Slider({ label, value, min, max, step, show, onChange }: {
+  label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onChange: (v: number) => void
 }) {
   return (
     <Row label={label}>
@@ -160,10 +166,10 @@ function Slider({ label, value, min, max, step, show, disabled, onChange }: {
             max={max}
             step={step}
             value={value}
-            disabled={disabled}
+           
             aria-valuetext={show(value)}
             onChange={(e) => onChange(Number(e.target.value))}
-            style={{ flex: 1, minWidth: 0, margin: 0, opacity: disabled === true ? 0.4 : 1 }}
+            style={{ flex: 1, minWidth: 0, margin: 0 }}
           />
           <span style={{ width: '38px', textAlign: 'end', color: FAINT, fontSize: '10px' }}>{show(value)}</span>
         </>
@@ -172,14 +178,14 @@ function Slider({ label, value, min, max, step, show, disabled, onChange }: {
   )
 }
 
-function Choice<T extends string>({ label, value, options, labels, disabled, onChange }: {
-  label: string; value: T; options: readonly T[]; labels: Record<T, MessageDescriptor>; disabled?: boolean; onChange: (v: T) => void
+function Choice<T extends string>({ label, value, options, labels, onChange }: {
+  label: string; value: T; options: readonly T[]; labels: Record<T, MessageDescriptor>; onChange: (v: T) => void
 }) {
   const { i18n } = useLingui()
   return (
     <Row label={label}>
       {(id) => (
-        <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as T)} style={{ ...FIELD, flex: 1 }}>
+        <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)} style={{ ...FIELD, flex: 1 }}>
           {options.map((o) => <option key={o} value={o}>{i18n._(labels[o])}</option>)}
         </select>
       )}
@@ -265,7 +271,7 @@ function Tile({ name, style, active, pictures, onClick, title }: {
   )
 }
 
-const GRID: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '4px' }
+const GRID: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(62px, 1fr))', gap: '3px' }
 
 // ------------------------------------------------------------------ the panel
 
@@ -275,12 +281,12 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
   const [source, setSource] = useState<'model' | 'library'>(styles.entries.length > 0 ? 'model' : 'library')
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('faces')
-  const [renaming, setRenaming] = useState<string | null>(null)
+  const [nameFocus, setNameFocus] = useState(0)
+  const nameFocused = useRef(0)
   const [pictureError, setPictureError] = useState(false)
   const { active } = styles
   const s = active?.settings ?? null
   useEffect(() => {
-    setRenaming(null)
     setPictureError(false)
   }, [active?.id])
 
@@ -311,7 +317,8 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
       data-styles-panel
       style={{ border: 'none', margin: 0, padding: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}
     >
-      <div role="tablist" aria-label={t`Which styles`} style={{ display: 'flex', gap: '4px' }}>
+      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+      <div role="tablist" aria-label={t`Which styles`} style={{ display: 'flex', gap: '4px', flex: 1, minWidth: 0 }}>
         {([['model', t`In this model`], ['library', t`Library`]] as const).map(([id, label]) => (
           <button
             key={id}
@@ -320,11 +327,24 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
             aria-selected={source === id}
             {...tipProps(id === 'model' ? t`The styles this file holds` : t`The styles that come with Hefty, and your own`)}
             onClick={() => setSource(id)}
-            style={{ ...BUTTON, flex: 1, ...(source === id ? { background: 'var(--accent-tint-18)', color: 'var(--accent-text-strong)', borderColor: 'var(--accent-border)' } : {}) }}
+            style={{ ...BUTTON, flex: 1, ...(source === id ? { background: 'var(--accent-tint-18)', color: 'var(--accent-text-strong)', border: '1px solid var(--accent-border)' } : {}) }}
           >
             {label}
           </button>
         ))}
+      </div>
+        <AddButton
+          label={t`New style`}
+          busyReason={busyReason}
+          choices={[{
+            label: t`New style`,
+            run: () => {
+              styles.create(copyName('', new Set(styles.entries.map((e) => e.name)), (_, n) => t`Style ${n}`))
+              setSource('model')
+              setNameFocus((n) => n + 1)
+            },
+          }]}
+        />
       </div>
 
       {source === 'model' ? (
@@ -369,36 +389,43 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
       )}
 
       {active === null || s === null ? (
-        <div style={{ color: FAINT, padding: '2px 0' }}><Trans>Choose a style to change its colors, lines, and background.</Trans></div>
+        <EditSection name={<span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}><Trans>Choose a style to change its colors, lines, and background.</Trans></span>} />
       ) : (
-        <>
-          <div style={{ borderTop: '1px solid var(--border-hairline, #444)' }} />
-          <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-            <input
-              value={renaming ?? active.name}
-              aria-label={t`Name of the style`}
-              onChange={(e) => setRenaming(e.target.value)}
-              onBlur={() => {
-                if (renaming !== null) styles.rename(active.id, renaming)
-                setRenaming(null)
+        <EditSection
+          name={
+            <NameField
+              key={active.id}
+              label={t`Name of the style`}
+              value={active.name}
+              onCommit={(name) => {
+                styles.rename(active.id, name)
+                return true
               }}
-              onKeyDown={(e) => {
-                if (isComposingKey(e)) return
-                if (e.key === 'Enter') e.currentTarget.blur()
-                if (e.key === 'Escape') setRenaming(null)
-              }}
-              style={{ ...FIELD, flex: 1, padding: '3px 6px' }}
+              focusKey={nameFocus}
+              focusedKey={nameFocused}
             />
-            {styles.changed && <button type="button" style={BUTTON} {...tipProps(t`Undo your changes to this style`)} onClick={styles.reset}><Trans>Reset</Trans></button>}
-          </div>
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Make a copy of this style in the model`)} onClick={() => styles.duplicate(active.id)}><Trans>Duplicate</Trans></button>
-            <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Remove this style from the model`)} onClick={() => styles.remove(active.id)}><Trans>Delete</Trans></button>
-            {onSaveToLibrary !== undefined && (
-              <button type="button" style={{ ...BUTTON, flex: '1 0 auto' }} {...tipProps(t`Keep this style for other models`)} onClick={() => { styles.flush(); onSaveToLibrary(active) }}><Trans>Save to Library</Trans></button>
-            )}
-          </div>
-
+          }
+          actions={
+            <>
+              {styles.changed && <IconButton icon={resetSvg} label={t`Reset`} tip={t`Undo your changes to this style`} busyReason={busyReason} onClick={styles.reset} />}
+              <IconButton
+                icon={copySvg}
+                label={t`Duplicate`}
+                tip={t`Make a copy of this style in the model`}
+                busyReason={busyReason}
+                onClick={() => {
+                  styles.duplicate(active.id)
+                  setSource('model')
+                  setNameFocus((n) => n + 1)
+                }}
+              />
+              {onSaveToLibrary !== undefined && (
+                <IconButton icon={saveSvg} label={t`Save to Library`} tip={t`Keep this style for other models`} busyReason={busyReason} onClick={() => { styles.flush(); onSaveToLibrary(active) }} />
+              )}
+              <IconButton icon={deleteSvg} label={t`Delete`} tip={t`Remove this style from the model`} busyReason={busyReason} onClick={() => styles.remove(active.id)} />
+            </>
+          }
+        >
           <div role="tablist" aria-label={t`Parts of the style`} style={{ display: 'flex', gap: '2px' }}>
             {TABS.map((x) => (
               <button
@@ -440,7 +467,7 @@ export function StylesPanel({ styles, library, onTakeLibraryStyle, onSaveToLibra
             {tab === 'section' && <SectionTab s={s} set={set} />}
             {pictureError && <div role="alert" style={{ color: 'var(--scene-delete-text)' }}><Trans>This file is no picture Hefty can read. Choose a PNG or JPEG.</Trans></div>}
           </div>
-        </>
+        </EditSection>
       )}
     </fieldset>
   )
@@ -506,11 +533,11 @@ function EdgesTab({ s, set }: TabProps) {
   return (
     <>
       <Check label={t`Show edges`} checked={s.edges.show} onChange={(show) => edges({ show })} />
-      <Slider label={t`Width`} value={s.edges.width} min={0.5} max={8} step={0.5} show={px} disabled={!s.edges.show} onChange={(width) => edges({ width })} />
+      {s.edges.show && <Slider label={t`Width`} value={s.edges.width} min={0.5} max={8} step={0.5} show={px} onChange={(width) => edges({ width })} />}
       <Slider label={t`Outline`} value={s.edges.outline} min={0} max={12} step={0.5} show={px} onChange={(outline) => edges({ outline })} />
-      <Color label={t`Color`} value={s.edges.color} disabled={none} onChange={(color) => edges({ color })} />
-      <Check label={t`Edges along an axis take its color`} checked={s.edges.byAxis} disabled={!s.edges.show} onChange={(byAxis) => edges({ byAxis })} />
-      <Choice label={t`Stroke`} value={s.edges.stroke} options={STROKES} labels={STROKE_LABEL} disabled={none} onChange={(stroke) => edges({ stroke })} />
+      {!none && <Color label={t`Color`} value={s.edges.color} onChange={(color) => edges({ color })} />}
+      {s.edges.show && <Check label={t`Edges along an axis take its color`} checked={s.edges.byAxis} onChange={(byAxis) => edges({ byAxis })} />}
+      {!none && <Choice label={t`Stroke`} value={s.edges.stroke} options={STROKES} labels={STROKE_LABEL} onChange={(stroke) => edges({ stroke })} />}
     </>
   )
 }

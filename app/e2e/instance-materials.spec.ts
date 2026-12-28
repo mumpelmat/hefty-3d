@@ -5,6 +5,7 @@ import {
   type CameraParams,
   type Mat4,
 } from './helpers/projectWorldToScreen'
+import { materialTile } from './helpers/materials'
 
 /**
  * Painting component placements (docs/agents/PLUGINS.md "Materials"): one
@@ -93,7 +94,7 @@ test('paint one placement, then a member face inside another', async ({ page }) 
   })
 
   // ---- 1. The real Paint tool at the top level paints the placement.
-  const swatch = page.getByTitle('Instance Red', { exact: true })
+  const swatch = materialTile(page, 'Instance Red')
   if (!(await swatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }
@@ -179,7 +180,7 @@ test('a plain click on a selected placement paints the whole selection in one un
     return { first: instance, second, third, box, red }
   })
 
-  const swatch = page.getByTitle('Fill Red', { exact: true })
+  const swatch = materialTile(page, 'Fill Red')
   if (!(await swatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }

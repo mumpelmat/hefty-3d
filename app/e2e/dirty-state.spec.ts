@@ -1,6 +1,7 @@
 import { test, expect, type Page } from './helpers/test'
 import { outlinerEditingChips } from './helpers/outliner'
 import { isMac } from './helpers/platform'
+import { revealMaterials, newColor } from './helpers/materials'
 
 /**
  * Lane C — dirty-state E2E (docs/design/v1.1-cycle.md): the derived
@@ -171,33 +172,21 @@ async function openSavedDocument(page: Page): Promise<void> {
   await expect(page).toHaveTitle(/^Untitled — Hefty$/)
 }
 
-async function revealMaterialsTray(page: Page): Promise<void> {
-  const defaultSwatch = page.getByTitle('Default (unpainted)')
-  if (!(await defaultSwatch.isVisible().catch(() => false))) {
-    await page.getByText('Materials', { exact: true }).first().click()
-  }
-  await expect(defaultSwatch).toBeVisible()
-}
-
 async function addColorFromPalette(page: Page, name: string): Promise<void> {
-  await revealMaterialsTray(page)
-  await page.getByRole('button', { name: 'Add color', exact: true }).click()
-  await page.getByPlaceholder('Name…').first().fill(name)
-  await page.locator('input[type="color"]').first().fill('#aa3366')
-  await page.getByRole('button', { name: '+ Add color' }).click()
+  await revealMaterials(page)
+  await newColor(page, name, '#aa3366')
 }
 
-test('the palette\'s "Add color" dirties a saved document', async ({ page }) => {
+test('the palette\'s "New color" dirties a saved document', async ({ page }) => {
   await openSavedDocument(page)
   await addColorFromPalette(page, 'Plum')
   await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })
 
-test('the palette\'s "Add texture" dirties a saved document', async ({ page }) => {
+test('the palette\'s "New from a picture" dirties a saved document', async ({ page }) => {
   await openSavedDocument(page)
-  await revealMaterialsTray(page)
-  await page.getByRole('button', { name: 'Add texture', exact: true }).click()
-  await page.locator('input[type="file"][accept*="image/png"]').setInputFiles({
+  await revealMaterials(page)
+  await page.getByLabel('Picture for a new material').setInputFiles({
     name: 'tile.png',
     mimeType: 'image/png',
     buffer: Buffer.from(
@@ -205,7 +194,6 @@ test('the palette\'s "Add texture" dirties a saved document', async ({ page }) =
       'base64',
     ),
   })
-  await page.getByRole('button', { name: '+ Add texture' }).click()
   await expect(page).toHaveTitle(/^• Untitled — Hefty$/)
 })
 

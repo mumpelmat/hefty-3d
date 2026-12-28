@@ -1,5 +1,6 @@
 import { watchNotices } from './helpers/evidence'
 import { test, expect, type Page } from './helpers/test'
+import { materialTile } from './helpers/materials'
 
 /**
  * Linked-copy notices: a rename, a paint or a shape edit that lands on more
@@ -160,7 +161,7 @@ async function material(page: Page, name = 'Notice Red', rgb: Vec3 = [220, 40, 4
 
 /** Arm the Paint tool with a material from the palette. */
 async function paintWith(page: Page, name = 'Notice Red'): Promise<void> {
-  const swatch = page.getByTitle(name, { exact: true })
+  const swatch = materialTile(page, name)
   if (!(await swatch.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Materials', exact: true }).click()
   await swatch.click()
   await expect(page.getByText(/(Click a face to paint it|Click something to paint all of it) with the current material/i)).toBeVisible()

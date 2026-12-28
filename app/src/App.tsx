@@ -117,6 +117,7 @@ import { createSelectionWriter } from './selectionWriter'
 import { install as installConsoleCapture, restore as restoreConsoleCapture } from './log/consoleCapture'
 import { MATERIAL_SENTINEL } from './tools/PaintTool'
 import { inHistoryBracket } from './tools/transformSelection'
+import { duplicateMaterial } from './materials/duplicateMaterial'
 import { EDIT_CONTEXT_HINT_CODE } from './tools/faceDraw'
 import { getToolStageLabel, subscribeToolStageLabel } from './tools/stageLabel'
 import {
@@ -10629,6 +10630,18 @@ export default function App() {
     return null
   }, [handleDocumentChanged])
 
+  const handleDuplicateMaterial = useCallback((id: bigint, name: string): bigint | null => {
+    if (pulseIfHeld()) return null
+    const scene = sceneRef.current
+    if (scene === null) return null
+    try {
+      return duplicateMaterial(scene, id, name)
+    } catch (err: unknown) {
+      handleToast(friendlyErrorText(err))
+      return null
+    }
+  }, [handleToast])
+
   /** Actually deletes the material — the shared tail of both the
    *  immediate (unused) and confirmed (used) delete paths. With a
    *  `replacement`, everything that wears it takes that first, in the same
@@ -12252,7 +12265,7 @@ export default function App() {
               onRenameMaterial={handleRenameMaterial}
               onDeleteMaterial={handleDeleteMaterial}
               onLookChanged={refreshAfterPanelMutation}
-              onFocusMaterial={(id) => { if (!pulseIfHeld()) setCurrentMaterialId(id) }}
+              onDuplicateMaterial={handleDuplicateMaterial}
               onOpenLibraryMaterials={openLibraryMaterials}
             />
           </TraySection>

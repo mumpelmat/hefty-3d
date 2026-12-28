@@ -1153,6 +1153,14 @@ msgstr "{objects, plural, one {Remove zero-area faces from # object} other {Remo
 msgid "{objects, plural, one {Showing # object} other {Showing # objects}}"
 msgstr "{objects, plural, one {Showing # object} other {Showing # objects}}"
 
+#: src/panels/MaterialPalette.tsx
+msgid "{of} copy"
+msgstr "{of} copy"
+
+#: src/panels/MaterialPalette.tsx
+msgid "{of} copy {n}"
+msgstr "{of} copy {n}"
+
 #: src/health/healthCopy.ts
 msgid "{ok, plural, one {Added thickness to # object.} other {Added thickness to # objects.}}"
 msgstr "{ok, plural, one {Added thickness to # object.} other {Added thickness to # objects.}}"
@@ -1515,12 +1523,12 @@ msgid "↑ ↓ navigate · ↵ run · esc close"
 msgstr "↑ ↓ navigate · ↵ run · esc close"
 
 #: src/panels/MaterialPalette.tsx
-msgid "+ Add color"
-msgstr "+ Add color"
+#~ msgid "+ Add color"
+#~ msgstr "+ Add color"
 
 #: src/panels/MaterialPalette.tsx
-msgid "+ Add texture"
-msgstr "+ Add texture"
+#~ msgid "+ Add texture"
+#~ msgstr "+ Add texture"
 
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "+ keyword"
@@ -1987,8 +1995,8 @@ msgstr "Add another watermark…"
 #~ msgstr "Add basic materials"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Add color"
-msgstr "Add color"
+#~ msgid "Add color"
+#~ msgstr "Add color"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Add image"
@@ -2022,8 +2030,8 @@ msgid "Add tag to all selected"
 msgstr "Add tag to all selected"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Add texture"
-msgstr "Add texture"
+#~ msgid "Add texture"
+#~ msgstr "Add texture"
 
 #: src/health/healthCopy.ts
 #: src/i18n/historyLabels.ts
@@ -3146,20 +3154,20 @@ msgid "Choose a style to change its colors, lines, and background."
 msgstr "Choose a style to change its colors, lines, and background."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose an image file first."
-msgstr "Choose an image file first."
+#~ msgid "Choose an image file first."
+#~ msgstr "Choose an image file first."
 
 #: src/health/healthCopy.ts
 msgid "Choose at least one step."
 msgstr "Choose at least one step."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose color"
-msgstr "Choose color"
+#~ msgid "Choose color"
+#~ msgstr "Choose color"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Choose color…"
-msgstr "Choose color…"
+#~ msgid "Choose color…"
+#~ msgstr "Choose color…"
 
 #: src/plugins/DevRequestNotice.tsx
 msgid "Choose Folder…"
@@ -3858,6 +3866,10 @@ msgstr "color"
 #: src/panels/StylesPanel.tsx
 msgid "Color"
 msgstr "Color"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Color {n}"
+msgstr "Color {n}"
 
 #: src/styles/builtinStyles.ts
 msgid "Color by axis"
@@ -4641,7 +4653,6 @@ msgstr "Declined: {shown}"
 msgid "Declined: {summary}"
 msgstr "Declined: {summary}"
 
-#: src/panels/MaterialPalette.tsx
 #: src/panels/ScenesPanel.tsx
 msgid "Default"
 msgstr "Default"
@@ -4649,6 +4660,10 @@ msgstr "Default"
 #: src/panels/MaterialPalette.tsx
 msgid "Default (unpainted)"
 msgstr "Default (unpainted)"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Default has nothing to set. Choose a material to edit it."
+msgstr "Default has nothing to set. Choose a material to edit it."
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Definition Name"
@@ -4798,6 +4813,10 @@ msgstr "Delete material"
 msgid "Delete material {name}"
 msgstr "Delete material {name}"
 
+#: src/panels/MaterialPalette.tsx
+#~ msgid "Delete material {selectedName}"
+#~ msgstr "Delete material {selectedName}"
+
 #: src/App.tsx
 msgid "Delete material failed: {reason}"
 msgstr "Delete material failed: {reason}"
@@ -4845,6 +4864,10 @@ msgstr "Delete the current selection."
 #: src/health/healthCopy.ts
 msgid "Delete the faces that have no area. They can stop an object from combining with others"
 msgstr "Delete the faces that have no area. They can stop an object from combining with others"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Delete this material"
+msgstr "Delete this material"
 
 #: src/panels/ScenesPanel.tsx
 msgid "Delete this Scene"
@@ -5362,6 +5385,10 @@ msgstr "duplicate"
 msgid "Duplicate"
 msgstr "Duplicate"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Duplicate material"
+msgstr "Duplicate material"
+
 #: src/settings/ViewPane.tsx
 msgid "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
 msgstr "Each flat mirror draws the model once more, the largest in view first. Depth is how often a mirror shows inside another one, and each step takes several times as long."
@@ -5406,6 +5433,7 @@ msgstr "edges only"
 
 #: src/i18n/historyLabels.ts
 #: src/i18n/nativeMenu.ts
+#: src/panels/collectionParts.tsx
 #: src/panels/dockLogic.ts
 #: src/panels/library/LibraryDetailPane.tsx
 #: src/panels/library/LibraryMenu.tsx
@@ -5415,8 +5443,8 @@ msgid "Edit"
 msgstr "Edit"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Edit — {selectedName}"
-msgstr "Edit — {selectedName}"
+#~ msgid "Edit — {selectedName}"
+#~ msgstr "Edit — {selectedName}"
 
 #: src/i18n/historyLabels.ts
 msgid "Edit {what}"
@@ -5439,8 +5467,8 @@ msgid "Edit material"
 msgstr "Edit material"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Edit material {name}"
-msgstr "Edit material {name}"
+#~ msgid "Edit material {name}"
+#~ msgstr "Edit material {name}"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -6468,6 +6496,10 @@ msgstr "Go back to {version}?"
 msgid "Go back to {version}? It will be able to:"
 msgstr "Go back to {version}? It will be able to:"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Go back to a plain color"
+msgstr "Go back to a plain color"
+
 #: src/health/healthCopy.ts
 msgid "Go step by step"
 msgstr "Go step by step"
@@ -6669,7 +6701,6 @@ msgctxt "cut list"
 msgid "H"
 msgstr "H"
 
-#. Abbreviation for height, label beside the texture height field
 #. Abbreviation for height, label beside the texture height field
 #: src/panels/MaterialPalette.tsx
 msgid "H:"
@@ -8146,6 +8177,10 @@ msgstr "Keep the rounded surface of the selected smooth objects as real faces."
 msgid "Keep the tile's proportions"
 msgstr "Keep the tile's proportions"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Keep this material for other models"
+msgstr "Keep this material for other models"
+
 #: src/panels/StylesPanel.tsx
 msgid "Keep this style for other models"
 msgstr "Keep this style for other models"
@@ -8767,6 +8802,10 @@ msgstr "Made by NoFog Studio: <0>nofogstudio.de</0>"
 msgid "Main file"
 msgstr "Main file"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Make a copy of this material"
+msgstr "Make a copy of this material"
+
 #: src/panels/StylesPanel.tsx
 msgid "Make a copy of this style in the model"
 msgstr "Make a copy of this style in the model"
@@ -8939,6 +8978,10 @@ msgid "Materials added from the Library"
 msgstr "Materials added from the Library"
 
 #: src/panels/MaterialPalette.tsx
+msgid "Materials in this model"
+msgstr "Materials in this model"
+
+#: src/panels/MaterialPalette.tsx
 msgid "Matte"
 msgstr "Matte"
 
@@ -9096,8 +9139,8 @@ msgid "Metallic"
 msgstr "Metallic"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Metallic (select a material swatch first)"
-msgstr "Metallic (select a material swatch first)"
+#~ msgid "Metallic (select a material swatch first)"
+#~ msgstr "Metallic (select a material swatch first)"
 
 #: src/kernelErrors.ts
 msgid "Metallic and roughness must each be between 0 and 100%."
@@ -9454,13 +9497,17 @@ msgstr "Name"
 #~ msgid "Name (all copies)"
 #~ msgstr "Name (all copies)"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Name of the material"
+msgstr "Name of the material"
+
 #: src/panels/StylesPanel.tsx
 msgid "Name of the style"
 msgstr "Name of the style"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Name…"
-msgstr "Name…"
+#~ msgid "Name…"
+#~ msgstr "Name…"
 
 #: src/palette/registry.ts
 msgid "named view"
@@ -9557,9 +9604,21 @@ msgstr "New collection name"
 msgid "New collection path"
 msgstr "New collection path"
 
+#: src/panels/MaterialPalette.tsx
+msgid "New color"
+msgstr "New color"
+
+#: src/panels/MaterialPalette.tsx
+msgid "New from a picture…"
+msgstr "New from a picture…"
+
 #: src/panels/library/LibraryDetailPane.tsx
 msgid "New keyword"
 msgstr "New keyword"
+
+#: src/panels/MaterialPalette.tsx
+msgid "New material"
+msgstr "New material"
 
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
@@ -9568,6 +9627,10 @@ msgstr "New since {fromVersion}"
 #: src/i18n/dialogText.ts
 msgid "New since v{version}:"
 msgstr "New since v{version}:"
+
+#: src/panels/StylesPanel.tsx
+msgid "New style"
+msgstr "New style"
 
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "New tag for all selected"
@@ -10442,8 +10505,8 @@ msgstr "Opacity"
 #~ msgstr "Opacity — {selectedName}"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Opacity (select a material swatch first)"
-msgstr "Opacity (select a material swatch first)"
+#~ msgid "Opacity (select a material swatch first)"
+#~ msgstr "Opacity (select a material swatch first)"
 
 #: src/library/libraryModel.ts
 msgid "opacity {percent}%"
@@ -11135,6 +11198,10 @@ msgstr "Picture declined"
 msgid "Picture empty"
 msgstr "Picture empty"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Picture for a new material"
+msgstr "Picture for a new material"
+
 #: src/io/webFileHost.ts
 msgid "Pictures (PNG, JPEG)"
 msgstr "Pictures (PNG, JPEG)"
@@ -11626,6 +11693,10 @@ msgstr "Pushing that far would shrink the curved wall to nothing. Push a shorter
 msgid "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
 msgstr "Pushing this shape would leave a sliver joined to the solid only along its edges. Push the small shape next to it as well, or erase the line between them."
 
+#: src/panels/MaterialPalette.tsx
+msgid "Put another picture in its place"
+msgstr "Put another picture in its place"
+
 #: src/panels/PhoneShareDialog.tsx
 msgid "QR code to open this model on your phone"
 msgstr "QR code to open this model on your phone"
@@ -11921,8 +11992,8 @@ msgid "Reflection"
 msgstr "Reflection"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Reflection (select a material swatch first)"
-msgstr "Reflection (select a material swatch first)"
+#~ msgid "Reflection (select a material swatch first)"
+#~ msgstr "Reflection (select a material swatch first)"
 
 #: src/panels/MaterialPalette.tsx
 msgid "Reflection for {selectedName}"
@@ -12158,8 +12229,8 @@ msgid "Rename material"
 msgstr "Rename material"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Rename material {name}"
-msgstr "Rename material {name}"
+#~ msgid "Rename material {name}"
+#~ msgstr "Rename material {name}"
 
 #: src/i18n/historyLabels.ts
 msgid "Rename section plane"
@@ -13181,8 +13252,8 @@ msgid "Select a drawn open line or arc first, then save it as a profile."
 msgstr "Select a drawn open line or arc first, then save it as a profile."
 
 #: src/panels/MaterialPalette.tsx
-msgid "Select a material swatch to adjust its opacity"
-msgstr "Select a material swatch to adjust its opacity"
+#~ msgid "Select a material swatch to adjust its opacity"
+#~ msgstr "Select a material swatch to adjust its opacity"
 
 #: src/plugins/PluginsSide.tsx
 msgid "Select a plugin to see what it can do."
@@ -13397,6 +13468,10 @@ msgstr "Set by {name}"
 msgid "Set geo-location"
 msgstr "Set geo-location"
 
+#: src/panels/MaterialPalette.tsx
+msgid "Set opacity, metallic and reflection to this look"
+msgstr "Set opacity, metallic and reflection to this look"
+
 #: src/App.tsx
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
@@ -13501,6 +13576,10 @@ msgstr "Show 200 more"
 #: src/panels/StylesPanel.tsx
 msgid "Show a ground"
 msgstr "Show a ground"
+
+#: src/panels/MaterialPalette.tsx
+msgid "Show a picture on this material"
+msgstr "Show a picture on this material"
 
 #: src/panels/StylesPanel.tsx
 msgid "Show a sky"
@@ -13687,8 +13766,8 @@ msgid "Show tags"
 msgstr "Show tags"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Show the materials saved in your Library"
-msgstr "Show the materials saved in your Library"
+#~ msgid "Show the materials saved in your Library"
+#~ msgstr "Show the materials saved in your Library"
 
 #: src/palette/registry.ts
 msgid "Show the version, the project Hefty is based on and where its source is."
@@ -14286,6 +14365,10 @@ msgstr "Style"
 msgid "Style (built-in)"
 msgstr "Style (built-in)"
 
+#: src/panels/StylesPanel.tsx
+msgid "Style {n}"
+msgstr "Style {n}"
+
 #: src/App.tsx
 #: src/i18n/nativeMenu.ts
 #: src/panels/LibraryDialog.tsx
@@ -14576,16 +14659,16 @@ msgid "texture"
 msgstr "texture"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Texture height"
-msgstr "Texture height"
+#~ msgid "Texture height"
+#~ msgstr "Texture height"
 
 #: src/log/reportImports.ts
 msgid "Texture image"
 msgstr "Texture image"
 
 #: src/panels/MaterialPalette.tsx
-msgid "Texture width"
-msgstr "Texture width"
+#~ msgid "Texture width"
+#~ msgstr "Texture width"
 
 #: src/kernelErrorCopy/shapeCommon.ts
 msgid "That amount is out of range."
@@ -17584,7 +17667,6 @@ msgid "W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fas
 msgstr "W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fast"
 
 #. Abbreviation for width, label beside the texture width field
-#. Abbreviation for width, label beside the texture width field
 #: src/panels/MaterialPalette.tsx
 msgid "W:"
 msgstr "W:"
@@ -17867,8 +17949,8 @@ msgid "Workshop drawing"
 msgstr "Workshop drawing"
 
 #: src/panels/MaterialPalette.tsx
-msgid "World size must be positive numbers."
-msgstr "World size must be positive numbers."
+#~ msgid "World size must be positive numbers."
+#~ msgstr "World size must be positive numbers."
 
 #: src/palette/curveEntries.ts
 msgid "wrap"

@@ -12,18 +12,22 @@ Materials in Hew are simple and per-document: a palette of flat colors and image
 
 Expand **Materials** in the right-hand tray (or View ▸ Materials, `⇧⌘C` / `Ctrl+Shift+C`).
 
-![The Materials panel expanded, showing the filter field, the Default swatch, and two named materials](/docs/materials-panel.webp)
+![The Materials panel: the tiles with the filter field and the + button, and below them the Edit box of the chosen material](/docs/materials-panel.webp)
 
-The panel contains:
+On top is the overview: every material of the model as a small tile. Rest the pointer on a tile to read its name.
 
-- A **filter** field at the top: type to narrow the swatch list to materials whose name contains what you typed (case-insensitive). The **Default** swatch always stays visible regardless of the filter, and filtering never changes your current selection.
-- **Default (unpainted)** is the built-in neutral gray. Select it to "paint with nothing," i.e. to reset faces back to unpainted.
-- Your **material swatches**: click one to make it the current material and pick up the **Paint** tool in one move — the very next click paints with it (see [Painting](#painting) below). Texture materials show a thumbnail.
-- **Presets**: Mirror, Glass, Water, Polished metal, and Matte. Each sets the selected swatch's opacity, metallic, and reflection in one click (see [Presets](#presets) below).
-- **Opacity**: drag the slider to make the selected swatch translucent — glass, screens, scrims, anything meant to be seen through. Works the same for colors and textures.
-- **Metallic** and **Reflection**: drag to make the selected swatch look like metal, polished or matte (see [Metallic and reflection](#metallic-and-reflection) below).
-- **Add color** and **Add texture** are collapsed by default — click either header to expand it. In Add color, name the material and click the swatch button to open the color picker; **+ Add color** stays disabled until you've actually picked a color.
-- **Add texture**: choose a PNG or JPEG image and give it a real-world size, width and height. A bare number is meters, and a length with a unit, such as `600mm` or `2'`, is read as typed. The image tiles across faces at that physical scale.
+- Type in the **filter** field to see only materials whose name contains what you typed. The **Default** tile, with the diagonal line, always stays.
+- **Click a tile** to make it the current material and pick up the **Paint** tool in one move; the very next click paints with it (see [Painting](#painting) below).
+- **Default (unpainted)** is the built-in neutral gray. Paint with it to take paint away.
+- **`+`** makes a new material: **New color**, **New from a picture…** (a PNG or JPEG), or **From Library…**. You can type its name right away.
+
+Below it, in a box of its own, is **Edit**, for the material you chose:
+
+- Its **name**, and buttons to duplicate it, save it to the Library, and delete it. **Duplicate** copies everything, the picture included, and the copy is a material of its own.
+- Its **color**; or, for a material with a picture, the size of one tile, **Replace image…**, **Remove image**, and **Colorize**, which tints the picture. A bare number is meters, and a length with a unit, such as `600mm` or `2'`, is read as typed. The chain keeps the picture's proportions.
+- **Presets**, **Opacity**, **Metallic**, and **Reflection**, described below.
+
+Only what has an effect on this material is there. Every button says what it does when you rest the pointer on it.
 
 ## Presets
 
@@ -61,15 +65,15 @@ A SketchUp file's metallic, roughness, normal, and occlusion maps open with the 
 
 ## Renaming and deleting a material
 
-Double-click a swatch's name (or click the pencil next to it) to rename it in place — type the new name and press `Enter`, or `Esc` to back out.
+Type in the name field under **Edit** and press `Enter`, or `Esc` to back out. A double-click on a tile goes straight to it.
 
-Click the `×` next to a swatch to delete it from the palette. A material nothing is using disappears immediately. One that the model wears asks first. Check **Replace it with** and choose another material, and every face, object, and component copy that wore the old one takes the new one. Without the check they go back to unpainted. Either way it is one undo step. A material on something locked can't be deleted, and the question says so.
+Click the trash can under **Edit** to delete the material. A material nothing is using disappears immediately. One that the model wears asks first. Check **Replace it with** and choose another material, and every face, object, and component copy that wore the old one takes the new one. Without the check they go back to unpainted. Either way it is one undo step. A material on something locked can't be deleted, and the question says so.
 
 Not sure what's actually in use? **Purge Unused** — in the [Components panel](/learn/groups-and-components/#components-panel) or File ▸ Purge Unused… — removes every material (and component definition) nothing references in one step, after showing you what it would remove.
 
 ## Opacity
 
-Every material has an opacity, from fully opaque (100%) down to fully transparent (0%) — 255 shades either way. Select the swatch you want to change, then drag the **Opacity** slider underneath the swatch list. The percentage next to it tracks where you are.
+Every material has an opacity, from fully opaque (100%) down to fully transparent (0%) — 255 shades either way. Select the swatch you want to change, then drag the **Opacity** slider under **Edit**. The percentage next to it tracks where you are.
 
 ![The Materials panel with the Slate swatch selected and its Opacity slider dragged down to 67%, visibly lightening the slate base object in the viewport](/docs/materials-opacity.webp)
 

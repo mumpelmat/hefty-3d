@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { StyleSettings } from './styleSettings'
-import { readStyle, writeStyle } from './styleSettings'
+import { DEFAULT_STYLE, readStyle, writeStyle } from './styleSettings'
 import { builtinSettings, builtinStyle, type BuiltinStyle } from './builtinStyles'
 import { builtinPicture } from './builtinPictures'
 import type { PictureSource } from '../viewport/styleView'
@@ -64,6 +64,8 @@ export interface StylesController {
   reset(): void
   rename(id: number, name: string): void
   duplicate(id: number): void
+  /** Add a style in the app's plain look, to be changed, and draw in it. */
+  create(name: string): void
   remove(id: number): void
   /** The styles nothing draws in: not the one in use, and no Scene's. */
   unused(): StyleEntry[]
@@ -305,6 +307,11 @@ export function useStyles(deps: Deps): StylesController {
     edit((s) => s.update_style(id, name, undefined))
   }, [edit])
 
+  const create = useCallback((name: string) => {
+    flush()
+    edit((s) => s.set_active_style(s.add_style(name, JSON.stringify(writeStyle(DEFAULT_STYLE)))))
+  }, [edit, flush])
+
   const duplicate = useCallback((id: number) => {
     flush()
     const e = read(depsRef.current.scene).entries.find((x) => x.id === id)
@@ -347,6 +354,6 @@ export function useStyles(deps: Deps): StylesController {
   }, [])
 
   return {
-    entries, active, fromFile, takeFromFile, origin, changed, activate, takeBuiltin, takeItem, change, flush, reset, rename, duplicate, remove, unused, removeUnused, addImage, refresh, pictures,
+    entries, active, fromFile, takeFromFile, origin, changed, activate, takeBuiltin, takeItem, change, flush, reset, rename, duplicate, create, remove, unused, removeUnused, addImage, refresh, pictures,
   }
 }

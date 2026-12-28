@@ -9,6 +9,7 @@
  */
 
 import { objectBoundsFromMesh } from '../test/meshBounds'
+import { useState } from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest'
 import { ObjectInfoPanel } from './ObjectInfoPanel'
@@ -1554,9 +1555,9 @@ describe('MaterialPalette', () => {
     Element.prototype.scrollIntoView = vi.fn()
   })
 
-  it('renders the Default swatch with title "Default (unpainted)"', () => {
+  it('renders the Default swatch, named "Default (unpainted)"', () => {
     render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    expect(screen.getByTitle('Default (unpainted)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Default (unpainted)' })).toBeInTheDocument()
   })
 
   it('has no "Fill selected object" button (whole-object paint is Ctrl/Cmd-click)', () => {
@@ -1569,32 +1570,11 @@ describe('MaterialPalette', () => {
     render(
       <MaterialPalette {...baseProps} scene={makeScene()} onSelectMaterial={onSelectMaterial} />,
     )
-    fireEvent.click(screen.getByTitle('Default (unpainted)'))
+    fireEvent.click(screen.getByRole('button', { name: 'Default (unpainted)' }))
     expect(onSelectMaterial).toHaveBeenCalledWith(MATERIAL_SENTINEL)
   })
 
-  it('the "Add color" and "Add texture" sub-panes start collapsed', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    const colorHeader = screen.getByRole('button', { name: 'Add color' })
-    const textureHeader = screen.getByRole('button', { name: 'Add texture' })
-    expect(colorHeader).toHaveAttribute('aria-expanded', 'false')
-    expect(textureHeader).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: /\+ add color/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /\+ add texture/i })).not.toBeInTheDocument()
-    expect(screen.queryByPlaceholderText('Name…')).not.toBeInTheDocument()
-  })
-
-  it('expanding "Add color" reveals its body; a "+ Add color" button appears, disabled until a color is chosen', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    expect(screen.getByRole('button', { name: 'Add color' })).toHaveAttribute('aria-expanded', 'true')
-    const addButton = screen.getByRole('button', { name: /\+ add color/i })
-    expect(addButton).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Choose color'), { target: { value: '#112233' } })
-    expect(addButton).not.toBeDisabled()
-  })
-
-  it('clicking "+ Add color" (after choosing a color) calls add_material, onMaterialCreated, and onDocumentChanged — but not onSelectMaterial (adding a color must not switch to the Paint tool)', () => {
+  it('"New color" adds one, calls onMaterialCreated and onDocumentChanged, but not onSelectMaterial (it must not switch to the Paint tool)', () => {
     const scene = makeScene()
     const onSelectMaterial = vi.fn()
     const onMaterialCreated = vi.fn()
@@ -1608,10 +1588,9 @@ describe('MaterialPalette', () => {
         onDocumentChanged={onDocumentChanged}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    fireEvent.change(screen.getByLabelText('Choose color'), { target: { value: '#112233' } })
-    fireEvent.click(screen.getByRole('button', { name: /\+ add color/i }))
-    expect((scene as any).add_material).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'New material' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New color' }))
+    expect((scene as any).add_material).toHaveBeenCalledWith('Color 1', 0xb8, 0xb8, 0xb8, 255)
     expect(onMaterialCreated).toHaveBeenCalled()
     expect(onSelectMaterial).not.toHaveBeenCalled()
     expect(onDocumentChanged).toHaveBeenCalled()
@@ -1631,8 +1610,8 @@ describe('MaterialPalette', () => {
       material_info: () => mockInfo,
     })
     render(<MaterialPalette {...baseProps} scene={scene} currentMaterialId={7n} />)
-    expect(screen.getByTitle('Red Paint')).toBeInTheDocument()
-    expect(screen.getByText('Red Paint')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Red Paint' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Name of the material' })).toHaveValue('Red Paint')
   })
 
   it('clicking a material swatch calls onSelectMaterial with its id', () => {
@@ -1655,7 +1634,7 @@ describe('MaterialPalette', () => {
         onSelectMaterial={onSelectMaterial}
       />,
     )
-    fireEvent.click(screen.getByTitle('Sky Blue'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sky Blue' }))
     expect(onSelectMaterial).toHaveBeenCalledWith(3n)
   })
 
@@ -1669,14 +1648,14 @@ describe('MaterialPalette', () => {
       material_info: (id: bigint) => infos[id.toString()],
     })
     render(<MaterialPalette {...baseProps} scene={scene} />)
-    expect(screen.getByTitle('Red Paint')).toBeInTheDocument()
-    expect(screen.getByTitle('Sky Blue')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Red Paint' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sky Blue' })).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Filter materials'), { target: { value: 'BLUE' } })
-    expect(screen.queryByTitle('Red Paint')).not.toBeInTheDocument()
-    expect(screen.getByTitle('Sky Blue')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Red Paint' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sky Blue' })).toBeInTheDocument()
     // The Default row is not a material — it is never filtered out.
-    expect(screen.getByTitle('Default (unpainted)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Default (unpainted)' })).toBeInTheDocument()
   })
 
   it('lists materials by name, case-insensitive and numeric ("paint 2" before "Paint 10")', () => {
@@ -1690,7 +1669,7 @@ describe('MaterialPalette', () => {
     })
     render(<MaterialPalette {...baseProps} scene={scene} />)
     const order = ['Brick', 'paint 2', 'Paint 10', 'zinc']
-    const swatches = order.map((n) => screen.getByTitle(n))
+    const swatches = order.map((n) => screen.getByRole('button', { name: n }))
     for (let i = 1; i < swatches.length; i++) {
       expect(swatches[i - 1].compareDocumentPosition(swatches[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
@@ -1704,11 +1683,11 @@ describe('MaterialPalette', () => {
     })
     render(<MaterialPalette {...baseProps} scene={scene} />)
     fireEvent.change(screen.getByLabelText('Filter materials'), { target: { value: 'zzz' } })
-    expect(screen.queryByTitle('Red Paint')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Red Paint' })).not.toBeInTheDocument()
     expect(screen.getByText('No materials match')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
-    expect(screen.getByTitle('Red Paint')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Red Paint' })).toBeInTheDocument()
     expect(screen.queryByText('No materials match')).not.toBeInTheDocument()
   })
 
@@ -1720,7 +1699,8 @@ describe('MaterialPalette', () => {
     })
     render(<MaterialPalette {...baseProps} scene={scene} currentMaterialId={7n} />)
     fireEvent.change(screen.getByLabelText('Filter materials'), { target: { value: 'zzz' } })
-    expect(screen.queryByTitle('Glass')).not.toBeInTheDocument()
+    // "Glass" is a preset too: the tile is asked for as one.
+    expect(document.querySelector('[data-material-tile]')).toBeNull()
     const slider = screen.getByRole('slider', { name: /opacity/i }) as HTMLInputElement
     expect(slider).not.toBeDisabled()
     expect(slider.value).toBe('128')
@@ -1755,7 +1735,7 @@ describe('MaterialPalette', () => {
 
     // Filter down to a name that hides material 3, the eyedropper's target.
     fireEvent.change(screen.getByLabelText('Filter materials'), { target: { value: 'Mat 1' } })
-    expect(screen.queryByTitle('Mat 3')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mat 3' })).not.toBeInTheDocument()
     ;(Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mockClear()
 
     // The eyedropper samples material 3 — hidden by the still-active filter.
@@ -1764,7 +1744,7 @@ describe('MaterialPalette', () => {
     // The filter is cleared so the sampled swatch is visible again, and the
     // scroll still lands once the row exists.
     expect(screen.getByLabelText('Filter materials')).toHaveValue('')
-    expect(screen.getByTitle('Mat 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mat 3' })).toBeInTheDocument()
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   })
 
@@ -1797,11 +1777,6 @@ describe('MaterialPalette', () => {
 
     rerender(<MaterialPalette {...baseProps} scene={scene} currentMaterialId={2n} revealNonce={2} />)
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
-  })
-
-  it('opacity slider is disabled when the Default swatch is selected', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    expect(screen.getByRole('slider', { name: /opacity/i })).toBeDisabled()
   })
 
   it('opacity slider reflects the selected material\'s current alpha', () => {
@@ -1869,10 +1844,9 @@ describe('MaterialPalette', () => {
     expect(onAlphaCommitted).toHaveBeenCalledTimes(1)
   })
 
-  it('the metallic and reflection sliders are disabled with no material selected', () => {
+  it('there is no slider with no material selected', () => {
     render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    expect(screen.getByRole('slider', { name: /metallic/i })).toBeDisabled()
-    expect(screen.getByRole('slider', { name: /reflection/i })).toBeDisabled()
+    expect(screen.queryAllByRole('slider')).toEqual([])
   })
 
   it('releasing the opacity slider commits set_material_alpha and onAlphaCommitted once, and does not double-fire onDocumentChanged', () => {
@@ -1955,17 +1929,6 @@ describe('MaterialPalette', () => {
     expect((scene as any).set_material_alpha).toHaveBeenCalledWith(7n, 64)
   })
 
-  it('after a successful "+ Add color", focus moves to the Add-color Name input, not <body>', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    const nameInput = screen.getByPlaceholderText('Name…')
-    fireEvent.change(screen.getByLabelText('Choose color'), { target: { value: '#112233' } })
-    fireEvent.click(screen.getByRole('button', { name: /\+ add color/i }))
-    // The button that was just clicked disables itself immediately
-    // (newColorHex resets to null) — focus must not be left on <body>.
-    expect(document.activeElement).toBe(nameInput)
-  })
-
   it('clicking the × to clear the filter returns focus to the filter input, not <body>', () => {
     const mockInfo = { r: () => 255, g: () => 0, b: () => 0, a: () => 255, name: () => 'Red Paint', has_texture: () => false, has_pbr: () => false, metallic: () => 0, roughness: () => 1 }
     const scene = makeScene({
@@ -1982,96 +1945,31 @@ describe('MaterialPalette', () => {
     expect(document.activeElement).toBe(filterInput)
   })
 
-  it('clicking the color chooser (with no prior change event) counts the #4488cc seed as chosen', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    const addButton = screen.getByRole('button', { name: /\+ add color/i })
-    const chooser = screen.getByLabelText('Choose color') as HTMLInputElement
-    expect(addButton).toBeDisabled()
-    // Native activation (mouse or keyboard) fires 'click' on the input, with
-    // no accompanying 'input'/'change' event when the OS picker is cancelled
-    // or the same value is re-picked — this is the real-browser edge case
-    // that used to leave "+ Add color" permanently disabled.
-    fireEvent.click(chooser)
-    expect(addButton).not.toBeDisabled()
-    expect(chooser.value.toLowerCase()).toBe('#4488cc')
+  it('after "New color" the name is ready to be typed', () => {
+    const named = { r: () => 1, g: () => 1, b: () => 1, a: () => 255, name: () => 'Color 1', has_texture: () => false, has_pbr: () => false, metallic: () => 0, roughness: () => 1 }
+    const scene = makeScene({ add_material: vi.fn(() => 5n), material_info: () => named })
+    function Host() {
+      const [current, setCurrent] = useState(MATERIAL_SENTINEL)
+      return <MaterialPalette {...baseProps} scene={scene} currentMaterialId={current} onMaterialCreated={setCurrent} />
+    }
+    render(<Host />)
+    fireEvent.click(screen.getByRole('button', { name: 'New material' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New color' }))
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name of the material' }))
   })
 
-  it('onChange still refines the color after the click-activation seed is accepted', () => {
-    const scene = makeScene()
-    render(<MaterialPalette {...baseProps} scene={scene} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    const chooser = screen.getByLabelText('Choose color')
-    fireEvent.click(chooser)
-    fireEvent.change(chooser, { target: { value: '#112233' } })
-    fireEvent.click(screen.getByRole('button', { name: /\+ add color/i }))
-    expect((scene as any).add_material).toHaveBeenCalledWith(
-      expect.any(String),
-      0x11,
-      0x22,
-      0x33,
-      255,
-    )
-  })
-
-  it('Enter in the Add-color Name field is a no-op until a color is chosen, and submits once one is', () => {
-    const scene = makeScene()
-    render(<MaterialPalette {...baseProps} scene={scene} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-    const nameInput = screen.getByPlaceholderText('Name…')
-    fireEvent.change(nameInput, { target: { value: 'Sunset' } })
-    fireEvent.keyDown(nameInput, { key: 'Enter' })
-    expect((scene as any).add_material).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText('Choose color'), { target: { value: '#112233' } })
-    fireEvent.keyDown(nameInput, { key: 'Enter' })
-    expect((scene as any).add_material).toHaveBeenCalledWith('Sunset', 0x11, 0x22, 0x33, 255)
-  })
-
-  it('expanding "Add texture" reveals its body: name and file inputs appear', () => {
-    render(<MaterialPalette {...baseProps} scene={makeScene()} />)
-    const textureHeader = screen.getByRole('button', { name: 'Add texture' })
-    expect(textureHeader).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(textureHeader)
-    expect(textureHeader).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByPlaceholderText('Name…')).toBeInTheDocument()
-    const fileInput = document.querySelector('input[type="file"]')
-    expect(fileInput).not.toBeNull()
-    expect(screen.getByRole('button', { name: /\+ add texture/i })).toBeInTheDocument()
-  })
-
-  it('collapsing and reopening "Add texture" keeps the pending file (shown filename stays truthful) and the add still succeeds', async () => {
+  it('a picture makes a material named after its file', async () => {
     const scene = makeScene({ add_texture_material: vi.fn().mockReturnValue(9n) })
     const onMaterialCreated = vi.fn()
-    render(
-      <MaterialPalette {...baseProps} scene={scene} onMaterialCreated={onMaterialCreated} />,
-    )
-    const textureHeader = screen.getByRole('button', { name: 'Add texture' })
-    fireEvent.click(textureHeader)
-
-    const file = new File(['pixel-bytes'], 'brick.png', { type: 'image/png' })
+    render(<MaterialPalette {...baseProps} scene={scene} onMaterialCreated={onMaterialCreated} />)
+    const file = new File(['pixel-bytes'], 'brick wall.png', { type: 'image/png' })
     // jsdom's File does not implement arrayBuffer() (unlike browsers/Node's
-    // own File) — handleAddTexture awaits it, so the test file needs it too.
+    // own File).
     file.arrayBuffer = async () => new TextEncoder().encode('pixel-bytes').buffer
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
-    fireEvent.change(fileInput, { target: { files: [file] } })
-    expect(screen.getByText('brick.png')).toBeInTheDocument()
-
-    // Collapse — the whole sub-pane body (including the native file input)
-    // unmounts here.
-    fireEvent.click(textureHeader)
-    expect(textureHeader).toHaveAttribute('aria-expanded', 'false')
-
-    // Reopen — a brand-new native file input mounts, reset by the browser,
-    // but the pending file lives in React state and must still be shown and
-    // still be the one that gets added.
-    fireEvent.click(textureHeader)
-    expect(screen.getByText('brick.png')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /\+ add texture/i }))
-    await waitFor(() => expect((scene as any).add_texture_material).toHaveBeenCalled())
+    fireEvent.change(screen.getByLabelText('Picture for a new material'), { target: { files: [file] } })
+    await waitFor(() => expect((scene as any).add_texture_material).toHaveBeenCalledTimes(1))
+    expect((scene as any).add_texture_material.mock.calls[0][0]).toBe('brick wall')
     expect(onMaterialCreated).toHaveBeenCalledWith(9n)
-    expect(screen.queryByText(/choose an image file first/i)).not.toBeInTheDocument()
   })
 })
 

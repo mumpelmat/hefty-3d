@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { expectNoRefusalToast } from './helpers/partLabels'
+import { defaultTile, materialTile, revealMaterials } from './helpers/materials'
 
 /**
  * Reflective materials, playtest flows (docs/design/reflective-materials.md,
@@ -198,7 +199,7 @@ const storedPref = (page: Page): Promise<string | null> => page.evaluate((k) => 
 
 /** Reveals the Materials tray if collapsed, then selects a swatch by its name. */
 async function selectSwatch(page: Page, name: string): Promise<void> {
-  const swatch = page.getByTitle(name, { exact: true })
+  const swatch = materialTile(page, name)
   if (!(await swatch.isVisible().catch(() => false))) {
     await page.getByText('Materials', { exact: true }).first().click()
   }
@@ -383,10 +384,12 @@ test('line 5: after a preset, one Edit > Undo returns the three values and the f
   await expectNoRefusalToast(page, info)
 })
 
-test('line 29: with the Default swatch selected, the preset buttons are disabled', async ({ page }, info) => {
-  await selectSwatch(page, 'Default (unpainted)')
+test('line 29: with the Default swatch selected there is nothing to set, the presets included', async ({ page }, info) => {
+  await revealMaterials(page)
+  await defaultTile(page).click()
+  await expect(page.getByText('Default has nothing to set. Choose a material to edit it.')).toBeVisible()
   for (const row of PRESET_ROWS) {
-    await expect(presetButton(page, row.name), `${row.name} is disabled`).toBeDisabled()
+    await expect(presetButton(page, row.name), `${row.name} is not there`).toHaveCount(0)
   }
   await expectNoRefusalToast(page, info)
 })

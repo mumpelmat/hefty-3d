@@ -19,6 +19,8 @@ export type ScratchCall =
   | { method: 'add_material'; name: string; r: number; g: number; b: number; a: number }
   | { method: 'add_texture_material'; name: string; r: number; g: number; b: number; a: number; image: number[]; format: number; world_w: number; world_h: number }
   | { method: 'set_material_pbr'; material: number; metallic: number; roughness: number }
+  | { method: 'insert_item_palette'; bytes: number[] }
+  | { method: 'set_material_name'; material: number; name: string }
 
 /** Make `calls` in `scene`, unrecorded. */
 export function scratchEdit(scene: { replay(json: string): bigint }, ...calls: ScratchCall[]): void {

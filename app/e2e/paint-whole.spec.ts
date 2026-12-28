@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { materialTile } from './helpers/materials'
 
 declare global {
   interface Window {
@@ -34,7 +35,7 @@ async function setup(page: Page): Promise<void> {
 /** Take the Paint tool with a fresh material and return its id. */
 async function paintWith(page: Page, name: string, c: Vec3): Promise<string> {
   const id = await page.evaluate(([n, c]) => window.__hew_test!.addMaterial(n, c[0], c[1], c[2], 255), [name, c] as const)
-  const swatch = page.getByTitle(name, { exact: true })
+  const swatch = materialTile(page, name)
   if (!(await swatch.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Materials', exact: true }).click()
   await swatch.click()
   return id

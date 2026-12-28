@@ -6153,7 +6153,7 @@ describe('App — v1.1 assets lane: viewport resync + current-material reset aft
 
     // Select the swatch as current (Paint tool's active material) — the
     // thing that must be cleared once its material is gone.
-    fireEvent.click(screen.getByTitle('Red'))
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
     expect(latestViewportProps().apiRef?.current).toBeTruthy()
     expect(vi.mocked(Viewport).mock.calls.at(-1)![0].currentMaterialId).toBe(7n)
 
@@ -6206,7 +6206,7 @@ describe('App — v1.1 assets lane: viewport resync + current-material reset aft
     const refreshScene = vi.fn()
     act(() => { if (apiRef !== undefined) apiRef.current = { refreshScene } })
 
-    fireEvent.click(screen.getByTitle('Stray'))
+    fireEvent.click(screen.getByRole('button', { name: 'Stray' }))
     expect(vi.mocked(Viewport).mock.calls.at(-1)![0].currentMaterialId).toBe(11n)
 
     fireEvent.click(screen.getByRole('button', { name: 'Purge Unused…' }))
@@ -7202,8 +7202,7 @@ describe('App — revealInTray (Object Info tag chips and Materials row)', () =>
     fireEvent.click(within(screen.getByTestId('object-info-materials')).getByText('Oak'))
 
     expect(sectionHeader(/^materials$/i).getAttribute('aria-expanded')).toBe('true')
-    const swatch = await screen.findByTitle('Oak')
-    expect(swatch.style.borderColor).toContain('accent-base')
+    await waitFor(() => expect(document.querySelector('[data-material-tile][aria-label="Oak"]')).toHaveAttribute('aria-pressed', 'true'))
     expect(scrolled).toHaveBeenCalled()
     // Selecting here does not switch tools the way picking in the palette does.
     expect(screen.getByTitle('Rectangle (R)')).toBeInTheDocument()
