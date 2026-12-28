@@ -381,3 +381,9 @@ html[lang='ar'] [data-preview-tag]::after {
 .viewport-busy canvas {
   cursor: wait !important;
 }
+
+/* The Orbit or Pan cursor while the middle button moves the view, whatever
+   tool is in hand. After the wait cursor: the view still moves then. */
+.viewport-navigating canvas {
+  cursor: var(--navigation-cursor) !important;
+}

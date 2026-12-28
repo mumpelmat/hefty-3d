@@ -584,6 +584,8 @@ below.
   protractor/rotate disks, section-plane and slice previews) correctly
   sized in both projections; a typed Field of View control; Zoom Window
   (drag a rectangle to frame it)
+- A middle-drag shows the Orbit cursor, or Pan while Shift is held, over
+  the cursor of the tool in hand (`viewport-navigating` in `index.css`)
 - Orbit and zoom pivot on the geometry under the cursor: a middle-drag
   orbits around the surface being pointed at and each scroll step covers
   a fixed fraction of the distance to it, with a near-absolute zoom floor

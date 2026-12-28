@@ -18,6 +18,7 @@ files altogether says so under **Changed**.
 
 ### Fixed in Hefty
 
+- Turning the view with the middle mouse button shows the Orbit cursor, and the Pan cursor with `Shift` held. The cursor of the tool in hand used to stay.
 - The German interface is complete again. About 180 texts, most of them for the sources in the Library, showed in English.
 
 ### Added, from Hew

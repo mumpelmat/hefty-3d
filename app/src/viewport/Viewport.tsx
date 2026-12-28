@@ -10614,10 +10614,12 @@ export default function Viewport({
     // listeners are the window's: each one that would act on a press or a key
     // leaves an event from inside a viewer alone (design model-viewer D34).
     // Releases that only clear held state still pass.
+    let cameraPointerButton = 0
     function onCameraPointerDown(ev: PointerEvent): void {
       if (isViewerEvent(ev)) return
       if (cameraPointerDown) return
       cameraPointerDown = true
+      cameraPointerButton = ev.button
       activeDragBase = baseBindingFor(ev.button, controls.mouseButtons.LEFT)
     }
     function onCameraPointerUp(ev: PointerEvent): void {
@@ -10632,14 +10634,27 @@ export default function Viewport({
       if (!cameraPointerDown && !dieOrbiting) return
       levelOrbitAxis(controls, POLE_TILT)
     }
+    /** The Orbit or Pan cursor while the middle button turns or moves the
+     *  view under another tool. Like the wait cursor, a class whose rule
+     *  beats the canvas's inline cursor, which stays the tool's own. */
+    function syncNavigationCursor(): void {
+      const live = cameraDragActive && cameraPointerButton === 1 ? orbitDragState(controls) : null
+      const shown = live === 'rotate' || live === 'pan'
+      el.classList.toggle('viewport-navigating', shown)
+      // oxlint-disable-next-line lingui/no-unlocalized-strings -- tool names are identifiers
+      if (shown) el.style.setProperty('--navigation-cursor', cursorFor(live === 'pan' ? 'Pan' : 'Orbit'))
+      else el.style.removeProperty('--navigation-cursor')
+    }
     function onControlsStart(): void {
       if (!cameraPointerDown || cameraDragActive) return
       cameraDragActive = true
+      syncNavigationCursor()
       onCameraDragChangeRef.current?.(true)
     }
     function onControlsEnd(): void {
       if (!cameraDragActive) return
       cameraDragActive = false
+      syncNavigationCursor()
       onCameraDragChangeRef.current?.(false)
     }
     window.addEventListener('pointerdown', onCameraPointerDown, true)
@@ -10664,6 +10679,7 @@ export default function Viewport({
       if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey) return
       if (baseBindingFor(ev.button, controls.mouseButtons.LEFT) === null) return
       forceBaseAfterPress(controls, ev, controls.mouseButtons.LEFT)
+      syncNavigationCursor()
       ctrlTap.reset()
       modeModifierTap.reset()
     }
@@ -10928,7 +10944,9 @@ export default function Viewport({
       if (live !== 'rotate' && live !== 'pan') return
       const want = desiredDragState(activeDragBase, shiftHeld)
       if (live === want) return
-      if (switchDragTo(controls, want, lastPointerClient.x, lastPointerClient.y)) scheduleRender()
+      if (!switchDragTo(controls, want, lastPointerClient.x, lastPointerClient.y)) return
+      syncNavigationCursor()
+      scheduleRender()
     }
     function onShiftKeyDown(ev: KeyboardEvent): void {
       if (isViewerEvent(ev)) return
