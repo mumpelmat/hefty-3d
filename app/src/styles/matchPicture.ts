@@ -64,6 +64,12 @@ const DEG = Math.PI / 180
 const inside = (p: Point, aspect: number): V3 => [(p[0] - 0.5) * aspect, 0.5 - p[1], 1]
 const focalOf = (fovDeg: number): number => 0.5 / Math.tan((fovDeg * DEG) / 2)
 
+/** Two lines are one when both ends of the second lie this near the first (a
+ *  share of the picture's height, about two pixels in the dialog): a hand
+ *  that lays one on the other is off by that much, and where such lines meet
+ *  is chance. */
+const ONE_LINE = 0.004
+
 /** Where the two lines meet: (x, y, w), w 0 when they are parallel. Null
  *  when they are one line or have no length. */
 function meet([a, b]: [Line, Line], aspect: number): V3 | null {
@@ -72,6 +78,9 @@ function meet([a, b]: [Line, Line], aspect: number): V3 | null {
     return Math.hypot(u[0] - v[0], u[1] - v[1]) < 0.01 ? null : unit(cross(u, v))
   })
   if (lines[0] === null || lines[1] === null) return null
+  const [l] = lines
+  const off = b.map((p) => Math.abs(dot(l, inside(p, aspect))) / Math.hypot(l[0], l[1]))
+  if (Math.max(...off) < ONE_LINE) return null
   const at = cross(lines[0], lines[1])
   if (Math.hypot(...at) < 1e-4) return null
   if (Math.hypot(at[0], at[1]) > FAR * Math.abs(at[2])) return unit([at[0], at[1], 0])

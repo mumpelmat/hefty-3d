@@ -88,7 +88,12 @@ async function moveCornerUp(page: Page, ctx: Ctx): Promise<void> {
   await page.waitForTimeout(200)
 }
 
-const bounds = (page: Page, id: string) => page.evaluate((i) => window.__hew_test!.getObjectBounds(i), id)
+/** The object's bounds. A pointer stands on whole pixels in some browsers, and
+ *  one is about a centimeter here: what it sets down is off by up to half. */
+async function expectBounds(page: Page, id: string, want: number[]): Promise<void> {
+  const got = await page.evaluate((i) => window.__hew_test!.getObjectBounds(i), id)
+  want.forEach((v, i) => expect(got[i], `bounds ${got.join(', ')}`).toBeCloseTo(v, 2))
+}
 
 test('an object opened by double-click: Move lifts its corner, the base stays', async ({ page }) => {
   const ctx = await ready(page)
@@ -96,7 +101,7 @@ test('an object opened by double-click: Move lifts its corner, the base stays', 
   await dblClickWorld(page, ctx, 1, 0.5, 1)
   expect(await page.evaluate(() => window.__hew_test!.getSelection())).toEqual([{ kind: 'object', id: box }])
   await moveCornerUp(page, ctx)
-  expect(await bounds(page, box)).toEqual([0, 0, 0, 2, 1, 1.5])
+  await expectBounds(page, box, [0, 0, 0, 2, 1, 1.5])
 })
 
 test('an object opened inside a group: Move lifts its corner', async ({ page }) => {
@@ -110,7 +115,7 @@ test('an object opened inside a group: Move lifts its corner', async ({ page }) 
   await dblClickWorld(page, ctx, 1, 0.5, 1)
   await dblClickWorld(page, ctx, 1, 0.5, 1)
   await moveCornerUp(page, ctx)
-  expect(await bounds(page, box)).toEqual([0, 0, 0, 2, 1, 1.5])
+  await expectBounds(page, box, [0, 0, 0, 2, 1, 1.5])
 })
 
 test('an object opened inside a component: Move lifts its corner', async ({ page }) => {
@@ -124,14 +129,14 @@ test('an object opened inside a component: Move lifts its corner', async ({ page
   const ids = await page.evaluate(() => window.__hew_test!.getObjectIds())
   expect(ids).toHaveLength(1)
   await moveCornerUp(page, ctx)
-  expect(await bounds(page, ids[0])).toEqual([0, 0, 0, 2, 1, 1.5])
+  await expectBounds(page, ids[0], [0, 0, 0, 2, 1, 1.5])
 })
 
 test('outside the object, Move takes the whole object from the corner', async ({ page }) => {
   const ctx = await ready(page)
   const box = await page.evaluate(() => window.__hew_test!.drawBox([0, 0, 0], [2, 1, 0], 1))
   await moveCornerUp(page, ctx)
-  expect(await bounds(page, box)).toEqual([0, 0, 0.5, 2, 1, 1.5])
+  await expectBounds(page, box, [0, 0, 0.5, 2, 1, 1.5])
 })
 
 test('inside a turned box the tools work along the box: its end face moves along its length', async ({ page }) => {

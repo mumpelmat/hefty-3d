@@ -108,6 +108,11 @@ describe('matchPicture', () => {
     const good = drawn(picture([-3, -4, 1.6], [0.5, 0.5, 0.3], 50, 1.5))
     const fault = (l: PictureLines) => { const m = matchPicture(l, 1.5); return m.ok ? null : m.fault }
     expect(fault({ ...good, red: [good.red[0], good.red[0]] })).toBe('line')
+    // Laid on one another by hand: off by a pixel, one line all the same.
+    const [[x, y], [u, v]] = good.red[0]
+    for (const [a, b] of [[0.001, 0], [0, 0.001], [0.001, 0.002], [-0.001, 0.001]]) {
+      expect(fault({ ...good, red: [good.red[0], [[x, y + a], [u, v + b]]] }), `${a} ${b}`).toBe('line')
+    }
     expect(fault({ ...good, green: good.red })).toBe('angle')
     expect(fault({ ...good, origin: [0.5, 0.01], end: [0.6, 0.01] })).toBe('ground')
   })

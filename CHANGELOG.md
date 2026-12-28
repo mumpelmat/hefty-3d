@@ -29,6 +29,8 @@ files altogether says so under **Changed**.
 
 ### Fixed in Hefty
 
+- Large models open faster. A file of 200 MB took about 16 seconds to read and now takes 6.
+- Two lines laid on one another by hand in **Line up with the picture…** are named as the problem. Hefty could say that red and green don't stand at right angles instead.
 - Turning the view with the middle mouse button shows the Orbit cursor, and the Pan cursor with `Shift` held. The cursor of the tool in hand used to stay.
 - A component painted as a whole keeps its material while it is open. Its parts used to turn white, components inside it too.
 - With a group or component open, the rest of the model stays opaque and keeps its material, only lighter. It used to turn see-through.
