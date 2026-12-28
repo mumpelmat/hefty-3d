@@ -668,20 +668,6 @@ below.
   Axes there takes them away; inside a component it moves the drawing
   axes and its hint says so. The group an open session edits is measured
   over its members and takes attribute writes (`api::part_frame::leaves_frame`)
-- Reference edge: during a gesture, an edge the cursor rests on for a
-  second becomes the one reference line, drawn magenta until the gesture
-  ends; resting on another replaces it. Move and its copies snap to the
-  line through the base point along it (chip "Parallel to Edge"; Shift
-  there locks the move to it through `SnapConstraint.lockDirection`),
-  Rotate's sweep snaps where the turned arm runs parallel to it within 3°
-  ahead of the 15° steps, and Line, Rectangle, Circle, Polygon and Arc get
-  a line along it and one square to it through the point they draw from
-  (chips "Parallel to Edge", "Perpendicular to Edge"); a Line chain drawn
-  on an object's face gets the same two lines, on the face. Rectangle,
-  Circle, Polygon and Arc drawn on a face do not yet. Weak like a
-  reference line: a real point or edge under the cursor wins. App-only
-  (`app/src/tools/referenceEdge.ts`, `referenceLines.ts` `edgeLines`); the
-  kernel's declared `SnapKind::Parallel`/`Perpendicular` stay unused
 - A face's texture UV frame moves with the face under an object transform
   and a session pose (instance pose, shear, direct session pose, two
   placements of one component), so an imported textured face no longer
@@ -759,12 +745,6 @@ below.
   keeps its length and a closed shape stays closed; Scale, Flip, every
   copy and a move off the plane still take the lines alone, detached at
   their ends (unified-drafting §8)
-
-- Move picks up a drawn point: with nothing selected, a click on a
-  corner of drawing (the endpoint inference) moves that corner and its
-  lines follow, with Move's axis locks, Shift and typed distance; the
-  corner stays on its plane (the vertex helpers Edit Vertex uses,
-  `app/src/tools/vertexDrag.ts`)
 - Object ▸ Reverse Faces (and the command palette) turns an open object's
   surfaces over — every open island of each selected open object, each
   face's front and back paint swapping so the paint stays on its side;
@@ -801,14 +781,6 @@ below.
   edges at full strength, fat lines included; kernel previews (Revolve,
   Deform, Loft, Shell, Project) draw their edges in the contour color.
   One theme token, `--preview-edge`, sets it in light and dark
-- `Sketch::move_edges_stretching` and wasm `draft_stretch_edges`: moving
-  selected lines with the lines meeting them stretching to follow
-  (SketchUp's Move on lines), a solid's boundary corners pinned and a line
-  stretched to nothing welding away. Move and Rotate use it for selected
-  lines that stay in their plane (SketchUp's way), so a turned line keeps
-  its length and a closed shape stays closed; Scale, Flip, every copy
-  and a move off the plane still take the lines alone,
-  detached at their ends (unified-drafting §8)
 
 ### Curves and curved surfaces
 

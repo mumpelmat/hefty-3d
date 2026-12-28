@@ -797,44 +797,6 @@ is Hew 1.5.1. For `blend-picks` it is Hew 1.5.1, 1.5.2 and the 1.6.0
 pre-releases that came before it. Hew 1.5.0 and older refuse the
 container.
 
-`hefty-texture-axes` records where a texture lies on the faces of an object
-that have no `uv_frame` (§4.5, Texture axes). A file that holds it is
-container 34 with `needs_hew` `"1.5.1"` and this declaration:
-
-```json
-"features": { "hefty-texture-axes": { "since": "1.6.0", "rule": "keep",
-                                      "claims": ["objects.texture_axes"] } }
-```
-
-The key on an object entry is an object with these members, all optional:
-
-```json
-"texture_axes": { "legacy": true, "origin": [0, 0, 0.5],
-                  "x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1] }
-```
-
-- `legacy`: `true` for the older rule. Absent means `false`.
-- `origin`, `x`, `y`, `z`: the point the texture is measured from and the
-  images of the model's three axes, in the object's own coordinates. All
-  four are there or none is. None means the model's origin and axes. The
-  three directions are orthonormal within 1e-6, left-handed for a mirrored
-  object.
-
-`{}` therefore says: the current rule, on an object that has not moved. A
-writer writes the key only on an object that shows a texture through these
-axes: some face without a `uv_frame` whose front or back resolves to a
-textured material, its own, the object's base, or one a placement passes
-down. It leaves the key out when it would say `{"legacy": true}`, because a
-reader takes that for an object that shows a texture so and has no key. An
-object that shows none gets the current rule and the model's axes. An older
-file therefore looks as it did and is written back byte for byte.
-
-Hew 1.5.1 and 1.5.2 keep the key with the object and draw the texture
-by the older rule. Moving the object there leaves the key as it was, so the
-pattern starts elsewhere when a newer build opens the file. A value the
-reader cannot read keeps the item as a leftover, and the object is read as
-one without the key.
-
 `hefty-scene-view` records how a Scene that captures the display shows
 faces and whether it shows tangent edges (§4.14, `render_mode` and
 `tangent_edges`). A file that holds it is container 34 with `needs_hew`
@@ -935,6 +897,9 @@ container 34 with `needs_hew` `"1.5.1"` and this declaration:
 "features": { "hefty-texture-axes": { "since": "1.6.1", "rule": "keep",
                                       "claims": ["objects.texture_axes"] } }
 ```
+
+Hew writes the same feature and declares it since `1.6.0`; the data is the
+same either way.
 
 The key on an object entry is an object with these members, all optional:
 
