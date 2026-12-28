@@ -124,7 +124,17 @@ const PANEL_STYLE: React.CSSProperties = {
   color: 'var(--text-secondary, #ccc)',
 }
 
-const GRID_STYLE: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(34px, 1fr))', gap: '5px' }
+const TILE_PX = 38
+const TILE_GAP_PX = 6
+/** Room for the ring of the current tile, which the scroller would cut. */
+const RING_PX = 4
+/** Three rows of tiles; more scroll, with the edge of the fourth in sight.
+ *  So the editor below stays where it is however many materials there are. */
+const GRID_STYLE: React.CSSProperties = {
+  display: 'grid', gridTemplateColumns: `repeat(auto-fill, ${TILE_PX}px)`, gridAutoRows: `${TILE_PX}px`, justifyContent: 'space-between',
+  gap: `${TILE_GAP_PX}px`, maxHeight: `${3 * TILE_PX + 3 * TILE_GAP_PX + 8}px`, overflowY: 'auto', flexShrink: 0,
+  padding: `${RING_PX}px`, margin: `-${RING_PX}px`,
+}
 
 const INPUT_STYLE: React.CSSProperties = {
   width: '100%',
@@ -600,7 +610,7 @@ export function MaterialPalette({
     ...(onOpenLibraryMaterials !== undefined && libraryStore().available() ? [{ label: t`From Library…`, run: onOpenLibraryMaterials }] : []),
   ]
   const tile = (selected: boolean, background: string): React.CSSProperties => ({
-    aspectRatio: '1', minWidth: 0, padding: 0, borderRadius: 'var(--radius-swatch)', cursor: 'pointer', background,
+    width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-swatch)', cursor: 'pointer', background,
     border: '1px solid var(--border-strong)', outline: selected ? '2px solid var(--accent-base)' : 'none', outlineOffset: '1px',
   })
 

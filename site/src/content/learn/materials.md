@@ -14,7 +14,7 @@ Expand **Materials** in the right-hand tray (or View ▸ Materials, `⇧⌘C` / 
 
 ![The Materials panel: the tiles with the filter field and the + button, and below them the Edit box of the chosen material](/docs/materials-panel.webp)
 
-On top is the overview: every material of the model as a small tile. Rest the pointer on a tile to read its name.
+On top is the overview: every material of the model as a small tile, three rows of them; scroll for more. Rest the pointer on a tile to read its name.
 
 - Type in the **filter** field to see only materials whose name contains what you typed. The **Default** tile, with the diagonal line, always stays.
 - **Click a tile** to make it the current material and pick up the **Paint** tool in one move; the very next click paints with it (see [Painting](#painting) below).

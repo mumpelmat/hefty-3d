@@ -480,3 +480,27 @@ test('Ctrl/Cmd+Shift-click replaces only the clicked object; one undo restores i
     expect(afterUndo?.face, `${modifier}+Shift: one undo restores the clicked object's face`).toBe(redId)
   }
 })
+
+test('past three rows the tiles scroll, and the editor stays right below them', async ({ page }) => {
+  await revealMaterialsTray(page)
+  const grid = page.getByRole('group', { name: 'Materials in this model' })
+  const edit = page.getByRole('region', { name: 'Edit' })
+  await page.evaluate(() => { for (let i = 0; i < 6; i++) window.__hew_test!.addMaterial(`Few ${i}`, 20 * i, 90, 90, 255) })
+  expect(await grid.evaluate((g) => g.scrollHeight - g.clientHeight)).toBeLessThanOrEqual(1)
+
+  await page.evaluate(() => { for (let i = 0; i < 60; i++) window.__hew_test!.addMaterial(`Many ${i}`, 90, 4 * i, 90, 255) })
+  await expect.poll(() => grid.evaluate((g) => g.scrollHeight - g.clientHeight)).toBeGreaterThan(100)
+  const tiles = await grid.evaluate((g) => {
+    const box = g.getBoundingClientRect()
+    const whole = [...g.children].map((c) => c.getBoundingClientRect()).filter((r) => r.top >= box.top && r.bottom <= box.bottom)
+    return new Set(whole.map((r) => Math.round(r.top))).size
+  })
+  expect(tiles).toBe(3)
+  const [g, e] = [(await grid.boundingBox())!, (await edit.boundingBox())!]
+  expect(e.y - (g.y + g.height)).toBeLessThan(20)
+
+  // The current one is scrolled into sight, wherever it stands in the list.
+  await materialTile(page, 'Many 59').click()
+  await expect(materialTile(page, 'Many 59')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('textbox', { name: 'Name of the material' })).toHaveValue('Many 59')
+})
