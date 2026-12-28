@@ -817,6 +817,24 @@ fn staged_document(blank: &[u8]) -> Result<Document, ApiError> {
     Document::load(blank).map_err(|e: LoadError| api_err(&e, &e))
 }
 
+/// Grows the module's memory once, up front, for reading a file of `len`
+/// bytes. The allocator otherwise asks for it 64 KiB at a time, and each
+/// request costs the browser about half a millisecond: more than half the
+/// time of opening a 200 MB model. The estimate is what large models take
+/// (eight to eleven times their file); memory it does not use is never
+/// touched, and a file that needs more grows as before. A browser that
+/// refuses the block leaves the read to grow on its own.
+fn reserve_for_file(len: usize) {
+    const LARGE: usize = 8 << 20;
+    const MOST: usize = 2 << 30;
+    if cfg!(target_arch = "wasm32") && len >= LARGE {
+        let mut block: Vec<u8> = Vec::new();
+        let _ = block.try_reserve_exact(len.saturating_mul(8).min(MOST - 1));
+        // An allocation nothing reads may be optimized away.
+        std::hint::black_box(&mut block);
+    }
+}
+
 /// Milliseconds on a wall clock, for an open step's budget.
 fn now_ms() -> f64 {
     #[cfg(target_arch = "wasm32")]
@@ -889,9 +907,19 @@ impl<'a> ImportFile<'a> {
 
     /// Reads the file: the scene to ingest, what it could not resolve, and
     /// its conversion notes.
+    fn bytes(&self) -> &[u8] {
+        match self {
+            ImportFile::Dae { bytes, .. }
+            | ImportFile::Gltf(bytes)
+            | ImportFile::Skp(bytes)
+            | ImportFile::Stl { bytes, .. } => bytes,
+        }
+    }
+
     fn read(&self) -> Result<(kernel::ImportScene, Vec<String>, Vec<String>), ApiError> {
         let p = self.prefix();
         let err = |e: &dyn std::fmt::Display| ApiError(format!("{p}: {e}"));
+        reserve_for_file(self.bytes().len());
         Ok(match self {
             ImportFile::Dae { bytes, images } => {
                 let out = dae_import::import(bytes, images).map_err(|e| err(&e))?;
@@ -14805,6 +14833,7 @@ impl Scene {
         // document it was building with it; the live document never saw it.
         self.pending_open = None;
         let container = Scene::skp_container(&skp_bytes);
+        reserve_for_file(skp_bytes.len());
         let job =
             skp_import::import_begin(&skp_bytes).map_err(|e| ApiError(format!("SKP: {e}")))?;
         let blank = blank_document_bytes();
@@ -15816,6 +15845,7 @@ impl Scene {
         affine: &[f64],
         name: String,
     ) -> Result<kernel::InsertReport, ApiError> {
+        reserve_for_file(bytes.len());
         let item = Document::load(bytes).map_err(|e: LoadError| api_err(&e, &e))?;
         let pose = affine_transform(affine)?;
         let (report, change) = self
@@ -18295,6 +18325,7 @@ impl Scene {
     /// it was building); one that fails leaves everything as it was.
     fn load_core(&mut self, bytes: &[u8]) -> Result<(), ApiError> {
         self.ensure_no_compound()?;
+        reserve_for_file(bytes.len());
         let new_doc = Document::load(bytes).map_err(|e: LoadError| api_err(&e, &e))?;
 
         // Swap is committed only after successful parse.
