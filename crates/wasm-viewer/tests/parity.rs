@@ -1705,6 +1705,9 @@ fn imported_document() -> Vec<u8> {
             attrs: Vec::new(),
             annotations: vec![note],
             annotation_tags: vec![vec![vec!["Notes".into()]]],
+            facing_defs: Vec::new(),
+            shadows: None,
+            scene_shadows: Vec::new(),
             native: false,
         },
     };
@@ -1829,6 +1832,9 @@ fn hidden_document() -> Vec<u8> {
             attrs: Vec::new(),
             annotations: vec![note(0.0), note(2.0)],
             annotation_tags: vec![Vec::new(), secret()],
+            facing_defs: Vec::new(),
+            shadows: None,
+            scene_shadows: Vec::new(),
             native: false,
         },
     };
