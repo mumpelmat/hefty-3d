@@ -12,6 +12,7 @@
 
 import { plural, t } from '@lingui/core/macro'
 import type { ClayView } from '../viewport/clayView'
+import type { ShadowSettings } from '../shadows/shadowSettings'
 
 export const PROP_CAMERA = 1
 export const PROP_HIDDEN_NODES = 2
@@ -98,6 +99,9 @@ export interface SceneEntry {
   /** The style the Scene shows: `null` is the app's own look; absent leaves
    *  the style alone. */
   style?: number | null
+  /** The sun shadows the Scene shows: `null` is none; absent leaves them
+   *  alone. */
+  shadows?: ShadowSettings | null
   /** `null` = captured with no plane; absent = not captured. */
   section?: SectionPlaneJson | null
   /** The ids of the section planes the Scene turns on (section-planes.md);
@@ -288,6 +292,7 @@ export function parseScenesJson(json: string): SceneEntry[] {
     const viewStyle = parseViewStyleJson(o.viewStyle)
     if (viewStyle !== null) entry.viewStyle = viewStyle
     if (o.style === null || typeof o.style === 'number') entry.style = o.style
+    if ('shadows' in o) entry.shadows = o.shadows as ShadowSettings | null
     if ('section' in o) {
       if (o.section === null) entry.section = null
       else {

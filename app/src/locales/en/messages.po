@@ -4677,9 +4677,25 @@ msgstr "Dark floor tiles"
 msgid "Dark parquet"
 msgstr "Dark parquet"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Date"
+msgstr "Date"
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
 msgstr "Datum"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Day of the year"
+msgstr "Day of the year"
+
+#: src/palette/registry.ts
+msgid "daylight"
+msgstr "daylight"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Daylight saving time"
+msgstr "Daylight saving time"
 
 #: src/i18n/historyLabels.ts
 msgid "Deactivate section cut"
@@ -7587,6 +7603,10 @@ msgstr "Horizon"
 msgid "Host"
 msgstr "Host"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Hours from UTC"
+msgstr "Hours from UTC"
+
 #: src/tools/SliceTool.ts
 msgid "Hover a solid's face before slicing"
 msgstr "Hover a solid's face before slicing"
@@ -8415,6 +8435,10 @@ msgstr "Later"
 msgid "lathe"
 msgstr "lathe"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Latitude"
+msgstr "Latitude"
+
 #: src/panels/MatchPictureDialog.tsx
 msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 msgstr "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
@@ -8504,6 +8528,10 @@ msgstr "Let Claude Desktop work with the model open in Hefty, with the Claude pl
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
 msgstr "Let me know what happens with this report"
+
+#: src/palette/registry.ts
+msgid "Let the sun light the model and throw shadows, for the date, time and place set in the Shadows panel."
+msgstr "Let the sun light the model and throw shadows, for the date, time and place set in the Shadows panel."
 
 #: src/print/paper.ts
 msgid "Letter"
@@ -8600,6 +8628,10 @@ msgstr "Light blue"
 #: src/library/starterMaterials.ts
 msgid "Light gray"
 msgstr "Light gray"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Light in shadow"
+msgstr "Light in shadow"
 
 #: src/tools/planeUnits.ts
 msgctxt "drawn shape"
@@ -8850,6 +8882,10 @@ msgstr "Loft takes at most two rails."
 #: src/log/LogPanel.tsx
 msgid "Log"
 msgstr "Log"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Longitude"
+msgstr "Longitude"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -10073,6 +10109,10 @@ msgstr "Normal"
 msgid "normals"
 msgstr "normals"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "North"
+msgstr "North"
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Northing"
 msgstr "Northing"
@@ -10500,6 +10540,10 @@ msgstr "On Edge"
 msgid "On Face"
 msgstr "On Face"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "On faces"
+msgstr "On faces"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Guide"
 msgstr "On Guide"
@@ -10525,6 +10569,10 @@ msgstr "On Plane"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "on the ground"
 msgstr "on the ground"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "On the ground"
+msgstr "On the ground"
 
 #: src/panels/PrintDialog.tsx
 msgid "On the page"
@@ -11390,6 +11438,10 @@ msgstr "Pinned to the hovered plane — click to start; Shift again or Esc unpin
 #: src/palette/registry.ts
 msgid "pipe"
 msgstr "pipe"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Place"
+msgstr "Place"
 
 #: src/palette/registry.ts
 msgid "Place a copy of the clipboard at the cursor."
@@ -13673,6 +13725,10 @@ msgid "Settings…"
 msgstr "Settings…"
 
 #: src/palette/registry.ts
+msgid "shade"
+msgstr "shade"
+
+#: src/palette/registry.ts
 msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
 msgstr "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
 
@@ -13689,6 +13745,26 @@ msgstr "shading"
 #: src/panels/StylesPanel.tsx
 msgid "Shading"
 msgstr "Shading"
+
+#: src/palette/registry.ts
+msgid "shadows"
+msgstr "shadows"
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Shadows"
+msgstr "Shadows"
+
+#: src/io/documentSession.ts
+msgid "Shadows edited"
+msgstr "Shadows edited"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Shadows Panel"
+msgstr "Shadows Panel"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
@@ -13912,6 +13988,10 @@ msgid "Show or hide the Scenes panel."
 msgstr "Show or hide the Scenes panel."
 
 #: src/palette/registry.ts
+msgid "Show or hide the Shadows panel: date, time, place, north, and how strong the shadows are."
+msgstr "Show or hide the Shadows panel: date, time, place, north, and how strong the shadows are."
+
+#: src/palette/registry.ts
 msgid "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
 msgstr "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
 
@@ -13934,6 +14014,10 @@ msgstr "Show or hide the world axes."
 #: src/palette/registry.ts
 msgid "show section planes"
 msgstr "show section planes"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Show shadows"
+msgstr "Show shadows"
 
 #: src/panels/TagsPanel.tsx
 msgid "Show tagged objects"
@@ -14276,6 +14360,10 @@ msgstr "Snow"
 #: src/styles/builtinStyles.ts
 msgid "Snowy landscape"
 msgstr "Snowy landscape"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Soft edges"
+msgstr "Soft edges"
 
 #: src/palette/registry.ts
 msgid "soft shadows"
@@ -14643,6 +14731,26 @@ msgstr "Subtract"
 #: src/App.tsx
 msgid "Subtracting…"
 msgstr "Subtracting…"
+
+#: src/palette/registry.ts
+msgid "sun"
+msgstr "sun"
+
+#: src/palette/registry.ts
+msgid "sun study"
+msgstr "sun study"
+
+#: src/palette/registry.ts
+msgid "sunlight"
+msgstr "sunlight"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunlight"
+msgstr "Sunlight"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunrise {rise}, sunset {set}"
+msgstr "Sunrise {rise}, sunset {set}"
 
 #: src/styles/builtinStyles.ts
 msgid "Sunset"
@@ -15388,6 +15496,10 @@ msgstr "The Eyedropper has no value to type."
 msgid "The file could not be saved."
 msgstr "The file could not be saved."
 
+#: src/panels/ShadowsPanel.tsx
+msgid "The file keeps the place. Whoever gets the file can read it."
+msgstr "The file keeps the place. Whoever gets the file can read it."
+
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
 msgstr "The file name must end in {ext}."
@@ -15829,6 +15941,18 @@ msgstr "The styles that come with Hefty, and your own"
 #: src/panels/StylesPanel.tsx
 msgid "The styles this file holds"
 msgstr "The styles this file holds"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun does not rise on this day."
+msgstr "The sun does not rise on this day."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is below the horizon now, so everything lies in shadow."
+msgstr "The sun is below the horizon now, so everything lies in shadow."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is up all day."
+msgstr "The sun is up all day."
 
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
@@ -16870,6 +16994,10 @@ msgstr "Tiles"
 msgid "Timber construction"
 msgstr "Timber construction"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Time"
+msgstr "Time"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"
 msgstr "Tint for {selectedName}"
@@ -16981,6 +17109,14 @@ msgstr "toggle section active"
 #: src/palette/registry.ts
 msgid "Toggle Section Planes"
 msgstr "Toggle Section Planes"
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows"
+msgstr "Toggle Shadows"
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows Panel"
+msgstr "Toggle Shadows Panel"
 
 #: src/palette/registry.ts
 msgid "Toggle Styles"
@@ -18349,6 +18485,10 @@ msgstr "Your Library already has “{name}”. Replacing it with the one from th
 #: src/panels/LibraryDialog.tsx
 msgid "Your library folder needs permission again."
 msgstr "Your library folder needs permission again."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Your own coordinates"
+msgstr "Your own coordinates"
 
 #: src/panels/AssistantPanel.tsx
 msgid "Your questions, a description of the model and pictures of it go to Anthropic to be answered. Nothing is sent until you ask."

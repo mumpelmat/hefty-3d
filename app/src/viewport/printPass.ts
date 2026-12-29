@@ -29,6 +29,8 @@ import * as THREE from 'three'
 import type { CameraRig } from './cameraRig'
 import type { RenderMode, SceneRenderer } from './SceneRenderer'
 import type { StyleView } from './styleView'
+import type { SunShadows } from './sunShadows'
+import type { SunLight } from '../shadows/shadowSettings'
 import type { SceneReflections } from './sceneReflections'
 import { faceNormalMaterial } from './faceNormalMaterial'
 import { needsLinePass } from './linePass'
@@ -102,6 +104,8 @@ export interface PrintRenderOptions {
   /** Draw the style's background and watermarks too (As shown with a style).
    *  Off, the page keeps its white or see-through ground. */
   styleBackground?: boolean
+  /** A Scene's own sun (`null`: no shadows), replacing the live one. */
+  sunOverride?: SunLight | null
 }
 
 /** Everything the pass needs from the mount effect. */
@@ -120,6 +124,8 @@ export interface PrintPassHandles {
   styleView: StyleView
   /** The model in its own mirrors, drawn anew for each page. */
   reflections: Pick<SceneReflections, 'update'>
+  /** The sun and its shadows: an As shown page has them, line art has not. */
+  sunShadows?: Pick<SunShadows, 'forPage' | 'update'>
   /** Turns components that always face the camera to a page's camera, or
    *  back to the live one with `null`. */
   aimFacing: (cam: THREE.Camera | null) => void
@@ -737,6 +743,7 @@ async function renderPrintPagesNow(
       o.visible = was
     })
   }
+  if (h.sunShadows !== undefined) undo.push(h.sunShadows.forPage(opts.style === 'shaded' ? opts.sunOverride : null, !transparent))
   for (const o of h.hideAlways) hide(o)
   if (!opts.includeGridAxes) for (const o of h.gridAxes) hide(o)
   if (!opts.includeAnnotations) hide(sceneRenderer.annotationsGroup)
@@ -859,6 +866,7 @@ async function renderPrintPagesNow(
       // which takes its own viewport from the target), then restore.
       renderer.setViewport(0, 0, W, H)
       if (withBackdrop) h.styleView.aim(cam, W / k, H / k)
+      h.sunShadows?.update(cam, true)
       if (opts.style === 'shaded') h.reflections.update(cam, W, H, false, performance.now(), true)
       // A style draws its edges over the finished page, or has none.
       const thinEdges = styled !== null && styled.edges.show && !needsLinePass(styled)

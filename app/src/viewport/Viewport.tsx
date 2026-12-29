@@ -66,6 +66,8 @@ import { PLANE_PIPS, cursorPlaneOf, pipClickAction, pipEnabledFor, pipWillReleas
 import { SnapService, SNAP_RADIUS_PX } from './snapService'
 import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
 import { AmbientOcclusion } from './ambientOcclusion'
+import { SunShadows } from './sunShadows'
+import type { SunLight } from '../shadows/shadowSettings'
 import { StyleView, type PictureSource } from './styleView'
 import { SceneReflections } from './sceneReflections'
 import { StyleBackdrop } from './styleBackdrop'
@@ -1463,6 +1465,10 @@ export interface ViewportApi {
   getClayView: () => ClayView | null
   /** Test hook: whether AO is on, and whether the last frame drew it. */
   getAmbientOcclusionInfo: () => { on: boolean; drawn: boolean }
+  /** The sun of the document's shadow settings, or null for the light the
+   *  app has without. `coarse`: a slider is being dragged. */
+  setSunLight?: (light: SunLight | null, coarse?: boolean) => void
+  getSunShadowInfo: () => { on: boolean; drawn: boolean; passes: number; size: number; texel: number }
   /** Show/hide all construction guides (View ▸ Guides). */
   setGuidesVisible: (visible: boolean) => void
   /** View ▸ Section Planes: draw the planes' frames or not. The cuts stay as
@@ -3239,14 +3245,20 @@ export default function Viewport({
     let themeUnsubscribed = false
     // Set below, once there are reflections to tell.
     let applyMirrorBackdropRef: (() => void) | null = null
+    let sunShadowsRef: SunShadows | null = null
     function applyTheme(): void {
       if (themeUnsubscribed) return
       const theme = getResolvedTheme()
       currentTheme = theme
       applyBackdrop()
       const rig = MODEL_LIGHT_RIG[lightTheme()]
-      ambient.intensity = rig.ambient
-      dirLight.intensity = rig.directional
+      if (sunShadowsRef === null) {
+        ambient.intensity = rig.ambient
+        dirLight.intensity = rig.directional
+      } else {
+        sunShadowsRef.setTheme(lightTheme())
+        sunShadowsRef.setDarkGround(viewTheme() === 'dark')
+      }
       sceneRendererRef.current?.setReflectionStrength(REFLECTION_STRENGTH[lightTheme()])
       applyGridColors()
       applyMirrorBackdropRef?.()
@@ -3309,6 +3321,12 @@ export default function Viewport({
     // placed — the flag itself has no cost when no material sets
     // `clippingPlanes` (see WebGLRenderer.render's cheap early-out).
     renderer.localClippingEnabled = true
+    // View ▸ Shadows (`sunShadows.ts`): the light is the app's own until the
+    // document has some.
+    const sunShadows = new SunShadows(renderer, threeScene, sceneRenderer, ambient, dirLight, facingSun, () => scheduleRenderRef.current())
+    sunShadows.setTheme(lightTheme())
+    sunShadows.setDarkGround(viewTheme() === 'dark')
+    sunShadowsRef = sunShadows
     // View ▸ Ambient Occlusion (`ambientOcclusion.ts`): off until turned on,
     // and drawn only in the Shaded render mode.
     const ambientOcclusion = new AmbientOcclusion(renderer)
@@ -8010,6 +8028,7 @@ export default function Viewport({
           get reflectionStrength() { return REFLECTION_STRENGTH[lightTheme()] },
           styleView,
           reflections,
+          sunShadows,
           gridAxes: [infiniteGrid.mesh, originAxes],
           hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
           aimFacing: (cam) => {
@@ -8119,6 +8138,20 @@ export default function Viewport({
       if (sceneRenderer.updateFacing(turned, toolHasArmedGesture(toolController.activeTool))) facingKey = ''
     }
 
+    /** `draw` with them turned to the sun, which stands in `dir`. */
+    function facingSun(dir: THREE.Vector3, cam: THREE.Camera, draw: () => void): void {
+      const from = dir.clone().multiplyScalar(1e4)
+      const turned = wasmScene.set_facing_view(new Float64Array(from.toArray()), new Float64Array(dir.clone().negate().toArray()), new Float64Array([0, 0, 1]), true)
+      const gesture = toolHasArmedGesture(toolController.activeTool)
+      if (turned.length > 0) sceneRenderer.updateFacing(turned, gesture)
+      try {
+        draw()
+      } finally {
+        facingKey = ''
+        syncFacing(cam)
+      }
+    }
+
     /** Snapping and picking follow once the camera rests. */
     function settleFacing(): void {
       if (!facingUnsettled || facingHeld) return
@@ -8136,6 +8169,7 @@ export default function Viewport({
         if (ambientOcclusionDrawn) ambientOcclusion.render(threeScene, camera, sceneRenderer, effDist)
         else renderer.render(threeScene, camera)
       }
+      if (AmbientOcclusion.supported(renderer)) sunShadows.update(camera)
       const size = renderer.getDrawingBufferSize(new THREE.Vector2())
       if (currentRealisticMaterials()) {
         reflections.update(camera, size.x, size.y, styleView.style?.edges.show !== false)
@@ -9047,6 +9081,14 @@ export default function Viewport({
       scheduleRender()
     }
 
+    function setSunLight(light: SunLight | null, coarse = false): void {
+      afterPrintPasses(() => {
+        sunShadows.setLight(light, coarse)
+        reflections.invalidate()
+        scheduleRender()
+      })
+    }
+
     function setSectionPlanesVisible(visible: boolean): void {
       sceneRenderer.setSectionWidgetsVisible(visible)
       refreshAcquireHover(undefined, true)
@@ -9478,7 +9520,7 @@ export default function Viewport({
       }, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, holdCamera: () => stopInertia(controls), setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, viewStylePicture, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, placementArmed, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, holdCamera: () => stopInertia(controls), setSectionPlanes, sectionWidgetRimPoint, sectionWidgetCorners: (id: number) => sectionWidgetOutline(BigInt(id)), getSectionPlanes: () => sectionManager.all.map((p) => ({ ...p, origin: [...p.origin], normal: [...p.normal] })), setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, setRealisticMaterials, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setClayView, getClayView: () => sceneRenderer.getClayView(), setStyle, viewStylePicture, getStyleInfo: () => ({ on: styleView.style !== null, ready: styleView.ready }), getReflectionInfo: () => ({ ...reflections.info }), forgetStylePictures: () => styleView.forgetPictures(), setAmbientOcclusion, getAmbientOcclusionInfo: () => ({ on: ambientOcclusionOn, drawn: ambientOcclusionDrawn }), setSunLight, getSunShadowInfo: () => ({ ...sunShadows.info }), setGuidesVisible, setSectionPlanesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), getWorldBatchInfo: () => sceneRenderer.getWorldBatchInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, placementArmed, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -14683,6 +14725,7 @@ export default function Viewport({
         apiRefRef.current.current = null
       }
       ambientOcclusion.dispose()
+      sunShadows.dispose()
       unsubscribeReflections()
       reflections.dispose()
       mirrorBackdrop.dispose()

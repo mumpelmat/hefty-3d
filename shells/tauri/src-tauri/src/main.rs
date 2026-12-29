@@ -1669,6 +1669,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "view-guides" => "toggle-guides",
         "view-tangent-edges" => "toggle-tangent-edges",
         "view-ambient-occlusion" => "toggle-ambient-occlusion",
+        "view-shadows" => "toggle-shadows",
         "view-clay" => "toggle-clay",
         "view-clay-transparent" => "toggle-clay-transparent",
         "view-isolate-edit" => "toggle-isolate-edit",
@@ -1745,6 +1746,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
         "win-materials" => "toggle-materials",
         "win-components" => "toggle-components",
         "win-styles" => "toggle-styles",
+        "win-shadows" => "toggle-shadows-panel",
         "win-tags" => "toggle-tags",
         "win-scenes" => "toggle-scenes",
         "win-changes" => "toggle-changes",
@@ -5455,6 +5457,14 @@ fn main() {
                 None,
                 None,
             )?;
+            let view_shadows = check_item(
+                handle,
+                &mut checks,
+                "view-shadows",
+                lbl!("view-shadows"),
+                None,
+                None,
+            )?;
             let view_clay = check_item(
                 handle,
                 &mut checks,
@@ -5614,6 +5624,14 @@ fn main() {
                 None,
                 None,
             )?;
+            let win_shadows = check_item(
+                handle,
+                &mut checks,
+                "win-shadows",
+                lbl!("win-shadows"),
+                None,
+                None,
+            )?;
             let win_components = check_item(
                 handle,
                 &mut checks,
@@ -5738,6 +5756,7 @@ fn main() {
                 .item(&view_guides)
                 .item(&view_tangent_edges)
                 .item(&view_ambient_occlusion)
+                .item(&view_shadows)
                 .item(&view_clay)
                 .item(&view_clay_transparent)
                 .item(&view_isolate_edit)
@@ -5755,6 +5774,7 @@ fn main() {
                 .item(&win_object_info)
                 .item(&win_materials)
                 .item(&win_styles)
+                .item(&win_shadows)
                 .item(&win_components)
                 .item(&win_tags)
                 .item(&PredefinedMenuItem::separator(handle)?)

@@ -50,6 +50,7 @@ import type { HealthOverlay } from '../health/healthReport'
 import type { IsolationFade } from './isolation'
 import { srgbColorsToLinear } from './colorSpace'
 import { expandByVisibleObject } from './visibleBounds'
+import { CASTS_FROM_OPACITY } from './sunShadows'
 import { ARROW_LEN_TEXT_FRAC, arrowMaxLength, arrowWorldLength, cameraWorldPerPixelAt } from './annotationLayout'
 import { facePlaneBasis, crossV3, normalizeV3, clamp, pushArrowChevron, type V3 } from './geoHelpers'
 import type { SectionPlane } from './sectionManager'
@@ -953,6 +954,9 @@ export class SceneRenderer implements ReflectedScene {
   /** The instances the view turns ({@link updateFacing}), and the drawings
    *  inside them, read once until the drawing is rebuilt. */
   private facingIds: Set<bigint> = new Set()
+  /** The members that turn with the camera. Turned to the sun for the shadow
+   *  map, they stand across it: they show no shadows themselves. */
+  private readonly facingMembers: Set<bigint> = new Set()
   private readonly facingSketchSources = new Map<bigint, DefSketchSource | null>()
   /** The Paint tool's hovered placement (`setHoveredInstance`), or null. */
   private hoveredInstance: bigint | null = null
@@ -1795,9 +1799,11 @@ export class SceneRenderer implements ReflectedScene {
       if (rec === undefined || pose === undefined) continue
       const locals = shownLocalPoses(this.wasmScene, iid)
       if (locals.length !== rec.placements.length * 12) continue
+      const before = rec.placements.map((p) => (this.facingMembers.has(p.memberId) ? null : new THREE.Matrix4().multiplyMatrices(rec.matrix, p.localMatrix)))
       rec.matrix.copy(rowMajorToMatrix4(pose))
       const occurrence = new Map<string, number>()
       rec.placements.forEach((placement, i) => {
+        this._noteFacingMember(placement.memberId, before[i], rec.matrix, locals.subarray(i * 12, i * 12 + 12))
         placement.localMatrix.copy(rowMajorToMatrix4(locals.subarray(i * 12, i * 12 + 12)))
         const key = this._batchKeyFor(placement.memberId, placement)
         if (key === undefined) return
@@ -1821,6 +1827,16 @@ export class SceneRenderer implements ReflectedScene {
       })
     }
     return leftOut
+  }
+
+  /** Whether a part of a turned instance turned with it: only what is in a
+   *  facing component does, not the rest of a group around it. */
+  private _noteFacingMember(member: bigint, before: THREE.Matrix4 | null, outer: THREE.Matrix4, local: Float64Array): void {
+    if (before === null) return
+    const now = new THREE.Matrix4().multiplyMatrices(outer, rowMajorToMatrix4(local)).elements
+    if (before.elements.every((v, i) => Math.abs(v - now[i]) < 1e-9)) return
+    this.facingMembers.add(member)
+    this.contentRevision++
   }
 
   /** {@link updateFacing} for the lines and fills drawn inside an instance. */
@@ -5541,6 +5557,42 @@ export class SceneRenderer implements ReflectedScene {
     for (const g of this.instanceGroups.values()) for (const m of g.facesMeshes) set(m)
     for (const b of this.batches.values()) set(b.mesh)
     for (const m of this.sectionFills) set(m)
+  }
+
+  /**
+   * Readies the faces for the sun's shadow map (`sunShadows.ts`): on `layer`
+   * for the pass, a material too see-through to cast left out of it. The
+   * answer ends the pass; what a face shows of shadows stays set.
+   */
+  beginShadowPass(layer: number, receive: boolean): () => void {
+    const left: THREE.Material[] = []
+    const ready = (mesh: THREE.Mesh, shows: boolean): void => {
+      mesh.castShadow = true
+      mesh.receiveShadow = shows
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        // A section plane cuts the shadow with the solid.
+        m.clipShadows = true
+        if (!m.visible || ((m.userData.baseOpacity as number | undefined) ?? 1) >= CASTS_FROM_OPACITY) continue
+        m.visible = false
+        left.push(m)
+      }
+    }
+    for (const g of this.objectGroups.values()) ready(g.facesMesh, receive)
+    this.worldBatches.setReceiveShadow(receive)
+    for (const [id, g] of this.instanceGroups) {
+      const members = this.instanceRecords.get(id)?.placements
+      g.facesMeshes.forEach((m, i) => ready(m, receive && !(members?.[i] !== undefined && this.facingMembers.has(members[i].memberId))))
+    }
+    for (const b of this.batches.values()) ready(b.mesh, receive && !this.facingMembers.has(b.memberId))
+    this.setFacesLayer(layer, true)
+    return () => {
+      this.setFacesLayer(layer, false)
+      for (const m of left) m.visible = true
+    }
+  }
+
+  setShadowTone(tone: number): void {
+    this.faceLook.hewShadowTone.value = tone
   }
 
   /** Put every edge line (tangent edges too) on camera layer `layer`, or take

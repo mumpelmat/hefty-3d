@@ -1960,6 +1960,22 @@ below.
   standing clear of a wall casts no halo on it at any model scale.
   Scene thumbnails and image capture draw it too
   (`app/src/viewport/ambientOcclusion.ts`)
+- Sun shadows (View ▸ Shadows, the display bar, the palette; the tray's
+  Shadows section by View ▸ Shadows Panel; Hefty): the document's `shadows` (`hefty-shadows`,
+  HEW_FILE_FORMAT.md §4.18; view state, no undo step, written once a document
+  has used them) and each Scene's. The kernel stores them and computes
+  nothing: `app/src/shadows/sunPosition.ts` places the sun, `places.ts` holds
+  the cities and their time zones, `useShadows.ts` is the one way to change
+  them. `viewport/sunShadows.ts` draws one shadow map in a pass of its own,
+  again only when the model, the sun or the fitted part changes; it fits the
+  map to what is in view and uses a quarter of its size while a slider is
+  dragged. Materials below 0.7 opacity cast none, facing components cast as
+  if turned to the sun, section planes cut the casters too, and unshaded
+  styles darken through `hewShadowTone` (`faceLook.ts`). On a dark ground the
+  sunlight is drawn and the shadow left out. Prints As shown and image export
+  show them; line art, the web viewer, the phone and the headless API's
+  pictures do not. `.skp` carries them both ways (`ShadowInfo`), per scene
+  too. Edges cast none
 - Clay view (View ▸ Clay Model, the display bar and the palette; per
   window, off in a new document, kept by Scenes): every face in one matt
   tone, done in the face shader through one uniform per material

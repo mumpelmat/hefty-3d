@@ -25,6 +25,7 @@ import shapeLineSvg from '@material-symbols/svg-400/outlined/shape_line.svg?raw'
 import formatColorResetSvg from '@material-symbols/svg-400/outlined/format_color_reset.svg?raw'
 import windowSvg from '@material-symbols/svg-400/outlined/window.svg?raw'
 import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
+import sunnySvg from '@material-symbols/svg-400/outlined/sunny.svg?raw'
 import { InlineIcon } from './InlineIcon'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
 import { shortcutLabel } from '../keymap/keymap'
@@ -40,6 +41,8 @@ export interface DisplayBarProps {
   showTangentEdges: boolean
   /** Ambient occlusion is on (drawn while the render mode is Shaded). */
   ambientOcclusion: boolean
+  /** The sun throws shadows. */
+  shadows: boolean
   /** The clay view is on, and whether it leaves see-through materials be. */
   clay: boolean
   clayKeepsTransparent: boolean
@@ -141,6 +144,7 @@ export function DisplayBar({
   showGuides,
   showTangentEdges,
   ambientOcclusion,
+  shadows,
   clay,
   clayKeepsTransparent,
   showSectionPlanes,
@@ -166,6 +170,7 @@ export function DisplayBar({
       <BarButton command="toggle-xray" label={t`X-ray`} icon={opacitySvg} pressed={renderMode === 'xray'} onRun={run('toggle-xray')} />
       <BarButton command="toggle-wireframe" label={t`Wireframe`} icon={viewInArSvg} pressed={renderMode === 'wireframe'} onRun={run('toggle-wireframe')} />
       <BarButton command="toggle-ambient-occlusion" label={t`Ambient Occlusion`} icon={evShadowSvg} pressed={ambientOcclusion} onRun={run('toggle-ambient-occlusion')} />
+      <BarButton command="toggle-shadows" label={t`Shadows`} icon={sunnySvg} pressed={shadows} onRun={run('toggle-shadows')} />
       <BarButton command="toggle-clay" label={t`Clay Model`} icon={formatColorResetSvg} pressed={clay} onRun={run('toggle-clay')} />
       <BarButton
         command="toggle-clay-transparent" label={t`Clay: Keep Transparent Materials`} icon={windowSvg}

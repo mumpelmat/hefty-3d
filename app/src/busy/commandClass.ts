@@ -159,8 +159,9 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'toggle-isolate-edit': 'live',
   'toggle-part-axes': 'live',
   'toggle-realistic-materials': 'live',
-  // The document records these two.
+  // The document records these three.
   'toggle-axes': 'blocked',
+  'toggle-shadows': 'blocked',
   'toggle-section-active': 'blocked',
   'reset-axes': 'blocked',
 
@@ -179,6 +180,7 @@ const CLASSES: Readonly<Record<string, BusyClass>> = {
   'toggle-materials': 'live',
   'toggle-components': 'live',
   'toggle-styles': 'live',
+  'toggle-shadows-panel': 'live',
   'toggle-tags': 'live',
   'toggle-scenes': 'live',
   'toggle-changes': 'live',

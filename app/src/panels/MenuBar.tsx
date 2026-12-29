@@ -136,6 +136,7 @@ export interface MenuBarProps {
   /** Whether the Components pane is visible. */
   showComponents?: boolean
   showStyles?: boolean
+  showShadowsPanel?: boolean
   /** Whether the Tags pane is visible. */
   showTags?: boolean
   /** Whether the Scenes pane is visible (docs/design/scenes.md §5). */
@@ -172,6 +173,7 @@ export interface MenuBarProps {
   /** Toggle the Components pane. */
   onToggleComponents?: () => void
   onToggleStyles?: () => void
+  onToggleShadowsPanel?: () => void
   /** Toggle the Tags pane. */
   onToggleTags?: () => void
   /** Toggle the Scenes pane. */
@@ -222,6 +224,9 @@ export interface MenuBarProps {
   /** Whether ambient occlusion is on (View ▸ Ambient Occlusion). */
   ambientOcclusion?: boolean
   onToggleAmbientOcclusion?: () => void
+  /** Whether the sun throws shadows (View ▸ Shadows). */
+  shadows?: boolean
+  onToggleShadows?: () => void
   /** View ▸ Clay Model. */
   clayModel?: boolean
   onToggleClayModel?: () => void
@@ -1064,6 +1069,7 @@ export function MenuBar({
   showMaterials = true,
   showComponents = false,
   showStyles = false,
+  showShadowsPanel = false,
   showTags = false,
   showScenes = false,
   showChanges = false,
@@ -1083,6 +1089,7 @@ export function MenuBar({
   onToggleMaterials,
   onToggleComponents,
   onToggleStyles,
+  onToggleShadowsPanel,
   onToggleTags,
   onToggleScenes,
   onToggleChanges,
@@ -1112,6 +1119,8 @@ export function MenuBar({
   onToggleTangentEdges,
   ambientOcclusion = false,
   onToggleAmbientOcclusion,
+  shadows = false,
+  onToggleShadows,
   clayModel = false,
   onToggleClayModel,
   clayKeepsTransparent = false,
@@ -1763,6 +1772,12 @@ export function MenuBar({
               onClick={withClose(() => onToggleAmbientOcclusion?.())}
             />
             <CheckMenuItem
+              label={t`Shadows`} command="toggle-shadows"
+              shortcut={sc('toggle-shadows')}
+              checked={shadows}
+              onClick={withClose(() => onToggleShadows?.())}
+            />
+            <CheckMenuItem
               label={t`Clay Model`} command="toggle-clay"
               shortcut={sc('toggle-clay')}
               checked={clayModel}
@@ -1879,6 +1894,12 @@ export function MenuBar({
               shortcut={sc('toggle-styles')}
               checked={showStyles}
               onClick={withClose(() => onToggleStyles?.())}
+            />
+            <CheckMenuItem
+              label={t`Shadows Panel`} command="toggle-shadows-panel"
+              shortcut={sc('toggle-shadows-panel')}
+              checked={showShadowsPanel}
+              onClick={withClose(() => onToggleShadowsPanel?.())}
             />
             <CheckMenuItem
               label={t`Components`} command="toggle-components"

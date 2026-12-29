@@ -211,6 +211,7 @@ export class WorldBatches {
   private active = false
   private facesLayers = new Map<number, boolean>()
   private edgesLayers = new Map<number, boolean>()
+  private receiveShadow = false
 
   constructor(
     private readonly scene: THREE.Object3D,
@@ -253,6 +254,12 @@ export class WorldBatches {
   setFacesLayer(layer: number, on: boolean): void {
     this.facesLayers.set(layer, on)
     for (const c of this.chunks) if (c.drawable instanceof THREE.Mesh) this.applyLayers(c.drawable)
+  }
+
+  /** The chunks of faces cast shadows, and show them or not. */
+  setReceiveShadow(on: boolean): void {
+    this.receiveShadow = on
+    for (const c of this.chunks) c.drawable.receiveShadow = on
   }
 
   /** Follow `SceneRenderer.setEdgesLayer`: the chunks of lines are edges. */
@@ -600,6 +607,8 @@ export class WorldBatches {
     drawable.matrixAutoUpdate = false
     drawable.parent = this.root
     this.applyLayers(drawable)
+    drawable.castShadow = faces
+    drawable.receiveShadow = this.receiveShadow
     const chunk: Chunk = { drawable, index, slots: new Set(), built: pieces.length, lead: null }
     let base = 0
     let at = 0

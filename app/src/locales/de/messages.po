@@ -4601,9 +4601,25 @@ msgstr "Bodenfliesen dunkel"
 msgid "Dark parquet"
 msgstr "Parkett dunkel"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Date"
+msgstr "Datum"
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
 msgstr "Geodätisches Datum"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Day of the year"
+msgstr "Tag im Jahr"
+
+#: src/palette/registry.ts
+msgid "daylight"
+msgstr "Tageslicht"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Daylight saving time"
+msgstr "Sommerzeit"
 
 #: src/i18n/historyLabels.ts
 msgid "Deactivate section cut"
@@ -7503,6 +7519,10 @@ msgstr "Horizont"
 msgid "Host"
 msgstr "Server"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Hours from UTC"
+msgstr "Stunden zu UTC"
+
 #: src/tools/SliceTool.ts
 msgid "Hover a solid's face before slicing"
 msgstr "Zeigen Sie vor dem Schneiden auf eine Fläche eines Volumenkörpers"
@@ -8327,6 +8347,10 @@ msgstr "Später"
 msgid "lathe"
 msgstr "Drehbank"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Latitude"
+msgstr "Breite"
+
 #: src/panels/MatchPictureDialog.tsx
 msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 msgstr "Legen Sie die roten Linien an zwei Kanten, die in dieselbe Richtung laufen, und die grünen an zwei Kanten im rechten Winkel dazu. Je länger die Kanten und je weiter sie auseinander liegen, desto genauer."
@@ -8416,6 +8440,10 @@ msgstr "Lassen Sie Claude Desktop mit dem in Hefty geöffneten Modell arbeiten �
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
 msgstr "Mich informieren, was mit diesem Bericht passiert"
+
+#: src/palette/registry.ts
+msgid "Let the sun light the model and throw shadows, for the date, time and place set in the Shadows panel."
+msgstr "Das Modell von der Sonne beleuchten lassen, mit Schatten für Datum, Uhrzeit und Ort aus dem Bereich „Schatten“."
 
 #: src/print/paper.ts
 msgid "Letter"
@@ -8512,6 +8540,10 @@ msgstr "Hellblau"
 #: src/library/starterMaterials.ts
 msgid "Light gray"
 msgstr "Hellgrau"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Light in shadow"
+msgstr "Licht im Schatten"
 
 #: src/tools/planeUnits.ts
 msgctxt "drawn shape"
@@ -8762,6 +8794,10 @@ msgstr "Loft nimmt höchstens zwei Führungsschienen."
 #: src/log/LogPanel.tsx
 msgid "Log"
 msgstr "Protokoll"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Longitude"
+msgstr "Länge"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -9977,6 +10013,10 @@ msgstr "Normal"
 msgid "normals"
 msgstr "Normalen"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "North"
+msgstr "Norden"
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Northing"
 msgstr "Hochwert"
@@ -10396,6 +10436,10 @@ msgstr "Auf Kante"
 msgid "On Face"
 msgstr "Auf Fläche"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "On faces"
+msgstr "Auf Flächen"
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Guide"
 msgstr "Auf Hilfslinie"
@@ -10421,6 +10465,10 @@ msgstr "Auf Ebene"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "on the ground"
 msgstr "auf dem Boden"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "On the ground"
+msgstr "Auf dem Boden"
 
 #: src/panels/PrintDialog.tsx
 msgid "On the page"
@@ -11250,6 +11298,10 @@ msgstr "An die Ebene unter dem Cursor fixiert – klicken zum Beginnen; erneut U
 #: src/palette/registry.ts
 msgid "pipe"
 msgstr "Rohr"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Place"
+msgstr "Ort"
 
 #: src/palette/registry.ts
 msgid "Place a copy of the clipboard at the cursor."
@@ -13525,6 +13577,10 @@ msgid "Settings…"
 msgstr "Einstellungen …"
 
 #: src/palette/registry.ts
+msgid "shade"
+msgstr "schattieren"
+
+#: src/palette/registry.ts
 msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
 msgstr "Ecken und Kanten weich abschatten, als käme das Licht von überall; wird in der schattierten Ansicht gezeichnet."
 
@@ -13541,6 +13597,26 @@ msgstr "Schattierung"
 #: src/panels/StylesPanel.tsx
 msgid "Shading"
 msgstr "Schattierung"
+
+#: src/palette/registry.ts
+msgid "shadows"
+msgstr "Schatten"
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Shadows"
+msgstr "Schatten"
+
+#: src/io/documentSession.ts
+msgid "Shadows edited"
+msgstr "Schatten geändert"
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Shadows Panel"
+msgstr "Schattenbereich"
 
 #: src/i18n/nativeMenu.ts
 #: src/panels/toolsMenuModel.ts
@@ -13764,6 +13840,10 @@ msgid "Show or hide the Scenes panel."
 msgstr "Den Szenenbereich ein- oder ausblenden."
 
 #: src/palette/registry.ts
+msgid "Show or hide the Shadows panel: date, time, place, north, and how strong the shadows are."
+msgstr "Den Bereich „Schatten“ ein- oder ausblenden: Datum, Uhrzeit, Ort, Norden und Stärke der Schatten."
+
+#: src/palette/registry.ts
 msgid "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
 msgstr "Den Bereich „Stile“ ein- oder ausblenden: Farben, Linien, Hintergrund, Himmel und Boden, Wasserzeichen."
 
@@ -13782,6 +13862,10 @@ msgstr "Die Weltachsen ein- oder ausblenden."
 #: src/palette/registry.ts
 msgid "show section planes"
 msgstr "Schnittebenen anzeigen"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Show shadows"
+msgstr "Schatten anzeigen"
 
 #: src/panels/TagsPanel.tsx
 msgid "Show tagged objects"
@@ -14084,6 +14168,10 @@ msgstr "Schnee"
 #: src/styles/builtinStyles.ts
 msgid "Snowy landscape"
 msgstr "Schneelandschaft"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Soft edges"
+msgstr "Weiche Kanten"
 
 #: src/palette/registry.ts
 msgid "soft shadows"
@@ -14451,6 +14539,26 @@ msgstr "Subtrahieren"
 #: src/App.tsx
 msgid "Subtracting…"
 msgstr "Wird subtrahiert …"
+
+#: src/palette/registry.ts
+msgid "sun"
+msgstr "Sonne"
+
+#: src/palette/registry.ts
+msgid "sun study"
+msgstr "Sonnenstudie"
+
+#: src/palette/registry.ts
+msgid "sunlight"
+msgstr "Sonnenlicht"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunlight"
+msgstr "Sonnenlicht"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunrise {rise}, sunset {set}"
+msgstr "Sonnenaufgang {rise}, Sonnenuntergang {set}"
 
 #: src/styles/builtinStyles.ts
 msgid "Sunset"
@@ -15196,6 +15304,10 @@ msgstr "Die Pipette hat keinen Wert zum Eintippen."
 msgid "The file could not be saved."
 msgstr "Die Datei konnte nicht gespeichert werden."
 
+#: src/panels/ShadowsPanel.tsx
+msgid "The file keeps the place. Whoever gets the file can read it."
+msgstr "Der Ort steht in der Datei. Wer die Datei bekommt, kann ihn lesen."
+
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
 msgstr "Der Dateiname muss auf {ext} enden."
@@ -15629,6 +15741,18 @@ msgstr "Die Stile, die zu Hefty gehören, und Ihre eigenen"
 #: src/panels/StylesPanel.tsx
 msgid "The styles this file holds"
 msgstr "Die Stile in dieser Datei"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun does not rise on this day."
+msgstr "Die Sonne geht an diesem Tag nicht auf."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is below the horizon now, so everything lies in shadow."
+msgstr "Die Sonne steht jetzt unter dem Horizont, deshalb liegt alles im Schatten."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is up all day."
+msgstr "Die Sonne scheint den ganzen Tag."
 
 #: src/tools/FollowMeTool.ts
 msgid "The sweep starts at the profile and follows the path’s shape — click to sweep it, or drag along the path for a partial sweep."
@@ -16633,6 +16757,10 @@ msgstr "Fliesen"
 msgid "Timber construction"
 msgstr "Holzbau"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Time"
+msgstr "Uhrzeit"
+
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"
 msgstr "Tönung für {selectedName}"
@@ -16744,6 +16872,14 @@ msgstr "aktiven Schnitt umschalten"
 #: src/palette/registry.ts
 msgid "Toggle Section Planes"
 msgstr "Schnittebenen ein-/ausblenden"
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows"
+msgstr "Schatten ein/aus"
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows Panel"
+msgstr "Bereich „Schatten“ ein/aus"
 
 #: src/palette/registry.ts
 msgid "Toggle Styles"
@@ -18094,6 +18230,10 @@ msgstr "In Ihrer Bibliothek gibt es bereits „{name}“. Wenn Sie es durch das 
 #: src/panels/LibraryDialog.tsx
 msgid "Your library folder needs permission again."
 msgstr "Ihr Bibliotheksordner braucht erneut eine Berechtigung."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Your own coordinates"
+msgstr "Eigene Koordinaten"
 
 #: src/panels/AssistantPanel.tsx
 msgid "Your questions, a description of the model and pictures of it go to Anthropic to be answered. Nothing is sent until you ask."

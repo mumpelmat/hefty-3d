@@ -374,6 +374,10 @@ export interface HewTestHarness {
   /** View ▸ Ambient Occlusion: whether it is on, and whether the last
    *  frame drew it (only the Shaded render mode does). */
   getAmbientOcclusionInfo(): { on: boolean; drawn: boolean }
+  /** View ▸ Shadows: whether the sun is on, whether the last frame had a
+   *  shadow map, how often one was drawn, its size and the width of one of
+   *  its pixels in meters. */
+  getSunShadowInfo(): { on: boolean; drawn: boolean; passes: number; size: number; texel: number }
   /** Smooth cage wires in the viewport: how many objects have one, and how
    *  many are showing (they show while any tool but Select is active). */
   getCageOverlayInfo(): { objects: number; visible: number }
@@ -2154,6 +2158,12 @@ export function installTestHarness(deps: HarnessDeps): () => void {
       const api = deps.getViewportApi()
       if (api === null) throw new Error('__hew_test: viewport not ready')
       return api.getAmbientOcclusionInfo()
+    },
+
+    getSunShadowInfo: () => {
+      const api = deps.getViewportApi()
+      if (api === null) throw new Error('__hew_test: viewport not ready')
+      return api.getSunShadowInfo()
     },
 
     getCageOverlayInfo: () => {

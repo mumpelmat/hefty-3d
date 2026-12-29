@@ -11,6 +11,7 @@ function props(over: Partial<DisplayBarProps> = {}): DisplayBarProps {
     showGuides: true,
     showTangentEdges: false,
     ambientOcclusion: false,
+    shadows: false,
     clay: false,
     clayKeepsTransparent: true,
     showSectionPlanes: true,

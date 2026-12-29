@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Scene } from '../wasm/loader'
 import type { ViewportApi } from '../viewport/Viewport'
+import type { ShadowSettings } from '../shadows/shadowSettings'
 import { friendlyErrorText } from '../kernelErrors'
 import { nodeKey } from '../panels/treeModel'
 import type { NodeRef } from '../panels/treeModel'
@@ -71,6 +72,8 @@ export interface ScenesControllerDeps {
   syncStyle?: () => void
   /** The style the document is drawn in: another one is a drift. */
   styleId?: number | null
+  /** The document's shadows: others are a drift too. */
+  shadows?: ShadowSettings | null
   /** Replace App's hidden-state React sets after an activation (panel eyes). */
   setHiddenState: (next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => void
   /** Exit every open group/component edit context (root "Model" crumb). */
@@ -156,6 +159,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     syncSectionPlanes,
     syncStyle,
     styleId = null,
+    shadows = null,
     setHiddenState,
     exitAllContexts,
     markDirty,
@@ -248,6 +252,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     rev,
     activeSid,
     styleId,
+    shadows,
     display.grid,
     display.axes,
     display.guides,

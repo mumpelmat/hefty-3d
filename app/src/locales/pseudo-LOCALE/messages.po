@@ -4669,8 +4669,24 @@ msgstr ""
 msgid "Dark parquet"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Date"
+msgstr ""
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Day of the year"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "daylight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Daylight saving time"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
@@ -7575,6 +7591,10 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Hours from UTC"
+msgstr ""
+
 #: src/tools/SliceTool.ts
 msgid "Hover a solid's face before slicing"
 msgstr ""
@@ -8402,6 +8422,10 @@ msgstr ""
 msgid "lathe"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Latitude"
+msgstr ""
+
 #: src/panels/MatchPictureDialog.tsx
 msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 msgstr ""
@@ -8490,6 +8514,10 @@ msgstr ""
 
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Let the sun light the model and throw shadows, for the date, time and place set in the Shadows panel."
 msgstr ""
 
 #: src/print/paper.ts
@@ -8586,6 +8614,10 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Light gray"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Light in shadow"
 msgstr ""
 
 #: src/tools/planeUnits.ts
@@ -8836,6 +8868,10 @@ msgstr ""
 
 #: src/log/LogPanel.tsx
 msgid "Log"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Longitude"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -10060,6 +10096,10 @@ msgstr ""
 msgid "normals"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "North"
+msgstr ""
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Northing"
 msgstr ""
@@ -10487,6 +10527,10 @@ msgstr ""
 msgid "On Face"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "On faces"
+msgstr ""
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Guide"
 msgstr ""
@@ -10511,6 +10555,10 @@ msgstr ""
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "on the ground"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "On the ground"
 msgstr ""
 
 #: src/panels/PrintDialog.tsx
@@ -11376,6 +11424,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "pipe"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Place"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -13656,6 +13708,10 @@ msgid "Settings…"
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "shade"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
 msgstr ""
 
@@ -13671,6 +13727,26 @@ msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Shading"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "shadows"
+msgstr ""
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Shadows"
+msgstr ""
+
+#: src/io/documentSession.ts
+msgid "Shadows edited"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Shadows Panel"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -13895,6 +13971,10 @@ msgid "Show or hide the Scenes panel."
 msgstr ""
 
 #: src/palette/registry.ts
+msgid "Show or hide the Shadows panel: date, time, place, north, and how strong the shadows are."
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
 msgstr ""
 
@@ -13916,6 +13996,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "show section planes"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Show shadows"
 msgstr ""
 
 #: src/panels/TagsPanel.tsx
@@ -14258,6 +14342,10 @@ msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "Snowy landscape"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Soft edges"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -14625,6 +14713,26 @@ msgstr ""
 
 #: src/App.tsx
 msgid "Subtracting…"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "sun"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "sun study"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "sunlight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunlight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunrise {rise}, sunset {set}"
 msgstr ""
 
 #: src/styles/builtinStyles.ts
@@ -15371,6 +15479,10 @@ msgstr ""
 msgid "The file could not be saved."
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "The file keeps the place. Whoever gets the file can read it."
+msgstr ""
+
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
 msgstr ""
@@ -15810,6 +15922,18 @@ msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "The styles this file holds"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun does not rise on this day."
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is below the horizon now, so everything lies in shadow."
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is up all day."
 msgstr ""
 
 #: src/tools/FollowMeTool.ts
@@ -16846,6 +16970,10 @@ msgstr ""
 msgid "Timber construction"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Time"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"
 msgstr ""
@@ -16956,6 +17084,14 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Toggle Section Planes"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows Panel"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -18324,6 +18460,10 @@ msgstr ""
 
 #: src/panels/LibraryDialog.tsx
 msgid "Your library folder needs permission again."
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Your own coordinates"
 msgstr ""
 
 #: src/panels/AssistantPanel.tsx

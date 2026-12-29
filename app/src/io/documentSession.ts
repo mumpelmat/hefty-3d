@@ -86,6 +86,9 @@ export const NON_UNDOABLE_REASON = {
   get stylesEdited() {
     return t`Styles edited`
   },
+  get shadowsEdited() {
+    return t`Shadows edited`
+  },
   get libraryMaterials() {
     return t`Materials added from the Library`
   },

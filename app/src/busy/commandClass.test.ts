@@ -41,6 +41,7 @@ const LIVE = [
   'toggle-components',
   'toggle-tags',
   'toggle-scenes',
+  'toggle-shadows-panel',
   'toggle-changes',
   'toggle-assistant',
   'toggle-tray',
@@ -121,6 +122,7 @@ const BLOCKED = [
   'scenes-next',
   'scenes-previous',
   'toggle-axes',
+  'toggle-shadows',
   'reset-axes',
   // Import, 3D Text, library inserts.
   'import',

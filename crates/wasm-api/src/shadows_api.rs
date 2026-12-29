@@ -17,7 +17,7 @@ impl Scene {
     /// Sets the shadows, or (`undefined`) forgets them.
     ///
     /// # Errors
-    /// `BadShadows` when `json` is not the form [`Scene::shadows_json`]
+    /// `BadDisplay` when `json` is not the form [`Scene::shadows_json`]
     /// gives; nothing changes.
     pub fn set_shadows_json(&mut self, json: Option<String>) -> Result<(), ApiError> {
         self.ensure_not_busy()?;
@@ -27,7 +27,7 @@ impl Scene {
                 serde_json::from_str(text)
                     .ok()
                     .and_then(|v| kernel::ShadowSettings::from_json(&v))
-                    .ok_or_else(|| ApiError("BadShadows: not a shadow setting".into()))
+                    .ok_or_else(|| ApiError("BadDisplay: not a shadow setting".into()))
             })
             .transpose()?;
         self.doc.set_shadows(shadows);
@@ -51,7 +51,7 @@ mod tests {
         let read: serde_json::Value = serde_json::from_str(&s.shadows_json().unwrap()).unwrap();
         assert_eq!(read["place"], "Oslo");
         let bad = s.set_shadows_json(Some(r#"{"on":true}"#.into()));
-        assert!(bad.unwrap_err().0.contains("BadShadows"));
+        assert!(bad.unwrap_err().0.contains("BadDisplay"));
         assert!(s.shadows_json().is_some(), "nothing changed");
         s.stop_recording();
         let calls = s.take_recording();

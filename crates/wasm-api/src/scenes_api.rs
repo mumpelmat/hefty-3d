@@ -337,6 +337,11 @@ fn scene_to_json(s: &kernel::Scene) -> serde_json::Value {
     if let Some(style) = s.style {
         v["style"] = serde_json::json!(style);
     }
+    if let Some(shadows) = &s.shadows {
+        v["shadows"] = shadows
+            .as_ref()
+            .map_or(serde_json::Value::Null, kernel::ShadowSettings::to_json);
+    }
     if let Some(section) = &s.section {
         v["section"] = match section {
             None => serde_json::Value::Null,

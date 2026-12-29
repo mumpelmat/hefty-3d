@@ -92,7 +92,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'toggle-ambient-occlusion', 'toggle-clay', 'toggle-clay-transparent', 'toggle-isolate-edit', 'toggle-assistant', 'toggle-axes', 'toggle-changes', 'toggle-compact-rail', 'toggle-components',
   'toggle-debug-log', 'toggle-display-bar', 'toggle-dock', 'toggle-fly', 'toggle-grid',
   'toggle-guides', 'toggle-library', 'toggle-materials', 'toggle-model-info',
-  'toggle-object-info', 'toggle-parallel-projection', 'toggle-scenes', 'toggle-styles',
+  'toggle-object-info', 'toggle-parallel-projection', 'toggle-scenes', 'toggle-shadows', 'toggle-shadows-panel', 'toggle-styles',
   'toggle-section-active', 'toggle-section-planes', 'toggle-tags', 'toggle-tray', 'toggle-wireframe',
   'toggle-xray', 'tool-arc', 'tool-axes', 'tool-circle', 'tool-dimension',
   'tool-edit-vertex', 'tool-follow-me', 'tool-line', 'tool-look-around',

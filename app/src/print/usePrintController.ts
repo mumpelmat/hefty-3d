@@ -266,6 +266,7 @@ function renderOptions(opts: PrintOptions, plan: PrintPlan, dpi: number, format:
   return {
     hiddenOverride: plan.scene?.hidden ?? null,
     sectionOverride: plan.scene !== null && plan.scene.section !== undefined ? plan.scene.section : undefined,
+    sunOverride: plan.scene?.sun,
     style: opts.style,
     includeGuides: opts.includeGuides,
     includeGridAxes: opts.mode === 'standard' && opts.includeGridAxes,

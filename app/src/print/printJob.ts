@@ -5,6 +5,7 @@
  * the three `ViewportPrintSource` reads, so the dialog can re-plan on every
  * option change cheaply and the tests can drive it with a fake source.
  */
+import type { SunLight } from '../shadows/shadowSettings'
 import { plural, t } from '@lingui/core/macro'
 import { LENGTH_SYSTEM_OF, type LengthFormat } from '../settings/units'
 import type { PrintCameraSpec, PrintPageRequest, ViewPlaneExtent } from '../viewport/printPass'
@@ -243,6 +244,8 @@ export interface SceneSource {
   /** The style the Scene shows (`null`: the app's own look); absent keeps the
    *  one that is on. */
   style?: number | null
+  /** The sun the Scene shows (`null`: no shadows); absent keeps the live one. */
+  sun?: SunLight | null
 }
 
 /** Per-segment overrides threaded through `planPrint`. */

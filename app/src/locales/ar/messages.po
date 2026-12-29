@@ -4610,9 +4610,25 @@ msgstr ""
 msgid "Dark parquet"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Date"
+msgstr ""
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Datum"
 msgstr "المرجع الجيوديسي"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Day of the year"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "daylight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Daylight saving time"
+msgstr ""
 
 #: src/i18n/historyLabels.ts
 msgid "Deactivate section cut"
@@ -7512,6 +7528,10 @@ msgstr ""
 msgid "Host"
 msgstr "المضيف"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Hours from UTC"
+msgstr ""
+
 #: src/tools/SliceTool.ts
 msgid "Hover a solid's face before slicing"
 msgstr "مرّر فوق وجه مجسّم مصمت قبل التقطيع"
@@ -8340,6 +8360,10 @@ msgstr "لاحقاً"
 msgid "lathe"
 msgstr "مخرطة"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Latitude"
+msgstr ""
+
 #: src/panels/MatchPictureDialog.tsx
 msgid "Lay the red lines along two edges that run the same way, and the green ones along two edges at right angles to them. The longer the edges and the farther apart, the better."
 msgstr ""
@@ -8429,6 +8453,10 @@ msgstr ""
 #: src/panels/ReportBugDialog.tsx
 msgid "Let me know what happens with this report"
 msgstr "أخبرني بما يحدث مع هذا التقرير"
+
+#: src/palette/registry.ts
+msgid "Let the sun light the model and throw shadows, for the date, time and place set in the Shadows panel."
+msgstr ""
 
 #: src/print/paper.ts
 msgid "Letter"
@@ -8524,6 +8552,10 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Light gray"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Light in shadow"
 msgstr ""
 
 #: src/tools/planeUnits.ts
@@ -8770,6 +8802,10 @@ msgstr "يقبل التوصيل مسارَي توجيه على الأكثر."
 #: src/log/LogPanel.tsx
 msgid "Log"
 msgstr "السجل"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Longitude"
+msgstr ""
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
@@ -9988,6 +10024,10 @@ msgstr "عادي"
 msgid "normals"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "North"
+msgstr ""
+
 #: src/panels/GeoReferenceInfo.tsx
 msgid "Northing"
 msgstr "الإحداثي الشمالي"
@@ -10415,6 +10455,10 @@ msgstr "على حافة"
 msgid "On Face"
 msgstr "على وجه"
 
+#: src/panels/ShadowsPanel.tsx
+msgid "On faces"
+msgstr ""
+
 #: src/viewport/InferenceTooltip.tsx
 msgid "On Guide"
 msgstr "على خط إرشادي"
@@ -10440,6 +10484,10 @@ msgstr "على مستوٍ"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "on the ground"
 msgstr "على الأرض"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "On the ground"
+msgstr ""
 
 #: src/panels/PrintDialog.tsx
 msgid "On the page"
@@ -11281,6 +11329,10 @@ msgstr "مثبت على المستوى الذي تمر عليه — انقر ل�
 #: src/palette/registry.ts
 msgid "pipe"
 msgstr "أنبوب"
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Place"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Place a copy of the clipboard at the cursor."
@@ -13560,6 +13612,10 @@ msgid "Settings…"
 msgstr "الإعدادات…"
 
 #: src/palette/registry.ts
+msgid "shade"
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Shade corners and creases softly, as if lit from all around; drawn in the Shaded view."
 msgstr ""
 
@@ -13575,6 +13631,26 @@ msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "Shading"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "shadows"
+msgstr ""
+
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/panels/DisplayBar.tsx
+#: src/panels/MenuBar.tsx
+msgid "Shadows"
+msgstr ""
+
+#: src/io/documentSession.ts
+msgid "Shadows edited"
+msgstr ""
+
+#: src/i18n/nativeMenu.ts
+#: src/panels/MenuBar.tsx
+msgid "Shadows Panel"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -13795,6 +13871,10 @@ msgid "Show or hide the Scenes panel."
 msgstr "إظهار أو إخفاء لوحة المشاهد."
 
 #: src/palette/registry.ts
+msgid "Show or hide the Shadows panel: date, time, place, north, and how strong the shadows are."
+msgstr ""
+
+#: src/palette/registry.ts
 msgid "Show or hide the Styles panel: colors, lines, background, sky and ground, watermarks."
 msgstr ""
 
@@ -13812,6 +13892,10 @@ msgstr "إظهار أو إخفاء محاور العالم."
 
 #: src/palette/registry.ts
 msgid "show section planes"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Show shadows"
 msgstr ""
 
 #: src/panels/TagsPanel.tsx
@@ -14127,6 +14211,10 @@ msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "Snowy landscape"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Soft edges"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -14495,6 +14583,26 @@ msgstr "طرح"
 #: src/App.tsx
 msgid "Subtracting…"
 msgstr "جارٍ الطرح…"
+
+#: src/palette/registry.ts
+msgid "sun"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "sun study"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "sunlight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunlight"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Sunrise {rise}, sunset {set}"
+msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "Sunset"
@@ -15240,6 +15348,10 @@ msgstr ""
 msgid "The file could not be saved."
 msgstr "تعذّر حفظ الملف."
 
+#: src/panels/ShadowsPanel.tsx
+msgid "The file keeps the place. Whoever gets the file can read it."
+msgstr ""
+
 #: src/io/webFileHost.ts
 msgid "The file name must end in {ext}."
 msgstr "يجب أن ينتهي اسم الملف بـ {ext}."
@@ -15680,6 +15792,18 @@ msgstr ""
 
 #: src/panels/StylesPanel.tsx
 msgid "The styles this file holds"
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun does not rise on this day."
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is below the horizon now, so everything lies in shadow."
+msgstr ""
+
+#: src/panels/ShadowsPanel.tsx
+msgid "The sun is up all day."
 msgstr ""
 
 #: src/tools/FollowMeTool.ts
@@ -16688,6 +16812,10 @@ msgstr ""
 msgid "Timber construction"
 msgstr ""
 
+#: src/panels/ShadowsPanel.tsx
+msgid "Time"
+msgstr ""
+
 #: src/panels/MaterialPalette.tsx
 msgid "Tint for {selectedName}"
 msgstr ""
@@ -16798,6 +16926,14 @@ msgstr "تبديل تنشيط المقطع"
 
 #: src/palette/registry.ts
 msgid "Toggle Section Planes"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows"
+msgstr ""
+
+#: src/palette/registry.ts
+msgid "Toggle Shadows Panel"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -18157,6 +18293,10 @@ msgstr "تحتوي مكتبتك بالفعل على “{name}”. استبدال
 #: src/panels/LibraryDialog.tsx
 msgid "Your library folder needs permission again."
 msgstr "يحتاج مجلد مكتبتك إلى إذن مجدداً."
+
+#: src/panels/ShadowsPanel.tsx
+msgid "Your own coordinates"
+msgstr ""
 
 #: src/panels/AssistantPanel.tsx
 msgid "Your questions, a description of the model and pictures of it go to Anthropic to be answered. Nothing is sent until you ask."

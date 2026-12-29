@@ -23,6 +23,8 @@ export interface FaceLook {
   hewBack: Uniform<THREE.Color>
   /** 1 shapes a face by light, 0 shows its flat color. */
   hewShade: Uniform<number>
+  /** How bright a flat color is in the shadow of the sun (`sunShadows.ts`). */
+  hewShadowTone: Uniform<number>
   /** 1 keeps a material's color, 0 makes it gray. */
   hewSaturation: Uniform<number>
   /** 1 while the line pass draws: a face then erases what lies behind it
@@ -47,6 +49,7 @@ export function plainFaceLook(): FaceLook {
     hewFront: { value: new THREE.Color(0xffffff) },
     hewBack: { value: new THREE.Color(0xffffff) },
     hewShade: { value: 1 },
+    hewShadowTone: { value: 1 },
     hewSaturation: { value: 1 },
     hewMask: { value: 0 },
     hewLimit: { value: new THREE.Vector4() },
@@ -106,6 +109,7 @@ uniform float hewCoverMode;
 uniform vec3 hewFront;
 uniform vec3 hewBack;
 uniform float hewShade;
+uniform float hewShadowTone;
 uniform float hewSaturation;
 uniform float hewMask;
 uniform vec3 hewAxisX;
@@ -115,6 +119,7 @@ varying vec3 hewTagV;
 varying vec3 hewSpot;
 uniform vec4 hewLimit;
 uniform float hewLimitScale;
+#include <shadowmask_pars_fragment>
 `
 
 /** After the normal is known and before the light is worked out: the color
@@ -231,7 +236,16 @@ export function followFaceLook(
     fragment = replaced(
       fragment,
       '#include <opaque_fragment>',
-      'outgoingLight = mix( mix( diffuseColor.rgb, outgoingLight, hewShade ), hewBackdrop, hewDim );\n#include <opaque_fragment>',
+      `vec3 hewFlat = diffuseColor.rgb;
+	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+		// A flat color shows the shadow all the same; what faces away from the
+		// sun lies in its own.
+		if ( hewShade < 1.0 && receiveShadow ) {
+			hewFlat *= mix( hewShadowTone, 1.0, dot( normal, directionalLights[ 0 ].direction ) > 0.0 ? getShadowMask() : 0.0 );
+		}
+	#endif
+	outgoingLight = mix( mix( hewFlat, outgoingLight, hewShade ), hewBackdrop, hewDim );
+#include <opaque_fragment>`,
     )
     fragment = replaced(
       fragment,

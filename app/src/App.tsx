@@ -217,6 +217,9 @@ import { StylesPanel } from './panels/StylesPanel'
 import { MatchPictureDialog } from './panels/MatchPictureDialog'
 import type { PictureLines } from './styles/matchPicture'
 import { useStyles, type StyleEntry } from './styles/useStyles'
+import { ShadowsPanel } from './panels/ShadowsPanel'
+import { useShadows } from './shadows/useShadows'
+import { sunLight, type SunLight } from './shadows/shadowSettings'
 import { listLibraryStyles, type LibraryStyleRow } from './styles/libraryStyles'
 import { styleTheme, type StyleSettings } from './styles/styleSettings'
 import type { PictureSource } from './viewport/styleView'
@@ -825,6 +828,7 @@ export default function App() {
     outliner: t`Outliner`,
     materials: t`Materials`,
     styles: t`Styles`,
+    shadows: t`Shadows`,
     components: t`Components`,
     tags: t`Tags`,
     scenes: t`Scenes`,
@@ -1120,6 +1124,8 @@ export default function App() {
   const [showMaterials, setShowMaterials] = useState(() => getTrayLayout().materials)
   /** Pane visibility: Styles (StylesPanel) */
   const [showStyles, setShowStyles] = useState(() => getTrayLayout().styles)
+  /** Pane visibility: Shadows (ShadowsPanel) */
+  const [showShadows, setShowShadows] = useState(() => getTrayLayout().shadows)
   /** Pane visibility: Components (ComponentsPanel) */
   const [showComponents, setShowComponents] = useState(() => getTrayLayout().components)
   /** Pane visibility: Tags */
@@ -1894,18 +1900,21 @@ export default function App() {
       objectInfo: showObjectInfo,
       materials: showMaterials,
       styles: showStyles,
+      shadows: showShadows,
       components: showComponents,
       tags: showTags,
       scenes: showScenes,
       changes: showChanges,
       assistant: showAssistant,
     })
-  }, [showModelInfo, showObjectInfo, showMaterials, showStyles, showComponents, showTags, showScenes, showChanges, showAssistant])
+  }, [showModelInfo, showObjectInfo, showMaterials, showStyles, showShadows, showComponents, showTags, showScenes, showChanges, showAssistant])
   useEffect(() => {
     return subscribeTrayLayout((layout) => {
       setShowModelInfo(layout.modelInfo)
       setShowObjectInfo(layout.objectInfo)
       setShowMaterials(layout.materials)
+      setShowStyles(layout.styles)
+      setShowShadows(layout.shadows)
       setShowComponents(layout.components)
       setShowTags(layout.tags)
       setShowScenes(layout.scenes)
@@ -1929,8 +1938,10 @@ export default function App() {
   // doc). A no-op if the viewport hasn't mounted yet (nothing to read).
   // A style change that has not come to rest goes in too.
   const flushStylesRef = useRef<() => void>(() => {})
+  const flushShadowsRef = useRef<() => void>(() => {})
   const pushCameraStateToScene = useCallback((scene: Scene) => {
     flushStylesRef.current()
+    flushShadowsRef.current()
     const state = viewportApi.current?.getCameraState()
     if (state === undefined) return
     scene.set_camera_state(
@@ -2879,7 +2890,10 @@ export default function App() {
   }, [])
   /** A Scene shows the style it was captured with: the kernel has switched
    *  to it, the list is read again. */
-  const scenesSyncStyle = useCallback(() => stylesRef.current.refresh(), [])
+  const scenesSyncStyle = useCallback(() => {
+    stylesRef.current.refresh()
+    shadowsRef.current.refresh()
+  }, [])
   const scenesSetHiddenState = useCallback((next: { hiddenKeys?: Set<string>; hiddenTagPaths?: Set<string> }) => {
     if (next.hiddenKeys !== undefined) setHiddenKeys(next.hiddenKeys)
     if (next.hiddenTagPaths !== undefined) setHiddenTagPaths(next.hiddenTagPaths)
@@ -2932,6 +2946,23 @@ export default function App() {
   const stylesRef = useRef(styles)
   stylesRef.current = styles
   flushStylesRef.current = styles.flush
+  // The sun and its shadows (`shadows/useShadows.ts`), held by the kernel too.
+  const shadowsShow = useCallback((light: SunLight | null, coarse: boolean) => viewportApi.current?.setSunLight?.(light, coarse), [])
+  const shadowsMarkDirty = useCallback(() => {
+    setDocSession((s) => markNonUndoableDirty(s, NON_UNDOABLE_REASON.shadowsEdited, Date.now()))
+    armAutosaveTick()
+  }, [armAutosaveTick])
+  const shadows = useShadows({
+    scene: state?.scene ?? null,
+    docGeneration,
+    locale: activeI18n.locale,
+    show: shadowsShow,
+    markDirty: shadowsMarkDirty,
+    onError: (err) => handleToastRef.current?.(friendlyErrorText(err), parseKernelErrorCode(err) ?? undefined),
+  })
+  const shadowsRef = useRef(shadows)
+  shadowsRef.current = shadows
+  flushShadowsRef.current = shadows.flush
   const activeStyleId = styles.active?.id ?? null
   // The axes: the style in use may say on or off itself. View ▸ Axes then
   // changes the style; else it is the window's own switch.
@@ -2991,6 +3022,7 @@ export default function App() {
     syncSectionPlanes,
     syncStyle: scenesSyncStyle,
     styleId: activeStyleId,
+    shadows: shadows.settings,
     setHiddenState: scenesSetHiddenState,
     exitAllContexts: handleExitToModel,
     markDirty: scenesMarkDirty,
@@ -8263,6 +8295,7 @@ export default function App() {
           hidden,
           section,
           ...(e.style !== undefined ? { style: e.style } : {}),
+          ...(e.shadows !== undefined ? { sun: sunLight(e.shadows) } : {}),
         })
       } finally {
         resolved.free()
@@ -8358,6 +8391,7 @@ export default function App() {
         const [blob] = await api.renderPrintPages([{ camera, widthPx: size.width, heightPx: size.height }], {
           hiddenOverride: sc?.hidden ?? null,
           sectionOverride: sc !== null && sc.section !== undefined ? sc.section : undefined,
+          sunOverride: sc?.sun,
           style: image.style,
           includeGuides: true,
           includeGridAxes: false,
@@ -9426,6 +9460,7 @@ export default function App() {
       case 'toggle-model-info':   toggleSection(setShowModelInfo, trayTitle.outliner); break
       case 'toggle-materials':    toggleSection(setShowMaterials, trayTitle.materials); break
       case 'toggle-styles':       toggleSection(setShowStyles, trayTitle.styles); break
+      case 'toggle-shadows-panel': toggleSection(setShowShadows, trayTitle.shadows); break
       case 'toggle-components':   toggleSection(setShowComponents, trayTitle.components); break
       case 'toggle-tags':         toggleSection(setShowTags, trayTitle.tags); break
       case 'toggle-scenes':       toggleSection(setShowScenes, trayTitle.scenes); break
@@ -9448,6 +9483,7 @@ export default function App() {
       case 'toggle-section-planes': setShowSectionPlanes((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
       case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
+      case 'toggle-shadows': shadowsRef.current.toggle(); break
       case 'toggle-clay': setClayOn((v) => !v); break
       case 'toggle-clay-transparent': toggleClayTransparent(); break
       case 'toggle-isolate-edit': setIsolateOnEdit((v) => !v); break
@@ -10277,6 +10313,7 @@ export default function App() {
       'view-guides': showGuides,
       'view-tangent-edges': tangentEdgesVisible,
       'view-ambient-occlusion': ambientOcclusionOn,
+      'view-shadows': shadows.on,
       'view-clay': clayOn,
       'view-clay-transparent': clayKeepsTransparent,
       'view-isolate-edit': isolateOnEdit,
@@ -10287,6 +10324,7 @@ export default function App() {
       'win-materials': showMaterials && !trayCollapsed,
       'win-components': showComponents && !trayCollapsed,
       'win-styles': showStyles && !trayCollapsed,
+      'win-shadows': showShadows && !trayCollapsed,
       'win-tags': showTags && !trayCollapsed,
       'win-scenes': showScenes && !trayCollapsed,
       'win-changes': showChanges && !trayCollapsed,
@@ -10424,6 +10462,8 @@ export default function App() {
     showModelInfo,
     showMaterials,
     showStyles,
+    showShadows,
+    shadows.on,
     showComponents,
     showTags,
     showScenes,
@@ -11628,6 +11668,7 @@ export default function App() {
         showMaterials={showMaterials && !trayCollapsed}
         showComponents={showComponents && !trayCollapsed}
         showStyles={showStyles && !trayCollapsed}
+        showShadowsPanel={showShadows && !trayCollapsed}
         showTags={showTags && !trayCollapsed}
         showScenes={showScenes && !trayCollapsed}
         showChanges={showChanges && !trayCollapsed}
@@ -11647,6 +11688,7 @@ export default function App() {
         onToggleMaterials={() => toggleSection(setShowMaterials, trayTitle.materials)}
         onToggleComponents={() => toggleSection(setShowComponents, trayTitle.components)}
         onToggleStyles={() => toggleSection(setShowStyles, trayTitle.styles)}
+        onToggleShadowsPanel={() => toggleSection(setShowShadows, trayTitle.shadows)}
         onToggleTags={() => toggleSection(setShowTags, trayTitle.tags)}
         onToggleScenes={() => toggleSection(setShowScenes, trayTitle.scenes)}
         onToggleChanges={() => toggleSection(setShowChanges, trayTitle.changes)}
@@ -11691,6 +11733,8 @@ export default function App() {
         onToggleTangentEdges={() => setTangentEdgesVisible((v) => !v)}
         ambientOcclusion={ambientOcclusionOn}
         onToggleAmbientOcclusion={() => setAmbientOcclusionOn((v) => !v)}
+        shadows={shadows.on}
+        onToggleShadows={shadows.toggle}
         clayModel={clayOn}
         onToggleClayModel={() => setClayOn((v) => !v)}
         clayKeepsTransparent={clayKeepsTransparent}
@@ -11767,6 +11811,7 @@ export default function App() {
           showGuides={showGuides}
           showTangentEdges={tangentEdgesVisible}
           ambientOcclusion={ambientOcclusionOn}
+          shadows={shadows.on}
           clay={clayOn}
           clayKeepsTransparent={clayKeepsTransparent}
           showSectionPlanes={showSectionPlanes}
@@ -12526,6 +12571,13 @@ export default function App() {
               onTakeLibraryStyle={(row) => { if (!pulseIfHeld()) styles.takeItem(row.bytes) }}
               {...(libraryStore().available() ? { onSaveToLibrary: saveStyleToLibrary } : {})}
             />
+          </TraySection>
+          <TraySection
+            title={trayTitle.shadows}
+            collapsed={!showShadows}
+            onToggle={() => setShowShadows((v) => !v)}
+          >
+            <ShadowsPanel shadows={shadows} />
           </TraySection>
           <TraySection
             title={trayTitle.components}
