@@ -11009,6 +11009,37 @@ export default function App() {
     else setPendingStylePurge(names)
   }, [handleToast, t])
 
+  /** The Materials section's own Purge Unused…: the materials nothing wears.
+   *  One that an unused component still wears stays for the Components
+   *  section's purge, which takes both. */
+  const [pendingMaterialPurge, setPendingMaterialPurge] = useState<{ id: bigint; name: string }[] | null>(null)
+  const requestPurgeMaterials = useCallback(() => {
+    if (pulseIfHeld()) return
+    const scene = sceneRef.current
+    if (scene === null) return
+    const unused = Array.from(scene.unused_materials()).filter((id) => scene.material_usage(id) === 0)
+    if (unused.length === 0) handleToast(t`Nothing to purge.`)
+    else setPendingMaterialPurge(unused.map((id) => ({ id, name: scene.material_info(id)?.name() ?? t`Material` })))
+  }, [handleToast, t])
+  const confirmPurgeMaterials = useCallback(() => {
+    const purge = pendingMaterialPurge
+    setPendingMaterialPurge(null)
+    if (pulseIfHeld()) return
+    const scene = sceneRef.current
+    if (scene === null || purge === null) return
+    try {
+      inHistoryBracket(scene, t`Purge unused`, () => {
+        for (const { id } of purge) scene.delete_material(id)
+      }, true)
+    } catch (err: unknown) {
+      handleToast(t`Purge failed: ${ph({ reason: friendlyErrorText(err) })}`)
+      return
+    }
+    refreshAfterPanelMutation()
+    setCurrentMaterialId((cur) => (purge.some((m) => m.id === cur) ? MATERIAL_SENTINEL : cur))
+    handleToast(t`Purged ${plural(purge.length, { one: '# material', other: '# materials' })}.`)
+  }, [pendingMaterialPurge, refreshAfterPanelMutation, handleToast, t])
+
   const confirmPurgeUnused = useCallback(() => {
     if (pulseIfHeld()) return
     const scene = sceneRef.current
@@ -12457,7 +12488,12 @@ export default function App() {
               onReviewLibraryUpdates={openLibraryReview}
             />
           </TraySection>
-          <TraySection title={trayTitle.materials} collapsed={!showMaterials} onToggle={() => setShowMaterials((v) => !v)}>
+          <TraySection
+            title={trayTitle.materials}
+            collapsed={!showMaterials}
+            onToggle={() => setShowMaterials((v) => !v)}
+            headerRight={<PurgeUnusedButton onClick={requestPurgeMaterials} label={t`Purge unused materials…`} title={t`Remove the materials that nothing in the model wears`} />}
+          >
             <MaterialPalette
               scene={state.scene}
               docRev={docRev}
@@ -12924,6 +12960,18 @@ export default function App() {
             if (s?.background.picture == null || pulseIfHeld()) return
             stylesRef.current.change({ ...s, background: { ...s.background, picture: { ...s.background.picture, camera, match: lines } } }, true)
           }}
+        />
+      )}
+
+      {pendingMaterialPurge !== null && (
+        <ConfirmDialog
+          heading={t`Purge unused materials?`}
+          body={<div>{t`${plural(pendingMaterialPurge.length, { one: '# material', other: '# materials' })}: ${ph({ names: pendingMaterialPurge.map((m) => m.name).join(listSeparator()) })}`}</div>}
+          confirmLabel={t`Purge`}
+          danger
+          disabledReason={busyReason}
+          onConfirm={confirmPurgeMaterials}
+          onCancel={() => setPendingMaterialPurge(null)}
         />
       )}
 

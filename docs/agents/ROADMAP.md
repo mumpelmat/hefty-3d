@@ -1385,8 +1385,8 @@ below.
   can be duplicated with everything it carries (`materials/duplicateMaterial.ts`)
 - Rename and delete a palette material from the Materials panel; deleting
   one that is used asks first, and can put another material in its place
-  everywhere in the same undo step (`MaterialDeleteDialog.tsx`); Purge
-  Unused clears out whatever nothing references
+  everywhere in the same undo step (`MaterialDeleteDialog.tsx`); the
+  section's Purge Unused removes the materials nothing wears, one undo step
 - Edit a palette material in place (the section's "Edit" box, for the
   selected swatch): its color, or for a texture the
   Colorize tint (white shows the image as it is), a new or replaced image,

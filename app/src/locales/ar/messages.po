@@ -176,6 +176,11 @@ msgstr "{0, plural, zero {# عناصر} one {# عنصر} two {عنصران} few 
 msgid "{0, plural, one {# material} other {# materials}}"
 msgstr "{0, plural, zero {# مواد} one {# مادة} two {مادتان} few {# مواد} many {# مادةً} other {# مادة}}"
 
+#. placeholder {0}: pendingMaterialPurge.length
+#: src/App.tsx
+msgid "{0, plural, one {# material} other {# materials}}: {names}"
+msgstr ""
+
 #. placeholder {0}: l.fresh
 #: src/library/sourceModel.ts
 msgid "{0, plural, one {# new item} other {# new items}}"
@@ -11651,6 +11656,18 @@ msgid "Purge failed: {reason}"
 msgstr "فشل التنظيف: {reason}"
 
 #: src/App.tsx
+msgid "Purge unused"
+msgstr ""
+
+#: src/App.tsx
+msgid "Purge unused materials?"
+msgstr ""
+
+#: src/App.tsx
+msgid "Purge unused materials…"
+msgstr ""
+
+#: src/App.tsx
 msgid "Purge unused styles?"
 msgstr ""
 
@@ -11668,6 +11685,11 @@ msgstr "تنظيف غير المستخدم؟"
 #: src/panels/MenuBar.tsx
 msgid "Purge Unused…"
 msgstr "تنظيف غير المستخدم…"
+
+#. placeholder {0}: purge.length
+#: src/App.tsx
+msgid "Purged {0, plural, one {# material} other {# materials}}."
+msgstr ""
 
 #: src/App.tsx
 msgid "Purged {purgedDefinitions, plural, one {# definition} other {# definitions}}, {purgedMaterials, plural, one {# material} other {# materials}}."
@@ -12200,6 +12222,10 @@ msgstr "إزالة الوسم {tagPath} من كل المحدد"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Remove tag failed: {errorText}"
 msgstr "فشلت إزالة الوسم: {errorText}"
+
+#: src/App.tsx
+msgid "Remove the materials that nothing in the model wears"
+msgstr ""
 
 #: src/App.tsx
 msgid "Remove the styles that neither the view nor a Scene uses"

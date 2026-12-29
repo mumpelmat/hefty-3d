@@ -169,6 +169,11 @@ msgstr "{0, plural, one {# элемент} few {# элемента} many {# эл
 msgid "{0, plural, one {# material} other {# materials}}"
 msgstr "{0, plural, one {# материал} few {# материала} many {# материалов} other {# материала}}"
 
+#. placeholder {0}: pendingMaterialPurge.length
+#: src/App.tsx
+msgid "{0, plural, one {# material} other {# materials}}: {names}"
+msgstr ""
+
 #. placeholder {0}: l.fresh
 #: src/library/sourceModel.ts
 msgid "{0, plural, one {# new item} other {# new items}}"
@@ -11488,6 +11493,18 @@ msgid "Purge failed: {reason}"
 msgstr "Не удалось очистить: {reason}"
 
 #: src/App.tsx
+msgid "Purge unused"
+msgstr ""
+
+#: src/App.tsx
+msgid "Purge unused materials?"
+msgstr ""
+
+#: src/App.tsx
+msgid "Purge unused materials…"
+msgstr ""
+
+#: src/App.tsx
 msgid "Purge unused styles?"
 msgstr ""
 
@@ -11505,6 +11522,11 @@ msgstr "Очистить неиспользуемое?"
 #: src/panels/MenuBar.tsx
 msgid "Purge Unused…"
 msgstr "Очистить неиспользуемое…"
+
+#. placeholder {0}: purge.length
+#: src/App.tsx
+msgid "Purged {0, plural, one {# material} other {# materials}}."
+msgstr ""
 
 #: src/App.tsx
 msgid "Purged {purgedDefinitions, plural, one {# definition} other {# definitions}}, {purgedMaterials, plural, one {# material} other {# materials}}."
@@ -12037,6 +12059,10 @@ msgstr "Удалить тег {tagPath} у всех выбранных"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Remove tag failed: {errorText}"
 msgstr "Не удалось удалить тег: {errorText}"
+
+#: src/App.tsx
+msgid "Remove the materials that nothing in the model wears"
+msgstr ""
 
 #: src/App.tsx
 msgid "Remove the styles that neither the view nor a Scene uses"

@@ -178,6 +178,11 @@ msgstr "{0, plural, one {# Element} other {# Elemente}}"
 msgid "{0, plural, one {# material} other {# materials}}"
 msgstr "{0, plural, one {# Material} other {# Materialien}}"
 
+#. placeholder {0}: pendingMaterialPurge.length
+#: src/App.tsx
+msgid "{0, plural, one {# material} other {# materials}}: {names}"
+msgstr "{0, plural, one {# Material} other {# Materialien}}: {names}"
+
 #. placeholder {0}: l.fresh
 #: src/library/sourceModel.ts
 msgid "{0, plural, one {# new item} other {# new items}}"
@@ -11620,6 +11625,18 @@ msgid "Purge failed: {reason}"
 msgstr "Bereinigen fehlgeschlagen: {reason}"
 
 #: src/App.tsx
+msgid "Purge unused"
+msgstr "Bereinigen"
+
+#: src/App.tsx
+msgid "Purge unused materials?"
+msgstr "Nicht verwendete Materialien entfernen?"
+
+#: src/App.tsx
+msgid "Purge unused materials…"
+msgstr "Nicht verwendete Materialien bereinigen …"
+
+#: src/App.tsx
 msgid "Purge unused styles?"
 msgstr "Nicht verwendete Stile entfernen?"
 
@@ -11637,6 +11654,11 @@ msgstr "Nicht verwendete Elemente löschen?"
 #: src/panels/MenuBar.tsx
 msgid "Purge Unused…"
 msgstr "Bereinigen …"
+
+#. placeholder {0}: purge.length
+#: src/App.tsx
+msgid "Purged {0, plural, one {# material} other {# materials}}."
+msgstr "{0, plural, one {# Material} other {# Materialien}} bereinigt."
 
 #: src/App.tsx
 msgid "Purged {purgedDefinitions, plural, one {# definition} other {# definitions}}, {purgedMaterials, plural, one {# material} other {# materials}}."
@@ -12169,6 +12191,10 @@ msgstr "Tag {tagPath} von allen ausgewählten entfernen"
 #: src/panels/ObjectInfoPanel.tsx
 msgid "Remove tag failed: {errorText}"
 msgstr "Tag entfernen fehlgeschlagen: {errorText}"
+
+#: src/App.tsx
+msgid "Remove the materials that nothing in the model wears"
+msgstr "Entfernt die Materialien, die im Modell nicht verwendet werden"
 
 #: src/App.tsx
 msgid "Remove the styles that neither the view nor a Scene uses"
