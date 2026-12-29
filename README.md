@@ -3,7 +3,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Hefty is an unofficial fork of Hew, version 1.7.1, maintained by Mattes
+> **Hefty is an unofficial fork of Hew, version 1.7.2, maintained by Mattes
 > Buskies / NoFog Studio
 > ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
@@ -177,7 +177,7 @@ holds the exhaustive references AI agents work from.
 ## Changes in this fork
 
 This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
-Version 1.7.1 of the fork carries the following changes, made by Mattes
+Version 1.7.2 of the fork carries the following changes, made by Mattes
 Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
 and the Git history after that commit records each.
 
@@ -217,6 +217,10 @@ and the Git history after that commit records each.
   Scene thumbnails too.
 - View > Display Bar shows a strip with the display options and the
   projection.
+- View > Shadows lights the model with the sun for a date, a time and a place
+  you choose, in prints and exported images too. Scenes and SketchUp files
+  keep them.
+- A component can always face the camera, as flat people and trees do.
 - View > Clay Model shows every face in one matt light tone. See-through
   materials stay as they are, or turn into clay too.
 - Copy and paste work between running instances, browser tabs, and the app
@@ -242,10 +246,15 @@ and the Git history after that commit records each.
 - The Library's "Browse the catalog" reads the Hefty catalog,
   [mumpelmat/hefty-catalog](https://github.com/mumpelmat/hefty-catalog),
   which lists the sources Hefty offers ready to add.
+- A standard library of models, components, materials and styles loads by
+  itself and stays up to date. It can be turned off.
+- Purge Unused also removes unused materials.
 - [docs/MATERIALS_COOKBOOK.md](docs/MATERIALS_COOKBOOK.md) shows how to make
   materials for the Library, by hand or with an AI assistant.
 
 **Interface**
+- A new model starts with a figure for scale.
+- The tool rail and the display bar have icons in three colors, in two sizes.
 - A section of the side tray is as tall as its content, and Object Info sets
   short values side by side, so there is little left to scroll.
 - One field adds a tag: pick one the model has, or type a new one.

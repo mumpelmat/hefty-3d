@@ -16,6 +16,8 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+## [1.7.2] (2026-12-30) - The "Daylight" Release
+
 ### Added in Hefty
 
 - **Always face camera** in Object Info turns every copy of a component toward you as you look around, for flat people and trees. It stays upright and turns only about its upright axis. You select and snap to it where you see it; its saved position never changes. Print and image export turn it to their own view, STL and 3MF leave it out when the model holds anything else, and SketchUp files carry the setting both ways.
