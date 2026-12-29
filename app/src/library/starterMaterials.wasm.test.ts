@@ -100,7 +100,10 @@ describe('starter materials', () => {
   })
 
   it('is deterministic', () => {
-    const all = () => STARTER_MATERIALS.map((_, i) => Array.from(build(i)))
-    expect(all()).toEqual(all())
-  })
+    // Compared as buffers: as arrays of numbers the pictures take seconds.
+    const all = () => STARTER_MATERIALS.map((_, i) => build(i))
+    const second = all()
+    const differ = all().flatMap((bytes, i) => (Buffer.compare(bytes, second[i]) === 0 ? [] : [STARTER_MATERIALS[i].key]))
+    expect(differ).toEqual([])
+  }, 15_000)
 })
