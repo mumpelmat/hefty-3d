@@ -1700,6 +1700,11 @@ msgstr "يحجّم مقبض الوجه محورًا واحدًا: اكتب قي�
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "سيتداخل وجه هنا مع جزء آخر من هذا الكائن. أغلق كل فتحات الكائن معا، أو ارسم الأوجه عبر هذه الفتحة يدويا."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+msgstr ""
+
 #: src/plugins/errorCopy.ts
 msgid "A file is too large."
 msgstr "أحد الملفات كبير جدًا."
@@ -2943,6 +2948,10 @@ msgstr "الخصائص الملتقطة"
 
 #: src/styles/builtinStyles.ts
 msgid "Cardboard"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Cardboard figure"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -9648,6 +9657,11 @@ msgstr "كلمة مفتاحية جديدة"
 msgid "New material"
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "New models start with"
+msgstr ""
+
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
 msgstr "الجديد منذ {fromVersion}"
@@ -10016,6 +10030,10 @@ msgstr "لم تعمل بعد"
 #: src/palette/registry.ts
 msgid "note"
 msgstr "ملاحظة"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Nothing"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Nothing changed"
@@ -17961,6 +17979,10 @@ msgstr "هيكل سلكي"
 
 #: src/styles/builtinStyles.ts
 msgid "With a picture"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Woman"
 msgstr ""
 
 #: src/library/starterMaterials.ts

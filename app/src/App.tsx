@@ -170,6 +170,9 @@ import {
 } from './io/documentSession'
 import { nextRelativeTimeBoundary } from './io/relativeTime'
 import { makeRecoveryStore, shouldPromptRecovery, type RecoveryListing, type RecoverySnapshot, type RecoveryMeta } from './io/recoveryStore'
+import { DEFAULT_FOV_DEG } from './viewport/cameraRig'
+import { HOME_EYE_OFFSET } from './viewport/math'
+import { getStartFigure, startFigureBytes } from './start/startFigure'
 import { loadHewBytes, isPanicError, isSceneEmpty, seedHiddenKeysFromRegistry, seedHiddenTagPathsFromRegistry, unionHiddenLeafIds } from './io/documentLoad'
 import { writeShellModeOverride } from './shop/shellMode'
 import { listRecents, recordRecent, type RecentEntry } from './io/recents'
@@ -1553,6 +1556,17 @@ export default function App() {
   }, [])
   // Bytes of a fresh blank scene, captured once after kernel load, used for New.
   const blankBytesRef = useRef<Uint8Array | null>(null)
+  // The generation of the document that is a new model with its figure
+  // (`start/startFigure.ts`), as it was made: as untouched as an empty one
+  // while nothing in it has changed.
+  const startGenerationRef = useRef(-1)
+  const isUntouched = useCallback((scene: Scene): boolean => {
+    const session = docSessionRef.current
+    return (
+      isPristineDocument(session, scene) ||
+      (startGenerationRef.current === documentGenerationRef.current && session.currentRef === null && !session.dirty)
+    )
+  }, [])
   // Stable file host instance.
   const fileHostRef = useRef(makeFileHost())
   // The path the native save panel picked for the export under way, which
@@ -1814,13 +1828,14 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    loadKernel()
-      .then((kernel) => {
+    Promise.all([loadKernel(), startFigureBytes()])
+      .then(([kernel, figure]) => {
         const kernelVersion = kernel.version()
         const scene = kernel.newScene()
         sceneRef.current = scene
         // Snapshot blank scene bytes for "New" resets.
         blankBytesRef.current = new Uint8Array(scene.save())
+        if (figure !== null && loadHewBytes(scene, figure).ok) startGenerationRef.current = documentGenerationRef.current
         setState({ kernelVersion, scene })
         LogStore.log.info('app', `Kernel loaded — version ${kernelVersion}`)
       })
@@ -4278,10 +4293,24 @@ export default function App() {
   // falls back to the default framing (zoomExtents for a non-empty model,
   // or the mount-time home view for a blank one). `keepCamera` leaves the
   // view alone.
-  const frameLoadedDocument = useCallback((scene: Scene, keepCamera: boolean) => {
+  const frameLoadedDocument = useCallback((scene: Scene, keepCamera: boolean, homeView = false) => {
     const savedCamera = scene.camera_state()
     if (keepCamera) {
       savedCamera?.free()
+    } else if (homeView) {
+      // A new model is seen as it is at launch, its figure beside the origin,
+      // not from where the figure's own file was last looked at.
+      savedCamera?.free()
+      const k = homeFramingScale(getLengthUnit())
+      requestAnimationFrame(() =>
+        viewportApi.current?.applyCameraState({
+          projection: 'perspective',
+          fovDeg: DEFAULT_FOV_DEG,
+          eye: [HOME_EYE_OFFSET[0] * k, HOME_EYE_OFFSET[1] * k, HOME_EYE_OFFSET[2] * k],
+          target: [0, 0, 0],
+          up: [0, 0, 1],
+        }),
+      )
     } else if (savedCamera !== undefined) {
       try {
         const applyState = {
@@ -4315,7 +4344,7 @@ export default function App() {
     scene: Scene,
     bytes: Uint8Array | null,
     file: LoadedFile | undefined,
-    opts: { keepCamera?: boolean; announce?: boolean } | undefined,
+    opts: { keepCamera?: boolean; announce?: boolean; homeView?: boolean } | undefined,
     keptCamera: ReturnType<NonNullable<typeof viewportApi.current>['getCameraState']> | undefined,
   ): void => {
     profileSourceRef.current = null
@@ -4414,7 +4443,7 @@ export default function App() {
     pushUnionHiddenRef.current(seededHiddenKeys, seededHiddenTagPaths)
     applyLoadedView(scene)
     // Revert keeps the view it had; otherwise the saved view, or a fit.
-    frameLoadedDocument(scene, keptCamera !== undefined)
+    frameLoadedDocument(scene, keptCamera !== undefined, opts?.homeView)
     // A document with Scenes opens on its first Scene (docs/design/scenes.md
     // §5, playtest; SketchUp's own behavior) — activated instantly, no tween,
     // AFTER the saved-camera/zoom-extents frame above so the Scene's camera
@@ -4444,7 +4473,7 @@ export default function App() {
   const resetForLoadedDocumentRef = useRef(resetForLoadedDocument)
   resetForLoadedDocumentRef.current = resetForLoadedDocument
 
-  const applyLoadedBytes = useCallback((bytes: Uint8Array, file?: LoadedFile, opts?: { keepCamera?: boolean; announce?: boolean }): boolean => {
+  const applyLoadedBytes = useCallback((bytes: Uint8Array, file?: LoadedFile, opts?: { keepCamera?: boolean; announce?: boolean; homeView?: boolean }): boolean => {
     const scene = sceneRef.current
     if (scene === null) return false
     // Revert to Saved reloads the document under the person's feet: the view
@@ -4627,7 +4656,7 @@ export default function App() {
     if (pulseIfHeld()) return
     const scene = sceneRef.current
     if (scene === null) return
-    if (!isPristineDocument(docSessionRef.current, scene)) {
+    if (!isUntouched(scene)) {
       // Non-pristine (a named file, unsaved edits, or existing geometry):
       // never overwrite it. On the desktop, File ▸ New opens a fresh
       // document window (the macOS staple); the current window keeps its
@@ -4653,8 +4682,14 @@ export default function App() {
     // reused rather than spawning a second empty one.
     const blank = blankBytesRef.current
     if (blank === null) return
+    const generation = documentGenerationRef.current
+    const figure = getStartFigure() === 'none' ? null : await startFigureBytes()
+    // While the figure was read a hold may have begun, or something may have
+    // been drawn: that is the new model then, and it stays.
+    if (pulseIfHeld() || documentGenerationRef.current !== generation) return
     const discardsUnsaved = docSessionRef.current.dirty
-    if (applyLoadedBytes(blank)) {
+    if (applyLoadedBytes(figure ?? blank, undefined, { homeView: figure !== null })) {
+      if (figure !== null) startGenerationRef.current = documentGenerationRef.current
       commitLoadedSession(afterOpen(null, Date.now()))
       if (discardsUnsaved) void clearRecoverySnapshot()
     }
@@ -4808,6 +4843,7 @@ export default function App() {
     const generation = documentGenerationRef.current
     // The document may be replaced, or taken by a command, while a dialog waits.
     const stillHere = () => documentGenerationRef.current === generation && !pulseIfHeld()
+    // A figure the model starts with stays: only an empty one is replaced.
     const pristine = isPristineDocument(docSessionRef.current, scene)
     const name = pick.name.replace(/\.[^.]+$/, '').trim() || t`Imported`
     let stlScale = 1
@@ -5176,7 +5212,7 @@ export default function App() {
       // replace-in-place — and only that fallback needs the discard prompt:
       // a pristine reuse discards nothing (dirty is false by definition),
       // and the new-window path never touches this window at all.
-      const pristine = isPristineDocument(docSessionRef.current, scene)
+      const pristine = isUntouched(scene)
       const opensNewWindow = !pristine && isTauri
       if (!pristine && !opensNewWindow) {
         if (!(await confirmDiscard())) return
@@ -5336,9 +5372,10 @@ export default function App() {
       // A hold may have begun while the picker was up.
       if (pulseIfHeld()) return
 
-      // A new model that is still untouched takes a SketchUp or Hefty file
+      // An empty model that is still untouched takes a SketchUp or Hefty file
       // whole, its scenes and section planes included, as Open would, only
-      // without tying the document to that file.
+      // without tying the document to that file. A model with its start
+      // figure keeps the figure: the file is set down beside it.
       if (isPristineDocument(docSessionRef.current, scene)) {
         if (pick.kind === 'skp' && pick.convert !== true) {
           await runImportPick(scene, pick)
@@ -6252,7 +6289,7 @@ export default function App() {
     if (await focusExistingWindowFor(path)) return
     // A hold may have begun during the await.
     if (pulseIfHeld()) return
-    const pristine = isPristineDocument(docSessionRef.current, scene)
+    const pristine = isUntouched(scene)
     if (!pristine) {
       try {
         const { invoke } = await import('@tauri-apps/api/core')
@@ -6759,7 +6796,7 @@ export default function App() {
   // than only at the next unrelated re-render.
   const phoneShareDisabled = useMemo(() => {
     const scene = sceneRef.current
-    return scene === null || isSceneEmpty(scene)
+    return scene === null || isSceneEmpty(scene) || isUntouched(scene)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docRev])
 
@@ -7727,7 +7764,7 @@ export default function App() {
       void (async () => {
         const scene = sceneRef.current
         if (scene === null) return
-        const pristine = isPristineDocument(docSessionRef.current, scene)
+        const pristine = isUntouched(scene)
         if (pristine) {
           const opened = await withoutNoteOrReport(bytes)
           if (opened === null) return
@@ -7877,7 +7914,7 @@ export default function App() {
       }
       const scene = sceneRef.current
       if (scene === null) return
-      if (!isPristineDocument(docSessionRef.current, scene)) {
+      if (!isUntouched(scene)) {
         // Opened inside the click, before any await, so the browser allows it.
         // oxlint-disable-next-line lingui/no-unlocalized-strings -- a URL, not copy
         const opened = window.open(`${location.pathname}?libraryEdit=${encodeURIComponent(item.file.fileName)}`, '_blank')
@@ -10460,12 +10497,17 @@ export default function App() {
     if (openInFlightRef.current || skpOpenStepsRef.current) return
     openInFlightRef.current = true
     try {
+      // The figure a model starts with stays, as with File ▸ Import….
+      if (isUntouched(scene) && !isPristineDocument(docSessionRef.current, scene)) {
+        await importIntoModel(scene, pick)
+        return
+      }
       if (!isPristineDocument(docSessionRef.current, scene) && !(await confirmDiscard())) return
       await runImportPick(scene, pick)
     } finally {
       openInFlightRef.current = false
     }
-  }, [componentFrameOpen, confirmDiscard, handleToast, runImportPick])
+  }, [componentFrameOpen, confirmDiscard, handleToast, importIntoModel, isUntouched, pulseIfHeld, runImportPick])
 
   const openDroppedPath = useCallback(async (path: string) => {
     if (pulseIfHeld()) return
@@ -13143,7 +13185,7 @@ export default function App() {
             // size. Guarded on emptiness — choosing a unit must never move
             // the camera over real work.
             const scene = sceneRef.current
-            if (scene !== null && isSceneEmpty(scene)) {
+            if (scene !== null && (isSceneEmpty(scene) || isUntouched(scene))) {
               viewportApi.current?.setHomeFraming(homeFramingScale(format))
             }
           }}

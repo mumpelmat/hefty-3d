@@ -76,6 +76,9 @@ export default defineConfig({
           origin: baseURL,
           localStorage: [
             { name: 'hew.settings.showWelcome', value: 'false' },
+            // Specs build and count their own model (`start-figure.spec.ts`
+            // tests the figure a new one starts with).
+            { name: 'hew.settings.startFigure', value: 'none' },
             // This suite runs Chromium on SwiftShader ON PURPOSE (see
             // SWIFTSHADER_ARGS); without this pin, the viewport's software-GL
             // detection (src/viewport/gpuCapability.ts) would fire in every

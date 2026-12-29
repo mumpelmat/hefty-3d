@@ -164,7 +164,7 @@ function stripPreviewRegistry(): Plugin {
           // The four Noto files Save PDF embeds (src/print/pdfFonts.ts) are
           // precached too, so the PDF fonts work offline; `NotoSans*` is the
           // Sans and Sans Arabic files and not the 3D Text fonts.
-          globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico}', 'assets/NotoSans*.ttf'],
+          globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico}', 'assets/NotoSans*.ttf', 'assets/*.hew'],
           // Test lanes build against an unoptimized (--no-opt) kernel of ~18 MB
           // (the harness-enabled desktop build, VITE_HEW_TEST=1, or a lane that
           // sets HEW_UNOPTIMIZED_WASM=1) and are never shipped, so they get a

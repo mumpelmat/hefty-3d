@@ -1733,6 +1733,11 @@ msgstr "A face grip scales one axis: type one value, without a comma."
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+msgstr "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+
 #: src/plugins/errorCopy.ts
 msgid "A file is too large."
 msgstr "A file is too large."
@@ -2987,6 +2992,10 @@ msgstr "Captured Properties"
 #: src/styles/builtinStyles.ts
 msgid "Cardboard"
 msgstr "Cardboard"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Cardboard figure"
+msgstr "Cardboard figure"
 
 #: src/palette/registry.ts
 msgid "carve"
@@ -9733,6 +9742,11 @@ msgstr "New keyword"
 msgid "New material"
 msgstr "New material"
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "New models start with"
+msgstr "New models start with"
+
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
 msgstr "New since {fromVersion}"
@@ -10101,6 +10115,10 @@ msgstr "Not running yet"
 #: src/palette/registry.ts
 msgid "note"
 msgstr "note"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Nothing"
+msgstr "Nothing"
 
 #: src/health/healthCopy.ts
 msgid "Nothing changed"
@@ -18149,6 +18167,10 @@ msgstr "Wireframe"
 #: src/styles/builtinStyles.ts
 msgid "With a picture"
 msgstr "With a picture"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Woman"
+msgstr "Woman"
 
 #: src/library/starterMaterials.ts
 msgid "Wood"

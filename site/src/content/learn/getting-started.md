@@ -36,6 +36,8 @@ In the center is the primary Hew 3D viewport, which is where you interact with t
 
 On the right are the information panes, mostly empty in a new document. The **Object Info** shows the specific info for the selected object; **Outliner** shows all of the objects in their physical hierarchical relationship; **Materials** shows available textures and paint colors; and **Tags** offers up a way to logically organize the objects.
 
+A new model isn't quite empty: a figure 1.75 m tall stands to the left of the origin, so you can tell at a glance how large your work is. It always turns to face you. It is an ordinary component: move it, or delete it if it's in the way. As long as you haven't changed anything, opening a file still replaces the new model without asking. **Settings ▸ Editing ▸ New models start with** offers another figure or none.
+
 On the very bottom of everything is the status bar. This shows the current tool in play as well as the first/next action you should be taking with that tool. If you're ever wondering what a tool can do, then the status bar is a good place to look first.
 
 ## 3. Sketch the 2D shape of a tray

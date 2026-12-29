@@ -19,6 +19,7 @@ files altogether says so under **Changed**.
 ### Added in Hefty
 
 - **Always face camera** in Object Info turns every copy of a component toward you as you look around, for flat people and trees. It stays upright and turns only about its upright axis. You select and snap to it where you see it; its saved position never changes. Print and image export turn it to their own view, STL and 3MF leave it out when the model holds anything else, and SketchUp files carry the setting both ways.
+- A new model starts with a figure 1.75 m tall beside the origin, so you see at once how large your work is. It always faces you, and you can move or delete it like any component. The model still counts as untouched: opening a file replaces it without asking, and importing one leaves the figure where it is. **Settings ▸ Editing ▸ New models start with** chooses the woman, the cardboard figure, or nothing.
 
 ## [1.7.1] (2026-12-29) - The "Hands-On" Release
 

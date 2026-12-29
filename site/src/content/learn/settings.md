@@ -45,6 +45,8 @@ The View pane is about how the viewport feels. Everything in it starts out the w
 
 **Draw directly on closed solids** is off by default. A shape drawn on a solid that isn't open stays a drawing of its own, and you open the solid with a double-click to draw on its faces ([Drawing on a face](/learn/drawing/#drawing-on-a-face)). Turn it on and a shape joins the face under it at once, as in earlier versions. This choice is yours alone too.
 
+**New models start with** picks the figure that stands beside the origin in a new model: **Woman** (the default), **Cardboard figure**, or **Nothing** for an empty one ([Learn the elements of the Hew UI](/learn/getting-started/#2-learn-the-elements-of-the-hew-ui)). It counts from the next new model on.
+
 ## Theme
 
 **Auto** follows your operating system's light/dark appearance, live. Pick **Light** or **Dark** to override.

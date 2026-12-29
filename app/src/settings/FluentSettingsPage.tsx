@@ -63,6 +63,7 @@ import { useAutoUpdateSetting } from './autoUpdate'
 import { CLOUD_ORIGIN } from './server'
 import { isComposingKey } from '../input/keyboard'
 import { ControlsPane } from './ControlsPane'
+import { StartFigureSelect } from '../start/StartFigureSelect'
 import { getCopiesLinked, getDrawOnClosedSolids, setCopiesLinked, setDrawOnClosedSolids, subscribeCopiesLinked, subscribeDrawOnClosedSolids } from './editing'
 import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
 import { useViewSetting } from './useViewSetting'
@@ -634,6 +635,14 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
             description={t`Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces.`}
           >
             <ToggleSwitch checked={drawOnClosed} onChange={setDrawOnClosedSolids} ariaLabel={t`Draw directly on closed solids`} />
+          </SettingsCard>
+
+          <SettingsCard
+            title={t`New models start with`}
+            description={t`A figure beside the origin shows how large things are. It is an ordinary component you can move or delete.`}
+            htmlFor="fluent-start-figure"
+          >
+            <StartFigureSelect id="fluent-start-figure" style={selectStyle} optionStyle={optionStyle} />
           </SettingsCard>
 
           <div style={sectionHeaderStyle}>{t`Appearance`}</div>

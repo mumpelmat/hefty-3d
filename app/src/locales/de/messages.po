@@ -1706,6 +1706,11 @@ msgstr "Ein Flächengriff skaliert eine Achse: Geben Sie einen Wert ohne Komma e
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "Eine Fläche hier würde einen anderen Teil dieses Objekts überlappen. Schließen Sie alle Öffnungen des Objekts gemeinsam, oder zeichnen Sie Flächen über diese hier von Hand."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+msgstr "Eine Figur neben dem Ursprung zeigt, wie groß alles ist. Sie ist eine normale Komponente, die Sie verschieben oder löschen können."
+
 #: src/plugins/errorCopy.ts
 msgid "A file is too large."
 msgstr "Eine Datei ist zu groß."
@@ -2946,6 +2951,10 @@ msgstr "Erfasste Eigenschaften"
 #: src/styles/builtinStyles.ts
 msgid "Cardboard"
 msgstr "Pappe"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Cardboard figure"
+msgstr "Pappkamerad"
 
 #: src/palette/registry.ts
 msgid "carve"
@@ -9637,6 +9646,11 @@ msgstr "Neues Stichwort"
 msgid "New material"
 msgstr "Neues Material"
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "New models start with"
+msgstr "Neue Modelle beginnen mit"
+
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
 msgstr "Neu seit {fromVersion}"
@@ -10005,6 +10019,10 @@ msgstr "Läuft noch nicht"
 #: src/palette/registry.ts
 msgid "note"
 msgstr "Notiz"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Nothing"
+msgstr "Nichts"
 
 #: src/health/healthCopy.ts
 msgid "Nothing changed"
@@ -17899,6 +17917,10 @@ msgstr "Drahtgitter"
 #: src/styles/builtinStyles.ts
 msgid "With a picture"
 msgstr "Mit Bild"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Woman"
+msgstr "Frau"
 
 #: src/library/starterMaterials.ts
 msgid "Wood"

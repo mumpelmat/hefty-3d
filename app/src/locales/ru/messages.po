@@ -1689,6 +1689,11 @@ msgstr "Ручка грани масштабирует одну ось: введ
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "Грань здесь перекрыла бы другую часть этого объекта. Закройте все отверстия объекта вместе или нарисуйте грани поперёк этого вручную."
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+msgstr ""
+
 #: src/plugins/errorCopy.ts
 msgid "A file is too large."
 msgstr "Файл слишком большой."
@@ -2919,6 +2924,10 @@ msgstr "Сохранённые свойства"
 
 #: src/styles/builtinStyles.ts
 msgid "Cardboard"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Cardboard figure"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -9517,6 +9526,11 @@ msgstr "Новое ключевое слово"
 msgid "New material"
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "New models start with"
+msgstr ""
+
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
 msgstr "Новое после версии {fromVersion}"
@@ -9885,6 +9899,10 @@ msgstr "Ещё не запущен"
 #: src/palette/registry.ts
 msgid "note"
 msgstr "заметка"
+
+#: src/start/StartFigureSelect.tsx
+msgid "Nothing"
+msgstr ""
 
 #: src/health/healthCopy.ts
 msgid "Nothing changed"
@@ -17717,6 +17735,10 @@ msgstr "Каркас"
 
 #: src/styles/builtinStyles.ts
 msgid "With a picture"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Woman"
 msgstr ""
 
 #: src/library/starterMaterials.ts

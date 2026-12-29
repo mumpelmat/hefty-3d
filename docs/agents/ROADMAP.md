@@ -537,6 +537,14 @@ below.
   and 3MF leave it out when anything else remains, `.skp` carries it as the
   definition's behavior. Dimensions anchored on such a component, and the
   headless API's pictures, use the saved pose.
+- Start figure (Hefty): a new model holds a figure for scale, picked under
+  Settings ▸ Editing ▸ New models start with (`app/src/start/startFigure.ts`;
+  woman by default, cardboard figure, or nothing). The files in
+  `app/src/start/figures/` are built by the kernel example `start_figure`.
+  `App.tsx`'s `isUntouched` counts such a model as untouched until its
+  document generation moves: New and Open reuse it without asking. Import,
+  and a model file dropped on the window, go by `isPristineDocument` and add
+  to it instead. Plugins, `hew-cli` and the API start empty.
 - Part Axes (C12): View ▸ Part Axes draws the frame of the selected or edited
   component (an origin mark and red/green/blue arms of constant screen
   length) and, for a selected Object or group with a `hew.part.frame`

@@ -12,6 +12,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { getCopiesLinked, getDrawOnClosedSolids, setCopiesLinked, setDrawOnClosedSolids, subscribeCopiesLinked, subscribeDrawOnClosedSolids } from './editing'
 import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
 import { useViewSetting } from './useViewSetting'
+import { StartFigureSelect } from '../start/StartFigureSelect'
 import { SettingsForm, SettingsRow, SettingsNote } from './SettingsForm'
 
 const choiceLabelStyle: CSSProperties = {
@@ -53,6 +54,12 @@ export function EditingPane() {
       </SettingsRow>
       <SettingsNote>
         <Trans>Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces.</Trans>
+      </SettingsNote>
+      <SettingsRow label={t`New models start with`} htmlFor="start-figure">
+        <StartFigureSelect id="start-figure" />
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>A figure beside the origin shows how large things are. It is an ordinary component you can move or delete.</Trans>
       </SettingsNote>
     </SettingsForm>
   )

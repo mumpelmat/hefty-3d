@@ -1729,6 +1729,11 @@ msgstr ""
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
+msgstr ""
+
 #: src/plugins/errorCopy.ts
 msgid "A file is too large."
 msgstr ""
@@ -2982,6 +2987,10 @@ msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "Cardboard"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Cardboard figure"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -9720,6 +9729,11 @@ msgstr ""
 msgid "New material"
 msgstr ""
 
+#: src/settings/EditingPane.tsx
+#: src/settings/FluentSettingsPage.tsx
+msgid "New models start with"
+msgstr ""
+
 #: src/plugins/ConsentSheet.tsx
 msgid "New since {fromVersion}"
 msgstr ""
@@ -10087,6 +10101,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "note"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Nothing"
 msgstr ""
 
 #: src/health/healthCopy.ts
@@ -18124,6 +18142,10 @@ msgstr ""
 
 #: src/styles/builtinStyles.ts
 msgid "With a picture"
+msgstr ""
+
+#: src/start/StartFigureSelect.tsx
+msgid "Woman"
 msgstr ""
 
 #: src/library/starterMaterials.ts
