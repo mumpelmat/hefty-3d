@@ -4578,6 +4578,14 @@ impl<'d> Author<'d> {
                     SceneProperties::STYLE_AND_FOG,
                     ours.has(SceneProperties::STYLE_AND_FOG),
                 );
+                // The scene's shadows, once the document has any.
+                if self.doc.shadows().is_some() {
+                    set(SceneProperties::SHADOWS, ours.has(SceneProperties::SHADOWS));
+                    merged.shadows = match &self.doc.scenes()[k].shadows {
+                        Some(Some(own)) => Some(crate::shadows::info(own, merged.shadows.as_ref())),
+                        _ => s.shadows.take(),
+                    };
+                }
                 // The scene's look as the document has it goes onto the
                 // file's style for the scene (the rest of it stays).
                 if let Some(theirs) = s.rendering.take() {

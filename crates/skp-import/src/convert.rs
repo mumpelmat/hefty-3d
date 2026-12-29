@@ -924,6 +924,10 @@ impl ConvertJob {
             .filter(|_| !cv.hew.written_by_hew || cv.hew.view_style)
             .map(view_style_of);
 
+        // The sun shadows, where the file shows any or says where the model
+        // stands (`crate::shadows`).
+        let (shadows, scene_shadows) = crate::shadows::of(model);
+
         let attrs = cv.attributes();
         let (mut annotations, mut annotation_tags) = cv.hew_annotations();
         // Only a dimension or text looks a placement up by its path; a file
@@ -996,6 +1000,8 @@ impl ConvertJob {
                     annotations,
                     annotation_tags,
                     facing_defs,
+                    shadows,
+                    scene_shadows,
                     native,
                 },
             },

@@ -43,6 +43,7 @@ mod folders;
 mod merge;
 mod pbr;
 mod pids;
+mod shadows;
 mod source;
 mod style;
 mod texture;
@@ -441,6 +442,8 @@ pub(crate) fn write(
             model.to_archive_with(skpwright::ArchiveTarget::Release(r), env)?
         }
         Target::Release(r) => {
+            let own = shadows::switched_with_the_style(model);
+            let model = own.as_ref().unwrap_or(model);
             let d = skpwright::StreamDocument::from_model_with(model, r, env)?;
             let notes = d.notes().to_vec();
             (d.write(), notes)
@@ -2683,7 +2686,20 @@ impl<'d> Author<'d> {
                     self.note(style::STYLE_NOTE);
                 }
             }
+            // A scene from before the document had shadows shows none.
+            let shadows = match (&s.shadows, self.doc.shadows()) {
+                (Some(Some(own)), _) => Some(own.clone()),
+                (Some(None), Some(live)) => Some(kernel::ShadowSettings {
+                    on: false,
+                    ..live.clone()
+                }),
+                _ => None,
+            };
+            if shadows.is_some() {
+                saved |= SceneProperties::SHADOWS;
+            }
             self.model.scenes.push(skpwright::Scene {
+                shadows: shadows.map(|s| shadows::info(&s, None)),
                 name: s.name.clone(),
                 description: s.description.clone(),
                 saved: SceneProperties(saved),
@@ -2970,6 +2986,10 @@ impl<'d> Author<'d> {
                 self.note(style::STYLE_NOTE);
             }
             self.model_hew.set("view_style", Value::Bool(true));
+        }
+        // Settings the document has none of stay as the file has them.
+        if let Some(s) = self.doc.shadows() {
+            self.model.shadows = Some(shadows::info(s, self.model.shadows.as_ref()));
         }
         self.geo_reference();
         let ax = self.doc.axes();

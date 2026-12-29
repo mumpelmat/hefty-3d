@@ -24,6 +24,7 @@ mod convert;
 mod extras;
 mod material;
 mod placements;
+mod shadows;
 pub use convert::{saved_section, saved_section_plane, section_planes_world};
 pub use material::pbr_of;
 
