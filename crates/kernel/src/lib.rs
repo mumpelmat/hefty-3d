@@ -112,7 +112,7 @@ pub use document::{
     DEFAULT_HISTORY_BUDGET_BYTES, DEFAULT_HISTORY_MIN_STEPS, HistoryBudget, HistoryMemory,
     HistoryTrim,
 };
-pub use document::{MAX_ARRAY_COUNT, PathArraySpec};
+pub use document::{FacingView, MAX_ARRAY_COUNT, PathArraySpec};
 pub use document_style::{DocumentStyle, DocumentStyles};
 pub use error::TopologyError;
 pub use geo::{GeoReference, GeoReferenceError};

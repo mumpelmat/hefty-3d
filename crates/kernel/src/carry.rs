@@ -435,6 +435,23 @@ pub const CLAY_VIEW: FeatureDef = FeatureDef {
 /// The key on a scene entry that holds its clay view ([`CLAY_VIEW`]).
 pub(crate) const SCENE_CLAY_KEY: &str = "clay";
 
+/// `hefty-faces-camera`: `components[].faces_camera`, `true` on a component
+/// whose placements always turn to the camera (`document/facing.rs`).
+/// `keep`: a build that cannot read the key shows the component as it is
+/// placed and hands the key on. Written only when set.
+pub const FACES_CAMERA: FeatureDef = FeatureDef {
+    name: "hefty-faces-camera",
+    since: "1.7.2",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["components.faces_camera"],
+    label_key: "hefty-faces-camera",
+    validate: Some(validate_faces_camera),
+};
+
+/// The key [`FACES_CAMERA`] claims on a component entry.
+pub(crate) const FACES_CAMERA_KEY: &str = "faces_camera";
+
 /// `hefty-scene-view`: `scenes[].render_mode` and `scenes[].tangent_edges`,
 /// how a Scene with a captured display shows faces (`"shaded"`, `"xray"`,
 /// `"wireframe"`) and whether it shows tangent edges. `keep`, as every
@@ -526,6 +543,7 @@ pub static FEATURES: &[FeatureDef] = &[
     BLEND_PICKS,
     BLEND_SIDES,
     CLAY_VIEW,
+    FACES_CAMERA,
     SCENE_VIEW,
     SECTION_PLANES,
     STYLES,
@@ -2146,6 +2164,17 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
+    // The components that face the camera; a carried `faces_camera` (a
+    // leftover) on one of them gives way.
+    let own_facing = own_faces_camera(data, &built.manifest);
+    if !own_facing.is_empty() {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Sid(s), CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty() && k == FACES_CAMERA_KEY && own_facing.contains(s))
+            }
+            _ => true,
+        });
+    }
     if items.is_empty()
         && own.is_empty()
         && own_picks.is_empty()
@@ -2153,6 +2182,7 @@ pub(crate) fn write_document(
         && own_planes.is_none()
         && own_styles.is_none()
         && own_axes.is_empty()
+        && own_facing.is_empty()
     {
         return serialize::write_container(
             &baseline,
@@ -2259,6 +2289,22 @@ pub(crate) fn write_document(
                 },
             ));
         }
+    }
+
+    if !own_facing.is_empty() {
+        features.insert(FACES_CAMERA.name);
+    }
+    for sid in own_facing {
+        entry_keys.push((
+            "components",
+            sid,
+            Vec::new(),
+            Member {
+                key: FACES_CAMERA_KEY.to_string(),
+                key_raw: FACES_CAMERA_KEY.to_string(),
+                raw: "true".to_string(),
+            },
+        ));
     }
 
     if !own_axes.is_empty() {
@@ -2698,6 +2744,7 @@ impl Document {
             && data.section_planes.is_none()
             && data.styles.is_none()
             && texture_axes_rows(&data).is_empty()
+            && data.component_facing.is_empty()
         {
             return serialize::encode_document(data);
         }
@@ -3376,6 +3423,38 @@ fn own_texture_axes(data: &DocSaveData, manifest: &Manifest) -> Vec<(u64, String
         .collect()
 }
 
+// ════════════════════════════════════════════════════════ faces camera
+
+/// [`FACES_CAMERA`]'s `validate`: the key itself, `true`, on a component
+/// entry.
+fn validate_faces_camera(
+    doc: &Document,
+    _objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    path.is_empty()
+        && key == FACES_CAMERA_KEY
+        && raw.trim() == "true"
+        && doc
+            .sids()
+            .any(|(e, s)| Some(s) == owner && matches!(e, EntityRef::Component(_)))
+}
+
+/// The components of `data` that face the camera, by the `sid` of their
+/// entry in `manifest`.
+fn own_faces_camera(data: &DocSaveData, manifest: &Manifest) -> Vec<u64> {
+    data.components
+        .iter()
+        .zip(&manifest.components)
+        .filter(|((id, ..), _)| data.component_facing.contains(id))
+        .filter_map(|(_, dto)| dto.sid)
+        .collect()
+}
+
 // ═══════════════════════════════════════════════════════════ scene view
 
 /// One part of a Scene's view settings as [`SCENE_VIEW`] and [`CLAY_VIEW`]
@@ -3605,6 +3684,17 @@ impl CarryTable {
                 if path.is_empty() && key == TEXTURE_AXES_KEY =>
             {
                 crate::texture_axes::TextureAxes::parse(raw)
+            }
+            _ => None,
+        })
+    }
+
+    /// Takes out every `hefty-faces-camera` flag that passed its
+    /// `validate`, by the `sid` of its component.
+    pub(crate) fn take_faces_camera(&mut self) -> Vec<(u64, bool)> {
+        self.take_known(FACES_CAMERA.name, |data| match data {
+            CarriedData::Key { path, key, .. } if path.is_empty() && key == FACES_CAMERA_KEY => {
+                Some(true)
             }
             _ => None,
         })
@@ -3952,6 +4042,7 @@ mod probe_wall_tests {
         "blend-picks",
         "blend-sides",
         "hefty-clay-view",
+        "hefty-faces-camera",
         "hefty-scene-view",
         "hefty-section-planes",
         "hefty-styles",

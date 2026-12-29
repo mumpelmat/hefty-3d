@@ -5127,6 +5127,9 @@ pub(crate) struct DocSaveData {
     /// Locked component definitions (manifest v33+). An instance has no
     /// lock of its own: it is locked when its definition is.
     pub component_locked: std::collections::BTreeSet<ComponentId>,
+    /// The components that face the camera (`hefty-faces-camera`). Written
+    /// by `carry.rs`, never by the baseline writer.
+    pub component_facing: std::collections::BTreeSet<ComponentId>,
     pub instance_hidden: std::collections::BTreeSet<InstanceId>,
     /// The working camera view at last save (manifest v13+; docs/design/
     /// camera.md §5), or `None` if none was ever set — NOT undoable (see

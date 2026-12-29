@@ -152,6 +152,7 @@ mod face_arrangement_stage4_specs;
 mod face_arrangement_stage4b_specs;
 mod face_edge_attrs;
 mod face_plane_specs;
+mod faces_camera_specs;
 mod faceted_carrier_booleans;
 mod flip_specs;
 mod follow_me_merge_owner_specs;

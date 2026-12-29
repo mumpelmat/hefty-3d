@@ -116,6 +116,7 @@ pub static FEATURES: &[FeatureDef] = &[
         validate: None,
     },
     crate::carry::CLAY_VIEW,
+    crate::carry::FACES_CAMERA,
     crate::carry::SCENE_VIEW,
     crate::carry::SECTION_PLANES,
     crate::carry::STYLES,

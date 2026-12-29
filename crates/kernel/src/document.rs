@@ -41,6 +41,7 @@ mod clipboard;
 mod curves;
 mod def_sketches;
 mod draft;
+mod facing;
 mod history_budget;
 mod library_link;
 mod member_ops;
@@ -57,6 +58,7 @@ pub use draft::{
     ClosingEdge, DraftCurveRun, DraftEdge, DraftRegion, DraftRegionWhy, DraftReport, DraftStore,
     DraftUnit, PlaneListing, PlaneUnits, PlaneUnitsMemo,
 };
+pub use facing::FacingView;
 pub use history_budget::{
     DEFAULT_HISTORY_BUDGET_BYTES, DEFAULT_HISTORY_MIN_STEPS, HistoryBudget, HistoryMemory,
     HistoryTrim,
@@ -432,6 +434,9 @@ struct ComponentDef {
     /// everywhere it is placed ([`Document::node_frozen`]). Persisted as
     /// `components[].locked` (manifest v33+).
     locked: bool,
+    /// Every placement turns to the camera (`document/facing.rs`).
+    /// Persisted as `components[].faces_camera` (`hefty-faces-camera`).
+    faces_camera: bool,
 }
 
 /// A component instance (ARCHITECTURE.md): a tree node placing a
@@ -1403,6 +1408,8 @@ pub fn render_history_label(kind: &HistoryKind) -> String {
             (_, Some(b)) => format!("Rename component to '{b}'"),
             _ => "Rename component".to_string(),
         },
+        "face-camera" => "Always face camera".to_string(),
+        "stop-facing-camera" => "Stop facing camera".to_string(),
         "delete-tags" => format!("Delete {}", count_label(count("count"), "tag")),
         "rename-tag" => "Rename tag".to_string(),
         "lock" => "Lock".to_string(),
@@ -1814,6 +1821,7 @@ fn audit_exempt(action: &DocAction) -> Vec<EntityRef> {
         | DocAction::DefinitionDeleted { .. }
         | DocAction::NodeMetaChanged { .. }
         | DocAction::ComponentRenamed { .. }
+        | DocAction::ComponentFacing { .. }
         | DocAction::NodeLockChanged { .. }
         | DocAction::TagDeleted { .. }
         | DocAction::TagRenamed { .. }
@@ -3245,6 +3253,9 @@ enum DocAction {
         prev_name: Option<String>,
         next_name: Option<String>,
     },
+    /// [`Document::set_component_faces_camera`] turned the flag to `faces`;
+    /// undo sets it back. Handle-stable, like a rename.
+    ComponentFacing { component: ComponentId, faces: bool },
     /// [`Document::set_nodes_locked`] / [`Document::unlock_all`] changed the
     /// lock of one or more shapes (OW-1). `holders` lists only the records
     /// whose flag actually flipped (so each one's previous value is the
@@ -3813,7 +3824,7 @@ impl DocAction {
                 NodeId::Object(id) => vec![*id],
                 _ => Vec::new(),
             },
-            DocAction::ComponentRenamed { .. } => Vec::new(),
+            DocAction::ComponentRenamed { .. } | DocAction::ComponentFacing { .. } => Vec::new(),
             // Like a rename: an Object whose lock flipped is named, so a
             // session closing over it keeps the record it now has.
             DocAction::NodeLockChanged { holders, .. } => holders
@@ -3973,6 +3984,7 @@ impl DocAction {
             | DocAction::DefinitionDeleted { .. }
             | DocAction::NodeMetaChanged { .. }
             | DocAction::ComponentRenamed { .. }
+            | DocAction::ComponentFacing { .. }
             | DocAction::NodeLockChanged { .. }
             | DocAction::TagDeleted { .. }
             | DocAction::TagRenamed { .. }
@@ -7135,6 +7147,12 @@ impl Document {
                 .filter(|(_, r)| r.locked)
                 .map(|(id, _)| id)
                 .collect(),
+            component_facing: self
+                .components
+                .iter()
+                .filter(|(_, c)| c.faces_camera)
+                .map(|(id, _)| id)
+                .collect(),
             component_locked: self
                 .components
                 .iter()
@@ -7327,6 +7345,7 @@ impl Document {
                 hidden: false,
                 name: raw.component_names.get(ci).cloned().flatten(),
                 locked: raw.component_locked.get(ci).copied().unwrap_or(false),
+                faces_camera: false,
             });
             comp_ids.push(cid);
         }
@@ -8194,6 +8213,9 @@ impl Document {
         // ── Texture axes: `hefty-texture-axes`, or the older rule ─────────
         let axes = doc.adopt_texture_axes();
         doc.settle_texture_axes(axes);
+        // ── Components that face the camera: `hefty-faces-camera` ─────────
+        let facing = doc.adopt_faces_camera();
+        doc.settle_faces_camera(facing);
 
         // Undo/redo stacks are empty by construction (Document::new() gives empty).
         Ok(doc)
@@ -8313,6 +8335,20 @@ impl Document {
             return Vec::new();
         }
         let taken = crate::carry::CarryTable::take_texture_axes(self.carry_mut());
+        if !taken.is_empty() && !self.carry.is_empty() {
+            self.take_load_fingerprints();
+        }
+        taken
+    }
+
+    /// Takes the `hefty-faces-camera` flags out of the carried data, by the
+    /// stable id of their component, as [`Document::adopt_texture_axes`]
+    /// does for its data.
+    fn adopt_faces_camera(&mut self) -> Vec<(u64, bool)> {
+        if self.carry.is_empty() {
+            return Vec::new();
+        }
+        let taken = crate::carry::CarryTable::take_faces_camera(self.carry_mut());
         if !taken.is_empty() && !self.carry.is_empty() {
             self.take_load_fingerprints();
         }
@@ -8478,6 +8514,7 @@ impl Document {
                 // As the recipe says (OW-1); a linked set's root member's
                 // own lock is hoisted here in `ingest_finish`.
                 locked: def_recipe.locked,
+                faces_camera: false,
             });
             def_cid.push(Some(cid));
             def_children.push(Some(def_recipe.children));
@@ -9753,6 +9790,7 @@ impl Document {
             &mut out,
             None,
             Some((outer, &mut inherited)),
+            None,
         );
         inherited
     }
@@ -9790,7 +9828,7 @@ impl Document {
         out: &mut Vec<(ObjectId, Transform)>,
         shown: Option<&mut Vec<bool>>,
     ) {
-        self.expand_def_core_with(def, base, out, shown, None);
+        self.expand_def_core_with(def, base, out, shown, None, None);
     }
 
     /// The definitions `d`'s live member instances place, reached through
@@ -9905,6 +9943,9 @@ impl Document {
     /// `start` (the placing instance's own material) overridden by every
     /// nested member instance on the way in that has one
     /// ([`Document::inherited_material`]'s nearest-wins rule).
+    ///
+    /// With `view`, `base` is a world pose and every definition that faces
+    /// the camera is turned to it (`document/facing.rs`).
     fn expand_def_core_with(
         &self,
         def: ComponentId,
@@ -9912,6 +9953,7 @@ impl Document {
         out: &mut Vec<(ObjectId, Transform)>,
         mut shown: Option<&mut Vec<bool>>,
         mut inherited: Option<(FaceMaterial, &mut Vec<FaceMaterial>)>,
+        view: Option<&FacingView>,
     ) {
         enum Item {
             Def(ComponentId, Transform, usize, bool, FaceMaterial),
@@ -9935,6 +9977,10 @@ impl Document {
                     {
                         continue;
                     }
+                    let pose = match view {
+                        Some(v) if self.def_turns(d) => v.turned(&pose),
+                        _ => pose,
+                    };
                     // A definition ON LOAN to an open session has its
                     // content baked into the world tree at the entered
                     // instance's pose. A placement of it (a live sibling, or
@@ -10475,6 +10521,7 @@ impl Document {
                 .filter(|n| !n.is_empty())
                 .map(str::to_string),
             locked: false,
+            faces_camera: false,
         });
         let mut members: Vec<NodeId> = Vec::with_capacity(roots.len());
         for root in roots {
@@ -11105,6 +11152,7 @@ impl Document {
                     hidden: false,
                     name: src_name,
                     locked: false,
+                    faces_camera: false,
                 });
                 let new_oid = library_copy_object(
                     &mut item,
@@ -23969,6 +24017,7 @@ impl Document {
             hidden: false,
             name: def_name,
             locked: false,
+            faces_camera: false,
         });
         if linked {
             self.apply_attr_set(
@@ -28061,6 +28110,7 @@ impl Document {
             hidden: false,
             name: new_name,
             locked: self.components[prev_def].locked,
+            faces_camera: self.components[prev_def].faces_camera,
         });
         let mut copied: Vec<(EntityRef, EntityRef)> = vec![(
             EntityRef::Component(new_def),
@@ -28611,6 +28661,18 @@ impl Document {
     /// Empty for a stale or hidden component. Read-only; what the picks and
     /// bounds of drawn lines inside a component walk.
     pub fn expanded_def_sketch_placements(&self, def: ComponentId) -> Vec<(SketchId, Transform)> {
+        self.expand_def_sketches_with(def, &Transform::IDENTITY, None)
+    }
+
+    /// [`Document::expanded_def_sketch_placements`] from `base`. With
+    /// `view`, `base` is a world pose and every definition that faces the
+    /// camera is turned to it, as in [`Document::expand_def_core_with`].
+    pub(super) fn expand_def_sketches_with(
+        &self,
+        def: ComponentId,
+        base: &Transform,
+        view: Option<&FacingView>,
+    ) -> Vec<(SketchId, Transform)> {
         enum Item {
             Def(ComponentId, Transform, usize),
             Node(NodeId, Transform, usize),
@@ -28625,7 +28687,7 @@ impl Document {
                 || self.def_sketches.of(d).any(|s| self.sketch(s).is_some())
         };
         let mut emits = BTreeMap::new();
-        let mut stack = vec![Item::Def(def, Transform::IDENTITY, 0)];
+        let mut stack = vec![Item::Def(def, *base, 0)];
         while let Some(item) = stack.pop() {
             match item {
                 Item::Def(d, pose, depth) => {
@@ -28634,6 +28696,10 @@ impl Document {
                     {
                         continue;
                     }
+                    let pose = match view {
+                        Some(v) if self.def_turns(d) => v.turned(&pose),
+                        _ => pose,
+                    };
                     if let Some((sketches, frame)) = self.def_rendered_sketches(d) {
                         let to_def = frame.then(&pose);
                         for s in sketches {
@@ -33170,6 +33236,11 @@ impl Document {
             } => k("rename-component")
                 .maybe_text("from", prev_name.clone())
                 .maybe_text("to", next_name.clone()),
+            DocAction::ComponentFacing { faces, .. } => k(if *faces {
+                "face-camera"
+            } else {
+                "stop-facing-camera"
+            }),
             DocAction::NodeLockChanged { locked, .. } => {
                 if *locked {
                     k("lock")
@@ -36310,6 +36381,10 @@ impl Document {
                 self.components[component].name = prev_name.clone();
                 self.component_change(component)
             }
+            &DocAction::ComponentFacing { component, faces } => {
+                self.components[component].faces_camera = !faces;
+                self.component_change(component)
+            }
             DocAction::NodeLockChanged { holders, locked } => {
                 // Undo: every listed flag flipped, so each was `!locked`.
                 let holders = holders.clone();
@@ -38176,6 +38251,10 @@ impl Document {
                 self.components[component].name = next_name.clone();
                 self.component_change(component)
             }
+            &DocAction::ComponentFacing { component, faces } => {
+                self.components[component].faces_camera = faces;
+                self.component_change(component)
+            }
             DocAction::NodeLockChanged { holders, locked } => {
                 // Redo: set every listed flag to `locked` again.
                 let holders = holders.clone();
@@ -39686,6 +39765,7 @@ fn library_copy_def(
         hidden: false,
         name: src.components[cid].name.clone(),
         locked: false,
+        faces_camera: src.components[cid].faces_camera,
     });
     let members = library_fill_def(dst, src, cid, new_cid, ctx);
     dst.components[new_cid].members = members;

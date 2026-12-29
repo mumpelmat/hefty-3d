@@ -101,6 +101,7 @@ impl InferenceScene {
         fresh.set_axes_enabled(self.axes_enabled());
         fresh.set_face_policy(self.face_policy());
         fresh.set_pick_scope(self.pick_scope().cloned());
+        fresh.set_facing_view(self.facing_view());
         fresh
     }
 
@@ -134,11 +135,22 @@ impl InferenceScene {
             return;
         };
         let shown = doc.expanded_def_placements_shown(def);
+        // Components that face the camera snap where the view shows them.
+        let placements = match self.facing_view() {
+            Some(view) if doc.instance_faces_camera(instance) => {
+                doc.facing_placements(instance, &view)
+            }
+            _ => doc
+                .expanded_def_placements(def)
+                .into_iter()
+                .map(|(m, local)| (m, local.then(&pose)))
+                .collect(),
+        };
         // The occurrence counts every entry of a member, hidden ones too,
         // before the shown check: it is the index `Document::member_placements`
         // gives, so a hidden leg never renumbers the others.
         let mut seen: std::collections::BTreeMap<ObjectId, u32> = std::collections::BTreeMap::new();
-        for ((m, local), shown) in doc.expanded_def_placements(def).into_iter().zip(shown) {
+        for ((m, placed), shown) in placements.into_iter().zip(shown) {
             let counter = seen.entry(m).or_insert(0);
             let occurrence = *counter;
             *counter += 1;
@@ -151,7 +163,7 @@ impl InferenceScene {
                 };
                 self.set_def_member_deferred(m, object);
             }
-            self.add_placement_at(instance, m, &local.then(&pose), occurrence);
+            self.add_placement_at(instance, m, &placed, occurrence);
         }
     }
 

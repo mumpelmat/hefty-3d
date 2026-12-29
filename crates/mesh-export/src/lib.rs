@@ -229,18 +229,39 @@ fn export_roots(
     match format {
         "stl" => stl_from_roots(doc, roots, segments_per_turn, solids_only, whole, cages),
         "3mf" => {
-            let solids =
-                collect_export_solids(doc, roots, segments_per_turn, solids_only, whole, cages)?;
+            let solids = collect_export_solids(
+                doc,
+                roots,
+                segments_per_turn,
+                solids_only,
+                whole,
+                cages,
+                true,
+            )?;
             write_3mf(&solids).ok_or(ExportError::NothingToExport)
         }
         "glb" | "gltf" => {
-            let solids =
-                collect_export_solids(doc, roots, segments_per_turn, solids_only, whole, cages)?;
+            let solids = collect_export_solids(
+                doc,
+                roots,
+                segments_per_turn,
+                solids_only,
+                whole,
+                cages,
+                false,
+            )?;
             write_glb(&solids, doc.materials()).ok_or(ExportError::NothingToExport)
         }
         "usdz" => {
-            let solids =
-                collect_export_solids(doc, roots, segments_per_turn, solids_only, whole, cages)?;
+            let solids = collect_export_solids(
+                doc,
+                roots,
+                segments_per_turn,
+                solids_only,
+                whole,
+                cages,
+                false,
+            )?;
             write_usdz(&solids, doc.materials()).ok_or(ExportError::NothingToExport)
         }
         other => Err(ExportError::UnsupportedFormat(other.to_string())),
@@ -275,6 +296,8 @@ struct Leaf {
     /// `Some` for a leaf of an instance or definition: the part is named
     /// after it the way an instance's members always were.
     placement: Option<PlacementLabel>,
+    /// Placed, at any level, by a component that always faces the camera.
+    faces_camera: bool,
 }
 
 /// The instance or definition a leaf's part is named after.
@@ -297,6 +320,44 @@ type LeafKey = (
     Vec<kernel::InstanceId>,
     kernel::ObjectId,
 );
+
+/// Whether a file for 3D printing leaves out what always faces the camera:
+/// such a component is a figure for scale, not a part to print. Only when
+/// something else remains to export, so nothing that could be exported is
+/// refused for it.
+fn drops_facing(
+    doc: &Document,
+    roots: &[RenderRoot],
+    solids_only: bool,
+    whole: bool,
+) -> Result<bool, ExportError> {
+    if doc.instances_facing_camera().is_empty() {
+        return Ok(false);
+    }
+    let (mut facing, mut other) = (false, false);
+    let mut seen = BTreeSet::new();
+    for root in roots {
+        for leaf in root_leaves(doc, root, (!whole).then_some(&mut seen))? {
+            if doc.object(leaf.object).is_none() || (solids_only && !doc.object_solid(leaf.object))
+            {
+                continue;
+            }
+            facing |= leaf.faces_camera;
+            other |= !leaf.faces_camera;
+        }
+    }
+    Ok(facing && other)
+}
+
+/// Whether [`export`] to a 3D-printing format (`"stl"`, `"3mf"`) leaves out
+/// components that always face the camera.
+///
+/// # Errors
+/// [`ExportError::TooManyOccurrences`], as the export itself.
+pub fn leaves_out_facing(doc: &Document, solids_only: bool) -> Result<bool, ExportError> {
+    let normalized = doc.session_closed();
+    drops_facing(&normalized, &world_roots(&normalized), solids_only, true)
+}
 
 /// One root's leaves. With `seen` (a selection), every root is walked as
 /// an occurrence and a leaf placement already exported under an earlier
@@ -362,6 +423,7 @@ fn root_leaves(
             .map(|(object, pose, path)| Leaf {
                 object,
                 pose: Some(pose),
+                faces_camera: path_faces_camera(doc, &path),
                 inherited: doc.inherited_material(&path),
                 placement: match grouped(&path) {
                     Some(i) => Some(PlacementLabel {
@@ -378,21 +440,40 @@ fn root_leaves(
             })
             .collect());
     }
-    let leaves: Vec<(kernel::ObjectId, Option<Transform>, Option<MaterialId>)> = match root {
+    type Expanded = (
+        kernel::ObjectId,
+        Option<Transform>,
+        Option<MaterialId>,
+        bool,
+    );
+    let leaves: Vec<Expanded> = match root {
         RenderRoot::Definition(def) => doc
             .expanded_def_placements(*def)
             .into_iter()
             .zip(doc.expanded_def_placements_inherited(*def, None))
-            .map(|((o, t), m)| (o, Some(t), m))
+            .map(|((o, t), m)| (o, Some(t), m, false))
             .collect(),
         RenderRoot::Occurrence(occ) => match occ.node {
-            kernel::NodeId::Object(o) => vec![(o, None, None)],
+            kernel::NodeId::Object(o) => vec![(o, None, None, false)],
+            // The walk that knows what each leaf is placed by.
+            kernel::NodeId::Instance(i) if doc.instance_faces_camera(i) => doc
+                .render_root_leaves(root, true)
+                .map_err(|e| match e {
+                    kernel::DocumentError::TooManyOccurrences => ExportError::TooManyOccurrences,
+                    _ => ExportError::NothingToExport,
+                })?
+                .into_iter()
+                .map(|(o, pose, path)| {
+                    let faces = path_faces_camera(doc, &path);
+                    (o, Some(pose), doc.inherited_material(&path), faces)
+                })
+                .collect(),
             kernel::NodeId::Instance(i) => match (doc.instance_def(i), doc.instance_pose(i)) {
                 (Some(def), Some(pose)) => doc
                     .expanded_def_placements(def)
                     .into_iter()
                     .zip(doc.instance_expanded_inherited(i))
-                    .map(|((o, local), m)| (o, Some(local.then(&pose)), m))
+                    .map(|((o, local), m)| (o, Some(local.then(&pose)), m, false))
                     .collect(),
                 _ => Vec::new(),
             },
@@ -406,13 +487,22 @@ fn root_leaves(
     });
     Ok(leaves
         .into_iter()
-        .map(|(object, pose, inherited)| Leaf {
+        .map(|(object, pose, inherited, faces_camera)| Leaf {
             object,
             pose,
             inherited,
             placement: placement.clone(),
+            faces_camera,
         })
         .collect())
+}
+
+/// Whether an instance on `path` places a component that faces the camera.
+fn path_faces_camera(doc: &Document, path: &[kernel::InstanceId]) -> bool {
+    path.iter().any(|&i| {
+        doc.instance_def(i)
+            .is_some_and(|d| doc.component_faces_camera(d))
+    })
 }
 
 // -------------------------------------------------------- shared collection
@@ -590,7 +680,9 @@ fn resolve_triangle_materials(
 /// `Document::object_name`/`instance_name`), falling back to a stable
 /// `Object N` counter — deliberately a plain export-local ordinal rather
 /// than the kernel's internal handle, which is not a meaningful label to a
-/// human opening the file in another tool.
+/// human opening the file in another tool. `for_print` leaves out what
+/// [`drops_facing`] says a file for 3D printing has no use for.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn collect_export_solids(
     doc: &Document,
     roots: &[RenderRoot],
@@ -598,7 +690,9 @@ pub(crate) fn collect_export_solids(
     solids_only: bool,
     whole: bool,
     cages: bool,
+    for_print: bool,
 ) -> Result<Vec<ExportSolid>, ExportError> {
+    let drop_facing = for_print && drops_facing(doc, roots, solids_only, whole)?;
     let mut solids: Vec<ExportSolid> = Vec::new();
     let palette = doc.materials();
     let mut seen = BTreeSet::new();
@@ -610,7 +704,11 @@ pub(crate) fn collect_export_solids(
                 pose,
                 inherited,
                 placement,
+                faces_camera,
             } = leaf;
+            if drop_facing && faces_camera {
+                continue;
+            }
             let watertight = doc.object_solid(member);
             if solids_only && !watertight {
                 continue;
@@ -755,9 +853,13 @@ fn stl_from_roots(
     // and independent objects/placements may legitimately share coordinates.
     let mut closed_ranges: Vec<std::ops::Range<usize>> = Vec::new();
     let mut any_solid = false;
+    let drop_facing = drops_facing(doc, roots, solids_only, whole)?;
     let mut seen = BTreeSet::new();
     for root in roots {
         for leaf in root_leaves(doc, root, (!whole).then_some(&mut seen))? {
+            if drop_facing && leaf.faces_camera {
+                continue;
+            }
             let (member, pose) = (leaf.object, leaf.pose);
             if solids_only && !doc.object_solid(member) {
                 continue;
@@ -1097,6 +1199,7 @@ pub fn export_3mf(
         solids_only,
         true,
         cages,
+        true,
     )?;
     write_3mf(&solids).ok_or(ExportError::NothingToExport)
 }
@@ -1439,6 +1542,7 @@ pub fn export_glb(
         solids_only,
         true,
         cages,
+        false,
     )?;
     write_glb(&solids, doc.materials()).ok_or(ExportError::NothingToExport)
 }
@@ -2008,6 +2112,7 @@ pub fn export_usdz(
         solids_only,
         true,
         cages,
+        false,
     )?;
     write_usdz(&solids, doc.materials()).ok_or(ExportError::NothingToExport)
 }
@@ -2643,6 +2748,58 @@ mod tests {
         assert_eq!(bytes.len(), 80 + 4 + 12 * 50);
     }
 
+    /// A file for 3D printing has no use for a figure that faces the
+    /// camera, unless it is all there is; the other formats keep it.
+    #[test]
+    fn a_print_file_leaves_out_what_faces_the_camera_unless_it_is_all_there_is() {
+        let triangles = |b: &[u8]| u32::from_le_bytes(b[80..84].try_into().unwrap());
+        let mut doc = box_document();
+        let o = doc.visible_object_ids()[0];
+        let (def, figure, _) = doc.make_component(&[kernel::NodeId::Object(o)]).unwrap();
+        doc.set_component_faces_camera(def, true).unwrap();
+        assert!(!leaves_out_facing(&doc, true).unwrap());
+        assert_eq!(triangles(&export_stl(&doc, 0, true, false).unwrap()), 12);
+
+        // Nested in a part with a plain box, only the figure goes.
+        let far = Transform::translation(Vec3::new(5.0, 0.0, 0.0));
+        let mut two = doc.clone();
+        let (_, _) = two.place_instance(def, far).unwrap();
+        assert_eq!(triangles(&export_stl(&two, 0, true, false).unwrap()), 24);
+        let mesh = unit_box_mesh("Plain");
+        let scene = ImportScene {
+            materials: Vec::new(),
+            defs: Vec::new(),
+            roots: vec![ImportNode::Mesh(mesh)],
+            guides: Vec::new(),
+            tags: Vec::new(),
+            camera: None,
+            scenes: Vec::new(),
+            section: None,
+            view_style: None,
+            extra: Default::default(),
+            geo: None,
+        };
+        doc.ingest(scene, Vec::new()).unwrap();
+        let plain = doc.visible_object_ids()[0];
+        for nested in [false, true] {
+            if nested {
+                doc.make_component(&[
+                    kernel::NodeId::Instance(figure),
+                    kernel::NodeId::Object(plain),
+                ])
+                .unwrap();
+            }
+            assert!(leaves_out_facing(&doc, true).unwrap());
+            assert_eq!(triangles(&export_stl(&doc, 0, true, false).unwrap()), 12);
+            let count = |for_print| {
+                collect_export_solids(&doc, &world_roots(&doc), 0, true, true, false, for_print)
+                    .unwrap()
+                    .len()
+            };
+            assert_eq!((count(true), count(false)), (1, 2));
+        }
+    }
+
     #[test]
     fn export_stl_refuses_nothing_to_export_on_an_empty_document() {
         let doc = Document::new();
@@ -3049,7 +3206,8 @@ mod tests {
         let blue = doc.add_material(Material::solid("Blue", Rgba8::rgb(0x00, 0x00, 0xff)));
         doc.set_instance_material(second, Some(blue)).unwrap();
 
-        let solids = collect_export_solids(&doc, &world_roots(&doc), 0, true, true, false).unwrap();
+        let solids =
+            collect_export_solids(&doc, &world_roots(&doc), 0, true, true, false, false).unwrap();
         assert_eq!(solids.len(), 2);
         let blue_parts = solids
             .iter()
@@ -3061,13 +3219,15 @@ mod tests {
             doc.occurrence_at(&[], kernel::NodeId::Instance(first))
                 .unwrap(),
         )];
-        let solids = collect_export_solids(&doc, &only_first, 0, true, false, false).unwrap();
+        let solids =
+            collect_export_solids(&doc, &only_first, 0, true, false, false, false).unwrap();
         assert!(solids[0].materials.iter().all(|&m| m.is_none()));
         let only_second = vec![RenderRoot::Occurrence(
             doc.occurrence_at(&[], kernel::NodeId::Instance(second))
                 .unwrap(),
         )];
-        let solids = collect_export_solids(&doc, &only_second, 0, true, false, false).unwrap();
+        let solids =
+            collect_export_solids(&doc, &only_second, 0, true, false, false, false).unwrap();
         assert!(solids[0].materials.iter().all(|&m| m == Some(blue)));
     }
 
@@ -4083,7 +4243,7 @@ mod reflective_usdz_tests {
     fn write_usdz_for(doc: &Document) -> Vec<u8> {
         let normalized = doc.session_closed();
         let doc: &Document = &normalized;
-        let solids = collect_export_solids(doc, &world_roots(doc), 0, true, true, false)
+        let solids = collect_export_solids(doc, &world_roots(doc), 0, true, true, false, false)
             .expect("the box has solids");
         write_usdz(&solids, doc.materials()).expect("the box writes usdz")
     }

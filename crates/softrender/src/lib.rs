@@ -1389,6 +1389,9 @@ fn node_or_ancestor_hidden(doc: &kernel::Document, node: kernel::NodeId) -> bool
 pub struct HiddenLeaves {
     pub objects: std::collections::BTreeSet<kernel::ObjectId>,
     pub instances: std::collections::BTreeSet<kernel::InstanceId>,
+    /// The view the render is for: components that always face the camera
+    /// are drawn turned to it. `None` draws them at their saved poses.
+    pub facing: Option<kernel::FacingView>,
 }
 
 impl HiddenLeaves {
@@ -1398,6 +1401,7 @@ impl HiddenLeaves {
         HiddenLeaves {
             objects: objects.into_iter().collect(),
             instances: instances.into_iter().collect(),
+            facing: None,
         }
     }
 
@@ -1409,6 +1413,7 @@ impl HiddenLeaves {
         HiddenLeaves {
             objects: objects.iter().copied().collect(),
             instances: instances.iter().copied().collect(),
+            facing: None,
         }
     }
 }
@@ -1538,12 +1543,17 @@ fn document_placements(
         // (an unpainted member face shows the nearest painted placement).
         let shown = doc.expanded_def_placements_shown(def);
         let inherited = doc.instance_expanded_inherited(instance);
-        for (((member, local), shown), inherited) in doc
-            .expanded_def_placements(def)
-            .into_iter()
-            .zip(shown)
-            .zip(inherited)
-        {
+        let placed = match &hidden.facing {
+            Some(view) if doc.instance_faces_camera(instance) => {
+                doc.facing_placements(instance, view)
+            }
+            _ => doc
+                .expanded_def_placements(def)
+                .into_iter()
+                .map(|(m, local)| (m, local.then(&pose)))
+                .collect(),
+        };
+        for (((member, pose), shown), inherited) in placed.into_iter().zip(shown).zip(inherited) {
             // A user-hidden definition member is hidden in every instance
             // (the per-node flag's documented semantics), and so is one
             // under a hidden member or tag.
@@ -1552,7 +1562,7 @@ fn document_placements(
             }
             visit(Placement {
                 object: member,
-                pose: local.then(&pose),
+                pose,
                 sid,
                 inherited: Some(inherited),
             });

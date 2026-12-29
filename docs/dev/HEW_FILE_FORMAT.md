@@ -117,8 +117,10 @@ ascending dense-id order (the array index equals the entry's own `id` field).
       "members": [ {"kind":"object","id":2}, {"kind":"object","id":3},
                    {"kind":"instance","id":1} ],  // NodeRefs at v15+; bare
                                                   // object ids at v14-
-      "locked": true }   // v33+, optional; omitted = not locked. Every
+      "locked": true,    // v33+, optional; omitted = not locked. Every
                          // instance of it is locked (§4.4)
+      "faces_camera": true } // feature `hefty-faces-camera`, optional;
+                         // omitted = drawn as placed (§4.4)
   ],
   "instances": [
     { "id": 0, "sid": 6, "def": 0,
@@ -606,8 +608,8 @@ when it saves a file that arrived with data from a newer Hew. The first
 defined features are `blend-picks` and `blend-sides`, from Hew 1.6.0.
 Hefty 1.6.0 adds `hefty-scene-view` and `hefty-section-planes`, Hefty
 1.6.1 `hefty-clay-view` and `hefty-texture-axes` (Hew writes that one
-too, from 1.6.0), and Hefty 1.7.0 `hefty-styles` (Defined features,
-below).
+too, from 1.6.0), Hefty 1.7.0 `hefty-styles` and Hefty 1.7.2
+`hefty-faces-camera` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -764,6 +766,7 @@ data. Saving to `.skp` and every export write none of it.
 | `blend-picks` | `1.6.0` | `tied` | false | `objects.blend_picks` |
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
 | `hefty-clay-view` | `1.6.1` | `keep` | false | `scenes.clay` |
+| `hefty-faces-camera` | `1.7.2` | `keep` | false | `components.faces_camera` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 | `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
 | `hefty-styles` | `1.7.0` | `keep` | false | `entry:styles/`, `manifest.styles` |
@@ -829,6 +832,19 @@ It is written only for a Scene captured with the clay view on. Hew 1.5.1
 and Hefty 1.6.0 keep the key with the Scene and show the Scene in the
 model's colours. A value a reader that knows the feature cannot read
 stays as a leftover.
+
+`hefty-faces-camera` records that a component always faces the camera
+(§4.4, `faces_camera`). A file that holds it is container 34 with
+`needs_hew` `"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-faces-camera": { "since": "1.7.2", "rule": "keep",
+                                      "claims": ["components.faces_camera"] } }
+```
+
+The key is written only as `true`. Hew and Hefty 1.7.1 keep it with the
+component and draw every copy as it is placed. Any other value stays as a
+leftover, and the component is drawn as placed.
 
 `hefty-section-planes` records every section plane of the document and
 which plane each Scene turns on (§4.13, §4.14). A file that holds it is
@@ -1863,7 +1879,13 @@ from winding alone (). A mirrored placement may also exist as a component
   `members` of a definition whose attributes carry `hew` / `linked` =
   `true`) is the set's lock: a reader moves it onto the definition (the
   definition becomes `locked`, the member does not), and a writer never
-  writes one there. The placement bound exists because a DAG multiplies: twenty levels of
+  writes one there. A definition may have `faces_camera` `true` (feature
+  `hefty-faces-camera`): a reader draws each placement of it, nested ones
+  too, turned about the line through the image of the definition's origin
+  along the image of its +Z axis, by the angle that brings the image of its
+  −Y axis nearest to the direction toward the viewer. The stored poses are
+  what they would be without the key and do not change with the view.
+  The placement bound exists because a DAG multiplies: twenty levels of
   two instances each is a million placements. Hew checks the bound
   before these operations and refuses one that would pass it: placing,
   copying or pasting an instance; wrapping or joining a linked copy;

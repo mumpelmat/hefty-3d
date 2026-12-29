@@ -268,6 +268,9 @@ pub(super) struct DefinitionSwap {
     /// The `hew.library` namespace before and after the re-stamp.
     pub(super) prior_stamp: Option<BTreeMap<String, crate::attr::AttrValue>>,
     pub(super) next_stamp: Option<BTreeMap<String, crate::attr::AttrValue>>,
+    /// Whether the definition faced the camera before and after.
+    pub(super) prior_faces: bool,
+    pub(super) next_faces: bool,
 }
 
 /// The quantum vertices and lengths are rounded to: one micrometer.
@@ -472,6 +475,10 @@ impl Document {
         s.n(sketches.len() as u64);
         for r in &sketches {
             s.ints(r);
+        }
+        // Only when set, so every print made before the flag still holds.
+        if c.faces_camera {
+            s.blob(b"faces-camera");
         }
         Ok(s.0)
     }
@@ -1479,6 +1486,7 @@ impl Document {
             .and_then(|d| d.get(LIBRARY_ATTR_NS))
             .cloned();
         let members = self.components[x].members.clone();
+        let faces = self.components[x].faces_camera;
         run.swaps.push(DefinitionSwap {
             def: x,
             prior_members: members.clone(),
@@ -1487,6 +1495,8 @@ impl Document {
             retired_sketches: Vec::new(),
             prior_stamp,
             next_stamp,
+            prior_faces: faces,
+            next_faces: faces,
         });
     }
 
@@ -1662,6 +1672,9 @@ impl Document {
             }
             let next_members = library_fill_def(self, u.item, j, x, &mut ctx);
             self.components[x].members = next_members.clone();
+            let prior_faces = self.components[x].faces_camera;
+            let next_faces = u.item.component_faces_camera(j);
+            self.components[x].faces_camera = next_faces;
 
             let target = AttrTarget::Entity(EntityRef::Component(x));
             let prior_stamp = self
@@ -1694,6 +1707,8 @@ impl Document {
                 retired_sketches,
                 prior_stamp,
                 next_stamp,
+                prior_faces,
+                next_faces,
             });
         }
 
@@ -1888,6 +1903,7 @@ impl Document {
                 }
                 self.restore_def_members(swap.def, &swap.next_members, &swap.prior_members);
                 self.replay_library_stamp(swap.def, &swap.prior_stamp, &swap.next_stamp);
+                self.components[swap.def].faces_camera = swap.next_faces;
             }
             for (d, nodes) in hidden_defs {
                 self.set_definition_hidden(*d, nodes, true);
@@ -1898,6 +1914,7 @@ impl Document {
             }
             for swap in swaps.iter().rev() {
                 self.replay_library_stamp(swap.def, &swap.next_stamp, &swap.prior_stamp);
+                self.components[swap.def].faces_camera = swap.prior_faces;
                 self.restore_def_members(swap.def, &swap.prior_members, &swap.next_members);
                 for &s in &swap.retired_sketches {
                     self.hidden_sketches.remove(&s);

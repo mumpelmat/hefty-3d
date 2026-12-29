@@ -640,6 +640,10 @@ pub const BUSY_EXEMPT: &[&str] = &[
     // the inference scene's view switches.
     "set_guides_snappable",
     "set_axes_snappable",
+    // where components that face the camera are drawn and snapped to: the
+    // window's view, never the document.
+    "set_facing_view",
+    "settle_facing_view",
     "set_render_mode",
 ];
 
@@ -1911,6 +1915,13 @@ impl Scene {
         hidden
             .instances
             .extend(hidden_instances.iter().map(|&h| instance_id(h)));
+        // Components that face the camera look at the one of this drawing.
+        hidden.facing = Some(kernel::FacingView {
+            eye: camera.eye,
+            dir: camera.target - camera.eye,
+            up: camera.up,
+            parallel: matches!(camera.projection, hlr::Projection::Parallel),
+        });
         let doc_items = softrender::document_geometry_hiding(&self.doc, &hidden);
         let items: Vec<hlr::Item> = doc_items
             .iter()
@@ -3806,6 +3817,9 @@ pub struct Scene {
     /// (not persisted); the kernel's own `hidden` flag is the undo tombstone.
     hidden_objects: std::collections::BTreeSet<ObjectId>,
     hidden_instances: std::collections::BTreeSet<InstanceId>,
+    /// The view components that always face the camera are shown for
+    /// ([`Scene::set_facing_view`]). Window state, never saved or undone.
+    facing_view: Option<kernel::FacingView>,
     /// Definition sketches registered at the active edit instance's WORLD
     /// pose. Only one component placement is editable at a time; keeping this
     /// scoped avoids duplicate/ghost inference at sibling placements.
@@ -4382,6 +4396,7 @@ impl Scene {
     pub fn new() -> Scene {
         Scene {
             doc: Document::new(),
+            facing_view: None,
             inference: InferenceScene::new(),
             face_range_cache: SecondaryMap::new(),
             hidden_objects: std::collections::BTreeSet::new(),
@@ -9476,6 +9491,120 @@ impl Scene {
             .map(|t| t.to_affine().to_vec())
     }
 
+    /// The pose an instance is SHOWN at: its own, or, when its component
+    /// always faces the camera, turned to the view of
+    /// [`Scene::set_facing_view`]. What draws, picks or measures a placement
+    /// on screen reads this; what copies or saves one reads
+    /// [`Scene::instance_pose`]. The two are equal for every other instance
+    /// and before a view is set.
+    pub fn instance_view_pose(&self, instance: u64) -> Option<Vec<f64>> {
+        let id = instance_id(instance);
+        match &self.facing_view {
+            Some(view) => self.doc.instance_view_pose(id, view),
+            None => self.doc.instance_pose(id),
+        }
+        .map(|t| t.to_affine().to_vec())
+    }
+
+    /// [`Scene::instance_expanded_local_poses`] as shown: each entry's place
+    /// relative to [`Scene::instance_view_pose`], with nested components
+    /// that always face the camera turned to the view.
+    pub fn instance_view_local_poses(&self, instance: u64) -> Vec<f64> {
+        let id = instance_id(instance);
+        let turned = self
+            .facing_view
+            .filter(|_| self.doc.instance_faces_camera(id));
+        let Some(view) = turned else {
+            return self.instance_expanded_local_poses(instance);
+        };
+        let Some(back) = self
+            .doc
+            .instance_view_pose(id, &view)
+            .and_then(|p| p.inverse().ok())
+        else {
+            return self.instance_expanded_local_poses(instance);
+        };
+        self.doc
+            .facing_placements(id, &view)
+            .iter()
+            .flat_map(|(_, world)| world.then(&back).to_affine())
+            .collect()
+    }
+
+    /// Sets the view that components which always face the camera are shown
+    /// for, and returns the instances it turns. `eye`, `dir` and `up` are
+    /// world `[x, y, z]`: where the viewer stands, the direction looked in,
+    /// and what is up on the screen. Cheap enough for every frame; snapping
+    /// and picking follow at [`Scene::settle_facing_view`]. Changes nothing
+    /// in the document: no undo step, nothing unsaved.
+    pub fn set_facing_view(
+        &mut self,
+        eye: &[f64],
+        dir: &[f64],
+        up: &[f64],
+        parallel: bool,
+    ) -> Vec<u64> {
+        let (&[ex, ey, ez], &[dx, dy, dz], &[ux, uy, uz]) = (eye, dir, up) else {
+            return Vec::new();
+        };
+        if ![ex, ey, ez, dx, dy, dz, ux, uy, uz]
+            .iter()
+            .all(|v| v.is_finite())
+        {
+            return Vec::new();
+        }
+        self.facing_view = Some(kernel::FacingView {
+            eye: Point3::new(ex, ey, ez),
+            dir: Vec3::new(dx, dy, dz),
+            up: Vec3::new(ux, uy, uz),
+            parallel,
+        });
+        self.doc
+            .instances_facing_camera()
+            .iter()
+            .map(|i| i.data().as_ffi())
+            .collect()
+    }
+
+    /// Lets snapping and picking follow the view of
+    /// [`Scene::set_facing_view`], once the camera rests. Only the instances
+    /// it turns are registered again.
+    pub fn settle_facing_view(&mut self) {
+        if self.inference.facing_view() == self.facing_view {
+            return;
+        }
+        self.inference.set_facing_view(self.facing_view);
+        for id in self.doc.instances_facing_camera() {
+            if !self.hidden_instances.contains(&id) {
+                self.inference.remove_instance(id);
+                self.inference.register_instance(&self.doc, id);
+            }
+        }
+    }
+
+    /// Whether a component always faces the camera. `false` for a stale one.
+    pub fn component_faces_camera(&self, component: u64) -> bool {
+        self.doc.component_faces_camera(component_id(component))
+    }
+
+    /// Makes a component always face the camera, or stop, for every copy of
+    /// it (undoable). Setting what already holds makes no undo step. A
+    /// stale component errors (`UnknownComponent`), a locked one as
+    /// [`Scene::set_component_name`] does.
+    pub fn set_component_faces_camera(
+        &mut self,
+        component: u64,
+        faces: bool,
+    ) -> Result<(), ApiError> {
+        self.ensure_not_busy()?;
+        let change = self
+            .doc
+            .set_component_faces_camera(component_id(component), faces)
+            .map_err(doc_err)?;
+        self.reconcile(&change);
+        Ok(())
+    }
+
     /// The EXPANDED leaf-object placements of an instance's definition —
     /// nested member instances composed, member groups descended — as
     /// parallel arrays: this returns the leaf object handle per placement
@@ -13022,7 +13151,22 @@ impl Scene {
         let Some(def) = self.doc.instance_def(instance_id(instance)) else {
             return out;
         };
-        for (sid, to_def) in self.doc.expanded_def_sketch_placements(def) {
+        // Relative to the pose the instance is shown at, like
+        // `instance_view_local_poses`.
+        let id = instance_id(instance);
+        let turned = self
+            .facing_view
+            .filter(|_| self.doc.instance_faces_camera(id))
+            .and_then(|view| {
+                let back = self.doc.instance_view_pose(id, &view)?.inverse().ok()?;
+                let mut placed = self.doc.facing_sketch_placements(id, &view);
+                for (_, pose) in &mut placed {
+                    *pose = pose.then(&back);
+                }
+                Some(placed)
+            });
+        for (sid, to_def) in turned.unwrap_or_else(|| self.doc.expanded_def_sketch_placements(def))
+        {
             out.sketches.push(sid.data().as_ffi());
             out.poses.extend(to_def.to_affine());
         }
@@ -16513,6 +16657,12 @@ impl Scene {
             Err(mesh_export::ExportError::NothingToExport) => Ok(None),
             Err(e) => Err(ApiError::new(e.name(), &e.message())),
         }
+    }
+
+    /// Whether an STL or 3MF export leaves out components that always face
+    /// the camera ([`mesh_export::leaves_out_facing`]). Read-only.
+    pub fn print_export_leaves_out_facing(&self) -> bool {
+        mesh_export::leaves_out_facing(&self.doc, false).unwrap_or(false)
     }
 
     /// A canonical, deterministic digest of the document's live state

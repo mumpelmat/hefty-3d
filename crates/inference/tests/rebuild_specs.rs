@@ -489,3 +489,47 @@ fn a_hidden_placement_keeps_its_index_so_the_others_do_not_renumber() {
     assert_eq!(occurrence_at(&scene, &doc, 6.5), Some(2));
     assert_eq!(occurrence_at(&scene, &doc, 9.5), Some(3));
 }
+
+/// A component that faces the camera is picked and snapped to where the view
+/// shows it; its saved pose, and everything else, stays.
+#[test]
+fn a_component_that_faces_the_camera_registers_where_the_view_shows_it() {
+    let mut doc = Document::new();
+    let o = cube(&mut doc, 0.0);
+    let (def, i, _) = doc
+        .make_component(&[NodeId::Object(o)])
+        .expect("a component");
+    doc.set_component_faces_camera(def, true).expect("faces");
+    let saved = doc.instance_pose(i).expect("live");
+    // Seen from +X, the −Y front turns to +X: about the component's origin.
+    let view = kernel::FacingView {
+        eye: Point3::new(50.0, 0.0, 0.0),
+        dir: Vec3::new(-1.0, 0.0, 0.0),
+        up: Vec3::new(0.0, 0.0, 1.0),
+        parallel: true,
+    };
+    let turned = doc.instance_view_pose(i, &view).expect("live");
+    let inside = |pose: &Transform| {
+        // The cube's own middle, wherever the component's origin is.
+        let local = saved.inverse().expect("rigid");
+        pose.apply_point(local.apply_point(Point3::new(0.9, 0.5, 0.5)))
+    };
+    let ray = |p: Point3| PickRay {
+        origin: Point3::new(p.x, p.y, 10.0),
+        direction: Vec3::new(0.0, 0.0, -1.0),
+    };
+    let hits = |scene: &InferenceScene, p: Point3| {
+        scene
+            .pick_face_from(&ray(p), &|id| doc.object(id))
+            .is_some_and(|(source, _)| source.instance == Some(i))
+    };
+    let mut scene = InferenceScene::new();
+    scene.register_instance(&doc, i);
+    assert!(hits(&scene, inside(&saved)));
+    scene.set_facing_view(Some(view));
+    scene.remove_instance(i);
+    scene.register_instance(&doc, i);
+    assert!(hits(&scene, inside(&turned)));
+    assert_ne!(turned, saved);
+    assert_eq!(doc.instance_pose(i), Some(saved));
+}

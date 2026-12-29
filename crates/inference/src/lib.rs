@@ -166,9 +166,9 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 use kernel::{
-    AnalyticRim, AxesFrame, EdgeId, FaceId, Guide, GuideId, InstanceId, Object, ObjectId, Plane,
-    Point3, SketchCurveId, SketchCurveRim, SketchEdgeId, SketchId, SketchRegionId, SketchVertexId,
-    Transform, Vec3, VertexId, tol,
+    AnalyticRim, AxesFrame, EdgeId, FaceId, FacingView, Guide, GuideId, InstanceId, Object,
+    ObjectId, Plane, Point3, SketchCurveId, SketchCurveRim, SketchEdgeId, SketchId, SketchRegionId,
+    SketchVertexId, Transform, Vec3, VertexId, tol,
 };
 
 mod index;
@@ -1872,6 +1872,9 @@ pub struct InferenceScene {
     /// [`InferenceScene::set_pick_scope`]). `None` (the default) is the top
     /// level: no scope.
     pick_scope: Option<PickScope>,
+    /// The view components that always face the camera are registered for
+    /// ([`InferenceScene::set_facing_view`]). `None`: at their saved poses.
+    facing_view: Option<FacingView>,
     /// Lazily rebuilt spatial index over `points`/`segments`/`faces`; `None`
     /// means dirty (a mutator ran since the last build). Interior mutability
     /// because the hot pointer-move queries (`resolve`, `pick_face`) take
@@ -1964,6 +1967,7 @@ impl Default for InferenceScene {
             axes_frame: AxesFrame::IDENTITY,
             face_policy: FacePolicy::Opaque,
             pick_scope: None,
+            facing_view: None,
             spatial: RefCell::new(None),
             occlusion_tests: Cell::new(0),
             world_owners: BTreeSet::new(),
@@ -2053,6 +2057,18 @@ impl InferenceScene {
     /// geometry is untouched.
     pub fn set_pick_scope(&mut self, scope: Option<PickScope>) {
         self.pick_scope = scope;
+    }
+
+    /// The view that [`InferenceScene::register_instance`] turns components
+    /// that always face the camera to. The caller registers their instances
+    /// again afterwards; everything else is untouched.
+    pub fn set_facing_view(&mut self, view: Option<FacingView>) {
+        self.facing_view = view;
+    }
+
+    /// The view set with [`Self::set_facing_view`], if any.
+    pub fn facing_view(&self) -> Option<FacingView> {
+        self.facing_view
     }
 
     /// The current editing scope ([`Self::set_pick_scope`]), if any.
