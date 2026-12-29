@@ -84,6 +84,8 @@ const SIMPLE: Record<string, MessageDescriptor> = {
   'delete-sketch': msg`Delete sketch`,
   explode: msg`Explode`,
   'make-unique': msg`Make unique`,
+  'face-camera': msg`Always face camera`,
+  'stop-facing-camera': msg`Stop facing camera`,
   'link-identical-copies': msg`Link identical copies`,
   'make-solid': msg`Make Solid`,
   'edit-group': msg`Edit group`,

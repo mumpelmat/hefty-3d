@@ -51,6 +51,7 @@ import { applyAffine3x4, invertAffine3x4, transformNormalThroughPose } from '../
 import type { DrawPlane } from './drawPlane'
 import { planeKey } from './drawPlane'
 import type { Scene as WasmScene } from '../wasm/loader'
+import { shownPose } from '../viewport/shownPose'
 
 /**
  * Which sketch a draw-tool gesture targets — see the module doc. `instance`
@@ -123,7 +124,7 @@ function isStillOnPlane(
   let [px, py, pz, nx, ny, nz] = sketchPlane
 
   if (instance !== null) {
-    const pose = wasmScene.instance_pose(instance)
+    const pose = shownPose(wasmScene, instance)
     if (pose === undefined) return false
     const worldNormal = transformNormalThroughPose(pose, [nx, ny, nz])
     if (worldNormal === null) return false

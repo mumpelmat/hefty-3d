@@ -2210,6 +2210,11 @@ msgstr "Alt-click a face to sample its material."
 msgid "Aluminium"
 msgstr "Aluminium"
 
+#: src/i18n/historyLabels.ts
+#: src/panels/ObjectInfoPanel.tsx
+msgid "Always face camera"
+msgstr "Always face camera"
+
 #: src/palette/registry.ts
 msgid "ambient occlusion"
 msgstr "ambient occlusion"
@@ -5667,6 +5672,10 @@ msgstr "esc to close"
 msgid "Esc, Enter, Tab and the arrow keys stay with the tools (cancel, commit, axis lock), and so does the Measurements box while you type a value."
 msgstr "Esc, Enter, Tab and the arrow keys stay with the tools (cancel, commit, axis lock), and so does the Measurements box while you type a value."
 
+#: src/panels/ObjectInfoPanel.tsx
+msgid "Every copy of this component stays upright and turns its front to you as you look around"
+msgstr "Every copy of this component stays upright and turns its front to you as you look around"
+
 #: src/plugins/ShopPluginManager.tsx
 msgid "Every listed plugin is installed."
 msgstr "Every listed plugin is installed."
@@ -5781,6 +5790,10 @@ msgid "Export…"
 msgstr "Export…"
 
 #: src/App.tsx
+msgid "Exported 3MF, without the components that always face the camera."
+msgstr "Exported 3MF, without the components that always face the camera."
+
+#: src/App.tsx
 msgid "Exported 3MF."
 msgstr "Exported 3MF."
 
@@ -5795,6 +5808,10 @@ msgstr "Exported image ({width} × {height})."
 #: src/App.tsx
 msgid "Exported SketchUp file."
 msgstr "Exported SketchUp file."
+
+#: src/App.tsx
+msgid "Exported STL, without the components that always face the camera."
+msgstr "Exported STL, without the components that always face the camera."
 
 #: src/App.tsx
 msgid "Exported STL."
@@ -14473,6 +14490,10 @@ msgstr "Stony soil"
 msgid "Stop"
 msgstr "Stop"
 
+#: src/i18n/historyLabels.ts
+msgid "Stop facing camera"
+msgstr "Stop facing camera"
+
 #: src/plugins/paneData.ts
 #: src/plugins/PluginWindow.tsx
 msgid "Stopped"
@@ -16030,6 +16051,10 @@ msgstr "This code expired — reopen to try again."
 #: src/shop/ScanSheet.tsx
 msgid "This code is for <0>{foreignHost}</0>, not this server — open it there?"
 msgstr "This code is for <0>{foreignHost}</0>, not this server — open it there?"
+
+#: src/tools/RotateTool.ts
+msgid "This component always faces the camera, so turning it about its upright axis shows nothing. Press → or ← to tip it instead, then click to set the center of rotation."
+msgstr "This component always faces the camera, so turning it about its upright axis shows nothing. Press → or ← to tip it instead, then click to set the center of rotation."
 
 #: src/tools/FollowMeTool.ts
 msgid "This component instance is scaled unevenly, so Follow Me can't stop a sweep partway along the path inside it. Click the profile to sweep the whole path instead."

@@ -120,6 +120,9 @@ export interface PrintPassHandles {
   styleView: StyleView
   /** The model in its own mirrors, drawn anew for each page. */
   reflections: Pick<SceneReflections, 'update'>
+  /** Turns components that always face the camera to a page's camera, or
+   *  back to the live one with `null`. */
+  aimFacing: (cam: THREE.Camera | null) => void
   gridAxes: THREE.Object3D[]
   hideAlways: THREE.Object3D[]
   /** Live viewport CSS size, to restore fat-line resolution / billboards. */
@@ -756,6 +759,13 @@ async function renderPrintPagesNow(
     const saved = h.liveSection()
     sceneRenderer.setSectionPlane(opts.sectionOverride)
     undo.push(() => sceneRenderer.setSectionPlane(saved))
+  }
+
+  // Every page of one pass shows the same view, tiles included, so the first
+  // page's camera turns what faces it, before the edges are collected.
+  if (pages.length > 0) {
+    h.aimFacing(buildCamera(h, pages[0].camera, pages[0].widthPx, pages[0].heightPx))
+    undo.push(() => h.aimFacing(null))
   }
 
   // Fat edge overlay in place of the hidden native edges.

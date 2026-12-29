@@ -66,6 +66,7 @@ import { isDraftKind, isSketchScopedKind, nodeKindToNumber, nodeRefFromJs } from
 import { worldBoundsForSelection, unionBounds, type Bounds } from '../panels/objectBounds'
 import { parseLinkedResult } from '../viewport/linkedWraps'
 import { withGuidePreviews } from './guidePreview'
+import { shownPose, shownLocalPoses } from '../viewport/shownPose'
 
 type V3 = [number, number, number]
 
@@ -628,10 +629,10 @@ export class FlipTool implements Tool {
   private _placedFacePlane(ray: Ray, raw: RawFacePick): { point: V3; normal: V3 } | null {
     if (raw.instance === undefined) return null
     const local = worldFacePlane(this.wasmScene, raw.object, raw.face, null)
-    const outer = this.wasmScene.instance_pose(raw.instance)
+    const outer = shownPose(this.wasmScene, raw.instance)
     if (local === null || outer === undefined) return null
     const members = this.wasmScene.instance_expanded_members(raw.instance)
-    const poses = this.wasmScene.instance_expanded_local_poses(raw.instance)
+    const poses = shownLocalPoses(this.wasmScene, raw.instance)
     const k = raw.depth / Math.hypot(ray.direction[0], ray.direction[1], ray.direction[2])
     const hit = ray.origin.map((o, i) => o + k * ray.direction[i])
     let best: { point: V3; normal: V3 } | null = null

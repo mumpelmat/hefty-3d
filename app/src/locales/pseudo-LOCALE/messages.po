@@ -2206,6 +2206,11 @@ msgstr ""
 msgid "Aluminium"
 msgstr ""
 
+#: src/i18n/historyLabels.ts
+#: src/panels/ObjectInfoPanel.tsx
+msgid "Always face camera"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "ambient occlusion"
 msgstr ""
@@ -5658,6 +5663,10 @@ msgstr ""
 msgid "Esc, Enter, Tab and the arrow keys stay with the tools (cancel, commit, axis lock), and so does the Measurements box while you type a value."
 msgstr ""
 
+#: src/panels/ObjectInfoPanel.tsx
+msgid "Every copy of this component stays upright and turns its front to you as you look around"
+msgstr ""
+
 #: src/plugins/ShopPluginManager.tsx
 msgid "Every listed plugin is installed."
 msgstr ""
@@ -5772,6 +5781,10 @@ msgid "Export…"
 msgstr ""
 
 #: src/App.tsx
+msgid "Exported 3MF, without the components that always face the camera."
+msgstr ""
+
+#: src/App.tsx
 msgid "Exported 3MF."
 msgstr ""
 
@@ -5785,6 +5798,10 @@ msgstr ""
 
 #: src/App.tsx
 msgid "Exported SketchUp file."
+msgstr ""
+
+#: src/App.tsx
+msgid "Exported STL, without the components that always face the camera."
 msgstr ""
 
 #: src/App.tsx
@@ -14456,6 +14473,10 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
+#: src/i18n/historyLabels.ts
+msgid "Stop facing camera"
+msgstr ""
+
 #: src/plugins/paneData.ts
 #: src/plugins/PluginWindow.tsx
 msgid "Stopped"
@@ -16005,6 +16026,10 @@ msgstr ""
 
 #: src/shop/ScanSheet.tsx
 msgid "This code is for <0>{foreignHost}</0>, not this server — open it there?"
+msgstr ""
+
+#: src/tools/RotateTool.ts
+msgid "This component always faces the camera, so turning it about its upright axis shows nothing. Press → or ← to tip it instead, then click to set the center of rotation."
 msgstr ""
 
 #: src/tools/FollowMeTool.ts

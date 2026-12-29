@@ -179,6 +179,7 @@ import { parseLinkedResult, type LinkedWrapRef } from '../viewport/linkedWraps'
 import { DashedLink } from './dashedLink'
 import { parallelAngle, type ReferenceEdge, type ReferenceEdgeGesture } from './referenceEdge'
 import { isFreeSnap } from './shiftHold'
+import { shownPose, shownLocalPoses } from '../viewport/shownPose'
 
 /** A rotation or copy landed on `nodes`, and on `guides` when guides were
  *  carried (the rotated ones, or their copies); both become the selection. */
@@ -317,6 +318,9 @@ export class RotateTool implements Tool {
       if (this.selection.length === 0 && this.guides.selected === null && !this._carrying()) {
         return t`Click the object you want to rotate.`
       }
+      if (this._turnsWithTheView()) {
+        return t`This component always faces the camera, so turning it about its upright axis shows nothing. Press → or ← to tip it instead, then click to set the center of rotation.`
+      }
       return this.copyState !== 'off'
         ? t`${kind} is on — click to set the center of rotation. Tap ${COPY_MODIFIER_LABEL} to ${next}.`
         : t`Click to set the center of rotation. The protractor tilts to the face or edge under the cursor — Shift locks that axis, or press → / ← / ↑ to lock X / Y / Z (needed to tip a cylinder onto its side).`
@@ -329,6 +333,18 @@ export class RotateTool implements Tool {
     return this.copyState !== 'off'
       ? t`Move to set the angle (snaps to 15°), or type exact degrees, then click to place the copy. Shift or → / ← / ↑ lock the axis. Tap ${COPY_MODIFIER_LABEL} to ${next}.`
       : t`Move to set the angle (snaps to 15°), or type exact degrees, then click. Shift or → / ← / ↑ lock the axis.`
+  }
+
+  /** Whether everything selected is a component that always faces the
+   *  camera: a turn about its upright axis changes nothing one can see. */
+  private _turnsWithTheView(): boolean {
+    return (
+      this.selection.length > 0 &&
+      this.selection.every((n) => {
+        const def = n.kind === 'instance' ? this.wasmScene.instance_def(n.id) : undefined
+        return def !== undefined && this.wasmScene.component_faces_camera?.(def) === true
+      })
+    )
   }
 
   private stage: Stage = { kind: 'idle' }
@@ -1240,10 +1256,10 @@ export class RotateTool implements Tool {
     const n = this.wasmScene.face_normal(object, face)
     const local: Vec3 = [n[0], n[1], n[2]]
     if (instance === undefined) return normalize3(local)
-    const pose = this.wasmScene.instance_pose(instance)
+    const pose = shownPose(this.wasmScene, instance)
     if (pose === undefined) return null
     const leaves = this.wasmScene.instance_expanded_members(instance)
-    const locals = this.wasmScene.instance_expanded_local_poses(instance)
+    const locals = shownLocalPoses(this.wasmScene, instance)
     const plane = this.wasmScene.face_plane(object, face)
     let best: { distance: number; normal: Vec3 } | null = null
     for (let i = 0; i < leaves.length; i += 1) {

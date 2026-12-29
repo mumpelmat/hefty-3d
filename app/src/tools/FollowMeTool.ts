@@ -206,6 +206,7 @@ import { pickRegionAt, pickFaceAt, regionRing, ringSegments, rayAtProfile, faceP
 import { pickEdgePath } from './edgePathPick'
 import { exceedsDragThreshold } from '../viewport/dragMove'
 import { seamWalk, nearestOnWalk, signedArmLen, subWalkTo, reverseWalk, snapStopToCorner, type SeamWalk } from './followMeDrag'
+import { shownPose, shownLocalPoses } from '../viewport/shownPose'
 
 /**
  * Twist and end scale are a Preview feature (src/preview, `follow-me-twist`).
@@ -3032,14 +3033,14 @@ export class FollowMeTool implements Tool {
   ): number[] {
     const loop = this.wasmScene.face_boundary(objectHandle, faceHandle)
     if (instance === undefined) return Array.from(loop)
-    let pose: ArrayLike<number> | undefined = this.wasmScene.instance_pose(instance)
+    let pose: ArrayLike<number> | undefined = shownPose(this.wasmScene, instance)
     if (pose === undefined || pose.length < 12) return []
     if (occurrence !== undefined) {
       // A nested placement: the member's own def-local pose sits between the
       // instance and the face. The occurrence counts per member over the
       // full expanded list, hidden entries included (the picker's own count).
       const members = this.wasmScene.instance_expanded_members(instance)
-      const locals = this.wasmScene.instance_expanded_local_poses(instance)
+      const locals = shownLocalPoses(this.wasmScene, instance)
       let seen = 0
       for (let k = 0; k < members.length; k++) {
         if (members[k] !== objectHandle) continue

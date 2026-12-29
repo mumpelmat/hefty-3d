@@ -1053,6 +1053,10 @@ export interface HewTestHarness {
 
   /** An instance's pose as a row-major 3x4 affine, or `null` if stale. */
   getInstancePose(instance: string): number[] | null
+  /** Where the view shows an instance (a component that always faces the
+   *  camera is turned toward it); its saved pose is {@link getInstancePose}. */
+  getInstanceViewPose(instance: string): number[] | null
+  setComponentFacesCamera(component: string, faces: boolean): void
 
   /** Every visible instance of a definition, as decimal handle strings. */
   getInstancesOf(component: string): string[]
@@ -3044,6 +3048,16 @@ export function installTestHarness(deps: HarnessDeps): () => void {
 
     getInstanceDef: (instance) =>
       query((s) => s.instance_def(BigInt(instance))?.toString() ?? null),
+
+    getInstanceViewPose: (instance) =>
+      query((s) => {
+        const p = s.instance_view_pose(BigInt(instance))
+        return p === undefined ? null : Array.from(p)
+      }),
+
+    setComponentFacesCamera: (component, faces) => {
+      act((s) => s.set_component_faces_camera(BigInt(component), faces))
+    },
 
     getInstancePose: (instance) =>
       query((s) => {

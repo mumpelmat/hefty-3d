@@ -759,6 +759,24 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
     onNameChanged()
   }, [nodeInfo, localDefName, scene, onNameChanged, onToast, toastLockRefusal, busy])
 
+  // Whether the component always faces the camera, for every copy of it.
+  const facesCamera = useMemo(
+    () => (nodeInfo !== null && nodeInfo.defId !== null ? (scene.component_faces_camera?.(nodeInfo.defId) ?? null) : null),
+    // docRev: undo changes it without the selection changing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nodeInfo, scene, docRev],
+  )
+  const toggleFacesCamera = useCallback((next: boolean) => {
+    if (busy || nodeInfo === null || nodeInfo.defId === null) return
+    try {
+      scene.set_component_faces_camera(nodeInfo.defId, next)
+    } catch (err) {
+      if (!toastLockRefusal(err)) throw err
+      return
+    }
+    onGeometryChanged?.()
+  }, [busy, nodeInfo, scene, onGeometryChanged, toastLockRefusal])
+
   // --------------------------------------------------------------------------
   // "(N instances)" click: select every instance of the definition. The
   // viewport and the Outliner both render from this one selection state.
@@ -1338,6 +1356,22 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
               spellCheck={false}
             />
           </div>
+          {facesCamera !== null && (
+            <label
+              data-testid="object-info-faces-camera"
+              title={t`Every copy of this component stays upright and turns its front to you as you look around`}
+              style={{ ...WIDE, display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}
+            >
+              <input
+                type="checkbox"
+                style={{ margin: 0 }}
+                checked={facesCamera}
+                disabled={defNameLocked || busy}
+                onChange={(e) => toggleFacesCamera(e.target.checked)}
+              />
+              <span style={{ ...LABEL_STYLE, marginBottom: 0 }}><Trans>Always face camera</Trans></span>
+            </label>
+          )}
         </>
       ) : (
         <div style={WIDE}>

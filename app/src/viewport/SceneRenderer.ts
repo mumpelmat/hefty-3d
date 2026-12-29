@@ -93,6 +93,7 @@ import { writeFrameUvs, type UvFrameComponents } from '../tools/uvFrameMath'
 import { shownAnnotationIds } from './shownAnnotations'
 import { WorldBatches } from './worldBatches'
 import { fillProfileInto, keepInside, sectionFillMaterial } from './sectionFill'
+import { shownPose, shownLocalPoses } from './shownPose'
 
 /** Default neutral face color (matches DEFAULT_MATERIAL_RGBA in tessellate). */
 const FACE_COLOR_DEFAULT = 0xcccccc
@@ -948,6 +949,11 @@ export class SceneRenderer implements ReflectedScene {
    * preview). Cleared on the next refresh/refreshTouched — the commit that
    * follows a preview — so they restore to their batch. */
   private previewMaterialized: Set<bigint> = new Set()
+
+  /** The instances the view turns ({@link updateFacing}), and the drawings
+   *  inside them, read once until the drawing is rebuilt. */
+  private facingIds: Set<bigint> = new Set()
+  private readonly facingSketchSources = new Map<bigint, DefSketchSource | null>()
   /** The Paint tool's hovered placement (`setHoveredInstance`), or null. */
   private hoveredInstance: bigint | null = null
   /**
@@ -1704,7 +1710,7 @@ export class SceneRenderer implements ReflectedScene {
   private _pullInstanceRecord(instanceId: bigint): InstanceRecord | undefined {
     const componentId = this.wasmScene.instance_def(instanceId)
     if (componentId === undefined) return undefined
-    const pose = this.wasmScene.instance_pose(instanceId)
+    const pose = shownPose(this.wasmScene, instanceId)
     if (pose === undefined) return undefined
     // THREE Matrix4 is column-major; set() takes row-major. Built BEFORE the
     // placements loop below — each placement's bucket flags are derived from
@@ -1721,7 +1727,7 @@ export class SceneRenderer implements ReflectedScene {
     // doc's flat/nested parity guarantee). `local` is parallel, 12 floats
     // (row-major 3×4) per entry.
     const expandedMembers = this.wasmScene.instance_expanded_members(instanceId)
-    const expandedLocalPoses = this.wasmScene.instance_expanded_local_poses(instanceId)
+    const expandedLocalPoses = shownLocalPoses(this.wasmScene, instanceId)
     const shown = this._placementsShown(instanceId, expandedMembers.length)
     // The material each placement inherits (the instance's own, else a
     // nested placement's on the way in), parallel to the members.
@@ -1762,6 +1768,85 @@ export class SceneRenderer implements ReflectedScene {
     }
     this.instanceRecords.set(instanceId, rec)
     return rec
+  }
+
+  /**
+   * Moves the given instances to where the view shows them now: components
+   * that always face the camera, after `set_facing_view`. Poses only, written
+   * into the matrices already there, so it is cheap enough for every frame. An
+   * instance whose parts changed is left to the refresh that change brings.
+   *
+   * `gestureRunning`: a tool is dragging a preview. What it drags keeps the
+   * matrices the tool writes; the result says whether any was left out, so
+   * the caller comes back once the gesture ends.
+   */
+  updateFacing(instanceIds: ArrayLike<bigint>, gestureRunning: boolean): boolean {
+    let leftOut = false
+    this.facingIds = new Set(Array.from(instanceIds))
+    for (let n = 0; n < instanceIds.length; n++) {
+      const iid = instanceIds[n]
+      if (gestureRunning && this.previewMaterialized.has(iid)) {
+        leftOut = true
+        continue
+      }
+      this._updateFacingDrawing(iid)
+      const rec = this.instanceRecords.get(iid)
+      const pose = rec === undefined ? undefined : shownPose(this.wasmScene, iid)
+      if (rec === undefined || pose === undefined) continue
+      const locals = shownLocalPoses(this.wasmScene, iid)
+      if (locals.length !== rec.placements.length * 12) continue
+      rec.matrix.copy(rowMajorToMatrix4(pose))
+      const occurrence = new Map<string, number>()
+      rec.placements.forEach((placement, i) => {
+        placement.localMatrix.copy(rowMajorToMatrix4(locals.subarray(i * 12, i * 12 + 12)))
+        const key = this._batchKeyFor(placement.memberId, placement)
+        if (key === undefined) return
+        const nth = occurrence.get(key) ?? 0
+        occurrence.set(key, nth + 1)
+        const batch = this.batches.get(key)
+        const slot = batch?.slotOf.get(iid)?.[nth]
+        if (batch !== undefined && slot !== undefined) this._writeSlot(batch, slot, rec, placement)
+      })
+      const g = this.instanceGroups.get(iid)
+      if (g === undefined) continue
+      g.group.matrix.copy(rec.matrix)
+      g.group.matrixWorldNeedsUpdate = true
+      // One face mesh, edge set and tangent set per placement, in order.
+      rec.placements.forEach((placement, i) => {
+        for (const part of [g.facesMeshes[i], g.edgesLines[i], g.tangentLines[i]]) {
+          if (part === undefined || part === null) continue
+          part.matrix.copy(placement.localMatrix)
+          part.matrixWorldNeedsUpdate = true
+        }
+      })
+    }
+    return leftOut
+  }
+
+  /** {@link updateFacing} for the lines and fills drawn inside an instance. */
+  private _updateFacingDrawing(iid: bigint): void {
+    const rows = this.defDrawRows.get(iid)
+    const pose = shownPose(this.wasmScene, iid)
+    if (rows === undefined || pose === undefined) return
+    const layout = this._defDrawLayout(iid, this.facingSketchSources)
+    const nth = new Map<DefDrawBatch, number>()
+    for (const entry of layout.entries) {
+      const batch = this.defDrawBatches.get(entry.sketch)
+      const range = rows.ranges.find((r) => r.batch === batch)
+      if (range === undefined) continue
+      const k = nth.get(range.batch) ?? 0
+      nth.set(range.batch, k + 1)
+      if (k >= range.count) continue
+      const matrix: number[] = []
+      composeAffine(pose, entry.pose, matrix)
+      range.batch.setRowMatrix(range.start + k, matrix)
+    }
+    for (const r of rows.ranges) r.batch.setFillRows(r.start, r.count, rows.visible, rows.dimmed)
+    rows.box.makeEmpty()
+    const world = rowMajorToMatrix4(pose)
+    for (const local of layout.boxes.values()) {
+      if (!local.isEmpty()) rows.box.union(local.clone().applyMatrix4(world))
+    }
   }
 
   /** The material each part of an open component session inherits from the
@@ -3371,6 +3456,7 @@ export class SceneRenderer implements ReflectedScene {
    */
   private _refreshDefSketches(): void {
     this._clearDefDrawing()
+    this.facingSketchSources.clear()
     if (!this._mayDrawDefinitionSketches()) {
       this._reassertSectionClip()
       return
@@ -3379,13 +3465,15 @@ export class SceneRenderer implements ReflectedScene {
     const layouts = new Map<bigint, DefDrawLayout>()
     const placed: { id: bigint; pose: Float64Array; layout: DefDrawLayout }[] = []
     for (const instanceId of this.wasmScene.instance_ids()) {
-      const pose = this.wasmScene.instance_pose(instanceId)
+      const pose = shownPose(this.wasmScene, instanceId)
       const def = this.wasmScene.instance_def(instanceId)
       if (pose === undefined || def === undefined) continue
-      let layout = layouts.get(def)
+      // A turned part inside a component stands differently in each copy.
+      const turned = this.facingIds.has(instanceId)
+      let layout = turned ? undefined : layouts.get(def)
       if (layout === undefined) {
         layout = this._defDrawLayout(instanceId, sources)
-        layouts.set(def, layout)
+        if (!turned) layouts.set(def, layout)
       }
       if (layout.entries.length > 0) placed.push({ id: instanceId, pose, layout })
     }
@@ -4540,7 +4628,7 @@ export class SceneRenderer implements ReflectedScene {
    * A stale or deleted handle simply contributes nothing. */
   private _sketchLinePositions(sketchIds: readonly bigint[], instance: bigint | null): number[] {
     const positions: number[] = []
-    const pose = instance !== null ? this.wasmScene.instance_pose(instance) : undefined
+    const pose = instance !== null ? shownPose(this.wasmScene, instance) : undefined
     for (const id of sketchIds) {
       let lines: Float32Array | number[]
       try {
@@ -7286,7 +7374,7 @@ export class SceneRenderer implements ReflectedScene {
     // The member is drawn at its PLACEMENT's pose, not the outer instance's.
     const placed = this.memberPlacementPose(objectId, instanceId)
     if (placed === null) return null
-    const pose = placed ?? this.wasmScene.instance_pose(instanceId)
+    const pose = placed ?? shownPose(this.wasmScene, instanceId)
     const cached = this.memberGeometryCache.get(objectId)?.values().next().value
     if (pose === undefined || cached === undefined) return null
     const tris = trianglesInVertexRange(cached.positions, cached.indices, base, count)
@@ -7309,7 +7397,7 @@ export class SceneRenderer implements ReflectedScene {
     const tris = triangulatePlanarLoop(this.wasmScene.region_boundary(sketchId, regionId))
     if (tris === null) return null
     if (instanceId === null) return new Float32Array(tris)
-    const pose = this.wasmScene.instance_pose(instanceId)
+    const pose = shownPose(this.wasmScene, instanceId)
     return pose === undefined ? null : mapThroughPose(tris, pose)
   }
 

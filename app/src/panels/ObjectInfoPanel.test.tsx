@@ -963,6 +963,26 @@ describe('ObjectInfoPanel — Locked checkbox and read-only fields (OW-1)', () =
   }
   const defNameInput = () => screen.getByLabelText('Definition Name') as HTMLInputElement
 
+  it('Always face camera shows and sets the flag of the component', () => {
+    const set = vi.fn()
+    const onGeometryChanged = vi.fn()
+    const scene = Object.assign(sharedScene(vi.fn(), false), { component_faces_camera: () => false, set_component_faces_camera: set })
+    render(<ObjectInfoPanel {...baseProps} onGeometryChanged={onGeometryChanged} scene={scene} selectedIds={[{ kind: 'instance', id: 5n }]} />)
+    const box = within(screen.getByTestId('object-info-faces-camera')).getByRole('checkbox') as HTMLInputElement
+    expect(box.checked).toBe(false)
+    fireEvent.click(box)
+    expect(set).toHaveBeenCalledWith(7n, true)
+    expect(onGeometryChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('Always face camera is disabled when the shape is used inside a locked group', () => {
+    const scene = Object.assign(sharedScene(vi.fn(), true), { component_faces_camera: () => true })
+    render(<ObjectInfoPanel {...baseProps} scene={scene} selectedIds={[{ kind: 'instance', id: 5n }]} />)
+    const box = within(screen.getByTestId('object-info-faces-camera')).getByRole('checkbox') as HTMLInputElement
+    expect(box.checked).toBe(true)
+    expect(box.disabled).toBe(true)
+  })
+
   it('the Definition Name of an outside copy is read-only when its shape is used inside a locked group', () => {
     const rename = vi.fn()
     const onToast = vi.fn()

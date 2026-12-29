@@ -327,6 +327,23 @@ export class DefDrawBatch {
     }
   }
 
+  /** Move row `row` to `matrix` (twelve numbers, row-major 3×4). The fill
+   *  meshes follow at the next {@link setFillRows}. */
+  setRowMatrix(row: number, matrix: ArrayLike<number>): void {
+    const at = row * 12
+    for (let i = 0; i < 12; i++) this.rows[at + i] = matrix[i]
+    this.rows[at + 3] -= this.anchor.x
+    this.rows[at + 7] -= this.anchor.y
+    this.rows[at + 11] -= this.anchor.z
+    for (const part of this.lines) {
+      const r = row - part.firstRow
+      if (r < 0 || r >= part.rowCount) continue
+      const data = part.placements.image.data as Float32Array
+      data.set(this.rows.subarray(at, at + 12), r * ROW_TEXELS * 4)
+      part.placements.needsUpdate = true
+    }
+  }
+
   objects(): THREE.Object3D[] {
     return [...this.fills.flatMap((f) => [f.lit, f.dim]), ...this.lines.map((l) => l.mesh)]
   }

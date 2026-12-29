@@ -6656,7 +6656,11 @@ export default function App() {
         mime: 'model/stl',
       })
       if (exportedTo !== null) {
-        handleToast(t`Exported STL.`)
+        handleToast(
+          sceneRef.current?.print_export_leaves_out_facing() === true
+            ? t`Exported STL, without the components that always face the camera.`
+            : t`Exported STL.`,
+        )
         LogStore.log.info('app', `Exported STL (${bytes.length} bytes)`)
       }
     } catch (err: unknown) {
@@ -6693,7 +6697,11 @@ export default function App() {
         mime: 'model/3mf',
       })
       if (exportedTo !== null) {
-        handleToast(t`Exported 3MF.`)
+        handleToast(
+          sceneRef.current?.print_export_leaves_out_facing() === true
+            ? t`Exported 3MF, without the components that always face the camera.`
+            : t`Exported 3MF.`,
+        )
         LogStore.log.info('app', `Exported 3MF (${bytes.length} bytes)`)
       }
     } catch (err: unknown) {

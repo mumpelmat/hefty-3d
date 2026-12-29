@@ -24,6 +24,7 @@
 
 import type { Scene as WasmScene } from '../wasm/loader'
 import { collectLeafIds, nodeRefFromJs, type NodeRef } from './treeModel'
+import { shownPose, shownLocalPoses } from '../viewport/shownPose'
 
 /** A 3D point or per-axis extent as a plain [x, y, z] tuple. */
 export type Vec3 = readonly [number, number, number]
@@ -163,11 +164,11 @@ function composeWorldPose(outer: ArrayLike<number>, inner: ArrayLike<number>): n
  * is stale (no pose), or it has no live member mesh and no drawn line.
  */
 function instanceWorldBounds(scene: WasmScene, instanceId: bigint, withLines: boolean): Bounds | null {
-  const pose = scene.instance_pose(instanceId)
+  const pose = shownPose(scene, instanceId)
   if (pose === undefined) return null
 
   const memberIds = scene.instance_expanded_members(instanceId)
-  const localPoses = scene.instance_expanded_local_poses(instanceId)
+  const localPoses = shownLocalPoses(scene, instanceId)
 
   let bounds: Bounds | null = null
   for (let i = 0; i < memberIds.length; i++) {

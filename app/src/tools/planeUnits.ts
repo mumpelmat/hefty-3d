@@ -56,6 +56,7 @@ import {
   type PlaneUnits,
   type PlaneUnitsScene,
 } from './planeUnitsCore'
+import { shownPose } from '../viewport/shownPose'
 
 export {
   canonicalPlane,
@@ -114,7 +115,7 @@ export function ctxOfSketch(scene: WasmScene, sketch: bigint, instance: bigint |
   let point: V3 = [sp[0], sp[1], sp[2]]
   let normal: V3 = [sp[3], sp[4], sp[5]]
   if (instance !== null) {
-    const pose = scene.instance_pose(instance)
+    const pose = shownPose(scene, instance)
     const inv = pose === undefined ? null : invertAffine3x4(pose)
     if (pose === undefined || inv === null) return null
     point = applyAffine3x4(pose, point)

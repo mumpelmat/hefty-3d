@@ -45,6 +45,7 @@ import { regionUnderRay } from './regionPick'
 import { drawnRegionInScope, pickDrawnRegion, type RegionPick } from './drawnRegionPick'
 import { pickRegionAt, rayOntoPlaneAt } from './profilePick'
 import { sameOutline, stillUnderAnchor } from './heldOutline'
+import { shownPose } from '../viewport/shownPose'
 
 /** Snap kinds whose point is a deliberate depth reference for push/pull — the
  * cursor was parked on a real feature. `on-face` is excluded on purpose: it
@@ -2031,7 +2032,7 @@ export class PushPullTool implements Tool {
    * caller can fall back to the arrow instead of drawing a misplaced ghost.
    */
   private _poseMapBoundary(boundary: Float32Array | number[], instance: bigint): Float32Array | null {
-    const pose = this.wasmScene.instance_pose(instance)
+    const pose = shownPose(this.wasmScene, instance)
     if (pose === undefined) return null
     const n = Math.floor(boundary.length / 3)
     const out = new Float32Array(n * 3)

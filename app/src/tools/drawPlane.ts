@@ -24,6 +24,7 @@ import type { SketchTarget } from './sketchGesture'
 import type { EditContext, Snap } from './types'
 import { distanceOffPlane, FACE_PLANE_EPS_M, type HoverFaceRef } from './faceDraw'
 import type { PinnedPlane, PlanePin } from './planePin'
+import { shownPose } from '../viewport/shownPose'
 
 /** A drawing plane: any point on it, its unit normal, and a right-handed
  *  in-plane basis (u, v) with `cross(u, v) === normal`. */
@@ -123,7 +124,7 @@ export function planeFromSketch(
   if (plane === undefined) return null
   let [px, py, pz, nx, ny, nz] = plane
   if (instance !== null) {
-    const pose = wasmScene.instance_pose(instance)
+    const pose = shownPose(wasmScene, instance)
     if (pose === undefined) return null
     ;[px, py, pz] = applyAffine3x4(pose, [px, py, pz])
     const posed = transformNormalThroughPose(pose, [nx, ny, nz])
@@ -498,7 +499,7 @@ export function rayLandsOnSketch(
   }
   if (lines.length < 6) return false
 
-  const pose = instance !== null ? wasmScene.instance_pose(instance) : undefined
+  const pose = instance !== null ? shownPose(wasmScene, instance) : undefined
   if (instance !== null && pose === undefined) return false // stale instance — nothing to land on
 
   const dx = hit[0] - ray.origin[0]
@@ -1125,7 +1126,7 @@ export class FaceLoopCache {
     }
     if (local === null) return null
     if (face.instance === null) return local
-    const pose = wasmScene.instance_pose(face.instance)
+    const pose = shownPose(wasmScene, face.instance)
     if (pose === undefined) return null
     return local.map((p) => applyAffine3x4(pose, p))
   }

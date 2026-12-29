@@ -132,6 +132,7 @@ import {
 import { continuesDegreeMark, editScaleOrRotateBuffer, editLengthBuffer, isLengthInputKey, parseScaleOrRotate } from './moveInput'
 import { angleReadout, isEntryKey, isScaleOrRotateKey, typeInto } from './typedEntry'
 import { parseLengthToMeters, getLengthUnit, formatLength, typedReadout } from '../settings/units'
+import { shownPose } from '../viewport/shownPose'
 
 /** `u64::MAX` as a BigInt — the "default / unpainted" sentinel (same
  *  convention `MaterialPalette`/`PaintTool` use). */
@@ -631,7 +632,7 @@ export class PositionTextureTool implements Tool {
       let instancePose: number[] | null = null
       let instancePoseInv: number[] | null = null
       if (instance !== undefined) {
-        const poseArr = this.wasmScene.instance_pose(instance)
+        const poseArr = shownPose(this.wasmScene, instance)
         if (poseArr === undefined) return // stale instance — silent miss
         const inv = invertAffine3x4(poseArr)
         if (inv === null) return // degenerate pose — unreachable for a live instance

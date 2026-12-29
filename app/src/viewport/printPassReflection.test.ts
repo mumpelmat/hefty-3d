@@ -77,6 +77,7 @@ function setup(live: number, opts: { failAt?: number } = {}) {
     reflectionStrength: live,
     styleView: { style: null, backdropGroup: new THREE.Object3D() } as unknown as PrintPassHandles['styleView'],
     reflections: { update: () => {} },
+    aimFacing: () => {},
     gridAxes: [],
     hideAlways: [],
     viewportCssSize: () => ({ width: 100, height: 100 }),

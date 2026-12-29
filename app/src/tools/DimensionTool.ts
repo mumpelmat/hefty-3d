@@ -132,6 +132,7 @@ import { memberSketchInstance } from './memberSketch'
 import { getDrawingAxes, WORLD_DRAWING_AXES, type DrawingAxes } from './drawingAxes'
 import { axisColorsForTheme } from '../viewport/axisColors'
 import { getResolvedTheme } from '../settings/theme'
+import { shownPose } from '../viewport/shownPose'
 
 /** Rubber-band preview color — matches `fatLine.ts`'s `PREVIEW_LINE_STYLE`
  * blue used by the draw tools' own gesture previews. */
@@ -441,7 +442,7 @@ function curveByHandle(
   let planeNormal: V3 = [plane[3], plane[4], plane[5]]
   const instance = memberSketchInstance(wasmScene, editContext, sketch)
   if (instance !== null) {
-    const pose = wasmScene.instance_pose(instance)
+    const pose = shownPose(wasmScene, instance)
     const basis = facePlaneBasis(planeNormal)
     if (pose === undefined || basis === null) return null
     const u = applyAffine3x4Linear(pose, basis.u)

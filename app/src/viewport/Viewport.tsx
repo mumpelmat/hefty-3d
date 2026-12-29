@@ -271,6 +271,7 @@ import {
   sessionRenderProfile,
   shouldShowSoftwareNotice,
 } from './gpuCapability'
+import { shownPose } from './shownPose'
 
 /**
  * Centered message overlay shown over the viewport when the WebGL2 context is
@@ -3378,7 +3379,7 @@ export default function Viewport({
       // is ambiguous, so no outline rather than a misplaced one.
       const placed = member === null ? undefined : sceneRenderer.memberPlacementPose(member, instance)
       if (placed === null) return null
-      const pose = placed ?? wasmScene.instance_pose(instance)
+      const pose = placed ?? shownPose(wasmScene, instance)
       return pose === undefined ? null : mapThroughPose(loop, pose)
     }
     const faceCueSource: FaceCueSource = {
@@ -3920,7 +3921,7 @@ export default function Viewport({
         collect(cand.leafObjects, null, null)
         for (const inst of cand.leafInstances) {
           const def = wasmScene.instance_def(inst)
-          const pose = wasmScene.instance_pose(inst)
+          const pose = shownPose(wasmScene, inst)
           if (def === undefined || pose === undefined) continue
           collect(Array.from(wasmScene.component_member_objects(def)), inst, pose)
         }
@@ -4108,7 +4109,7 @@ export default function Viewport({
     function instanceDrawnSegments(instances: readonly bigint[]): number[] {
       const out: number[] = []
       for (const id of instances) {
-        const instancePose = wasmScene.instance_pose(id)
+        const instancePose = shownPose(wasmScene, id)
         if (instancePose === undefined) continue
         const placements = wasmScene.instance_sketch_placements(id)
         try {
@@ -6173,6 +6174,8 @@ export default function Viewport({
       // the old ones goes, and the replay below re-lights what is under the
       // pointer now.
       faceCueLayer.clear()
+      // What faces the camera, and how it stands, may have changed.
+      facingKey = ''
       const wtMap = touched !== undefined
         ? sceneRenderer.refreshTouched(touched)
         : sceneRenderer.refresh()
@@ -8009,6 +8012,11 @@ export default function Viewport({
           reflections,
           gridAxes: [infiniteGrid.mesh, originAxes],
           hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
+          aimFacing: (cam) => {
+            facingHeld = cam !== null
+            facingKey = ''
+            syncFacing(cam ?? camera)
+          },
           viewportCssSize: () => ({ width: el.clientWidth, height: el.clientHeight }),
           liveTheme: () => (style === null ? readAppliedTheme() : viewTheme()),
           liveSection: () => getSectionState(),
@@ -8089,6 +8097,35 @@ export default function Viewport({
       })
     }
 
+    /** The view components that always face the camera were last turned to. */
+    let facingKey = ''
+    /** Whether snapping still follows an earlier view than the drawing. */
+    let facingUnsettled = false
+    /** A print pass aims them at its page until it is done. */
+    let facingHeld = false
+
+    /** Turns every component that always faces the camera to `cam`. Does
+     *  nothing while the view stands still. */
+    function syncFacing(cam: THREE.Camera): void {
+      const eye = cam.getWorldPosition(new THREE.Vector3())
+      const dir = cam.getWorldDirection(new THREE.Vector3())
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion)
+      const parallel = cam instanceof THREE.OrthographicCamera
+      const key = [...eye.toArray(), ...dir.toArray(), ...up.toArray(), parallel].join()
+      if (key === facingKey) return
+      facingKey = key
+      const turned = wasmScene.set_facing_view(new Float64Array(eye.toArray()), new Float64Array(dir.toArray()), new Float64Array(up.toArray()), parallel)
+      facingUnsettled = true
+      if (sceneRenderer.updateFacing(turned, toolHasArmedGesture(toolController.activeTool))) facingKey = ''
+    }
+
+    /** Snapping and picking follow once the camera rests. */
+    function settleFacing(): void {
+      if (!facingUnsettled || facingHeld) return
+      facingUnsettled = false
+      wasmScene.settle_facing_view()
+    }
+
     /** The scene to the canvas: with ambient occlusion when it is on and
      *  faces are drawn Shaded, else the plain render. `effDist`: the
      *  camera's distance to what it orbits (the AO radius follows it). */
@@ -8120,6 +8157,7 @@ export default function Viewport({
       updateOriginAxesFrame(originAxes, wasmScene)
       clampOriginAxes(originAxes, rig, el.clientHeight)
       syncGuides(rig.effectiveDistance(controls.getDistance()))
+      if (!facingHeld) syncFacing(camera)
       // The sibling mirrors too: a capture between a tool's `clearPreview`
       // and the next loop frame must not draw clones of disposed geometry.
       dragLook.sync(toolController.activeTool)
@@ -11731,6 +11769,7 @@ export default function Viewport({
         // screen-constant-pixel way the origin axes' negative halves are
         // (see SceneRenderer.updateGuideDashScale and clampOriginAxes above).
         syncGuides(effDist)
+        if (!facingHeld) syncFacing(camera)
         // Billboard every annotation text quad + keep annotation colors
         // current for the resolved theme (docs/design/dimensions-text.md).
         // Reads `readAppliedTheme()` — a `dataset.theme` DOM read, NOT the
@@ -11835,6 +11874,7 @@ export default function Viewport({
         if (loupeState.phase === 'engaged') copyLoupeSource(loupeState.x, loupeState.y)
         needsRender = false
       }
+      if (!changed) settleFacing()
       // Re-arm only while something is still actively animating —
       // OrbitControls damping in flight (`changed`), a fade tween, or the
       // loupe. A frame that rendered once and settled leaves the pump idle

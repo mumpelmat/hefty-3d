@@ -20,6 +20,7 @@ import {
 } from '../viewport/geoHelpers'
 import { ctxOfFace, ctxOfSketch, readPlaneUnits, type PlaneUnitsScene } from './planeUnits'
 import { sketchPickRadius } from './pickPolicy'
+import { shownPose } from '../viewport/shownPose'
 
 /** How far the cursor may be from an edge or a drawn corner and still pick it,
  *  in CSS pixels. */
@@ -40,7 +41,7 @@ export const WORLD_FRAME: Frame = { instance: null, pose: null, inverse: null, s
 
 export function frameOf(scene: WasmScene, instance: bigint | null): Frame | null {
   if (instance === null) return WORLD_FRAME
-  const pose = scene.instance_pose(instance)
+  const pose = shownPose(scene, instance)
   if (pose === undefined) return null
   const m = Array.from(pose) as unknown as Affine3x4
   const inverse = invertAffine3x4(m)

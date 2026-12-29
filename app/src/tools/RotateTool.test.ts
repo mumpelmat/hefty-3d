@@ -862,6 +862,18 @@ function runNinetyDegreeGesture(tool: RotateTool): void {
   tool.onPointerDown(makeSnap({ x: 0, y: 1, z: 0 }), rayThrough(0, 1)) // commit
 }
 
+describe('RotateTool — a component that always faces the camera', () => {
+  it('says before the click that a turn about its upright axis shows nothing', () => {
+    const { tool, wasmScene } = makeTool({ selection: [{ kind: 'instance', id: 5n }] })
+    const faces = vi.fn(() => true)
+    Object.assign(wasmScene, { instance_def: () => 7n, component_faces_camera: faces })
+    expect(tool.statusHint()).toContain('always faces the camera')
+    faces.mockReturnValue(false)
+    expect(tool.statusHint()).toContain('center of rotation')
+    expect(tool.statusHint()).not.toContain('always faces the camera')
+  })
+})
+
 describe('RotateTool — durable Alt copy toggle', () => {
   it('rotate_copy_cycles_and_passes_the_mode', () => {
     setCopiesLinked(true)
