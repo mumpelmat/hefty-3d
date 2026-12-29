@@ -12823,14 +12823,19 @@ impl Document {
                 .count()
     }
 
-    /// Palette materials nothing references — over EVERY object and
-    /// instance row, live or tombstoned, so purging one can never leave a reference dangling
-    /// even through an undo that revives a deleted object. Conservative by
-    /// design: a material only a deleted-but-undoable object still carries
-    /// is NOT unused.
+    /// Palette materials nothing in the document wears. A deleted object or
+    /// instance does not count, though undo can bring it back:
+    /// [`Document::delete_material`] clears its references too, and the undo
+    /// that restores the material restores them, before any undo that revives
+    /// the object. While a session is open every row counts, since closing it
+    /// brings back rows it hides.
+    ///
+    /// An unused definition's members do count here;
+    /// [`Document::purgeable_materials`] leaves them out.
     pub fn unused_materials(&self) -> Vec<MaterialId> {
+        let every_row = !self.sessions.is_empty();
         let mut referenced: BTreeSet<MaterialId> = BTreeSet::new();
-        for (_, rec) in self.objects.iter() {
+        for (_, rec) in self.objects.iter().filter(|(_, r)| every_row || !r.hidden) {
             if let Some(m) = rec.object.default_material {
                 referenced.insert(m);
             }
@@ -12840,13 +12845,31 @@ impl Document {
             }
             referenced.extend(rec.object.blend_record_materials());
         }
-        // An instance's own material is a reference too, tombstoned rows
-        // included for the same undo reason.
-        referenced.extend(self.instances.values().filter_map(|r| r.material));
+        // An instance's own material is a reference too.
+        referenced.extend(
+            self.instances
+                .values()
+                .filter(|r| every_row || !r.hidden)
+                .filter_map(|r| r.material),
+        );
         self.material_ids()
             .into_iter()
             .filter(|id| !referenced.contains(id))
             .collect()
+    }
+
+    /// The materials [`Document::purge_unused`] would delete: the unused ones,
+    /// and those only the definitions it deletes wear.
+    ///
+    /// # Errors
+    /// Whatever [`Document::purge_unused`] would refuse with.
+    pub fn purgeable_materials(&self) -> Result<Vec<MaterialId>, DocumentError> {
+        if self.unused_definitions().is_empty() {
+            return Ok(self.unused_materials());
+        }
+        let mut after = self.clone();
+        after.purge_definitions()?;
+        Ok(after.unused_materials())
     }
 
     /// All palette material handles, in unspecified but stable order.
@@ -17350,51 +17373,25 @@ impl Document {
     }
 
     /// Delete every unused definition ([`Document::unused_definitions`])
-    /// and every unused material ([`Document::unused_materials`]) as ONE
-    /// undo entry labeled "Purge unused". Nothing to purge records
+    /// and every material then unused ([`Document::purgeable_materials`]) as
+    /// ONE undo entry labeled "Purge unused". Nothing to purge records
     /// nothing and reports zeros.
     pub fn purge_unused(&mut self) -> Result<PurgeReport, DocumentError> {
         info!(target: "kernel::op", op = "purge_unused");
-        // A locked definition, or one holding a lock, is never purged
-        // (OW-1): it is left in place, with any definition placed inside
-        // it (frozen through it).
-        let definitions: Vec<ComponentId> = self
-            .unused_definitions()
-            .into_iter()
-            .filter(|&c| self.def_frozen(c).is_none() && self.refuse_def_holds_lock(c).is_ok())
-            .collect();
         let checkpoint = self.clone();
         let undo_start = self.undo.actions.len();
         let start_epoch = self.document_epoch;
         self.ring_holds.hold();
         let mut report = PurgeReport::default();
-        for component in definitions {
-            // A linked set placed only inside an unused definition went
-            // with that definition's delete (containers come first).
-            if self.components[component].hidden {
-                report.definitions += 1;
-                continue;
-            }
-            // Still placed inside a definition left in place above (one
-            // holding a lock): it stays with it.
-            let nested_in_kept = self.instances.iter().any(|(_, r)| {
-                !r.hidden
-                    && r.def == component
-                    && r.owner_def
-                        .is_some_and(|o| self.components.get(o).is_some_and(|c| !c.hidden))
-            });
-            if nested_in_kept {
-                continue;
-            }
-            if let Err(e) = self.delete_definition(component) {
+        match self.purge_definitions() {
+            Ok(definitions) => report.definitions = definitions,
+            Err(e) => {
                 *self = checkpoint;
                 return Err(e);
             }
-            report.definitions += 1;
         }
-        // Materials after definitions: a purged definition's members are
-        // tombstoned rows and still count as references, so this only
-        // frees materials nothing at all carries.
+        // Materials after definitions: what only a purged definition wore
+        // goes with it.
         for material in self.unused_materials() {
             if let Err(e) = self.delete_material(material) {
                 *self = checkpoint;
@@ -17419,6 +17416,43 @@ impl Document {
         self.commit_new_action();
         self.debug_validate();
         Ok(report)
+    }
+
+    /// The definitions half of [`Document::purge_unused`]: one undo entry per
+    /// definition, and how many went. The caller restores the document after
+    /// an error.
+    fn purge_definitions(&mut self) -> Result<usize, DocumentError> {
+        // A locked definition, or one holding a lock, is never purged
+        // (OW-1): it is left in place, with any definition placed inside
+        // it (frozen through it).
+        let definitions: Vec<ComponentId> = self
+            .unused_definitions()
+            .into_iter()
+            .filter(|&c| self.def_frozen(c).is_none() && self.refuse_def_holds_lock(c).is_ok())
+            .collect();
+        let mut purged = 0;
+        for component in definitions {
+            // A linked set placed only inside an unused definition went
+            // with that definition's delete (containers come first).
+            if self.components[component].hidden {
+                purged += 1;
+                continue;
+            }
+            // Still placed inside a definition left in place above (one
+            // holding a lock): it stays with it.
+            let nested_in_kept = self.instances.iter().any(|(_, r)| {
+                !r.hidden
+                    && r.def == component
+                    && r.owner_def
+                        .is_some_and(|o| self.components.get(o).is_some_and(|c| !c.hidden))
+            });
+            if nested_in_kept {
+                continue;
+            }
+            self.delete_definition(component)?;
+            purged += 1;
+        }
+        Ok(purged)
     }
 
     /// Build a [`DocChange`] for a definition-metadata change: the component

@@ -1286,7 +1286,9 @@ below.
   instance count; rename and delete (deleting a definition removes every
   instance that places it, confirmed when it has any); Purge Unused
   removes every material and component definition nothing references, as
-  one undoable step, and reports what it removed
+  one undoable step, and reports what it removed. What only deleted
+  things or a purged definition wore goes too; undo brings it all back
+  (`Document::purgeable_materials`)
 - `hew.entity.rename`/`hew.entity.delete` reach materials and component
   definitions the same way they reach any other entity; `hew.doc.purge_unused`
   is the API counterpart of Purge Unused

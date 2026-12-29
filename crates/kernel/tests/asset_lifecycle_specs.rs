@@ -146,8 +146,8 @@ fn delete_material_also_clears_references_held_by_tombstoned_objects() {
     doc.set_object_material(a, Some(m)).expect("base");
     doc.delete_node(NodeId::Object(a)).expect("delete object");
     assert!(
-        !doc.unused_materials().contains(&m),
-        "a material a restorable object carries is not unused"
+        doc.unused_materials().contains(&m),
+        "a deleted object does not keep its material in use"
     );
     doc.delete_material(m).expect("delete material");
     // Undo both, in order: material back (with its references), then object.
@@ -300,8 +300,7 @@ fn purge_unused_is_one_labeled_entry_that_undoes_wholesale_and_is_a_noop_when_id
     doc.set_object_material(a, Some(m_used)).expect("base");
     let b = extrude_box(&mut doc, 2.0, 0.0, 3.0, 1.0, 1.0);
     let (stray_def, stray_inst, _) = doc.make_component(&[NodeId::Object(b)]).unwrap();
-    // The definition's member carries the unused material — but the
-    // member is a live definition row, so that material is still used
+    // The definition's member carries the unused material, so it is used
     // until the definition goes.
     let member = doc.def_members(stray_def).unwrap()[0];
     doc.paint_face(member, top_face(&doc, member), Some(m_unused))
@@ -313,10 +312,8 @@ fn purge_unused_is_one_labeled_entry_that_undoes_wholesale_and_is_a_noop_when_id
 
     let report = doc.purge_unused().expect("purge");
     assert_eq!(report.definitions, 1);
-    // The member row still references m_unused (tombstoned rows count), so
-    // only a material NOTHING carries would be purged — here that is none
-    // unless the paint above was refused; either way the invariant holds.
-    assert!(report.materials <= 1);
+    assert_eq!(report.materials, 1, "it goes with the definition");
+    assert!(!doc.material_ids().contains(&m_unused));
     assert_eq!(doc.undo_depth(), depth + 1, "one entry");
     assert_eq!(
         doc.peek_undo_meta().map(|m| m.label.as_str()),
@@ -350,6 +347,63 @@ fn purge_unused_frees_a_material_nothing_carries() {
     assert!(doc.material_ids().is_empty());
     doc.undo().expect("undo");
     assert_eq!(doc.material_ids(), vec![m]);
+}
+
+#[test]
+fn purge_unused_takes_what_only_deleted_things_wore_and_undo_brings_it_all_back() {
+    let mut doc = Document::new();
+    let [base, face, back, placed, kept] = ["Base", "Face", "Back", "Placed", "Kept"]
+        .map(|name| doc.add_material(Material::solid(name, Rgba8::rgb(name.len() as u8, 2, 3))));
+    let a = extrude_box(&mut doc, 0.0, 0.0, 1.0, 1.0, 1.0);
+    doc.set_object_material(a, Some(base)).unwrap();
+    doc.paint_face(a, top_face(&doc, a), Some(face)).unwrap();
+    // A definition whose placement and member are both painted.
+    let b = extrude_box(&mut doc, 2.0, 0.0, 3.0, 1.0, 1.0);
+    doc.set_object_material(b, Some(back)).unwrap();
+    let (_, inst, _) = doc.make_component(&[NodeId::Object(b)]).unwrap();
+    doc.set_instance_material(inst, Some(placed)).unwrap();
+    let c = extrude_box(&mut doc, 4.0, 0.0, 5.0, 1.0, 1.0);
+    doc.set_object_material(c, Some(kept)).unwrap();
+    assert!(doc.unused_materials().is_empty());
+    let painted = doc.save();
+
+    doc.delete_node(NodeId::Object(a)).unwrap();
+    doc.delete_node(NodeId::Instance(inst)).unwrap();
+    // The unused definition's member still wears its own.
+    assert_eq!(doc.unused_materials(), vec![base, face, placed]);
+    let deleted = doc.save();
+    let preview = doc.purgeable_materials().unwrap();
+    assert_eq!(preview, vec![base, face, back, placed]);
+    assert_eq!(doc.save(), deleted, "the preview changes nothing");
+
+    let report = doc.purge_unused().unwrap();
+    assert_eq!((report.definitions, report.materials), (1, preview.len()));
+    assert_eq!(doc.material_ids(), vec![kept]);
+
+    doc.undo().expect("undo purge");
+    assert_eq!(doc.save(), deleted);
+    doc.undo().expect("undo delete instance");
+    doc.undo().expect("undo delete object");
+    assert_eq!(doc.save(), painted, "every color is back");
+    for _ in 0..3 {
+        doc.redo().expect("redo");
+    }
+    assert_eq!(doc.material_ids(), vec![kept]);
+}
+
+#[test]
+fn purge_unused_inside_an_open_component_keeps_what_closing_it_brings_back() {
+    let mut doc = Document::new();
+    let placed = doc.add_material(red());
+    let a = extrude_box(&mut doc, 0.0, 0.0, 1.0, 1.0, 1.0);
+    let (_, inst, _) = doc.make_component(&[NodeId::Object(a)]).unwrap();
+    doc.set_instance_material(inst, Some(placed)).unwrap();
+    doc.open_explode_session(inst).expect("open session");
+    assert!(doc.purgeable_materials().unwrap().is_empty());
+    assert_eq!(doc.purge_unused().unwrap().materials, 0);
+    doc.close_explode_session().expect("close session");
+    let inst = doc.instance_ids()[0];
+    assert_eq!(doc.instance_material(inst), Some(Some(placed)));
 }
 
 // ------------------------------------------------ sessions and dedupe

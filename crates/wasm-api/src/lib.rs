@@ -13603,12 +13603,13 @@ impl Scene {
         self.doc.material_usage(mid)
     }
 
-    /// Handles of palette materials nothing references (conservative: a
-    /// material only a deleted-but-undoable object still carries is NOT
-    /// listed) — what a Purge Unused preview and `purge_unused` itself act on.
+    /// Handles of the palette materials `purge_unused` would delete: those
+    /// nothing in the model wears, and those only an unused definition does.
+    /// What a Purge Unused preview lists.
     pub fn unused_materials(&self) -> Vec<u64> {
         self.doc
-            .unused_materials()
+            .purgeable_materials()
+            .unwrap_or_else(|_| self.doc.unused_materials())
             .iter()
             .map(|id| id.data().as_ffi())
             .collect()

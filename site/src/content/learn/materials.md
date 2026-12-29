@@ -69,7 +69,7 @@ Type in the name field under **Edit** and press `Enter`, or `Esc` to back out. A
 
 Click the trash can under **Edit** to delete the material. A material nothing is using disappears immediately. One that the model wears asks first. Check **Replace it with** and choose another material, and every face, object, and component copy that wore the old one takes the new one. Without the check they go back to unpainted. Either way it is one undo step. A material on something locked can't be deleted, and the question says so.
 
-Not sure what's actually in use? **Purge Unused** — in the [Components panel](/learn/groups-and-components/#components-panel) or File ▸ Purge Unused… — removes every material (and component definition) nothing references in one step, after showing you what it would remove.
+Not sure what's actually in use? **Purge Unused** — in the [Components panel](/learn/groups-and-components/#components-panel) or File ▸ Purge Unused… — removes every material (and component definition) nothing references in one step, after showing you what it would remove. Materials that only things you have deleted wore go too; Undo brings them back.
 
 ## Opacity
 
