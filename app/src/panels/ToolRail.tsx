@@ -25,6 +25,8 @@ import { useKeymap } from '../keymap/useKeymap'
 import { railShortcutLabel } from '../keymap/keymap'
 import { useIsRtl } from '../i18n/direction'
 import { InlineIcon } from './InlineIcon'
+import { BarIcon, useIconSize } from './BarIcon'
+import { TEXT_COLOR_ICON, TOOL_COLOR_ICON } from '../tools/colorIcons'
 import libraryBooksSvg from '@material-symbols/svg-400/outlined/library_books.svg?raw'
 import chevronLeftSvg from '@material-symbols/svg-400/outlined/chevron_left.svg?raw'
 import chevronRightSvg from '@material-symbols/svg-400/outlined/chevron_right.svg?raw'
@@ -39,6 +41,8 @@ import { useBusyBlock } from '../busy/commandClass'
  * 16px icon inside a row's own horizontal padding. */
 export const RAIL_WIDE_WIDTH = 172
 export const RAIL_NARROW_WIDTH = 34
+/** A rail icon's size in pixels, unless icons are large. */
+const RAIL_ICON = 16
 
 export interface ToolRailProps {
   activeTool: ToolName
@@ -157,13 +161,13 @@ function RailSearchButton({ onOpen, kbd }: { onOpen: () => void; kbd: string }) 
         background: hovered ? 'var(--surface-hover)' : 'var(--surface-input)',
       }}
     >
-      <InlineIcon svg={searchSvg} />
+      <BarIcon svg={searchSvg} normal={RAIL_ICON} />
     </button>
   )
 }
 
-function ToolIcon({ name, size = 16 }: { name: ToolName; size?: number }) {
-  return <InlineIcon svg={TOOL_ICON_SVG[name]} size={size} />
+function ToolIcon({ name }: { name: ToolName }) {
+  return <BarIcon svg={TOOL_ICON_SVG[name]} color={TOOL_COLOR_ICON[name]} normal={RAIL_ICON} />
 }
 
 function RailWidthToggle({ narrow, onToggle }: { narrow: boolean; onToggle: () => void }) {
@@ -271,7 +275,7 @@ function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun:
         background: hovered && !disabled ? 'var(--surface-hover)' : 'transparent',
       }}
     >
-      <InlineIcon svg={textFieldsSvg} size={16} />
+      <BarIcon svg={textFieldsSvg} color={TEXT_COLOR_ICON} normal={RAIL_ICON} />
       {!narrow && (
         <>
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t`3D Text…`}</span>
@@ -287,6 +291,7 @@ function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun:
 function ExtraRow({ item, narrow, onRun }: { item: ExtraItem; narrow: boolean; onRun: (id: string) => void }) {
   const [hovered, setHovered] = useState(false)
   const tip = extraTip(item)
+  const iconSize = useIconSize(RAIL_ICON)
   return (
     <button
       type="button"
@@ -314,7 +319,7 @@ function ExtraRow({ item, narrow, onRun }: { item: ExtraItem; narrow: boolean; o
         opacity: item.enabled ? 1 : 0.5,
       }}
     >
-      <ExtraIcon icon={item.icon} />
+      <ExtraIcon icon={item.icon} size={iconSize} />
       {!narrow && (
         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
       )}
@@ -457,7 +462,7 @@ function LibraryRow({ active, narrow, onSelect, mark }: { active: boolean; narro
       }}
     >
       {mark !== undefined && narrow && <span style={{ position: 'absolute', top: '4px', insetInlineEnd: '4px', display: 'flex' }}>{mark}</span>}
-      <InlineIcon svg={libraryBooksSvg} />
+      <BarIcon svg={libraryBooksSvg} normal={RAIL_ICON} />
       {!narrow && (
         <>
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -487,6 +492,7 @@ export function ToolRail({
   drawTextOff = false,
 }: ToolRailProps) {
   // Subscribes the rail to locale changes so tool names and headings re-resolve.
+  const iconSize = useIconSize(RAIL_ICON)
   const { t, i18n } = useLingui()
   // …and to keymap changes, so every tool's shortcut chip stays true.
   useKeymap()
@@ -498,7 +504,7 @@ export function ToolRail({
       role="complementary"
       aria-label={t`Tool rail`}
       style={{
-        width: `${narrow ? RAIL_NARROW_WIDTH : RAIL_WIDE_WIDTH}px`,
+        width: `${narrow ? RAIL_NARROW_WIDTH + iconSize - RAIL_ICON : RAIL_WIDE_WIDTH}px`,
         flexShrink: 0,
         background: 'var(--surface-panel)',
         // The rail is the first flex child, so it sits at the inline start:

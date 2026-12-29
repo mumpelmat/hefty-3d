@@ -1348,7 +1348,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 <div style="font-family: var(--font-family-mono); font-size: var(--font-size-section-header); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-section); padding: 12px var(--space-4) 6px;">Draw</div>
 <button type="button" role="radio" aria-checked="true" aria-label="Select" title="Select (Spc)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 600; color: var(--accent-text-on-tint); background: var(--accent-tint-15); box-shadow: inset 2px 0 0 var(--accent-base);">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Select</span>
@@ -1356,7 +1356,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Line" title="Line (L)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Line</span>
@@ -1364,7 +1364,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Rectangle" title="Rectangle (R)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Rectangle</span>
@@ -1372,7 +1372,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Circle" title="Circle (C)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Circle</span>
@@ -1380,14 +1380,14 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Polygon" title="Polygon" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Polygon</span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Arc" title="Arc (A)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Arc</span>
@@ -1398,7 +1398,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 <div style="font-family: var(--font-family-mono); font-size: var(--font-size-section-header); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-section); padding: 12px var(--space-4) 6px;">Modify</div>
 <button type="button" role="radio" aria-checked="false" aria-label="Push/Pull" title="Push/Pull (P)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Push/Pull</span>
@@ -1406,14 +1406,14 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Follow Me" title="Follow Me" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Follow Me</span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Offset" title="Offset (F)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Offset</span>
@@ -1421,7 +1421,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Move" title="Move (M)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Move</span>
@@ -1429,7 +1429,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Rotate" title="Rotate (Q)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Rotate</span>
@@ -1437,7 +1437,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Scale" title="Scale (S)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Scale</span>
@@ -1445,14 +1445,14 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Flip" title="Flip" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Flip</span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Eraser" title="Eraser (E)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Eraser</span>
@@ -1463,7 +1463,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 <div style="font-family: var(--font-family-mono); font-size: var(--font-size-section-header); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-section); padding: 12px var(--space-4) 6px;">Inspect</div>
 <button type="button" role="radio" aria-checked="false" aria-label="Tape Measure" title="Tape Measure (T)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Tape Measure</span>
@@ -1471,14 +1471,14 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Dimension" title="Dimension" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Dimension</span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Paint" title="Paint (B)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Paint</span>
@@ -1486,7 +1486,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Eyedropper" title="Eyedropper (I)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Eyedropper</span>
@@ -1494,7 +1494,7 @@ exports[`with no contributed props > the tool rail (narrow=false) 1`] = `
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Section Plane" title="Section Plane" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 <span style="flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Section Plane</span>
@@ -1535,37 +1535,37 @@ exports[`with no contributed props > the tool rail (narrow=true) 1`] = `
 </div>
 <button type="button" role="radio" aria-checked="true" aria-label="Select" title="Select (Spc)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 600; color: var(--accent-text-on-tint); background: var(--accent-tint-15); box-shadow: inset 2px 0 0 var(--accent-base);">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Line" title="Line (L)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Rectangle" title="Rectangle (R)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Circle" title="Circle (C)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Polygon" title="Polygon" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Arc" title="Arc (A)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
@@ -1575,49 +1575,49 @@ exports[`with no contributed props > the tool rail (narrow=true) 1`] = `
 </div>
 <button type="button" role="radio" aria-checked="false" aria-label="Push/Pull" title="Push/Pull (P)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Follow Me" title="Follow Me" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Offset" title="Offset (F)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Move" title="Move (M)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Rotate" title="Rotate (Q)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Scale" title="Scale (S)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Flip" title="Flip" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Eraser" title="Eraser (E)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
@@ -1627,31 +1627,31 @@ exports[`with no contributed props > the tool rail (narrow=true) 1`] = `
 </div>
 <button type="button" role="radio" aria-checked="false" aria-label="Tape Measure" title="Tape Measure (T)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Dimension" title="Dimension" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Paint" title="Paint (B)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Eyedropper" title="Eyedropper (I)" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>
 <button type="button" role="radio" aria-checked="false" aria-label="Section Plane" title="Section Plane" style="display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-4); border-radius: var(--radius-control); border: medium; width: 100%; text-align: start; cursor: pointer; font-family: var(--font-family-ui); font-size: var(--font-size-tool-row); font-weight: 400; color: var(--text-secondary); background: none; box-shadow: none;">
 <span aria-hidden="true" style="width: 16px; height: 16px; display: block; overflow: hidden; flex-shrink: 0;">
-<svg fill="currentColor" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
 </svg>
 </span>
 </button>

@@ -30,12 +30,13 @@ Precision applies to every length Hew shows, including the measurement box, the 
 
 ## View
 
-The View pane is about how the viewport feels. Everything in it starts out the way Hew has always behaved, so nothing changes until you pick.
+The View pane is about how the viewport feels. Except for the colored icons, everything in it starts out the way Hew has always behaved, so nothing changes until you pick.
 
 - **Zoom wheel speed** is a five-stop slider from Slow to Fast. It scales how far one turn of the mouse wheel moves the camera; the middle stop is the usual speed.
 - **Smooth camera moves** is on by default. Views, scenes, and other camera moves glide into place, and orbiting coasts to a stop after you let go. Turn it off and the camera jumps straight to where it is going and stops the moment you release. It wins over **View ▸ Scenes ▸ Scene Transitions**: with smooth moves off, scenes always snap.
 - **At the cursor** has two switches. **Show tool hints** controls the small labels that follow the pointer, like Endpoint or On Edge. **Show tool pointer** controls the cursor that is shaped like your current tool; turn it off and you get the plain arrow. The hint line in the status bar stays either way.
 - **Measurements box** puts the box that shows the number you are typing in the **Top right** (the default) or **Bottom right** of the viewport. The fly speed readout moves with it.
+- **Icons** sets how the tool rail and the display bar draw their icons: **Colored** (the default) or **One color**, and **Normal** or **Large**.
 
 ## Editing
 

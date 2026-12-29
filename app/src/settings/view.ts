@@ -346,3 +346,25 @@ const outlinerSort = makeSetting<OutlinerSort>(
 export const getOutlinerSort = outlinerSort.get
 export const setOutlinerSort = outlinerSort.set
 export const subscribeOutlinerSort = outlinerSort.subscribe
+
+// ---------------------------------------------------------------------------
+// Icons of the tool rail and the display bar
+// ---------------------------------------------------------------------------
+
+/** Three-color icons (`tools/colorIcons.ts`) or the one-color symbols. */
+export type IconColors = 'color' | 'single'
+export type IconSize = 'normal' | 'large'
+
+const iconColors = makeSetting<IconColors>(
+  'hew.settings.iconColors', 'iconColors', 'color', (raw) => (raw === 'color' || raw === 'single' ? raw : undefined), (v) => v,
+)
+export const getIconColors = iconColors.get
+export const setIconColors = iconColors.set
+export const subscribeIconColors = iconColors.subscribe
+
+const iconSize = makeSetting<IconSize>(
+  'hew.settings.iconSize', 'iconSize', 'normal', (raw) => (raw === 'normal' || raw === 'large' ? raw : undefined), (v) => v,
+)
+export const getIconSize = iconSize.get
+export const setIconSize = iconSize.set
+export const subscribeIconSize = iconSize.subscribe

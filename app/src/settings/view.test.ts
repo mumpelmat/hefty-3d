@@ -89,7 +89,7 @@ describe('settings-changed from another window (desktop shell)', () => {
     })
     vi.resetModules()
     const fresh = await import('./view')
-    await vi.waitFor(() => expect(callbacks).toHaveLength(9))
+    await vi.waitFor(() => expect(callbacks).toHaveLength(11))
     const handlers = callbacks
     expect(handlers.length).toBeGreaterThan(0)
     const cb = vi.fn()
@@ -111,6 +111,8 @@ describe('settings-changed from another window (desktop shell)', () => {
     expect(fresh.getOutlinerSort()).toBe('name')
     send({ outlinerSort: 'sideways' })
     expect(fresh.getOutlinerSort()).toBe('name')
+    send({ iconColors: 'single', iconSize: 'huge' })
+    expect([fresh.getIconColors(), fresh.getIconSize()]).toEqual(['single', 'normal'])
     // Another setting's payload, junk values, and non-objects leave it alone.
     const calls = cb.mock.calls.length
     send({ theme: 'dark' })

@@ -30,6 +30,8 @@ More tools don't have rail slots: **Protractor**, **Slice**, **Edit Vertex**, **
 
 Once the shortcuts are second nature, the names can go. Click the chevron at the top of the rail, or choose **View ▸ Compact Tool Rail**, and the rail shrinks to a column of icons. Hover an icon to see its name and key; the search field becomes a magnifier that opens the same command palette. Click the chevron again to bring the names back.
 
+The icons here and in the display bar have three colors: gray lines, a blue surface, and orange for what the tool does. **Settings ▸ View ▸ Icons** makes them one color, or larger.
+
 ## The command palette
 
 The search field at the top of the tool rail opens the command palette. Or press `⌘/` on a Mac and `Ctrl+/` everywhere else — the same key in the desktop app and the browser. Type a few letters of anything: every tool, every menu action, and the objects, groups, and tags in your current model are all searchable. Synonyms work too — typing "extrude" finds Push/Pull, "slicer" finds Export.

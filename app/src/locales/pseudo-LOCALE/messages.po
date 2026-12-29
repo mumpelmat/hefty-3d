@@ -3945,6 +3945,10 @@ msgstr ""
 msgid "Color for {selectedName}"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Colored"
+msgstr ""
+
 #: src/styles/builtinStyles.ts
 msgid "Colored pencil"
 msgstr ""
@@ -6334,6 +6338,10 @@ msgstr ""
 msgid "Font family"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "For the tool rail on the left and the display bar on top."
+msgstr ""
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget"
 msgstr ""
@@ -7615,6 +7623,18 @@ msgstr ""
 msgid "How to publish a source"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Icon colors"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icon size"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icons"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "icons only"
 msgstr ""
@@ -8388,6 +8408,11 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Larch boards"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Large"
 msgstr ""
 
 #: src/panels/PrintDialog.tsx
@@ -10092,6 +10117,11 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Normal"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "normals"
 msgstr ""
@@ -10566,6 +10596,7 @@ msgid "On the page"
 msgstr ""
 
 #: src/panels/StylesPanel.tsx
+#: src/settings/ViewPane.tsx
 msgid "One color"
 msgstr ""
 

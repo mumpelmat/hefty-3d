@@ -6,6 +6,7 @@ import {
   getZoomWheelStop, setZoomWheelStop, getSmoothCamera, setSmoothCamera,
   getShowToolHints, setShowToolHints, getShowToolPointer, setShowToolPointer,
   getMeasurementsPosition, setMeasurementsPosition,
+  getIconColors, setIconColors, getIconSize, setIconSize,
   DEFAULT_REFLECTIONS, getReflections, readReflections, setReflections, setRealisticMaterials,
 } from './view'
 
@@ -15,6 +16,8 @@ beforeEach(() => {
   setShowToolHints(true)
   setShowToolPointer(true)
   setMeasurementsPosition('top-right')
+  setIconColors('color')
+  setIconSize('normal')
   setRealisticMaterials(true)
   setReflections(DEFAULT_REFLECTIONS)
 })
@@ -51,6 +54,16 @@ describe('ViewPane', () => {
     expect(getSmoothCamera()).toBe(false)
     expect(getShowToolHints()).toBe(false)
     expect(getShowToolPointer()).toBe(false)
+  })
+
+  it('sets the colors and the size of the icons', () => {
+    render(<ViewPane />)
+    const colors = screen.getByRole('combobox', { name: 'Icon colors' })
+    const size = screen.getByRole('combobox', { name: 'Icon size' })
+    expect([colors, size].map((e) => (e as HTMLSelectElement).value)).toEqual(['color', 'normal'])
+    fireEvent.change(colors, { target: { value: 'single' } })
+    fireEvent.change(size, { target: { value: 'large' } })
+    expect([getIconColors(), getIconSize()]).toEqual(['single', 'large'])
   })
 
   it('sets what reflections may cost, and rests while they are off', () => {

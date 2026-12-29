@@ -3949,6 +3949,10 @@ msgstr "Color by tag"
 msgid "Color for {selectedName}"
 msgstr "Color for {selectedName}"
 
+#: src/settings/ViewPane.tsx
+msgid "Colored"
+msgstr "Colored"
+
 #: src/styles/builtinStyles.ts
 msgid "Colored pencil"
 msgstr "Colored pencil"
@@ -6343,6 +6347,10 @@ msgstr "Font — {selectedLabel}"
 msgid "Font family"
 msgstr "Font family"
 
+#: src/settings/ViewPane.tsx
+msgid "For the tool rail on the left and the display bar on top."
+msgstr "For the tool rail on the left and the display bar on top."
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget"
 msgstr "Forget"
@@ -7627,6 +7635,18 @@ msgstr "How many straight facets this circle is drawn with (minimum {MIN_CIRCLE_
 msgid "How to publish a source"
 msgstr "How to publish a source"
 
+#: src/settings/ViewPane.tsx
+msgid "Icon colors"
+msgstr "Icon colors"
+
+#: src/settings/ViewPane.tsx
+msgid "Icon size"
+msgstr "Icon size"
+
+#: src/settings/ViewPane.tsx
+msgid "Icons"
+msgstr "Icons"
+
 #: src/palette/registry.ts
 msgid "icons only"
 msgstr "icons only"
@@ -8402,6 +8422,11 @@ msgstr "Language"
 #: src/library/starterMaterials.ts
 msgid "Larch boards"
 msgstr "Larch boards"
+
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Large"
+msgstr "Large"
 
 #: src/panels/PrintDialog.tsx
 msgid "Largest standard scale that fits one page"
@@ -10105,6 +10130,11 @@ msgstr "None"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Normal"
+msgstr "Normal"
+
 #: src/palette/registry.ts
 msgid "normals"
 msgstr "normals"
@@ -10579,6 +10609,7 @@ msgid "On the page"
 msgstr "On the page"
 
 #: src/panels/StylesPanel.tsx
+#: src/settings/ViewPane.tsx
 msgid "One color"
 msgstr "One color"
 

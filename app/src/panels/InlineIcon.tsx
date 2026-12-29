@@ -4,12 +4,13 @@
  * `fill` attribute and a fixed intrinsic size, so both are spliced onto the
  * root `<svg>` tag here — `fill="currentColor"` lets the host's `color` style
  * (active vs. idle, hover) drive the icon color without a stylesheet.
+ * `ownColors` leaves the fill to a drawing with colors of its own.
  */
-export function InlineIcon({ svg, size = 16 }: { svg: string; size?: number }) {
+export function InlineIcon({ svg, size = 16, ownColors = false }: { svg: string; size?: number; ownColors?: boolean }) {
   const sized = svg
     .replace(/\swidth="[^"]*"/, '')
     .replace(/\sheight="[^"]*"/, '')
-    .replace('<svg ', `<svg fill="currentColor" width="${size}" height="${size}" `)
+    .replace('<svg ', `<svg ${ownColors ? '' : 'fill="currentColor" '}width="${size}" height="${size}" `)
   return (
     <span
       aria-hidden="true"

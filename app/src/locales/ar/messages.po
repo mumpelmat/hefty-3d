@@ -3902,6 +3902,10 @@ msgstr ""
 msgid "Color for {selectedName}"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Colored"
+msgstr ""
+
 #: src/styles/builtinStyles.ts
 msgid "Colored pencil"
 msgstr ""
@@ -6272,6 +6276,10 @@ msgstr "الخط — {selectedLabel}"
 msgid "Font family"
 msgstr "عائلة الخط"
 
+#: src/settings/ViewPane.tsx
+msgid "For the tool rail on the left and the display bar on top."
+msgstr ""
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget"
 msgstr "نسيان"
@@ -7552,6 +7560,18 @@ msgstr "عدد الأوجه المستقيمة التي تُرسم بها هذه
 msgid "How to publish a source"
 msgstr "كيفية نشر مصدر"
 
+#: src/settings/ViewPane.tsx
+msgid "Icon colors"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icon size"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icons"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "icons only"
 msgstr "الأيقونات فقط"
@@ -8326,6 +8346,11 @@ msgstr "اللغة"
 
 #: src/library/starterMaterials.ts
 msgid "Larch boards"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Large"
 msgstr ""
 
 #: src/panels/PrintDialog.tsx
@@ -10020,6 +10045,11 @@ msgstr "لا شيء"
 msgid "Normal"
 msgstr "عادي"
 
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Normal"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "normals"
 msgstr ""
@@ -10494,6 +10524,7 @@ msgid "On the page"
 msgstr "على الصفحة"
 
 #: src/panels/StylesPanel.tsx
+#: src/settings/ViewPane.tsx
 msgid "One color"
 msgstr ""
 

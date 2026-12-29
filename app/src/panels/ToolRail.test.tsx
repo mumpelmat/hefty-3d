@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { ToolRail, RAIL_NARROW_WIDTH, RAIL_WIDE_WIDTH } from './ToolRail'
+import { setIconColors, setIconSize } from '../settings/view'
 import { RAIL_GROUPS, toolsInGroup } from '../tools/toolRegistry'
 
 const railTools = RAIL_GROUPS.flatMap((group) => toolsInGroup(group).map((t) => t.name))
@@ -88,5 +89,30 @@ describe('ToolRail radiogroup', () => {
     const dividers = container.querySelectorAll('[data-rail-divider]')
     expect(dividers).toHaveLength(narrow ? RAIL_GROUPS.length + 1 : 0)
     dividers.forEach((d) => expect(d).toHaveAttribute('aria-hidden', 'true'))
+  })
+})
+
+describe('ToolRail icons', () => {
+  const svg = (name: string) => screen.getByRole('radio', { name }).querySelector('svg')!
+
+  it('are colored until one color is chosen, and grow with the narrow rail', () => {
+    const { container } = render(<ToolRail activeTool="Select" onSelectTool={vi.fn()} narrow />)
+    expect(svg('Move').outerHTML).toContain('var(--icon-accent)')
+    expect(svg('Move')).toHaveAttribute('width', '16')
+    act(() => {
+      setIconColors('single')
+      setIconSize('large')
+    })
+    try {
+      expect(svg('Move')).toHaveAttribute('fill', 'currentColor')
+      expect(svg('Move').outerHTML).not.toContain('--icon-')
+      expect(svg('Move')).toHaveAttribute('width', '24')
+      expect(container.querySelector('aside, [role="complementary"]')).toHaveStyle({ width: `${RAIL_NARROW_WIDTH + 8}px` })
+    } finally {
+      act(() => {
+        setIconColors('color')
+        setIconSize('normal')
+      })
+    }
   })
 })

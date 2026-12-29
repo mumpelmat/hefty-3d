@@ -26,7 +26,8 @@ import formatColorResetSvg from '@material-symbols/svg-400/outlined/format_color
 import windowSvg from '@material-symbols/svg-400/outlined/window.svg?raw'
 import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
 import sunnySvg from '@material-symbols/svg-400/outlined/sunny.svg?raw'
-import { InlineIcon } from './InlineIcon'
+import { BarIcon, useIconSize } from './BarIcon'
+import { DISPLAY_COLOR_ICON, PARALLEL_COLOR_ICON, PERSPECTIVE_COLOR_ICON } from '../tools/colorIcons'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
 import { shortcutLabel } from '../keymap/keymap'
 import { useKeymap } from '../keymap/useKeymap'
@@ -63,11 +64,13 @@ const SQUARE_SVG =
 const TRAPEZOID_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill-rule="evenodd" d="M300-780h360l200 600H100zM343-720 183-240h594L617-720z"/></svg>'
 
+/** An icon's size in pixels, unless icons are large. */
+const BAR_ICON = 17
+
 const BAR_STYLE: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: '2px',
-  height: '32px',
   padding: '0 8px',
   background: 'var(--surface-bar, #1e1e1e)',
   borderBottom: '1px solid var(--border-hairline, #3a3a3a)',
@@ -96,12 +99,15 @@ interface BarButtonProps {
   command: string
   label: string
   icon: string
+  /** Its three-color drawing, when it is not the command's own. */
+  color?: string
   pressed?: boolean
   disabled?: boolean
   onRun(): void
 }
 
-function BarButton({ command, label, icon, pressed, disabled = false, onRun }: BarButtonProps) {
+function BarButton({ command, label, icon, color = DISPLAY_COLOR_ICON[command], pressed, disabled = false, onRun }: BarButtonProps) {
+  const size = useIconSize(BAR_ICON)
   const [hovered, setHovered] = useState(false)
   const on = pressed === true
   return (
@@ -120,8 +126,8 @@ function BarButton({ command, label, icon, pressed, disabled = false, onRun }: B
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        height: '24px',
-        minWidth: '26px',
+        height: `${size + 7}px`,
+        minWidth: `${size + 9}px`,
         padding: '0 4px',
         border: on ? '1px solid var(--accent-border)' : '1px solid transparent',
         borderRadius: 'var(--radius-control, 6px)',
@@ -131,7 +137,7 @@ function BarButton({ command, label, icon, pressed, disabled = false, onRun }: B
         cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <InlineIcon svg={icon} size={17} />
+      <BarIcon svg={icon} color={color} normal={BAR_ICON} />
     </button>
   )
 }
@@ -156,12 +162,13 @@ export function DisplayBar({
   // Tooltips show the shortcuts as bound now.
   useKeymap()
   const run = (id: string) => () => onCommand(id)
+  const barIcon = useIconSize(BAR_ICON)
   // Shaded is the mode with neither X-ray nor Wireframe on: turning the one
   // that is on off again.
   const toShaded = renderMode === 'xray' ? 'toggle-xray' : renderMode === 'wireframe' ? 'toggle-wireframe' : null
 
   return (
-    <div role="toolbar" aria-label={t`Display Bar`} data-testid="display-bar" style={BAR_STYLE}>
+    <div role="toolbar" aria-label={t`Display Bar`} data-testid="display-bar" style={{ ...BAR_STYLE, height: `${barIcon + 15}px` }}>
       <BarButton
         command="display-shaded" label={t`Shaded`} icon={deployedCodeSvg}
         pressed={renderMode === 'shaded'}
@@ -197,6 +204,7 @@ export function DisplayBar({
         // The icon and the name say which projection is on now.
         label={parallelProjection ? t`Parallel Projection` : t`Perspective`}
         icon={parallelProjection ? SQUARE_SVG : TRAPEZOID_SVG}
+        color={parallelProjection ? PARALLEL_COLOR_ICON : PERSPECTIVE_COLOR_ICON}
         onRun={run('toggle-parallel-projection')}
       />
     </div>

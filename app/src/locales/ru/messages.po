@@ -3858,6 +3858,10 @@ msgstr ""
 msgid "Color for {selectedName}"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Colored"
+msgstr ""
+
 #: src/styles/builtinStyles.ts
 msgid "Colored pencil"
 msgstr ""
@@ -6161,6 +6165,10 @@ msgstr "Шрифт — {selectedLabel}"
 msgid "Font family"
 msgstr "Семейство шрифтов"
 
+#: src/settings/ViewPane.tsx
+msgid "For the tool rail on the left and the display bar on top."
+msgstr ""
+
 #: src/panels/SentReportsDialog.tsx
 msgid "Forget"
 msgstr "Забыть"
@@ -7433,6 +7441,18 @@ msgstr "С каким числом прямых сегментов постро�
 msgid "How to publish a source"
 msgstr "Как опубликовать источник"
 
+#: src/settings/ViewPane.tsx
+msgid "Icon colors"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icon size"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgid "Icons"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "icons only"
 msgstr "только значки"
@@ -8203,6 +8223,11 @@ msgstr "Язык"
 
 #: src/library/starterMaterials.ts
 msgid "Larch boards"
+msgstr ""
+
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Large"
 msgstr ""
 
 #: src/panels/PrintDialog.tsx
@@ -9889,6 +9914,11 @@ msgstr "Нет"
 msgid "Normal"
 msgstr "Обычный"
 
+#: src/settings/ViewPane.tsx
+msgctxt "icon size"
+msgid "Normal"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "normals"
 msgstr ""
@@ -10355,6 +10385,7 @@ msgid "On the page"
 msgstr "На странице"
 
 #: src/panels/StylesPanel.tsx
+#: src/settings/ViewPane.tsx
 msgid "One color"
 msgstr ""
 

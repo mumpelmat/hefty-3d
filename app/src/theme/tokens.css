@@ -200,6 +200,10 @@ html[lang='ar'] :not(:where(.hew-ltr, .hew-numeric, kbd, code, pre), :where(.hew
   --accent-base: #5b8cff;
   --accent-text-on-tint: #bcd2ff; /* dark: accent/text-on-dark */
   --accent-text-strong: #eaf0ff; /* dark: accent/text-bright */
+  /* The three colors of a tool or display icon (tools/colorIcons.ts). */
+  --icon-line: #cfd6e0;
+  --icon-surface: #3a5480;
+  --icon-accent: #ff9a5c;
   --accent-tint-15: rgba(91, 140, 255, 0.15);
   --accent-tint-18: rgba(91, 140, 255, 0.18);
   --accent-border: rgba(91, 140, 255, 0.4);
@@ -361,6 +365,10 @@ html[lang='ar'] :not(:where(.hew-ltr, .hew-numeric, kbd, code, pre), :where(.hew
   --accent-base: #5b8cff;
   --accent-text-on-tint: #2f5fd0; /* light: accent/text-strong */
   --accent-text-strong: #23448f; /* light: accent/text-deep */
+  /* The three colors of a tool or display icon (tools/colorIcons.ts). */
+  --icon-line: #3d4756;
+  --icon-surface: #c9dcf7;
+  --icon-accent: #d9622b;
   --accent-tint-15: rgba(91, 140, 255, 0.14); /* light spec has one tint value */
   --accent-tint-18: rgba(91, 140, 255, 0.14);
   --accent-border: rgba(91, 140, 255, 0.35);

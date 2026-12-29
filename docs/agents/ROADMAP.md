@@ -1960,6 +1960,12 @@ below.
   standing clear of a wall casts no halo on it at any model scale.
   Scene thumbnails and image capture draw it too
   (`app/src/viewport/ambientOcclusion.ts`)
+- Icons (Hefty; Settings ▸ View ▸ Icons, every window of this computer): the
+  tool rail and the display bar draw three-color icons
+  (`tools/colorIcons.ts`, colors `--icon-line`, `--icon-surface` and
+  `--icon-accent` in tokens.css) or the one-color Material Symbols, at the
+  usual size or at 24 px (`panels/BarIcon.tsx`). Cursors, the dock, the
+  palette and Settings ▸ Controls always use the symbols
 - Sun shadows (View ▸ Shadows, the display bar, the palette; the tray's
   Shadows section by View ▸ Shadows Panel; Hefty): the document's `shadows` (`hefty-shadows`,
   HEW_FILE_FORMAT.md §4.18; view state, no undo step, written once a document

@@ -32,6 +32,14 @@ import {
   setMeasurementsPosition,
   subscribeMeasurementsPosition,
   type MeasurementsPosition,
+  getIconColors,
+  setIconColors,
+  subscribeIconColors,
+  getIconSize,
+  setIconSize,
+  subscribeIconSize,
+  type IconColors,
+  type IconSize,
   getReflections,
   setReflections,
   subscribeReflections,
@@ -74,6 +82,37 @@ const QUALITY_OPTIONS: { value: ReflectionQuality; label: MessageDescriptor }[] 
   { value: 'medium', label: msg`Medium` },
   { value: 'high', label: msg`High` },
 ]
+
+const ICON_COLORS: { value: IconColors; label: MessageDescriptor }[] = [
+  { value: 'color', label: msg`Colored` },
+  { value: 'single', label: msg`One color` },
+]
+const ICON_SIZES: { value: IconSize; label: MessageDescriptor }[] = [
+  { value: 'normal', label: msg({ context: 'icon size', message: 'Normal' }) },
+  { value: 'large', label: msg({ context: 'icon size', message: 'Large' }) },
+]
+
+/** Settings ▸ View ▸ Icons: how the tool rail and the display bar draw them. */
+function IconRows() {
+  const { t, i18n } = useLingui()
+  const colors = useViewSetting(getIconColors, subscribeIconColors)
+  const size = useViewSetting(getIconSize, subscribeIconSize)
+  return (
+    <>
+      <SettingsRow label={t`Icons`}>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <select aria-label={t`Icon colors`} value={colors} onChange={(e) => setIconColors(e.target.value as IconColors)} style={settingsSelectStyle}>
+            {ICON_COLORS.map((o) => <option key={o.value} value={o.value} style={settingsOptionStyle}>{i18n._(o.label)}</option>)}
+          </select>
+          <select aria-label={t`Icon size`} value={size} onChange={(e) => setIconSize(e.target.value as IconSize)} style={settingsSelectStyle}>
+            {ICON_SIZES.map((o) => <option key={o.value} value={o.value} style={settingsOptionStyle}>{i18n._(o.label)}</option>)}
+          </select>
+        </div>
+      </SettingsRow>
+      <SettingsNote><Trans>For the tool rail on the left and the display bar on top.</Trans></SettingsNote>
+    </>
+  )
+}
 
 /** Settings ▸ View ▸ Reflections: whether shiny materials show the model,
  *  and how much of the machine that may take. */
@@ -279,6 +318,10 @@ export function ViewPane() {
       <SettingsNote>
         <Trans>Where the box that shows the number you are typing sits. The fly speed readout moves with it.</Trans>
       </SettingsNote>
+
+      <SettingsSeparator />
+
+      <IconRows />
 
       <SettingsSeparator />
 
