@@ -3,14 +3,16 @@
 //! stand for a given view.
 //!
 //! Such a component keeps its saved pose. A view turns it about its own
-//! vertical axis through its own origin, so that its front (its −Y side)
-//! looks at the viewer; it is never tipped. Drawing and snapping ask for
+//! vertical axis, so that its front (its −Y side) looks at the viewer; it is
+//! never tipped. The axis runs through its origin, or through the middle of
+//! its footprint when the origin lies away from it. Drawing and snapping ask for
 //! the turned placements ([`Document::facing_placements`]); every other
 //! reader keeps the saved pose. Nothing here changes a document, so looking
 //! around is no undo step and leaves nothing unsaved.
 
 use crate::ids::{ComponentId, InstanceId, ObjectId, SketchId};
 use crate::math::{Point3, Vec3};
+use crate::tol;
 use crate::transform::Transform;
 
 use super::{DocAction, DocChange, Document, DocumentError};
@@ -44,15 +46,16 @@ fn across(v: Vec3, axis: Vec3) -> Option<Vec3> {
 }
 
 impl FacingView {
-    /// `pose` turned about its own vertical axis through its own origin
-    /// until its front looks at the viewer. A pose without a usable axis or
-    /// front, and one already facing, comes back as it is.
-    pub fn turned(&self, pose: &Transform) -> Transform {
-        self.try_turned(pose).unwrap_or(*pose)
+    /// `pose` turned about its own vertical axis through `about`, a point in
+    /// its own coordinates, until its front looks at the viewer. A pose
+    /// without a usable axis or front, and one already facing, comes back as
+    /// it is.
+    pub fn turned(&self, pose: &Transform, about: Point3) -> Transform {
+        self.try_turned(pose, about).unwrap_or(*pose)
     }
 
-    fn try_turned(&self, pose: &Transform) -> Option<Transform> {
-        let pivot = pose.apply_point(Point3::ORIGIN);
+    fn try_turned(&self, pose: &Transform, about: Point3) -> Option<Transform> {
+        let pivot = pose.apply_point(about);
         let axis = pose
             .apply_vector(Vec3::new(0.0, 0.0, 1.0))
             .normalized()
@@ -173,13 +176,58 @@ impl Document {
         self.component_faces_camera(def) && self.frame_on_loan(def).is_none()
     }
 
+    /// The point, in its own coordinates, that a component facing the camera
+    /// turns about: its origin, or the middle of its footprint when the
+    /// origin lies more than half the footprint's longer side away from it.
+    /// A component made in the model has the model's origin for its own,
+    /// however far away it was drawn, and must turn where it stands.
+    pub fn facing_pivot(&self, def: ComponentId) -> Point3 {
+        let mut lo = (f64::INFINITY, f64::INFINITY);
+        let mut hi = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+        // Whether the footprint so far reaches the origin. More points only
+        // widen it, so the first yes is final, and it comes early for a
+        // component with its origin where it stands.
+        let mut reaches = |p: Point3| {
+            lo = (lo.0.min(p.x), lo.1.min(p.y));
+            hi = (hi.0.max(p.x), hi.1.max(p.y));
+            let near = (hi.0 - lo.0).max(hi.1 - lo.1) / 2.0 + tol::MAKING;
+            lo.0 <= near && lo.1 <= near && hi.0 >= -near && hi.1 >= -near
+        };
+        for (o, at) in self.expanded_def_placements(def) {
+            let Some(obj) = self.object(o) else { continue };
+            if obj
+                .vertices()
+                .values()
+                .any(|v| reaches(at.apply_point(v.position)))
+            {
+                return Point3::ORIGIN;
+            }
+        }
+        for (s, at) in self.expanded_def_sketch_placements(def) {
+            let Some(sketch) = self.sketch(s) else {
+                continue;
+            };
+            if sketch
+                .vertices()
+                .values()
+                .any(|v| reaches(at.apply_point(v.position)))
+            {
+                return Point3::ORIGIN;
+            }
+        }
+        if lo.0 > hi.0 {
+            return Point3::ORIGIN;
+        }
+        Point3::new((lo.0 + hi.0) / 2.0, (lo.1 + hi.1) / 2.0, 0.0)
+    }
+
     /// The pose `instance` itself is shown at in `view`: turned when its own
     /// definition faces the camera, else its saved pose. `None` for a stale
     /// or hidden instance.
     pub fn instance_view_pose(&self, instance: InstanceId, view: &FacingView) -> Option<Transform> {
         let (def, pose) = (self.instance_def(instance)?, self.instance_pose(instance)?);
         Some(if self.def_turns(def) {
-            view.turned(&pose)
+            view.turned(&pose, self.facing_pivot(def))
         } else {
             pose
         })

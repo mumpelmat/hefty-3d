@@ -6,7 +6,7 @@
 //! own setting, read back from it, and kept right when a file is saved back
 //! over its source.
 
-use kernel::{Document, NodeId, Plane, Point3};
+use kernel::{Document, NodeId, Plane, Point3, Transform, Vec3};
 use skp_export::{SkpSource, Target, WriteEnv, export, save};
 use skpwright::{DefinitionKind, Model, Release};
 
@@ -37,7 +37,7 @@ fn open(bytes: &[u8]) -> (Document, SkpSource) {
 fn two_components() -> Document {
     let mut doc = Document::new();
     for (name, x) in [("Figure", 0.0), ("Post", 5.0)] {
-        let p = |a: f64, b: f64| Point3::new(x + a, b, 0.0);
+        let p = |a: f64, b: f64| Point3::new(a, b, 0.0);
         let plane = Plane::from_polygon(&[p(0., 0.), p(1., 0.), p(0., 1.)]).unwrap();
         let s = doc.add_sketch(plane);
         let c = [p(0., 0.), p(1., 0.), p(1., 0.2), p(0., 0.2)];
@@ -49,7 +49,9 @@ fn two_components() -> Document {
         }
         let r = doc.extrudable_regions(s).unwrap()[0];
         let (o, ..) = doc.extrude_region(s, r, 1.8).unwrap();
-        let (def, ..) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+        let (def, i, _) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+        doc.transform_instance(i, &Transform::translation(Vec3::new(x, 0.0, 0.0)))
+            .unwrap();
         doc.set_component_name(def, Some(name.to_string())).unwrap();
     }
     doc
@@ -103,5 +105,40 @@ fn switching_it_reaches_the_file_a_document_was_opened_from() {
         doc.set_component_faces_camera(post, true).unwrap();
         let saved = save(&doc, target, env(), Some(&src)).unwrap();
         assert_eq!(facing(&saved.export.bytes), ["Post"], "{target:?}");
+    }
+}
+
+/// SketchUp turns a component about its origin. One drawn away from its
+/// origin would swing around it there, so it stands still in SketchUp, and
+/// still faces the camera when Hefty reads the file again.
+#[test]
+fn a_component_away_from_its_origin_stands_still_in_sketchup_only() {
+    for target in TARGETS {
+        let mut doc = two_components();
+        let i = doc
+            .instance_ids()
+            .into_iter()
+            .find(|&i| doc.instance_def(i) == Some(def(&doc, "Post")))
+            .unwrap();
+        let (outer, ..) = doc.make_component(&[NodeId::Instance(i)]).unwrap();
+        doc.set_component_name(outer, Some("Far".to_string()))
+            .unwrap();
+        doc.set_component_faces_camera(outer, true).unwrap();
+        let bytes = export(&doc, target, env()).unwrap().bytes;
+        assert!(facing(&bytes).is_empty(), "{target:?}");
+        let (mut back, src) = open(&bytes);
+        let post = def(&back, "Far");
+        assert!(back.component_faces_camera(post), "{target:?}");
+        // Saved back over its file unchanged, and then switched off.
+        let same = save(&back, target, env(), Some(&src)).unwrap().export.bytes;
+        assert!(
+            open(&same)
+                .0
+                .component_faces_camera(def(&open(&same).0, "Far"))
+        );
+        back.set_component_faces_camera(post, false).unwrap();
+        let off = save(&back, target, env(), Some(&src)).unwrap().export.bytes;
+        let (off, _) = open(&off);
+        assert!(!off.component_faces_camera(def(&off, "Far")), "{target:?}");
     }
 }

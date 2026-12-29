@@ -528,14 +528,17 @@ below.
 - Components that always face the camera (Hefty): Object Info ▸ Always face
   camera, `ComponentDef::faces_camera` (`document/facing.rs`, feature
   `hefty-faces-camera`). `FacingView::turned` turns a pose about its own
-  vertical axis; `facing_placements` and `facing_sketch_placements` expand an
+  vertical axis, through `Document::facing_pivot`: the definition's origin, or
+  the middle of its footprint when the origin lies away from it (Make
+  Component keeps the model's origin); `facing_placements` and `facing_sketch_placements` expand an
   instance as a view shows it, nested definitions included. The viewport sets
   the view each frame (`Scene::set_facing_view`, `SceneRenderer.updateFacing`)
   and lets the inference scene follow once the camera rests
   (`settle_facing_view`). Tools read `shownPose`; clipboard, cut lists and
   files read the saved pose. Print passes aim it at their page's camera, STL
   and 3MF leave it out when anything else remains, `.skp` carries it as the
-  definition's behavior. Dimensions anchored on such a component, and the
+  definition's behavior, or, when the pivot is not the origin, in the `hew`
+  dictionary alone (`faces_camera`), since SketchUp would swing it about. Dimensions anchored on such a component, and the
   headless API's pictures, use the saved pose.
 - Start figure (Hefty): a new model holds a figure for scale, picked under
   Settings ▸ Editing ▸ New models start with (`app/src/start/startFigure.ts`;

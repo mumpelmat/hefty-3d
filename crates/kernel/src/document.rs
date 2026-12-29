@@ -10023,7 +10023,7 @@ impl Document {
                         continue;
                     }
                     let pose = match view {
-                        Some(v) if self.def_turns(d) => v.turned(&pose),
+                        Some(v) if self.def_turns(d) => v.turned(&pose, self.facing_pivot(d)),
                         _ => pose,
                     };
                     // A definition ON LOAN to an open session has its
@@ -28776,7 +28776,7 @@ impl Document {
                         continue;
                     }
                     let pose = match view {
-                        Some(v) if self.def_turns(d) => v.turned(&pose),
+                        Some(v) if self.def_turns(d) => v.turned(&pose, self.facing_pivot(d)),
                         _ => pose,
                     };
                     if let Some((sketches, frame)) = self.def_rendered_sketches(d) {

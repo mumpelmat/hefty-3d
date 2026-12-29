@@ -69,6 +69,19 @@ test('the figure turns to the viewer, is picked where it is seen, and keeps its 
   expect(component).not.toBe('')
 })
 
+test('a figure drawn away from the origin turns where it stands', async ({ page }) => {
+  await setup(page)
+  await page.evaluate(() => {
+    const h = window.__hew_test!
+    const { component } = h.makeComponent([h.drawBox([6, -4, 0], [7, -3.9, 0], 1.8)])
+    h.setComponentFacesCamera(component, true)
+  })
+  const eye: Vec3 = [14.5, -3.95, 0.9]
+  await page.evaluate((p) => window.__hew_test!.setCamera({ position: p, target: [6.5, -3.95, 0.9] }), eye)
+  for (const y of [-4.35, -3.95, -3.55]) await expect.poll(() => hits(page, eye, [6.5, y, 0.9])).toBe(true)
+  for (const y of [-4.6, -3.3]) expect(await hits(page, eye, [6.5, y, 0.9])).toBe(false)
+})
+
 test('open for editing the figure stands in its saved pose', async ({ page }) => {
   const { instance, component } = await setup(page)
   await page.evaluate((c) => window.__hew_test!.setComponentFacesCamera(c, true), component)

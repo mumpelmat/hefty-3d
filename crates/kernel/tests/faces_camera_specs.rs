@@ -94,6 +94,64 @@ fn the_flag_is_one_undo_step_and_setting_it_again_is_none() {
     assert!(doc.component_faces_camera(c));
 }
 
+/// The middle of what a placement shows on the ground, in the world.
+fn middle(doc: &Document, i: InstanceId, view: &FacingView) -> Point3 {
+    let (o, pose) = doc.facing_placements(i, view)[0];
+    let pts: Vec<Point3> = doc
+        .object(o)
+        .unwrap()
+        .vertices()
+        .values()
+        .map(|v| pose.apply_point(v.position))
+        .collect();
+    let n = pts.len() as f64;
+    let sum = |f: fn(&Point3) -> f64| pts.iter().map(f).sum::<f64>() / n;
+    p(sum(|q| q.x), sum(|q| q.y), 0.0)
+}
+
+/// A component made of something drawn away from the origin of the model
+/// keeps that origin as its own. It turns where it stands all the same.
+#[test]
+fn a_component_drawn_away_from_its_origin_turns_where_it_stands() {
+    let mut doc = Document::new();
+    let o = boxed(&mut doc);
+    doc.transform_object(o, &Transform::translation(v(5.0, -3.0, 0.0)))
+        .unwrap();
+    let (c, i, _) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+    doc.set_component_faces_camera(c, true).unwrap();
+    for eye in [p(5.5, -9.0, 2.0), p(9.0, 0.0, 5.0), p(0.0, 9.0, 3.0)] {
+        let at = middle(&doc, i, &from(eye));
+        assert!((at - p(5.5, -2.9, 0.0)).length() < 1e-9, "{at:?}");
+        let to = v(eye.x - 5.5, eye.y + 2.9, 0.0).normalized().unwrap();
+        assert!(close(front(&doc, i, &from(eye)), to));
+        assert_eq!(
+            doc.instance_view_pose(i, &from(eye)).unwrap(),
+            doc.facing_placements(i, &from(eye))[0].1
+        );
+    }
+    // A placement elsewhere turns about its own middle.
+    doc.transform_instance(i, &Transform::translation(v(-20.0, 4.0, 0.0)))
+        .unwrap();
+    let at = middle(&doc, i, &from(p(1.0, 2.0, 3.0)));
+    assert!((at - p(-14.5, 1.1, 0.0)).length() < 1e-9, "{at:?}");
+}
+
+/// An origin on, in or close beside the footprint was put there on purpose.
+#[test]
+fn an_origin_near_the_footprint_stays_the_point_to_turn_about() {
+    for (dx, dy) in [(0.0, 0.0), (-0.5, -0.1), (0.0, 0.3), (0.4, 0.0)] {
+        let mut doc = Document::new();
+        let o = boxed(&mut doc);
+        doc.transform_object(o, &Transform::translation(v(dx, dy, 0.0)))
+            .unwrap();
+        let (c, i, _) = doc.make_component(&[NodeId::Object(o)]).unwrap();
+        doc.set_component_faces_camera(c, true).unwrap();
+        let pose = doc.facing_placements(i, &from(p(7.0, 5.0, 1.0)))[0].1;
+        let still = pose.apply_point(Point3::ORIGIN) - Point3::ORIGIN;
+        assert!(still.length() < 1e-12, "{dx} {dy}: {still:?}");
+    }
+}
+
 #[test]
 fn the_front_turns_to_the_viewer_and_the_component_stays_upright() {
     let mut doc = Document::new();
@@ -239,7 +297,7 @@ proptest! {
             .then(&Transform::rotation(axis, angle).unwrap())
             .then(&Transform::translation(v(at[0], at[1], at[2])));
         let view = from(p(eye[0], eye[1], eye[2]));
-        let turned = view.turned(&pose);
+        let turned = view.turned(&pose, Point3::ORIGIN);
         let o = Point3::ORIGIN;
         let up = v(0.0, 0.0, 1.0);
         prop_assert!((turned.apply_point(o) - pose.apply_point(o)).length() < 1e-9);
@@ -256,7 +314,7 @@ proptest! {
         prop_assert!(front.cross(toward).dot(up).abs() < 1e-6 * toward.length().max(1.0));
         prop_assert!(front.dot(toward) > 0.0);
         // Turning what already faces the viewer moves nothing.
-        let again = view.turned(&turned);
+        let again = view.turned(&turned, Point3::ORIGIN);
         for (x, y) in again.to_affine().iter().zip(turned.to_affine()) {
             prop_assert!((x - y).abs() < 1e-6);
         }

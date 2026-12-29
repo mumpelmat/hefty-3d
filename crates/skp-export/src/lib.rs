@@ -1939,7 +1939,20 @@ impl<'d> Author<'d> {
             .iter_mut()
             .find(|d| d.map_index == Some(map as usize))
         {
-            d.behavior.always_faces_camera = self.doc.component_faces_camera(def);
+            // SketchUp turns a component about its origin and nothing else. One
+            // that turns about its middle here would swing around a far point
+            // there, so the file has it stand still and says the rest to
+            // Hefty alone. A file's own setting is left as it is.
+            let faces = self.doc.component_faces_camera(def);
+            let about_origin = self.doc.facing_pivot(def) == kernel::Point3::ORIGIN;
+            d.behavior.always_faces_camera =
+                faces && (about_origin || d.behavior.always_faces_camera);
+            if faces && !d.behavior.always_faces_camera {
+                let mut h = HewDict::default();
+                h.set("faces_camera", Value::Bool(true));
+                self.def_dicts
+                    .extend(h.into_dictionary().map(|d| (map, vec![d])));
+            }
         }
         let mut run = RunBuf::default();
         // A lone member solid is written as the definition's own geometry,

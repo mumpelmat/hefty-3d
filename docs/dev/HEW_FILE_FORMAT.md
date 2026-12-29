@@ -1897,7 +1897,9 @@ from winding alone (). A mirrored placement may also exist as a component
   writes one there. A definition may have `faces_camera` `true` (feature
   `hefty-faces-camera`): a reader draws each placement of it, nested ones
   too, turned about the line through the image of the definition's origin
-  along the image of its +Z axis, by the angle that brings the image of its
+  along the image of its +Z axis (through the image of the middle of its
+  footprint, the box of its points in X and Y, when the origin lies more
+  than half the longer side of that box away from it), by the angle that brings the image of its
   −Y axis nearest to the direction toward the viewer. The stored poses are
   what they would be without the key and do not change with the view.
   The placement bound exists because a DAG multiplies: twenty levels of

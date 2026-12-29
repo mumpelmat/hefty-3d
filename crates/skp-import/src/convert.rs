@@ -2402,6 +2402,7 @@ impl Converter {
                 if self.model.definitions[definition]
                     .behavior
                     .always_faces_camera
+                    || def_hew(self, "faces_camera") == Some(Value::Bool(true))
                 {
                     self.facing_defs.push(di);
                 }
