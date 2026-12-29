@@ -13,12 +13,15 @@ use crate::{Category, IndexHeader, IndexItem, LocalItem, SUPPORTED_HEW, SourceIn
 /// broke the contract finds out at the next read.
 ///
 /// `items` are sorted by `path` in UTF-8 byte order, so the output never
-/// depends on the order of the folder walk. Each entry carries the SHA-256
+/// depends on the order of the folder walk; styles go to `styles`. Each entry carries the SHA-256
 /// and length of its file. No thumbnail is named: rendering one is the CLI's
 /// work, and it sets `thumbnail` itself when one exists.
 pub fn build_index(items: &[LocalItem], header: IndexHeader) -> SourceIndex {
     let mut entries: Vec<IndexItem> = items.iter().map(entry).collect();
     entries.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
+    let (styles, items) = entries
+        .into_iter()
+        .partition(|e| e.category == Category::Styles);
     SourceIndex {
         hew: SUPPORTED_HEW,
         name: header.name,
@@ -27,7 +30,8 @@ pub fn build_index(items: &[LocalItem], header: IndexHeader) -> SourceIndex {
         homepage: header.homepage,
         license: header.license,
         license_url: header.license_url,
-        items: entries,
+        items,
+        styles,
         plugins: Vec::new(),
     }
 }

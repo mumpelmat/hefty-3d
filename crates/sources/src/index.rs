@@ -122,8 +122,9 @@ fn parse_category(s: &str) -> Option<Category> {
 }
 
 /// One entry of `items`, validated against the 6.1 field table. `pos` is its
-/// 0-based position, attached to every error.
-fn parse_item(v: &Value, pos: usize) -> Result<IndexItem, IndexError> {
+/// 0-based position, attached to every error. `style` reads an entry of
+/// `styles`, whose category is `Styles`.
+fn parse_item(v: &Value, pos: usize, style: bool) -> Result<IndexItem, IndexError> {
     let at = Some(pos);
     let Value::Object(obj) = v else {
         return Err(invalid("item is not an object", at));
@@ -135,12 +136,19 @@ fn parse_item(v: &Value, pos: usize) -> Result<IndexItem, IndexError> {
     let path = req_str(obj, "path", at)?;
     check_rel_path_with_suffix(&path, ".hew").map_err(|e| invalid(format!("`path`: {e}"), at))?;
     let name = req_name(obj, at)?;
-    let category = parse_category(&req_str(obj, "category", at)?).ok_or_else(|| {
-        invalid(
-            "`category` must be Components, Materials, Models or Profiles",
-            at,
-        )
-    })?;
+    let category = req_str(obj, "category", at)?;
+    let category = if style {
+        (category == "Styles")
+            .then_some(Category::Styles)
+            .ok_or_else(|| invalid("the `category` of a style must be Styles", at))?
+    } else {
+        parse_category(&category).ok_or_else(|| {
+            invalid(
+                "`category` must be Components, Materials, Models or Profiles",
+                at,
+            )
+        })?
+    };
     let sha256 = req_str(obj, "sha256", at)?;
     if !is_sha256_hex(&sha256) {
         return Err(invalid("`sha256` must be 64 lowercase hex characters", at));
@@ -228,7 +236,9 @@ fn parse_plugin(v: &Value) -> Option<PluginEntry> {
 /// keys are ignored. Optional fields of the wrong JSON type are violations;
 /// only `plugins` is lenient (a wrong-shaped entry, or a `plugins` that is
 /// not an array, is dropped). Item positions are 0-based; a duplicate id or
-/// path is reported at the later item.
+/// path is reported at the later item. `styles` follows the rules of `items`,
+/// its positions count on from there, and an id or path is used once across
+/// both.
 pub fn parse_index(bytes: &[u8]) -> Result<SourceIndex, IndexError> {
     let obj = parse_document(bytes)?;
     let name = req_name(&obj, None)?;
@@ -240,21 +250,32 @@ pub fn parse_index(bytes: &[u8]) -> Result<SourceIndex, IndexError> {
     let Some(Value::Array(raw_items)) = obj.get("items") else {
         return Err(invalid("`items` must be an array", None));
     };
-    if raw_items.len() > MAX_ITEMS {
+    let raw_styles: &[Value] = match obj.get("styles") {
+        None | Some(Value::Null) => &[],
+        Some(Value::Array(a)) => a,
+        Some(_) => return Err(invalid("`styles` must be an array", None)),
+    };
+    if raw_items.len() + raw_styles.len() > MAX_ITEMS {
         return Err(invalid(format!("more than {MAX_ITEMS} items"), None));
     }
     let mut ids = BTreeSet::new();
     let mut paths = BTreeSet::new();
     let mut items = Vec::with_capacity(raw_items.len());
-    for (pos, raw) in raw_items.iter().enumerate() {
-        let item = parse_item(raw, pos)?;
+    let mut styles = Vec::with_capacity(raw_styles.len());
+    for (pos, raw) in raw_items.iter().chain(raw_styles).enumerate() {
+        let style = pos >= raw_items.len();
+        let item = parse_item(raw, pos, style)?;
         if !ids.insert(item.id.clone()) {
             return Err(invalid("duplicate `id`", Some(pos)));
         }
         if !paths.insert(item.path.clone()) {
             return Err(invalid("duplicate `path`", Some(pos)));
         }
-        items.push(item);
+        if style {
+            styles.push(item);
+        } else {
+            items.push(item);
+        }
     }
     let plugins = match obj.get("plugins") {
         Some(Value::Array(a)) => a.iter().filter_map(parse_plugin).collect(),
@@ -269,6 +290,7 @@ pub fn parse_index(bytes: &[u8]) -> Result<SourceIndex, IndexError> {
         license,
         license_url,
         items,
+        styles,
         plugins,
     })
 }

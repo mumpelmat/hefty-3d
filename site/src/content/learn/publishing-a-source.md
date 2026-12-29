@@ -41,6 +41,8 @@ State a license. Hew shows it to people before they take an item, and a source w
 
 If a file in the folder is not a Library item, the command names it, stops, and writes nothing. Save that file to the Library or move it out of the folder. An item whose picture can't be drawn is listed without one, with a warning.
 
+Styles are listed apart from the other items, under `styles`, and without a picture. Hefty 1.7.1 and older pass over them and still read the rest of the source.
+
 ## 3. Run it again after every change
 
 `hew.json` records a checksum of each item, and Hew refuses an item that doesn't match its checksum. Whenever you add, change, or remove an item, run `hew-cli library index ./parts` again before you publish.
@@ -111,6 +113,7 @@ Being listed changes nothing about where your items live or how they update. Hew
 ## Limits
 
 - One item can be up to 64 MB, and a source can hold up to 20,000 items. `hew.json` itself can be up to 4 MB, and a thumbnail up to 1 MB.
+- An item records the name of the model it was saved from. **Remove Source Info** in the item's detail pane removes it before you publish.
 - An item's name can be up to 200 characters. It can have up to 32 keywords of up to 64 characters each.
 - Hew checks each item against its checksum, which catches a damaged or half-uploaded file. Items aren't signed, so the check does not prove who published them.
 - People who took an item keep it if you remove it from your source, or take the source down.

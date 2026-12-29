@@ -247,13 +247,6 @@ fn read_item(folder: &Path, rel: &str) -> Result<LocalItem, String> {
              or move it out of this folder"
         ));
     }
-    // An index knows no category for styles, and a Hew that meets one it does
-    // not know refuses the whole source.
-    if meta.category == Some(library::Category::Style) {
-        return Err(format!(
-            "{rel}: it is a style, and a source can't hold styles yet. Move it out of this folder"
-        ));
-    }
     if meta.name.is_none() {
         meta.name = Some(library::display_name(&meta, &summary, rel));
     }
@@ -274,10 +267,8 @@ fn local_meta(m: library::ItemMeta) -> LocalMeta {
             Some(library::Category::Material) => sources::Category::Materials,
             Some(library::Category::Model) => sources::Category::Models,
             Some(library::Category::Profile) => sources::Category::Profiles,
-            // `read_item` lets no style through.
-            Some(library::Category::Component | library::Category::Style) | None => {
-                sources::Category::Components
-            }
+            Some(library::Category::Style) => sources::Category::Styles,
+            Some(library::Category::Component) | None => sources::Category::Components,
         }),
         keywords: m.keywords,
         collection: m.collection,
@@ -373,9 +364,16 @@ fn write_index(
     let items = read_items(folder, &mut warnings)?;
     let mut index = sources::build_index(&items, header);
     let mut thumbnails: Vec<(String, Vec<u8>)> = Vec::new();
-    for (entry, item) in index.items.iter_mut().zip(sorted_by_path(&items)) {
-        if let Some(old) = existing.and_then(|x| x.items.iter().find(|o| o.path == entry.path)) {
+    for entry in index.items.iter_mut().chain(&mut index.styles) {
+        let Some(item) = items.iter().find(|i| i.path == entry.path) else {
+            continue;
+        };
+        if let Some(old) = existing.and_then(|x| x.entries().find(|o| o.path == entry.path)) {
             entry.license = old.license.clone();
+        }
+        // A style has nothing to show by itself: the app draws its picture.
+        if entry.category == sources::Category::Styles {
+            continue;
         }
         match render_thumbnail(&item.bytes) {
             Some(png) => {
@@ -403,8 +401,8 @@ fn write_index(
     if let Err(e) = sources::parse_index(json.as_bytes()) {
         let which = match &e {
             sources::IndexError::Invalid { item: Some(n), .. } => index
-                .items
-                .get(*n)
+                .entries()
+                .nth(*n)
                 .map(|i| format!("{}: ", i.path))
                 .unwrap_or_default(),
             _ => String::new(),
@@ -438,7 +436,7 @@ fn write_index(
     }
     print(format_args!(
         "wrote {INDEX_FILE}: {} item(s), {} thumbnail(s)\n",
-        index.items.len(),
+        index.entries().count(),
         thumbnails.len()
     ));
     Ok(())
@@ -453,12 +451,6 @@ fn refuse_symlink(path: &Path) -> Result<(), String> {
         )),
         _ => Ok(()),
     }
-}
-
-fn sorted_by_path(items: &[LocalItem]) -> Vec<&LocalItem> {
-    let mut v: Vec<&LocalItem> = items.iter().collect();
-    v.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
-    v
 }
 
 /// Removes `<64 hex>.png` files in `thumbnails/` that no item names any
@@ -503,7 +495,7 @@ fn check(folder: &Path, index: &SourceIndex, header: &IndexHeader) -> Result<(),
         }
     }
     let on_disk: BTreeSet<&str> = items.iter().map(|i| i.path.as_str()).collect();
-    for entry in &index.items {
+    for entry in index.entries() {
         if !on_disk.contains(entry.path.as_str()) {
             problems.push(format!(
                 "missing: {} is in {INDEX_FILE} but not on disk",
@@ -512,7 +504,7 @@ fn check(folder: &Path, index: &SourceIndex, header: &IndexHeader) -> Result<(),
         }
     }
     for item in &items {
-        match index.items.iter().find(|e| e.path == item.path) {
+        match index.entries().find(|e| e.path == item.path) {
             None => problems.push(format!("added: {} is not in {INDEX_FILE}", item.path)),
             Some(entry) => {
                 if entry.sha256 != library::sha256_hex(&item.bytes)
@@ -535,7 +527,7 @@ fn check(folder: &Path, index: &SourceIndex, header: &IndexHeader) -> Result<(),
     if problems.is_empty() {
         print(format_args!(
             "{INDEX_FILE} is up to date ({} item(s))\n",
-            index.items.len()
+            index.entries().count()
         ));
         Ok(())
     } else {
@@ -606,6 +598,7 @@ mod tests {
             (Some(library::Category::Material), C::Materials),
             (Some(library::Category::Model), C::Models),
             (Some(library::Category::Profile), C::Profiles),
+            (Some(library::Category::Style), C::Styles),
             (None, C::Components),
         ] {
             let m = library::ItemMeta {

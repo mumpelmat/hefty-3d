@@ -734,7 +734,7 @@ fn read_source(reference: &str, r: &mut Reader, result: &mut Inspection) {
         r.found
             .add(code::LICENSE_FORMAT, format!("the index license {why}"));
     }
-    for item in &index.items {
+    for item in index.entries() {
         if let Some(l) = item.license.as_deref()
             && let Some(why) = license_problem(l, index.license_url.as_deref())
         {
@@ -745,7 +745,7 @@ fn read_source(reference: &str, r: &mut Reader, result: &mut Inspection) {
         }
     }
     let mut ids = BTreeSet::new();
-    for item in &index.items {
+    for item in index.entries() {
         if !ids.insert(item.id.as_str()) {
             r.found.add(
                 code::IDS_UNIQUE,
@@ -754,7 +754,7 @@ fn read_source(reference: &str, r: &mut Reader, result: &mut Inspection) {
         }
     }
 
-    for item in &index.items {
+    for item in index.entries() {
         let Ok(url) = sources::file_url(&source, &item.path, commit.as_deref()) else {
             r.found.add(
                 code::INDEX_INVALID,
@@ -836,13 +836,7 @@ fn check_item(r: &mut Reader, item: &sources::IndexItem, body: &[u8]) {
         return;
     };
     let category = match meta_category {
-        library::Category::Style => {
-            r.found.add(
-                code::ITEM_MISMATCH,
-                format!("{} is a style, which a source can't hold", item.path),
-            );
-            return;
-        }
+        library::Category::Style => Category::Styles,
         library::Category::Material => Category::Materials,
         library::Category::Model => Category::Models,
         library::Category::Profile => Category::Profiles,
@@ -1087,6 +1081,8 @@ fn previous_snapshot(
 }
 
 fn fresh_entry(source: &SourceRef, commit: Option<String>, index: &SourceIndex) -> CatalogSource {
+    // The styles count in the totals only: a reader that knows none refuses
+    // the catalog over a category it does not know.
     let mut categories = BTreeMap::new();
     for item in &index.items {
         *categories
@@ -1103,8 +1099,8 @@ fn fresh_entry(source: &SourceRef, commit: Option<String>, index: &SourceIndex) 
         homepage: index.homepage.clone(),
         license: index.license.clone(),
         license_url: index.license_url.clone(),
-        items: index.items.len() as u64,
-        bytes: index.items.iter().map(|i| i.bytes).sum(),
+        items: index.entries().count() as u64,
+        bytes: index.entries().map(|i| i.bytes).sum(),
         categories,
         stale: false,
         snapshot: snapshot_rel(&source.canonical),

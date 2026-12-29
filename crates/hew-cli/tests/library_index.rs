@@ -535,6 +535,41 @@ fn a_file_with_no_library_id_is_refused_by_name_and_nothing_is_written() {
     assert!(!folder.join("hew.json").exists(), "no hew.json written");
 }
 
+/// The bytes of `item` filed as a style.
+fn as_style(item: &[u8]) -> Vec<u8> {
+    let mut doc = kernel::Document::load(item).unwrap();
+    doc.attr_set(
+        kernel::AttrTarget::Document,
+        "hew.library",
+        "category",
+        kernel::AttrValue::from_json(&serde_json::json!("style")).unwrap(),
+    )
+    .unwrap();
+    doc.save()
+}
+
+#[test]
+fn a_style_is_listed_in_styles_and_not_among_the_items() {
+    let folder = five();
+    std::fs::create_dir_all(folder.join("Styles")).unwrap();
+    std::fs::write(
+        folder.join("Styles/chalk.hew"),
+        as_style(&template().empty_item),
+    )
+    .unwrap();
+    ok(&index(&folder, &["--name", "Test"]));
+    let doc = index_json(&folder);
+    assert_eq!(doc["items"].as_array().unwrap().len(), 5);
+    let styles = doc["styles"].as_array().unwrap();
+    assert_eq!(styles.len(), 1);
+    assert_eq!(styles[0]["path"], "Styles/chalk.hew");
+    assert_eq!(styles[0]["category"], "Styles");
+    ok(&index(&folder, &["--check"]));
+    std::fs::remove_file(folder.join("Styles/chalk.hew")).unwrap();
+    let out = index(&folder, &["--check"]);
+    assert!(!out.status.success() && text(&out).contains("Styles/chalk.hew"));
+}
+
 #[test]
 fn an_item_whose_thumbnail_cannot_render_is_indexed_without_one_and_warned_about() {
     let t = template();

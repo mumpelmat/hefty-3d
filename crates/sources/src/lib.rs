@@ -101,6 +101,10 @@ pub enum Category {
     Materials,
     Models,
     Profiles,
+    /// Listed in `styles`, never in `items`: a reader that knows no styles
+    /// refuses an index over an item category it does not know, and passes
+    /// over a key it does not know.
+    Styles,
 }
 
 /// One entry of `items` (6.1).
@@ -147,7 +151,18 @@ pub struct SourceIndex {
     pub license: Option<String>,
     pub license_url: Option<String>,
     pub items: Vec<IndexItem>,
+    /// The styles, in the shape of `items`, with the category `Styles`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub styles: Vec<IndexItem>,
     pub plugins: Vec<PluginEntry>,
+}
+
+impl SourceIndex {
+    /// Everything the source offers: the items, then the styles. An error's
+    /// item position counts in this order.
+    pub fn entries(&self) -> impl Iterator<Item = &IndexItem> {
+        self.items.iter().chain(&self.styles)
+    }
 }
 
 /// The header fields of an index (6.4), supplied to `build_index`.
