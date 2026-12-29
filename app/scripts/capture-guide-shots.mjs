@@ -14,7 +14,8 @@
  * WebP via cwebp, the same as capture-docs-screenshots.mjs.
  */
 import { chromium } from '@playwright/test'
-import { mkdirSync, rmSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -397,7 +398,6 @@ async function openFile(page, path) {
   await page.waitForFunction(() => window.__hew_test.getObjectCount() > 0, null, { timeout: 15000 })
   await wait(page, 600)
 }
-const DESK = resolve(process.env.HOME, 'Documents/Hew/desk-set.hew')
 const CAFE = resolve(APP_DIR, 'e2e/fixtures/samples/cafe-table.hew')
 
 
@@ -409,12 +409,29 @@ async function loadSample(page, path) {
 }
 
 
+/** The finished organizer as a file of its own: its parts named and grouped. */
+let deskFile = null
+async function desk() {
+  if (deskFile !== null) return deskFile
+  const page = await boot()
+  const { tray, cup, bin, stand } = await organizer(page)
+  const bytes = await h(page, (parts) => {
+    const t = window.__hew_test
+    for (const [id, name] of parts) t.setNodeName('object', id, name)
+    t.setNodeName('group', t.groupNodes(parts.map(([id]) => ({ kind: 'object', id }))), 'Desk organizer')
+    return Array.from(t.save())
+  }, [[tray, 'Tray'], [cup, 'Pen cup'], [bin, 'Bin'], [stand, 'Phone stand']])
+  await page.close()
+  deskFile = resolve(mkdtempSync(resolve(tmpdir(), 'hefty-guide-')), 'desk-set.hew')
+  writeFileSync(deskFile, new Uint8Array(bytes))
+  return deskFile
+}
+
 /** Open desk-set.hew, make the title read "Edited", and pick the whole group with a real click. */
 async function deskSession(page, { expand = true } = {}) {
-  await openFile(page, DESK)
+  await openFile(page, await desk())
   await h(page, () => {
     const t = window.__hew_test
-    for (const id of t.getObjectIds()) if (t.getNodeName('object', id) === 'Pen stand') t.setNodeName('object', id, 'Phone stand')
     const id = t.getObjectIds()[0]
     const parent = t.getNodeParent('object', id)
     if (parent) {
@@ -425,7 +442,9 @@ async function deskSession(page, { expand = true } = {}) {
   })
   await click(page, [0.105, 0.07, 0.075]) // a click on the bin picks the whole group
   if (expand) {
-    await page.mouse.click(1161, 400) // the Outliner disclosure triangle on the group row
+    // The Outliner disclosure triangle, left of the group's name.
+    const row = await page.getByText('Desk organizer', { exact: true }).last().boundingBox()
+    await page.mouse.click(1161, row.y + row.height / 2)
     await wait(page, 300)
   }
   await moveTo(page, { x: 100, y: 800 })
@@ -434,6 +453,11 @@ async function deskSession(page, { expand = true } = {}) {
 scenes['organizer-organized'] = async () => {
   const page = await boot()
   await deskSession(page)
+  await page.getByRole('combobox', { name: 'Add tag' }).fill('Desk/Set')
+  await page.keyboard.press('Enter')
+  await page.getByText(/^scenes$/i).click() // room for the Tags section
+  await page.getByRole('button', { name: 'Tags', exact: true }).click()
+  await moveTo(page, { x: 100, y: 800 })
   await shot(page, 'organizer-organized')
   await page.close()
 }
@@ -444,7 +468,7 @@ scenes['export-dialog'] = async () => {
   await page.getByTestId('menu-bar').getByText('File', { exact: true }).click()
   await page.getByText('Export…', { exact: true }).first().click()
   await wait(page, 500)
-  await page.getByRole('combobox').first().selectOption({ label: 'STL binary (.stl) — Z-up, millimeters, for 3D printing' })
+  await page.getByRole('dialog').getByRole('combobox').first().selectOption({ label: 'STL binary (.stl) — Z-up, millimeters, for 3D printing' })
   await wait(page, 300)
   await park(page, 1439, 150)
   await shot(page, 'export-dialog')
@@ -562,10 +586,9 @@ scenes['selection-path'] = async () => {
 
 
 scenes['print-layout'] = async () => {
-  const page = await boot({ welcome: true })
-  await page.getByRole('dialog', { name: 'Welcome to Hew' }).waitFor()
-  await page.getByText(/Table/).first().click()
-  await wait(page, 1500)
+  const page = await boot()
+  await openFile(page, CAFE)
+  await wait(page, 900)
   await h(page, () => window.__hew_test.setLengthUnit('mm')) // the original session ran in millimeters
   await page.getByTestId('menu-bar').getByText('File', { exact: true }).click()
   await page.getByText('Print…', { exact: true }).first().click()
@@ -589,3 +612,4 @@ for (const n of names) {
   await scenes[n]()
 }
 await browser.close()
+if (deskFile !== null) rmSync(dirname(deskFile), { recursive: true, force: true })

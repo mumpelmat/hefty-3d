@@ -191,7 +191,7 @@ A model with four "Object N" rows is worth tidying.
 
 1. Select each part and, in **Object Info**, type a real **Name** — *Tray*, *Pen cup*, *Bin*, *Phone stand* — pressing `Enter` after each.
 2. Select all four (`⌘A` / `Ctrl+A`) and choose **Object ▸ Group** (`⌘G` / `Ctrl+G`, or `Group` in the contextual dock). Name the group *Desk organizer*. Now the whole set moves, hides, and selects as one, while the parts stay separate inside it.
-3. With the group selected, click **+** next to **Tags** in Object Info and type `Desk/Set`. The **Tags** panel shows the tag tree; tags slice a model into show/hide categories independent of the group structure.
+3. With the group selected, type `Desk/Set` under **Tags** in Object Info and press `Enter`. The **Tags** panel shows the tag tree; tags slice a model into show/hide categories independent of the group structure.
 
 ![The Outliner showing the Desk organizer group expanded into its four named parts, with the Desk / Set tag applied](/docs/organizer-organized.webp)
 

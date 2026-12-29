@@ -18,7 +18,7 @@ order: 8
    Individual letters come out shorter than the Height you type, because a font distributes that measurement across ascenders, descenders, and the space around them. A capital O at 150 mm Height stands about 108 mm tall in Onest, and a different font will land somewhere else. If you need a letter to be an exact size, place it and measure it, then scale.
 5. Click **OK**, then click where you want it. The text places on whatever face you click, or on the ground plane.
 
-![An extruded "HEW" placed on the ground and selected: Object Info and the Outliner both show it as a 3D Text component](/docs/text-3d.webp)
+![An extruded "HEFTY" placed on the ground and selected: Object Info and the Outliner both show it as a 3D Text component](/docs/text-3d.webp)
 
 The result is a single component instance named after the text, so `3D Text "OPEN"` shows up in the Outliner under that name. One `Esc` cancels before placement; one undo removes it after.
 

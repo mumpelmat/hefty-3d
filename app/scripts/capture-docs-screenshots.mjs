@@ -93,7 +93,7 @@ async function shot(page, name, opts = {}) {
 // ---------------------------------------------------------------------------
 {
   const page = await freshPage({ welcome: true })
-  await page.getByRole('dialog', { name: 'Welcome to Hew' }).waitFor()
+  await page.getByRole('dialog', { name: 'Welcome to Hefty' }).waitFor()
   await page.getByRole('combobox', { name: 'Units' }).selectOption('cm')
   await shot(page, 'welcome-screen')
   await page.close()
@@ -236,9 +236,12 @@ async function shot(page, name, opts = {}) {
 
   // Select Slate and drag its opacity down through the real slider, so the
   // opacity screenshot shows genuine UI interaction, not a scripted value.
-  await page.getByTitle('Slate', { exact: true }).click()
+  // The sections above and below give their room to the box Slate is edited in.
+  for (const section of [/^object info$/i, /^outliner$/i, /^scenes$/i]) await page.getByText(section).click()
+  await page.getByRole('button', { name: 'Slate', exact: true }).click()
   await settle(page, 150)
   const slider = page.getByRole('slider', { name: 'Opacity for Slate' })
+  await slider.scrollIntoViewIfNeeded()
   const sliderBox = await slider.boundingBox()
   await page.mouse.move(sliderBox.x + sliderBox.width - 2, sliderBox.y + sliderBox.height / 2)
   await page.mouse.down()
@@ -246,6 +249,7 @@ async function shot(page, name, opts = {}) {
     steps: 10,
   })
   await page.mouse.up()
+  await page.mouse.move(700, 880)
   await shot(page, 'materials-opacity')
   await page.close()
 }
@@ -273,13 +277,12 @@ async function shot(page, name, opts = {}) {
   await nameInput.press('Enter')
   await settle(page, 200)
   // Tag it from Entity Info's add-tag field.
-  await page.getByRole('button', { name: 'Add tag' }).click()
-  const tagInput = page.getByPlaceholder('Structure/Roof')
+  const tagInput = page.getByRole('combobox', { name: 'Add tag' })
   await tagInput.fill('Structure/Base')
   await tagInput.press('Enter')
   await settle(page, 200)
   // Expand the Tags tray section so the derived tag tree is visible.
-  await page.getByRole('button', { name: /tags/i }).click()
+  await page.getByRole('button', { name: 'Tags', exact: true }).click()
   await shot(page, 'organization')
   await page.close()
 }
@@ -608,7 +611,7 @@ async function shot(page, name, opts = {}) {
   })
   await page.locator('button:has-text("3D Text")').first().click()
   await settle(page, 400)
-  await page.locator('textarea').first().fill('HEW')
+  await page.locator('textarea').first().fill('HEFTY')
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await settle(page, 400)
   const pt = await page.evaluate(() => window.__hew_test.worldToScreen([0.1, 0.2, 0]))
