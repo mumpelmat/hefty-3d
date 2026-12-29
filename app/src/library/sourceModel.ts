@@ -23,6 +23,7 @@ const LIB_CATEGORY: Record<IndexCategory, LibraryCategory> = {
   Materials: 'material',
   Models: 'model',
   Profiles: 'profile',
+  Styles: 'style',
 }
 
 /** Prefix of a source row's pseudo file name (never a real file). */
@@ -127,8 +128,9 @@ export interface BarModel {
 
 /** What the bar over the dialog counts (7.5): newer items at sources the user
  * browses, and new and changed items at followed sources. A removed source has
- * no count; an item the user kept is not counted. */
-export function barModel(snapshot: SourcesSnapshot): BarModel {
+ * no count; an item the user kept is not counted. `automatic` is the source
+ * that needs no click (`standardLibrary.ts`). */
+export function barModel(snapshot: SourcesSnapshot, automatic: string | null = null): BarModel {
   const bySource = new Map(snapshot.statuses.map((s) => [s.entry.source, s]))
   let newer = 0
   for (const l of snapshot.locals) {
@@ -139,7 +141,7 @@ export function barModel(snapshot: SourcesSnapshot): BarModel {
   }
   const followed: FollowedLine[] = []
   for (const s of snapshot.statuses) {
-    if (!s.followed || s.removed !== null) continue
+    if (!s.followed || s.removed !== null || s.entry.source === automatic) continue
     const c: NewCounts | undefined = snapshot.counts[s.entry.source]
     if (c === undefined || c.new + c.changed === 0) continue
     followed.push({ source: s.entry.source, name: s.entry.name, fresh: c.new, changed: c.changed })

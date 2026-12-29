@@ -1504,7 +1504,7 @@ below.
   (adds everything once, then offers new and changed items after each
   check). An added item keeps its `hew.library.id`, lands in a collection
   named for the source, and carries a `remote` note (HEW_API.md §8.1)
-- Source updates never apply without a click: a bar in the Library
+- Source updates never apply without a click (the standard library aside): a bar in the Library
   dialog with Update all / Review… / Later, **Update from source** per
   item, and **Unlink**. An update takes the source's file and keeps the
   local collection. An item whose contents were changed locally is never
@@ -1512,6 +1512,21 @@ below.
   changes**, and a kept version is not offered again until the source
   changes it. A source the catalog removed stops adding and updating and
   shows the reason; its items stay
+- The standard library is one source every Library has from the start
+  (`app/src/library/standardLibrary.ts`: the `library` branch of
+  `mumpelmat/hefty-catalog`; `VITE_HEW_STANDARD_LIBRARY` replaces it, and a
+  build that hides the catalog has none). For it alone an update needs no
+  click: `Sources.sync` takes new and changed items in the background, from 4
+  seconds after the start and at most every 6 hours, and never an item changed
+  here, kept, open for editing or deleted, in the app or in the folder (the
+  `sync` record in `.sources.json` names what was there). A failure is silent.
+  **Settings ▸ Folders ▸ Load the standard library** switches it off; Stop
+  following and Remove source on it do the same. A tile names the source of
+  its item
+- Styles stand in an index beside `items`, in their own `styles` array of the
+  same shape: a reader before 1.7.2 refuses an index over a category it does
+  not know, and passes over a key it does not know. The catalog's `categories`
+  count leaves them out for the same reason
 - Source state lives in the Library folder: `.sources.json` (the added
   sources, per-source follow, skip and kept records) and the `.sources/`
   cache (last good listings and source thumbnails), in `crates/library`

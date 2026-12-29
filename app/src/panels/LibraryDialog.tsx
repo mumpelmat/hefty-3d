@@ -46,6 +46,7 @@ import { bundledProfiles, profileShapeOfBytes, profileThumbnailPng } from '../li
 import type { LibraryCategory, LibraryFileEntry, LibraryItem, LibraryItemSummary } from '../library/types'
 import { builtInItem, builtInNames } from '../library/builtInItems'
 import { itemFileName } from '../library/fileNaming'
+import { automaticSource } from '../library/standardLibrary'
 import { styleItemThumbnail } from '../styles/libraryStyles'
 import type { MarkedState } from '../library/libraryUpdates'
 import { measureGridColumns } from './library/gridMeasure'
@@ -961,7 +962,7 @@ export function LibraryDialog({
   })
   const localByFile = useMemo(() => new Map(snapshot.locals.map((l) => [l.file, l])), [snapshot.locals])
   const statusBySource = useMemo(() => new Map(snapshot.statuses.map((s) => [s.entry.source, s])), [snapshot.statuses])
-  const bar = useMemo(() => barModel(snapshot), [snapshot])
+  const bar = useMemo(() => barModel(snapshot, automaticSource()), [snapshot])
   const addedSources = useMemo(() => new Set(snapshot.statuses.map((s) => s.entry.source)), [snapshot.statuses])
   useEffect(() => {
     if (!open) {
@@ -2788,6 +2789,13 @@ const LIBRARY_CSS = `
   overflow: hidden;
   white-space: normal;
   word-break: break-word;
+}
+.hwlib__tile-from {
+  margin-inline-end: 5px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 9.5px;
 }
 .hwlib__tile-sub {
   font-size: 10.5px;

@@ -81,6 +81,14 @@ describe('parseIndex', () => {
     expect(idx.plugins).toEqual([])
   })
 
+  it('returns styles beside the items, and no key without any', () => {
+    const style = { ...item(3), path: 'Styles/chalk.hew', category: 'Styles' }
+    const idx = parseIndex(JSON.stringify({ ...fullIndex(), styles: [style] }))
+    expect(idx.items).toHaveLength(2)
+    expect(idx.styles).toMatchObject([{ path: 'Styles/chalk.hew', category: 'Styles' }])
+    expect('styles' in parseIndex(JSON.stringify(fullIndex()))).toBe(false)
+  })
+
   it('its own answer is a valid index', () => {
     const once = parseIndex(JSON.stringify(fullIndex()))
     expect(parseIndex(JSON.stringify(once))).toEqual(once)

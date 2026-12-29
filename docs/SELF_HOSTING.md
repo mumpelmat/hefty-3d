@@ -799,6 +799,13 @@ Set it to an empty value to hide "Browse the catalog"; users can still
 add a source by its address. The variable is read when the app is
 built, so the release tarball always uses the default.
 
+The standard library, which every Library loads by itself in the
+background, is the source `github:mumpelmat/hefty-catalog@library`.
+`VITE_HEW_STANDARD_LIBRARY` puts another source reference in its place, and
+an empty value leaves it out. A build with an empty `VITE_HEW_CATALOG_URL`
+has none either, unless it names one. Where sources are turned off, nothing
+is loaded.
+
 A catalog of your own is a checkout with the same three list files as
 `hew3d/catalog`, built with `hew-cli catalog build <checkout> --out <dir>`.
 Serve the output over `https` with `Access-Control-Allow-Origin: *`, or

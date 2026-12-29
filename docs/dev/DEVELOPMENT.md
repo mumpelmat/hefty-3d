@@ -1007,7 +1007,9 @@ still has no network. Neither writes a source address to the log. The
 catalog address is `DEFAULT_CATALOG_URL` in
 `app/src/library/catalogUrl.ts`; the build-time variable
 `VITE_HEW_CATALOG_URL` replaces it, and an empty value hides the catalog
-view. `crates/sources` is on the `CRATES` list of
+view. The standard library (`app/src/library/standardLibrary.ts`) has
+`VITE_HEW_STANDARD_LIBRARY` in the same way; the E2E suite starts with its
+setting off, so no spec reaches GitHub. `crates/sources` is on the `CRATES` list of
 `crates/wasm-api/tests/no_wasm_panics.rs`. The `hew-cli` subcommands
 `library index`, `catalog check` and `catalog build` (production, not
 Preview) live in `crates/hew-cli/src/library_index.rs` and `catalog.rs`.

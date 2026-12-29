@@ -8,6 +8,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isTauri } from '../io/fileHost'
+import { setStandardLibrary } from '../settings/standardLibrary'
+import { standardLibraryRef } from './standardLibrary'
 import { failureMessage, removeFailedText, sourcesOffText, type SourceMessage } from './sourceMessages'
 import { sourceHost } from './sourceModel'
 import type { SourcesBinding } from './sourcesDeps'
@@ -385,11 +387,14 @@ export function useSourceActions(deps: ActionDeps): UseSourceActions {
     await startRun('addAll', source, name)
   }
   async function follow(source: string, name: string): Promise<void> {
+    if (source === standardLibraryRef()) setStandardLibrary(true)
     await startRun('follow', source, name)
   }
   async function unfollow(source: string): Promise<void> {
     const { binding } = depsRef.current
     if (binding === undefined) return
+    // The switch in Settings says the same thing.
+    if (source === standardLibraryRef()) setStandardLibrary(false)
     await guarded(async () => {
       const res = await binding.sources.unfollow(source)
       if (isFail(res)) setMessage(messageOf(res, source))
@@ -417,6 +422,7 @@ export function useSourceActions(deps: ActionDeps): UseSourceActions {
       confirm: () => {
         setConfirm(null)
         void guarded(async () => {
+          if (source === standardLibraryRef()) setStandardLibrary(false)
           const res = await binding.sources.removeSource(source)
           if (isFail(res)) setMessage(messageOf(res, source))
           else {

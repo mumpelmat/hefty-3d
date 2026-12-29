@@ -105,6 +105,7 @@ export function useSources(binding: SourcesBinding | undefined, open: boolean, l
       setChecking(true)
       try {
         await binding.sources.autoCheck()
+        await binding.loadStandard?.()
       } catch {
         /* a check that cannot run leaves the cached listings as they are */
       }

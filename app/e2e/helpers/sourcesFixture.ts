@@ -62,7 +62,7 @@ export interface FixtureItem {
 
 const IDS = JSON.parse(readFileSync(join(FIXTURE_DIR, 'ids.json'), 'utf8')) as Record<string, string>
 
-/** Loads fixture item `n` (1-based, up to 16: 1-14 and the extras are components, 15 is a material, 16 a model). Bytes come from the committed file. */
+/** Loads fixture item `n` (1-based, up to 16: 1-14 and the extras are components, 15 is a material, 16 a model, 17 a style). Bytes come from the committed file. */
 export function fixtureItem(n: number): FixtureItem {
   const key = `part-${String(n).padStart(2, '0')}`
   const id = IDS[key]
@@ -104,6 +104,7 @@ export interface SourceIndexJson {
   license?: string | null
   licenseUrl?: string | null
   items: ReturnType<typeof indexEntry>[]
+  styles?: ReturnType<typeof indexEntry>[]
   plugins?: unknown[]
 }
 

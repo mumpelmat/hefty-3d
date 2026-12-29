@@ -119,7 +119,15 @@ To show a model the same way on your own website, see [Showing a model on a web 
 
 A source is a set of Library items that someone has published on the web: on GitHub, GitLab, Codeberg, or any website. You look through a source inside the Library, add the items you want, and Hew tells you when the source has something newer. The Hew project keeps a catalog of sources and stores none of their items. Those stay on the publisher's own site.
 
-The Library sidebar has a **Sources** block under your collections. It lists the sources you have added, then **Browse the catalog** and **Add a source…**. While that list is empty, Hew contacts no other site.
+The Library sidebar has a **Sources** block under your collections. It lists the sources you have added, then **Browse the catalog** and **Add a source…**. The first one is the [standard library](#the-standard-library), which is there from the start. With it switched off and no source added, Hew contacts no other site.
+
+### The standard library
+
+A new Library is not empty. Shortly after the start Hew fetches the standard library, a set of ready-made models, components, materials, and styles, and files the items in your Library in the collection **Hefty**. A small label on each tile names where the item came from. They work like any other item, also without an internet connection.
+
+The standard library keeps itself up to date: about every six hours Hew looks for new and changed items and brings them in without asking. It leaves alone what is yours. An item you changed is never replaced, and an item you deleted does not come back. Without a connection nothing happens, and Hew tries again later.
+
+The files come from GitHub. Hew sends nothing about you or your models; GitHub sees your IP address, as it does for any download. To do without it, turn off **Settings ▸ Folders ▸ Load the standard library**. What is already loaded stays, and the line below the switch says how much that is.
 
 ### Adding a source
 
@@ -143,7 +151,7 @@ Sometimes the item is already in your Library and didn't come from a source, bec
 
 ### Updates from a source
 
-When you open the Library, Hew looks at each source you added, at most once every six hours. **Refresh** in a source looks now. When a source has something newer, a bar appears at the top of the Library: **"3 items have newer versions at their sources."**, or for a source you follow, **"Shop Hardware has 2 new and 1 changed items"**. Its buttons are **Update all**, **Review…**, and **Later**. Nothing in your Library changes until you choose.
+When you open the Library, Hew looks at each source you added, at most once every six hours. **Refresh** in a source looks now. When a source has something newer, a bar appears at the top of the Library: **"3 items have newer versions at their sources."**, or for a source you follow, **"Shop Hardware has 2 new and 1 changed items"**. Its buttons are **Update all**, **Review…**, and **Later**. Nothing in your Library changes until you choose. Only the standard library updates itself.
 
 An update replaces your item with the source's version. It takes the source's name and keywords and keeps the collection you filed it in. Models that already use the part are then offered the new version the usual way, described in [keeping parts up to date](#keeping-parts-up-to-date).
 

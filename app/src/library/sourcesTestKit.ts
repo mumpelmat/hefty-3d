@@ -239,8 +239,7 @@ const INDEX_CAT: Record<LibraryCategory, IndexCategory> = {
   material: 'Materials',
   model: 'Models',
   profile: 'Profiles',
-  // No source holds one; the table is total for the type.
-  style: 'Models',
+  style: 'Styles',
 }
 
 export interface Published {
@@ -322,7 +321,7 @@ export class FakeServer {
       }
       entries.push(entry)
     }
-    const index: SourceIndex = { hew: 1, name: spec.name, license: spec.license ?? null, ...spec.header, items: entries }
+    const index: SourceIndex = { hew: 1, name: spec.name, license: spec.license ?? null, ...spec.header, items: entries.filter((e) => e.category !== 'Styles'), styles: entries.filter((e) => e.category === 'Styles') }
     this.files.set(urls([]).index, enc.encode(JSON.stringify(index)))
     if (ref.kind !== 'web') this.files.set(fakeSourceUrls(ref, []).index, enc.encode(JSON.stringify(index)))
     if (commit !== undefined) {
@@ -422,7 +421,7 @@ export class FakeFetcher implements RemoteFetcher {
 
 // ------------------------------------------------------------- fake store
 
-const ITEM_NAME = /^(?:(?:Components|Materials|Models|Profiles)\/)?[^./][^/]*\.hew$/
+const ITEM_NAME = /^(?:(?:Components|Materials|Models|Profiles|Styles)\/)?[^./][^/]*\.hew$/
 const CACHE_KEY = /^[a-z0-9][a-z0-9_-]{0,95}$/
 
 export class FakeStore {

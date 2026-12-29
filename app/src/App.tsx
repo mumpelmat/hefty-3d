@@ -292,6 +292,7 @@ import { LibraryUpdateBar } from './panels/LibraryUpdateBar'
 import { LibraryUpdateReview } from './panels/LibraryUpdateReview'
 import { useLibraryLinks } from './library/useLibraryLinks'
 import { defaultSourcesBinding } from './library/sourcesDeps'
+import { useStandardLibrary } from './library/useStandardLibrary'
 import {
   canUpdateLibraryFrom,
   needsLibraryConfirm,
@@ -7071,6 +7072,7 @@ export default function App() {
   // panel opens (see useLibraryLinks); Settings ▸ Folders turns the automatic
   // checks and the bar off (a panel or the Save popover still checks).
   const checkLibraryUpdates = useCheckLibraryUpdates()
+  useStandardLibrary()
   // Placement counts are scoped to an open session, so while one is open the
   // last answer from outside it stands.
   const hasLibraryPlacements = Object.keys(libraryPlacements).length > 0

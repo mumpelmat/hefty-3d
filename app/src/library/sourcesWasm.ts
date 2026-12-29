@@ -15,7 +15,7 @@ import {
 } from '../wasm/pkg/wasm_api.js'
 
 export type SourceKind = 'github' | 'gitlab' | 'forgejo' | 'web'
-export type IndexCategory = 'Components' | 'Materials' | 'Models' | 'Profiles'
+export type IndexCategory = 'Components' | 'Materials' | 'Models' | 'Profiles' | 'Styles'
 
 /** One reference in canonical form, as `source_parse_ref` returns it. */
 export interface SourceRef {
@@ -63,6 +63,8 @@ export interface SourceIndex {
   license: string | null
   licenseUrl: string | null
   items: IndexItem[]
+  /** The styles; the key is absent when there are none. */
+  styles?: IndexItem[]
   plugins: PluginEntry[]
 }
 

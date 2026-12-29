@@ -18,6 +18,7 @@ import { readItemSummary, sha256Hex, updateItemMeta } from './itemFiles'
 import { itemFileName } from './fileNaming'
 import { catalogUrlFor, DEFAULT_CATALOG_URL } from './catalogUrl'
 import { buildLibraryItem } from './libraryModel'
+import { automaticSource, loadStandardLibrary } from './standardLibrary'
 import { remoteFetcher, type RemoteFetcher } from './remoteFetcher'
 import {
   commitFromResponse as wasmCommit,
@@ -138,6 +139,8 @@ export interface SourcesBinding {
   available(): boolean
   /** Called when the sources file or the Library changes (any window). */
   subscribe(listener: () => void): () => void
+  /** Brings the standard library up to date when that is due. */
+  loadStandard?(): Promise<void>
 }
 
 /** Real dependencies for `createSources`, each replaceable by a test. */
@@ -175,6 +178,10 @@ export function createDefaultBinding(): SourcesBinding {
   }
   return {
     sources: sources as unknown as Sources,
+    loadStandard: async () => {
+      const ref = automaticSource()
+      if (ref !== null) await loadStandardLibrary(sources as unknown as Sources, ref)
+    },
     available: () => fetcher.available(),
     subscribe(listener) {
       const store = libraryStore()

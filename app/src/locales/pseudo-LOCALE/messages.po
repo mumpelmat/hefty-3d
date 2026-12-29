@@ -178,8 +178,10 @@ msgstr ""
 
 #. placeholder {0}: s.items
 #. placeholder {0}: summary.itemCount
+#. placeholder {0}: use.items
 #: src/panels/library/AddSourceDialog.tsx
 #: src/panels/library/CatalogView.tsx
+#: src/settings/standardLibraryUse.ts
 msgid "{0, plural, one {# item} other {# items}}"
 msgstr ""
 
@@ -7124,6 +7126,14 @@ msgstr ""
 msgid "Hefty default: the look without a style. Always here."
 msgstr ""
 
+#: src/settings/standardLibrary.ts
+msgid "Hefty fetches ready-made models, components, materials and styles from GitHub into your Library and keeps them current while the switch above is on. Items you changed or deleted are left alone. Hefty sends nothing about you or your models; GitHub sees your IP address, as with any download. Turn this off and what is loaded stays."
+msgstr ""
+
+#: src/settings/standardLibrary.ts
+#~ msgid "Hefty fetches ready-made models, components, materials and styles from GitHub into your Library and keeps them current. An item you changed or deleted is left alone. Hefty sends nothing about you or your models; GitHub sees your IP address, as with any download. Turn this off and what is loaded stays. It needs the switch above."
+#~ msgstr ""
+
 #: src/panels/RecoveryDialog.tsx
 msgid "Hefty found an autosaved version of <0>{firstName}</0> from {firstTime} that wasn't saved before the app closed."
 msgstr ""
@@ -8771,8 +8781,16 @@ msgstr ""
 msgid "Load font file…"
 msgstr ""
 
+#: src/settings/standardLibrary.ts
+msgid "Load the standard library"
+msgstr ""
+
 #: src/panels/TextDialog.tsx
 msgid "Loaded this session"
+msgstr ""
+
+#: src/settings/standardLibraryUse.ts
+msgid "Loaded: {items}, {size}."
 msgstr ""
 
 #: src/App.tsx

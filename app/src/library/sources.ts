@@ -54,7 +54,7 @@ export interface SourceRef {
 }
 
 /** The categories exactly as an index spells them (6.1). */
-export type IndexCategory = 'Components' | 'Materials' | 'Models' | 'Profiles'
+export type IndexCategory = 'Components' | 'Materials' | 'Models' | 'Profiles' | 'Styles'
 
 /** One entry of an index (6.1). */
 export interface IndexItem {
@@ -70,7 +70,9 @@ export interface IndexItem {
   license?: string | null
 }
 
-/** A parsed index (6.1, the shape `source_parse_index` returns). */
+/** A parsed index (6.1). `source_parse_index` returns the styles apart, as the
+ * file lists them; `parseIdx` puts them behind the items, and nothing past it
+ * tells the two apart. */
 export interface SourceIndex {
   hew: number
   name: string
@@ -80,6 +82,7 @@ export interface SourceIndex {
   license?: string | null
   licenseUrl?: string | null
   items: IndexItem[]
+  styles?: IndexItem[]
 }
 
 /** The wasm layer's failure shape. `code` for parseIndex is one of
@@ -256,6 +259,25 @@ export interface SourceEntry {
   lastGoodAt?: string | null
   /** The commit the cached index was read at (git kinds). */
   commit?: string | null
+  /** What the last `sync` left behind; absent on a source never synced. */
+  sync?: SyncRecord | null
+}
+
+export interface SyncRecord {
+  /** ISO time the last run ended. */
+  at: string
+  /** The hash of the index it worked through. */
+  index: string
+  /** It ended before its last item: the next one goes on without waiting. */
+  unfinished: boolean
+  /** False when an item failed or was open for editing: the next check tries
+   * it again, though the listing is the same. */
+  settled: boolean
+  /** The ids the Library then held from this source. One that is gone by the
+   * next run was deleted, in the app or in the folder, and stays away. */
+  have: string[]
+  /** Their size, for Settings. */
+  bytes: number
 }
 
 export interface SourceStatus {
@@ -514,6 +536,13 @@ export interface Sources {
   /** Sets `followed`, then runs addAll. */
   follow(source: string, opts?: RunOptions): Promise<RunResult>
   updateAll(source: string): Promise<UpdateAllResult>
+  /** Keeps a source's items current without a click: takes what is new and
+   * what changed, never an item edited here, kept, open for editing or
+   * deleted. Sets `followed`. */
+  sync(source: string, opts?: RunOptions): Promise<RunResult>
+  /** Whether `sync` has anything to go on for: the last one is over 6 hours
+   * old or did not finish, or a check has read another listing since. */
+  syncDue(source: string): Promise<boolean>
   thumbnail(source: string, id: string): Promise<ThumbnailResult>
   /** Runs every due check and, under the same rule, the catalog fetch. */
   autoCheck(): Promise<Off | { checked: string[]; catalogFetched: boolean }>
@@ -558,13 +587,14 @@ const LIB_CATEGORY: Record<IndexCategory, LibraryCategory> = {
   Materials: 'material',
   Models: 'model',
   Profiles: 'profile',
+  Styles: 'style',
 }
-/** A source can hold no styles: a style item is never compared with one. */
-const INDEX_CATEGORY: Record<Exclude<LibraryCategory, 'style'>, IndexCategory> = {
+const INDEX_CATEGORY: Record<LibraryCategory, IndexCategory> = {
   component: 'Components',
   material: 'Materials',
   model: 'Models',
   profile: 'Profiles',
+  style: 'Styles',
 }
 
 const fail = (code: SourceErrorCode, extra: Partial<Failure> = {}): Failure => ({ ok: false, code, ...extra })
@@ -809,7 +839,7 @@ export function createSources(deps: SourcesDeps): Sources {
       const code = r.error.code
       return fail(code === 'index_too_new' || code === 'index_too_large' ? code : 'index_invalid')
     }
-    return { ok: true, index: r }
+    return { ok: true, index: { ...r, items: [...r.items, ...(r.styles ?? [])] } }
   }
 
   /** Resolves the ref to a commit (git kinds). A rate-limited answer falls
@@ -1084,8 +1114,6 @@ export function createSources(deps: SourcesDeps): Sources {
         const note = rec.meta.remote
         if (note === undefined || note.source !== src.source || inIndex.has(rec.meta.id)) continue
         if (rec.meta.category === 'profile' && !profiles) continue
-        // A source holds no styles, so none came from one.
-        if (rec.meta.category === 'style') continue
         rows.push({
           id: rec.meta.id,
           name: rec.meta.name,
@@ -1591,31 +1619,104 @@ export function createSources(deps: SourcesDeps): Sources {
         }
       }
 
-      const summary: RunSummary = { added: 0, failed: 0, retry: [], failures: [], notTried: [], cancelled: false, stopped: null, profilesSkipped }
-      let networkRun = 0
-      for (let i = 0; i < todo.length; i++) {
-        if (summary.stopped !== null || opts.signal?.aborted === true) {
-          summary.notTried = todo.slice(i).map((x) => x.id)
-          break
-        }
-        const id = todo[i].id
-        const r = await takeItem(ctx, id, lib)
-        if (isFailure(r)) {
-          summary.failed++
-          summary.retry.push(id)
-          summary.failures.push({ id, code: r.code })
-          if (r.code === 'network' || r.code === 'timeout' || r.code === 'offline') networkRun++
-          else networkRun = 0
-          if (r.code === 'rate_limited') summary.stopped = 'rate_limited'
-          else if (networkRun >= NETWORK_RUN_LIMIT) summary.stopped = 'network'
-        } else {
-          summary.added++
-          networkRun = 0
-        }
-        opts.onProgress?.({ done: i + 1, total: todo.length, added: summary.added, failed: summary.failed, id })
+      return { ok: true, summary: await takeEach(ctx, todo, lib, opts, profilesSkipped) }
+    })
+    return locked.ran ? locked.value : fail('busy')
+  }
+
+  /** Takes `todo` one after another, inside the source lock. */
+  async function takeEach(ctx: Ctx, todo: IndexItem[], lib: LibIndex, opts: RunOptions, profilesSkipped: number): Promise<RunSummary> {
+    const summary: RunSummary = { added: 0, failed: 0, retry: [], failures: [], notTried: [], cancelled: false, stopped: null, profilesSkipped }
+    let networkRun = 0
+    for (let i = 0; i < todo.length; i++) {
+      if (summary.stopped !== null || opts.signal?.aborted === true) {
+        summary.notTried = todo.slice(i).map((x) => x.id)
+        break
       }
-      summary.cancelled = opts.signal?.aborted === true && summary.notTried.length > 0
-      return { ok: true, summary }
+      const id = todo[i].id
+      const r = await takeItem(ctx, id, lib)
+      if (isFailure(r)) {
+        summary.failed++
+        summary.retry.push(id)
+        summary.failures.push({ id, code: r.code })
+        if (r.code === 'network' || r.code === 'timeout' || r.code === 'offline') networkRun++
+        else networkRun = 0
+        if (r.code === 'rate_limited') summary.stopped = 'rate_limited'
+        else if (networkRun >= NETWORK_RUN_LIMIT) summary.stopped = 'network'
+      } else {
+        summary.added++
+        networkRun = 0
+      }
+      opts.onProgress?.({ done: i + 1, total: todo.length, added: summary.added, failed: summary.failed, id })
+    }
+    summary.cancelled = opts.signal?.aborted === true && summary.notTried.length > 0
+    return summary
+  }
+
+  async function syncDue(source: string): Promise<boolean> {
+    const entry = await getEntry(source)
+    if (entry === undefined || (await removedFor(source)) !== null) return false
+    const last = entry.sync
+    if (last == null || !entry.followed || last.unfinished || isDue(last.at)) return true
+    const cached = await loadIndex(source)
+    return cached !== null && (await items.sha256Hex(cached.bytes)) !== last.index
+  }
+
+  async function sync(source: string, opts: RunOptions = {}): Promise<RunResult> {
+    if (!fetcher.available()) return off()
+    const known = await getEntry(source)
+    if (known === undefined) return fail('unknown_source')
+    const locked = await deps.withSourceLock(source, async (): Promise<RunResult> => {
+      const removed = await removedFor(source)
+      if (removed !== null) return removedFailure(removed)
+      const fresh = await runCheckCore(source)
+      if (isFailure(fresh)) return fresh
+      const refs = wasm.parseSourceRef(source)
+      if ('error' in refs || refs.length === 0) return fail('ref_invalid')
+      const cached = await loadIndex(source)
+      const index = cached === null ? '' : await items.sha256Hex(cached.bytes)
+      const last = fresh.entry.sync ?? null
+      const nothing: RunSummary = { added: 0, failed: 0, retry: [], failures: [], notTried: [], cancelled: false, stopped: null, profilesSkipped: 0 }
+      try {
+        // The same listing, worked through to its end: the Library is not read.
+        if (last !== null && fresh.entry.followed && !last.unfinished && last.settled && last.index === index) {
+          await updateEntry(source, (e) => ({ ...e, sync: { ...last, at: nowIso() } }))
+          return { ok: true, summary: nothing }
+        }
+        const lib = await scanLibrary()
+        // Stopped meanwhile: following must not come back on.
+        if (opts.signal?.aborted === true) return { ok: true, summary: { ...nothing, cancelled: true } }
+        // A file that cannot be read may be one of them: then nothing counts
+        // as deleted.
+        const gone = lib.unreadable.size > 0 ? [] : (last?.have ?? []).filter((id) => !lib.byId.has(id))
+        const entry = await updateEntry(source, (e) => ({ ...e, followed: true, skipped: [...new Set([...e.skipped, ...gone])] }))
+        if (entry === undefined) return fail('unknown_source')
+        const ctx: Ctx = { entry, ref: refs[0], index: fresh.index }
+        const editing = new Set(await store.editingNames())
+        const rows = computeRows(entry, ctx.index, lib, false)
+        const wanted = rows.filter((r) => (r.state === 'not_in_library' && !r.skipped) || (r.state === 'newer' && !r.kept && !r.edited))
+        const waiting = wanted.filter((r) => r.file !== null && editing.has(r.file))
+        const todo = wanted.filter((r) => !waiting.includes(r)).flatMap((r) => (r.entry === null ? [] : [r.entry]))
+        const record = async (unfinished: boolean, settled: boolean): Promise<void> => {
+          const have = ctx.index.items.filter((i) => lib.byId.get(i.id)?.meta.remote?.source === source)
+          const bytes = have.reduce((n, i) => n + i.bytes, 0)
+          await updateEntry(source, (e) => ({ ...e, sync: { at: nowIso(), index, unfinished, settled, have: have.map((i) => i.id), bytes } }))
+        }
+        const space = await deps.storageEstimate()
+        if (space !== null) {
+          const needed = todo.reduce((n, i) => n + i.bytes, 0)
+          const free = Math.max(0, space.quota - space.usage)
+          if (needed > free) {
+            await record(false, false)
+            return fail('not_enough_space', { needed, free })
+          }
+        }
+        const summary = await takeEach(ctx, todo, lib, opts, 0)
+        await record(summary.notTried.length > 0, summary.failed === 0 && waiting.length === 0)
+        return { ok: true, summary }
+      } catch {
+        return fail('write_failed')
+      }
     })
     return locked.ran ? locked.value : fail('busy')
   }
@@ -1880,6 +1981,8 @@ export function createSources(deps: SourcesDeps): Sources {
     addAll: (source, opts = {}) => runAll(source, opts, false),
     follow: (source, opts = {}) => runAll(source, opts, true),
     updateAll,
+    sync,
+    syncDue,
     thumbnail,
     autoCheck,
     listSources,

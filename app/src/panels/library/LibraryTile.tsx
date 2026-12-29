@@ -75,6 +75,7 @@ export function LibraryTile({
   const displayName = item.displayName
   const failure = item.error
   const isMaterial = item.category === 'material'
+  const from = item.meta.remote?.name
   const title = item.error ? t`${displayName} — ${failure}` : item.displayName
 
   return (
@@ -168,6 +169,8 @@ export function LibraryTile({
         {sourceNewer && <span style={{ marginInlineStart: 4 }}><SourceMark /></span>}
       </div>
       <div className="hwlib__tile-sub">
+        {/* Where it came from: the name of its source. */}
+        {subText === undefined && !item.error && from !== undefined && from !== '' && <span className="hwlib__tile-from">{from}</span>}
         {subText !== undefined
           ? subText
           : item.error

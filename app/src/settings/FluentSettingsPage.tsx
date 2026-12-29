@@ -58,6 +58,8 @@ import { languageOptions } from '../i18n/languageOptions'
 import { libraryStore } from '../io/libraryStore'
 import { setCheckLibraryUpdates, useCheckLibraryUpdates } from './libraryUpdates'
 import { CHECK_SOURCES_HELP, CHECK_SOURCES_LABEL, setCheckSources, useCheckSources } from './checkSources'
+import { STANDARD_LIBRARY_HELP, STANDARD_LIBRARY_LABEL, setStandardLibrary, useStandardLibrarySetting } from './standardLibrary'
+import { useStandardLibraryUse } from './standardLibraryUse'
 import { describeIdentity, useServerSettingForm } from './serverForm'
 import { useAutoUpdateSetting } from './autoUpdate'
 import { CLOUD_ORIGIN } from './server'
@@ -251,10 +253,12 @@ function ToggleSwitch({
   checked,
   onChange,
   ariaLabel,
+  disabled = false,
 }: {
   checked: boolean
   onChange: (next: boolean) => void
   ariaLabel: string
+  disabled?: boolean
 }) {
   const { t } = useLingui()
   return (
@@ -264,6 +268,7 @@ function ToggleSwitch({
       </span>
       <button
         role="switch"
+        disabled={disabled}
         aria-checked={checked}
         aria-label={ariaLabel}
         onClick={() => onChange(!checked)}
@@ -468,6 +473,8 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
   const [debug, setDebug] = useState<boolean>(() => getDebugMode())
   const checkLibraryUpdates = useCheckLibraryUpdates()
   const checkSources = useCheckSources()
+  const standard = useStandardLibrarySetting()
+  const standardUse = useStandardLibraryUse()
   const copiesLinked = useViewSetting(getCopiesLinked, subscribeCopiesLinked)
   const drawOnClosed = useViewSetting(getDrawOnClosedSolids, subscribeDrawOnClosedSolids)
   const linkedNotices = useViewSetting(getLinkedCopyNotices, subscribeLinkedCopyNotices)
@@ -718,6 +725,15 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
           >
             <ToggleSwitch checked={checkSources} onChange={setCheckSources} ariaLabel={i18n._(CHECK_SOURCES_LABEL)} />
           </SettingsCard>
+
+          {standardUse.offered && (
+            <SettingsCard
+              title={i18n._(STANDARD_LIBRARY_LABEL)}
+              description={[i18n._(STANDARD_LIBRARY_HELP), standardUse.line].filter((s) => s !== null).join(' ')}
+            >
+              <ToggleSwitch checked={standard && checkSources} disabled={!checkSources} onChange={setStandardLibrary} ariaLabel={i18n._(STANDARD_LIBRARY_LABEL)} />
+            </SettingsCard>
+          )}
 
           <ServerSection />
 

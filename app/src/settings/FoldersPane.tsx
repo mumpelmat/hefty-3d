@@ -31,6 +31,8 @@ import { CHECK_SOURCES_HELP, CHECK_SOURCES_LABEL, setCheckSources, useCheckSourc
 function isBrave(): boolean {
   return typeof (navigator as { brave?: unknown }).brave !== 'undefined'
 }
+import { STANDARD_LIBRARY_HELP, STANDARD_LIBRARY_LABEL, setStandardLibrary, useStandardLibrarySetting } from './standardLibrary'
+import { useStandardLibraryUse } from './standardLibraryUse'
 import { SettingsForm, SettingsRow, SettingsNote } from './SettingsForm'
 
 const rowStyle: CSSProperties = {
@@ -76,6 +78,8 @@ export function FoldersPane() {
   const [webMode, setWebMode] = useState<'browser' | 'folder' | null>(null)
   const checkUpdates = useCheckLibraryUpdates()
   const checkSources = useCheckSources()
+  const standard = useStandardLibrarySetting()
+  const standardUse = useStandardLibraryUse()
 
   useEffect(() => {
     if (!available) return
@@ -177,6 +181,28 @@ export function FoldersPane() {
       <SettingsNote>
         {i18n._(CHECK_SOURCES_HELP)}
       </SettingsNote>
+
+      {standardUse.offered && (
+        <>
+          <SettingsRow label="" alignTop>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontFamily: 'var(--font-family-ui, system-ui, sans-serif)' }}>
+              <input
+                type="checkbox"
+                data-testid="settings-standard-library"
+                checked={standard && checkSources}
+                disabled={!checkSources}
+                onChange={(e) => setStandardLibrary(e.target.checked)}
+                style={{ accentColor: 'var(--accent-base, #5b8cff)', margin: 0 }}
+              />
+              {i18n._(STANDARD_LIBRARY_LABEL)}
+            </label>
+          </SettingsRow>
+          <SettingsNote>
+            {i18n._(STANDARD_LIBRARY_HELP)}
+            {standardUse.line !== null && <> <span data-testid="settings-standard-library-use">{standardUse.line}</span></>}
+          </SettingsNote>
+        </>
+      )}
 
       {/* Web only, on its OWN row — inline it crowded the path out of its
           box (playtest). Always visible so the way back is discoverable;
