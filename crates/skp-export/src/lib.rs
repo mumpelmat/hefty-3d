@@ -1930,6 +1930,14 @@ impl<'d> Author<'d> {
         // Registered before the members are written, so a (malformed)
         // self-placing definition terminates.
         self.def_of.insert(def, map);
+        if let Some(d) = self
+            .model
+            .definitions
+            .iter_mut()
+            .find(|d| d.map_index == Some(map as usize))
+        {
+            d.behavior.always_faces_camera = self.doc.component_faces_camera(def);
+        }
         let mut run = RunBuf::default();
         // A lone member solid is written as the definition's own geometry,
         // as SketchUp draws a component — when nothing of the solid's own

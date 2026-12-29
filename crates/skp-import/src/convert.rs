@@ -465,6 +465,7 @@ impl ConvertJob {
             sites,
             next_key: SYNTHETIC_KEYS,
             sketches: Vec::new(),
+            facing_defs: Vec::new(),
             run_variants: BTreeMap::new(),
             copy_locks: BTreeMap::new(),
             def_frames: Vec::new(),
@@ -973,6 +974,7 @@ impl ConvertJob {
             mats,
             defs,
             sketches,
+            facing_defs,
             provenance,
             ..
         } = cv;
@@ -993,6 +995,7 @@ impl ConvertJob {
                     attrs,
                     annotations,
                     annotation_tags,
+                    facing_defs,
                     native,
                 },
             },
@@ -1201,6 +1204,8 @@ struct Converter {
     next_key: u64,
     /// Sketches a Hew-written file's loose geometry was drawn as.
     sketches: Vec<ImportSketch>,
+    /// The entries of `defs` that always face the camera.
+    facing_defs: Vec<usize>,
     /// Geometry run -> the definition recipes built from it (one per
     /// inherited-material variant).
     run_variants: BTreeMap<usize, Vec<usize>>,
@@ -2388,6 +2393,12 @@ impl Converter {
             });
             let di = self.defs.len() - 1;
             if let Some(Owner::Definition(definition)) = def_owner {
+                if self.model.definitions[definition]
+                    .behavior
+                    .always_faces_camera
+                {
+                    self.facing_defs.push(di);
+                }
                 let name = self.model.definitions[definition].name.clone();
                 let nth = self.model.definitions[..definition]
                     .iter()

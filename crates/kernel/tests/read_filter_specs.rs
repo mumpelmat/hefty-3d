@@ -185,6 +185,7 @@ fn tagged_note_import() -> kernel::ImportScene {
                 text: "tagged".into(),
             }],
             annotation_tags: vec![vec![vec!["Notes".into()]]],
+            facing_defs: Vec::new(),
             native: false,
         },
     }

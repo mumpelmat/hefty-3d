@@ -1050,6 +1050,10 @@ pub fn annotation_hash(doc: &Document, id: AnnotationId) -> u64 {
 pub fn def_hash(doc: &Document, gs: &GroupSketches, def: ComponentId) -> u64 {
     let mut h = Fnv::new();
     h.str(doc.component_name(def).unwrap_or(""));
+    // Only when set: a document read before the flag was, still matches.
+    if doc.component_faces_camera(def) {
+        h.str("faces camera");
+    }
     attrs_hash(doc, EntityRef::Component(def), &mut h);
     let mut members: Vec<u64> = doc
         .def_member_nodes(def)

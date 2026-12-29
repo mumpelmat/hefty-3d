@@ -76,6 +76,12 @@ Saving works normally while you're in the middle of editing a component, autosav
 
 Construction guides (Tape Measure, Protractor) stay ground-truthed to the world even while you're inside a group or component — a guide dropped there won't follow the member around. Use guides at the top level, or on an exploded copy, when you need them for a component's own shape. The Tape Measure's resize gesture is the exception: measure and type a new length while a group or component is open, and it offers to resize just that container instead of the whole model ([Precision, measurement, and guides](/learn/measurement-and-guides/)).
 
+### Components that face you
+
+A flat figure or a tree cut-out only looks right from the front. Select it and check **Always face camera** in **Object Info**, and every copy of that component turns its front to you as you look around. It stays upright: it turns only about its own upright axis, so from above you still see its edge.
+
+You select it, and snap to it, where you see it. Its saved position doesn't change, and looking around is never an undo step. While the component is open for editing, it stands still in its saved position. Print and picture export turn it to the view they show, and SketchUp files carry the setting in both directions. STL and 3MF leave such components out, unless the model holds nothing else.
+
 ### Names and tags
 
 A component keeps the identity of what you made it from. If the object was named "The Box" and tagged `Objects/Boxes`, the new component's **definition name** is "The Box" and the first instance carries the tag. An unnamed selection gets a generated name ("Component 1", "Component 2", …).

@@ -525,6 +525,18 @@ below.
   `flip_nodes`, `flip_copy`, `flip_mixed`, `flip_mixed_copy`; wasm
   `flip_matrix`, `flip_selection`, `flip_mixed_selection` (recorded). No
   shortcut, as in SketchUp
+- Components that always face the camera (Hefty): Object Info ▸ Always face
+  camera, `ComponentDef::faces_camera` (`document/facing.rs`, feature
+  `hefty-faces-camera`). `FacingView::turned` turns a pose about its own
+  vertical axis; `facing_placements` and `facing_sketch_placements` expand an
+  instance as a view shows it, nested definitions included. The viewport sets
+  the view each frame (`Scene::set_facing_view`, `SceneRenderer.updateFacing`)
+  and lets the inference scene follow once the camera rests
+  (`settle_facing_view`). Tools read `shownPose`; clipboard, cut lists and
+  files read the saved pose. Print passes aim it at their page's camera, STL
+  and 3MF leave it out when anything else remains, `.skp` carries it as the
+  definition's behavior. Dimensions anchored on such a component, and the
+  headless API's pictures, use the saved pose.
 - Part Axes (C12): View ▸ Part Axes draws the frame of the selected or edited
   component (an origin mark and red/green/blue arms of constant screen
   length) and, for a selected Object or group with a `hew.part.frame`

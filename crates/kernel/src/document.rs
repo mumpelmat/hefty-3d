@@ -8964,7 +8964,16 @@ impl Document {
             }
         }
 
-        // ── 4d. Attribute dictionaries ────────────────────────────────────
+        // ── 4d. Components that always face the camera ────────────────────
+        for d in extra.facing_defs {
+            if let Some(c) = def_cid.get(d).copied().flatten()
+                && let Some(record) = self.components.get_mut(c)
+            {
+                record.faces_camera = true;
+            }
+        }
+
+        // ── 4e. Attribute dictionaries ────────────────────────────────────
         // Part of the import, like the entities they hang on; an entity the
         // import did not build (a rejected mesh) takes none.
         let mut attrs_set = Vec::new();
