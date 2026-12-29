@@ -14,8 +14,25 @@ import {
   applyAffine3x4,
   applyAffine3x4Linear,
   transformNormalThroughPose,
+  isUnevenPose,
 } from './geoHelpers'
 import type { V3 } from './geoHelpers'
+
+describe('isUnevenPose', () => {
+  const c = Math.cos(0.4)
+  const s = Math.sin(0.4)
+  it.each<[string, boolean, number[]]>([
+    ['unmoved', false, [1, 0, 0, 5, 0, 1, 0, -2, 0, 0, 1, 9]],
+    ['turned and doubled', false, [2 * c, -2 * s, 0, 0, 2 * s, 2 * c, 0, 0, 0, 0, 2, 0]],
+    ['mirrored', false, [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]],
+    ['stretched', true, [1, 0, 0, 0, 0, 1.5, 0, 0, 0, 0, 1, 0]],
+    ['turned, then stretched (sheared)', true, [3 * c, -3 * s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]],
+    ['very small and uneven', true, [0.0053, 0, 0, 0, 0, 0.0053, 0, 0, 0, 0, 0.0058, 0]],
+    ['very small and even', false, [0.0053, 0, 0, 0, 0, 0.0053, 0, 0, 0, 0, 0.0053, 0]],
+  ])('%s: %s', (_name, uneven, pose) => {
+    expect(isUnevenPose(pose)).toBe(uneven)
+  })
+})
 
 describe('rectangleCorners', () => {
   it('returns four corners from two diagonal corners', () => {

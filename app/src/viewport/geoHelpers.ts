@@ -416,6 +416,22 @@ export function pointInPolygonXY(
  */
 export type Affine3x4 = ArrayLike<number>
 
+/** Whether `pose` scales unevenly: its three axes come out of different
+ *  length, or no longer square to each other. A turn, a mirror and an even
+ *  scale do neither. The kernel's `Transform::similarity_scale` with its
+ *  tolerance (`tol::NORMAL_DIRECTION`). */
+export function isUnevenPose(pose: Affine3x4): boolean {
+  const column = (j: number): V3 => [pose[j], pose[4 + j], pose[8 + j]]
+  const [a, b, c] = [column(0), column(1), column(2)]
+  const squares = [dotV3(a, a), dotV3(b, b), dotV3(c, c)]
+  const even = (squares[0] + squares[1] + squares[2]) / 3
+  const slack = 1e-9 * even
+  return (
+    squares.some((s) => Math.abs(s - even) > slack) ||
+    [dotV3(a, b), dotV3(a, c), dotV3(b, c)].some((d) => Math.abs(d) > slack)
+  )
+}
+
 /**
  * Invert a 3x4 row-major affine matrix. Component-edit-parity's app layer
  * uses this to map a WORLD-space click back into a component DEFINITION's

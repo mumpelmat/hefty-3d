@@ -8849,8 +8849,8 @@ msgid "Make these objects solid"
 msgstr "Diese Objekte zu Volumenkörpern machen"
 
 #: src/kernelErrorCopy/blend.ts
-msgid "Make this component unique, or reset its scale, to fillet it."
-msgstr "Machen Sie diese Komponente eindeutig oder setzen Sie ihren Maßstab zurück, um sie abzurunden."
+#~ msgid "Make this component unique, or reset its scale, to fillet it."
+#~ msgstr "Machen Sie diese Komponente eindeutig oder setzen Sie ihren Maßstab zurück, um sie abzurunden."
 
 #: src/health/healthCopy.ts
 msgid "Make this import solid"
@@ -10637,6 +10637,10 @@ msgstr "Die Liste aller nicht geschlossenen Objekte öffnen."
 #: src/palette/registry.ts
 msgid "Open the online user guide in your browser."
 msgstr "Das Online-Benutzerhandbuch im Browser öffnen."
+
+#: src/kernelErrorCopy/blend.ts
+msgid "Open this component for editing, or reset its scale, to fillet it."
+msgstr "Öffnen Sie diese Komponente zum Bearbeiten oder setzen Sie ihren Maßstab zurück, um sie abzurunden."
 
 #: src/App.tsx
 msgid "Open this file?"
@@ -15721,6 +15725,10 @@ msgstr "Diese Komponenteninstanz ist ungleichmäßig skaliert, daher kann „Fol
 msgid "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 msgstr "Diese Komponente ist weiter außen bereits zum Bearbeiten geöffnet. Gehen Sie dorthin zurück (Esc), statt sie erneut zu öffnen – und schließen Sie den Editor vor dem Speichern."
 
+#: src/viewport/Viewport.tsx
+msgid "This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round."
+msgstr "Diese Komponente ist ungleichmäßig skaliert. Kreise, die Sie darin zeichnen oder umformen, werden zu geraden Segmenten. Die übrigen bleiben rund."
+
 #: src/kernelErrors.ts
 msgid "This component is used inside another component's definition. Make that component's instances unique or explode them first, or delete the outer component."
 msgstr "Diese Komponente wird in der Definition einer anderen Komponente verwendet. Machen Sie die Instanzen jener Komponente zuerst eindeutig oder lösen Sie sie auf, oder löschen Sie die äußere Komponente."
@@ -15911,12 +15919,16 @@ msgid "This instance has an unfinished sketch inside it, and its scale isn't eve
 msgstr "Diese Instanz enthält eine unfertige Skizze, und ihr Maßstab ist nicht über alle drei Achsen gleich, daher können die Kreise und Bögen der Skizze nicht exakt übernommen werden. Gleichen Sie zuerst den Maßstab der Instanz an, oder schließen Sie die Skizze ab (extrudieren), bevor Sie auflösen."
 
 #: src/kernelErrors.ts
+msgid "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
+msgstr "Diese Instanz ist so stark verzerrt, dass sich ihre Teile in dieser Größe nicht öffnen lassen. Gleichen Sie zuerst ihren Maßstab an."
+
+#: src/kernelErrors.ts
 msgid "This instance is scaled unevenly across its axes, so a single typed distance can't map onto it without ambiguity. Drag to the exact size instead of typing a length."
 msgstr "Diese Instanz ist entlang ihrer Achsen ungleichmäßig skaliert, daher lässt sich ein einzelner eingegebener Abstand nicht eindeutig darauf übertragen. Ziehen Sie auf die genaue Größe, statt eine Länge einzugeben."
 
 #: src/kernelErrors.ts
-msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
-msgstr "Diese Instanz ist ungleichmäßig skaliert und kann daher nicht direkt bearbeitet werden. Gleichen Sie zuerst ihren Maßstab an."
+#~ msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+#~ msgstr "Diese Instanz ist ungleichmäßig skaliert und kann daher nicht direkt bearbeitet werden. Gleichen Sie zuerst ihren Maßstab an."
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "This instance only — leave empty to show the definition name"
@@ -16048,8 +16060,12 @@ msgid "This needs your answer first."
 msgstr "Hierzu ist zuerst Ihre Antwort nötig."
 
 #: src/kernelErrors.ts
-msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
-msgstr "Diese verschachtelte Komponente kann hier nicht zum Bearbeiten geöffnet werden – ihre Platzierung ist ungleichmäßig skaliert oder liegt in einer Gruppe. Lösen Sie die Instanz auf oder machen Sie sie eindeutig, um ihre Teile zu bearbeiten."
+#~ msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+#~ msgstr "Diese verschachtelte Komponente kann hier nicht zum Bearbeiten geöffnet werden – ihre Platzierung ist ungleichmäßig skaliert oder liegt in einer Gruppe. Lösen Sie die Instanz auf oder machen Sie sie eindeutig, um ihre Teile zu bearbeiten."
+
+#: src/kernelErrors.ts
+msgid "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
+msgstr "Diese verschachtelte Komponente lässt sich hier nicht zum Bearbeiten öffnen. Sie liegt in einer Gruppe oder ist zu stark verzerrt. Lösen Sie die Instanz auf oder machen Sie sie eindeutig, um ihre Teile zu bearbeiten."
 
 #: src/health/healthBatch.ts
 msgid "This object is no longer in the model."

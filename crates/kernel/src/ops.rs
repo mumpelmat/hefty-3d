@@ -1390,8 +1390,8 @@ impl Object {
         Ok(planes)
     }
 
-    /// Bakes a SIMILARITY (rotation, translation, uniform scale — a
-    /// component session's pose) whose forward use was already checked:
+    /// Bakes a component session's pose, whose forward use was already
+    /// checked:
     /// [`Object::apply_transform`] without the reopen-limit ring check, so
     /// a replay that re-enters an accepted state, or the "as if closed"
     /// view a mid-session save serializes, never fails on a face at the
@@ -1399,19 +1399,25 @@ impl Object {
     /// run the full [`Object::check_transform`] first and refuse typed.
     ///
     /// A similarity with a non-singular determinant (at least 1e-12, so a
-    /// scale of at least 1e-4) maps every plane to one with a direction, so
-    /// this cannot fail for one; a reflecting pose turns every face over as
-    /// [`Object::apply_transform`] does. It panics on
-    /// anything else (a caller bug — the pose was validated a similarity
-    /// when the session opened).
+    /// scale of at least 1e-4) maps every plane to one with a direction. An
+    /// uneven pose does so for every state it was checked on, and a replay
+    /// bakes no other. It panics on a map that leaves a plane without a
+    /// direction (a caller bug). A reflecting pose turns every face over as
+    /// [`Object::apply_transform`] does, and an uneven one drops every
+    /// circle and surface claim, leaving the seams soft; the close gives
+    /// them back where they still hold
+    /// ([`Object::restore_session_claims`]).
     pub(crate) fn apply_session_pose(&mut self, pose: &Transform) {
         let planes = self
             .transformed_planes_impl(pose, false)
-            .expect("a non-singular similarity maps every plane");
+            .expect("the session pose was checked to map every plane");
+        let scale = pose.similarity_scale();
+        if scale.is_none() {
+            crate::rederive::soften_before_claim_drop(self);
+        }
         for v in self.vertices.values_mut() {
             v.position = pose.apply_point(v.position);
         }
-        let scale = pose.similarity_scale();
         self.texture_axes = self.texture_axes.moved(pose);
         for (f, plane) in self.faces.values_mut().zip(planes) {
             f.plane = plane;
@@ -1444,6 +1450,156 @@ impl Object {
                 .similarity_scale()
                 .filter(|_| pose.determinant() > 0.0)
                 .is_none()
+    }
+
+    /// Gives back the analytic claims an uneven session pose dropped when it
+    /// was baked in, wherever they still describe the object now that the
+    /// inverse pose has brought it back to definition scale. `pristine` is
+    /// the object as it was before the session. Metadata only: no vertex,
+    /// face or plane changes.
+    ///
+    /// The object may have been moved as a whole since: the claims move
+    /// along. Under that move,
+    /// - an edge takes its circle back when both its ends stand where they
+    ///   stood and lie on it;
+    /// - a face takes its surface back when its boundary stands where it
+    ///   stood, or lies on the surface all the same (the wall of a cylinder
+    ///   pushed taller), and its blend tag when it is still on its plane;
+    /// - the blend records come back when nothing at all changed shape;
+    /// - an edge the bake marked soft to stand in for a claim loses the
+    ///   mark again where the claims alone make it smooth.
+    pub(crate) fn restore_session_claims(&mut self, pristine: &Object) {
+        let claimed = pristine
+            .faces
+            .values()
+            .any(|f| f.surface.is_some() || f.blend.is_some())
+            || pristine
+                .edges
+                .values()
+                .any(|e| e.curve.is_some() || e.polygon.is_some());
+        if !claimed {
+            return;
+        }
+        let near = tol::FEATURE_MIN;
+        let plane_tol = self.planarity_tol;
+        // The one offset every vertex kept from before the session moved by,
+        // or none when they disagree (the part changed shape).
+        let mut shift: Option<Vec3> = None;
+        let mut one_shift = true;
+        for (id, v) in pristine.vertices.iter() {
+            let Some(now) = self.vertices.get(id) else {
+                continue;
+            };
+            let by = now.position - v.position;
+            match shift {
+                None => shift = Some(by),
+                Some(s) if (by - s).length() <= near => {}
+                Some(_) => {
+                    one_shift = false;
+                    break;
+                }
+            }
+        }
+        let shift = shift
+            .filter(|s| one_shift && s.length() > near)
+            .unwrap_or(Vec3::ZERO);
+        let t = Transform::translation(shift);
+        let still = |v: VertexId, at: Point3| {
+            pristine
+                .vertices
+                .get(v)
+                .is_some_and(|p| (at - t.apply_point(p.position)).length() <= near)
+        };
+
+        let mut curves = Vec::new();
+        for (id, e) in self.edges.iter() {
+            let Some(was) = pristine.edges.get(id) else {
+                continue;
+            };
+            if was.curve.is_none() && was.polygon.is_none() {
+                continue;
+            }
+            let h = &self.half_edges[e.half_edge];
+            let ends = [h.origin, self.half_edges[h.next].origin];
+            let holds = |c: crate::sketch::CurveGeom| {
+                ends.iter().all(|&v| {
+                    let at = self.vertices[v].position;
+                    still(v, at) && ((at - c.center).length() - c.radius).abs() <= plane_tol
+                })
+            };
+            let curve = map_curve(was.curve, &t, Some(1.0)).filter(|&c| holds(c));
+            // A side's piece lies between the polygon's corners.
+            let polygon = map_curve(was.polygon, &t, Some(1.0))
+                .filter(|_| ends.iter().all(|&v| still(v, self.vertices[v].position)));
+            if e.curve.is_none() && e.polygon.is_none() && (curve.is_some() || polygon.is_some()) {
+                curves.push((id, curve, polygon));
+            }
+        }
+        for (id, curve, polygon) in curves {
+            let e = &mut self.edges[id];
+            e.curve = curve;
+            e.polygon = polygon;
+        }
+
+        let mut claims = Vec::new();
+        for (id, f) in self.faces.iter() {
+            let Some(was) = pristine.faces.get(id) else {
+                continue;
+            };
+            if was.surface.is_none() && was.blend.is_none() {
+                continue;
+            }
+            let ring: Vec<VertexId> = std::iter::once(f.outer_loop)
+                .chain(f.inner_loops.iter().copied())
+                .flat_map(|l| self.loop_half_edges(l))
+                .map(|h| self.half_edges[h].origin)
+                .collect();
+            let points: Vec<Point3> = ring.iter().map(|&v| self.vertices[v].position).collect();
+            let stands = ring.iter().zip(&points).all(|(&v, &p)| still(v, p));
+            let surface = map_surface(was.surface, &t, Some(1.0)).filter(|s| {
+                crate::surface::validate_face_claim(s, &f.plane, &points, plane_tol)
+                    && (stands || s.holds_on(&points, &f.plane, plane_tol))
+            });
+            let on_its_plane = || {
+                t.apply_plane_keeping_side(&was.plane)
+                    .is_ok_and(|p| points.iter().all(|&q| p.signed_distance(q).abs() <= near))
+            };
+            let blend = was
+                .blend
+                .filter(|_| surface.is_some() == was.surface.is_some() && on_its_plane());
+            claims.push((id, surface, blend));
+        }
+        for (id, surface, blend) in claims {
+            let f = &mut self.faces[id];
+            f.surface = surface;
+            f.blend = blend;
+        }
+
+        let same_shape = !pristine.blend_records.is_empty()
+            && self.vertices.len() == pristine.vertices.len()
+            && self.edges.len() == pristine.edges.len()
+            && self.faces.len() == pristine.faces.len()
+            && self.vertices.iter().all(|(id, v)| still(id, v.position))
+            && self.edges.keys().all(|e| pristine.edges.contains_key(e))
+            && self.faces.keys().all(|f| pristine.faces.contains_key(f));
+        if same_shape {
+            self.blend_records = pristine.blend_records.clone();
+            self.transform_blend_records(&t, Some(1.0));
+        }
+
+        let marked: Vec<EdgeId> = self
+            .edges
+            .iter()
+            .filter(|(id, e)| e.soft && pristine.edges.get(*id).is_some_and(|was| !was.soft))
+            .map(|(id, _)| id)
+            .collect();
+        for id in marked {
+            self.edges[id].soft = false;
+            if self.edge_smoothness(id) == crate::surface::EdgeSmoothness::Hard {
+                self.edges[id].soft = true;
+            }
+        }
+        self.check_invariants();
     }
 
     /// Rewrites every material reference — each face's own and the

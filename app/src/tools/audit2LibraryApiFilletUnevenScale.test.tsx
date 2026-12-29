@@ -113,7 +113,7 @@ describe('an existing blend in an unevenly scaled component', () => {
     hooks.onMeasurement.mockClear()
     tool.onPointerScreenMove(300, 3)
     tool.onPointerMove(null, down(0.3, 0.002))
-    expect(tool.statusHint()).toContain('Make this component unique')
+    expect(tool.statusHint()).toContain('Open this component for editing')
     type('Delete')
     expect(hooks.onToast).not.toHaveBeenCalled()
     expect(hooks.onCommit).toHaveBeenCalledTimes(1)

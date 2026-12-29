@@ -8734,8 +8734,8 @@ msgid "Make these objects solid"
 msgstr "Сделать эти объекты телами"
 
 #: src/kernelErrorCopy/blend.ts
-msgid "Make this component unique, or reset its scale, to fillet it."
-msgstr "Сделайте этот компонент уникальным или сбросьте его масштаб, чтобы скруглить его."
+#~ msgid "Make this component unique, or reset its scale, to fillet it."
+#~ msgstr "Сделайте этот компонент уникальным или сбросьте его масштаб, чтобы скруглить его."
 
 #: src/health/healthCopy.ts
 msgid "Make this import solid"
@@ -10513,6 +10513,10 @@ msgstr "Открыть список всех объектов, не являющ
 #: src/palette/registry.ts
 msgid "Open the online user guide in your browser."
 msgstr "Открыть онлайн-руководство пользователя в браузере."
+
+#: src/kernelErrorCopy/blend.ts
+msgid "Open this component for editing, or reset its scale, to fillet it."
+msgstr ""
 
 #: src/App.tsx
 msgid "Open this file?"
@@ -15557,6 +15561,10 @@ msgstr "Масштаб этого экземпляра компонента не
 msgid "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 msgstr "Этот компонент уже открыт для редактирования на более высоком уровне. Вернитесь к нему (Esc), а не открывайте заново — и закройте редактор перед сохранением."
 
+#: src/viewport/Viewport.tsx
+msgid "This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "This component is used inside another component's definition. Make that component's instances unique or explode them first, or delete the outer component."
 msgstr "Этот компонент используется внутри определения другого компонента. Сначала сделайте экземпляры того компонента уникальными или разъедините их, либо удалите внешний компонент."
@@ -15738,12 +15746,16 @@ msgid "This instance has an unfinished sketch inside it, and its scale isn't eve
 msgstr "В этом экземпляре есть незавершённый эскиз, а его масштаб неравномерен по всем трём осям, поэтому окружности и дуги эскиза нельзя точно зафиксировать. Сначала выровняйте масштаб экземпляра или завершите (выдавите) эскиз перед разборкой."
 
 #: src/kernelErrors.ts
+msgid "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
+msgstr ""
+
+#: src/kernelErrors.ts
 msgid "This instance is scaled unevenly across its axes, so a single typed distance can't map onto it without ambiguity. Drag to the exact size instead of typing a length."
 msgstr "Масштаб этого экземпляра неравномерен по осям, поэтому одно введённое расстояние нельзя однозначно на него перенести. Задайте точный размер перетаскиванием, а не вводом длины."
 
 #: src/kernelErrors.ts
-msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
-msgstr "Масштаб этого экземпляра неравномерен, поэтому его нельзя открыть для прямого редактирования. Сначала выровняйте масштаб."
+#~ msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+#~ msgstr "Масштаб этого экземпляра неравномерен, поэтому его нельзя открыть для прямого редактирования. Сначала выровняйте масштаб."
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "This instance only — leave empty to show the definition name"
@@ -15875,8 +15887,12 @@ msgid "This needs your answer first."
 msgstr "Сначала нужен ваш ответ."
 
 #: src/kernelErrors.ts
-msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
-msgstr "Этот вложенный компонент нельзя открыть для редактирования здесь — его масштаб неравномерен или он находится внутри группы. Разъедините экземпляр или сделайте его уникальным, чтобы редактировать его части."
+#~ msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+#~ msgstr "Этот вложенный компонент нельзя открыть для редактирования здесь — его масштаб неравномерен или он находится внутри группы. Разъедините экземпляр или сделайте его уникальным, чтобы редактировать его части."
+
+#: src/kernelErrors.ts
+msgid "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
+msgstr ""
 
 #: src/health/healthBatch.ts
 msgid "This object is no longer in the model."

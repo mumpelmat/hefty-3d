@@ -24,7 +24,7 @@ export const BLEND_ERRORS: Record<string, MessageDescriptor> = {
   StopOutOfRange: msg`A stop or radius point has to sit on the edge, farther from its end than the radius.`,
   Obstructed: msg`The fillet would cut into other geometry.`,
   SegmentsOutOfRange: msg`Use between 2 and 96 segments.`,
-  NonUniformInstance: msg`Make this component unique, or reset its scale, to fillet it.`,
+  NonUniformInstance: msg`Open this component for editing, or reset its scale, to fillet it.`,
   BlendModified: msg`This fillet has been changed and can't be edited. It's ordinary geometry now.`,
   UnknownBlend: msg`That face isn't part of a fillet.`,
   BlendDegenerate: msg`That fillet didn't produce a valid solid. The model is unchanged.`,

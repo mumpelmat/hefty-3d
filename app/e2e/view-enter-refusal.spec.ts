@@ -64,6 +64,10 @@ async function dblClickWorld(page: Page, ctx: Ctx, x: number, y: number, z: numb
 const dispatch = (page: Page, method: string, params: unknown = {}): Promise<Reply> =>
   page.evaluate(([m, p]) => window.__hew_test!.apiDispatch({ method: m as string, params: p }), [method, params]) as Promise<Reply>
 
+/** A scale so extreme that no part can stand as a solid at it (its narrow
+ *  walls keep no area a face can have): what no session can take. */
+const FLAT = [20, 0.01, 1e-11]
+
 /** `hew.query.context`: the open frames and in-context entries. */
 async function context(page: Page): Promise<{ stack: unknown[]; fallback: unknown[] }> {
   const { stack, fallback } = (await dispatch(page, 'hew.query.context')).result as {
@@ -136,13 +140,13 @@ test('hew.view.enter answers the refusal when the window declines, and the windo
   const assemblyId = rows.find((r) => r.members.instances.length > 0)!.id
   const partId = rows.find((r) => r.members.instances.length === 0)!.id
 
-  // Stretch the assembly on one axis only: no session can take it, and its
+  // Scale the assembly out of all shape: no session can take it, and its
   // definition nests a component, so the window refuses the in-context
   // fallback with a toast.
   const scaled = await dispatch(page, 'hew.entity.scale', {
     ids: [assemblyId],
     anchor: [3.5, 0.5, 0],
-    factors: [1, 2, 1],
+    factors: FLAT,
   })
   expect(scaled.error).toBeUndefined()
 
@@ -211,12 +215,12 @@ test('hew.view.enter through a path undoes the steps it took before the one the 
   await page.waitForTimeout(200)
   expect(await page.evaluate(() => window.__hew_test!.getExplodeSessionInstance())).toBe(a.instance)
   await page.evaluate((c) => window.__hew_test!.placeInstance(c, 3, 3, 0), q.component)
-  // While the placement is a world node of the open session, stretch it on
-  // one axis only: no session can take it afterward.
+  // While the placement is a world node of the open session, scale it out
+  // of all shape: no session can take it afterward.
   const qInA = (await occurrences(page)).find(
     (r) => r.depth === 0 && r.definition_name === 'Component 2' && r.id !== standaloneQ,
   )!.id
-  const scaled = await dispatch(page, 'hew.entity.scale', { ids: [qInA], anchor: [3.5, 3.5, 0], factors: [1, 2, 1] })
+  const scaled = await dispatch(page, 'hew.entity.scale', { ids: [qInA], anchor: [3.5, 3.5, 0], factors: FLAT })
   expect(scaled.error).toBeUndefined()
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)

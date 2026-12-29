@@ -8857,8 +8857,8 @@ msgid "Make these objects solid"
 msgstr "حوّل هذه الكائنات إلى مجسّمات مصمتة"
 
 #: src/kernelErrorCopy/blend.ts
-msgid "Make this component unique, or reset its scale, to fillet it."
-msgstr "اجعل هذا المكوّن فريدًا، أو أعد ضبط مقياسه، لتقويسه."
+#~ msgid "Make this component unique, or reset its scale, to fillet it."
+#~ msgstr "اجعل هذا المكوّن فريدًا، أو أعد ضبط مقياسه، لتقويسه."
 
 #: src/health/healthCopy.ts
 msgid "Make this import solid"
@@ -10660,6 +10660,10 @@ msgstr "فتح قائمة كل كائن ليس مجسّمًا مصمتًا."
 #: src/palette/registry.ts
 msgid "Open the online user guide in your browser."
 msgstr "فتح دليل المستخدم على الإنترنت في متصفحك."
+
+#: src/kernelErrorCopy/blend.ts
+msgid "Open this component for editing, or reset its scale, to fillet it."
+msgstr ""
 
 #: src/App.tsx
 msgid "Open this file?"
@@ -15765,6 +15769,10 @@ msgstr ""
 msgid "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 msgstr "هذا المكوّن مفتوح بالفعل للتعديل في مستوى خارجي. تراجع للخروج إليه (Escape) بدلاً من فتحه مجدداً — وأغلق المحرر قبل الحفظ."
 
+#: src/viewport/Viewport.tsx
+msgid "This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round."
+msgstr ""
+
 #: src/kernelErrors.ts
 msgid "This component is used inside another component's definition. Make that component's instances unique or explode them first, or delete the outer component."
 msgstr "هذا المكوّن مستخدم داخل تعريف مكوّن آخر. اجعل نسخ ذلك المكوّن فريدة أو فككها أولاً، أو احذف المكوّن الخارجي."
@@ -15946,12 +15954,16 @@ msgid "This instance has an unfinished sketch inside it, and its scale isn't eve
 msgstr "تحتوي هذه النسخة على رسم تخطيطي غير مكتمل بداخلها، ومقياسها ليس متساوياً عبر المحاور الثلاثة، لذا لا يمكن تثبيت دوائر وأقواس الرسم بدقة. سوِّ مقياس النسخة أولاً، أو أنهِ (ابثق) الرسم التخطيطي قبل التفكيك."
 
 #: src/kernelErrors.ts
+msgid "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
+msgstr ""
+
+#: src/kernelErrors.ts
 msgid "This instance is scaled unevenly across its axes, so a single typed distance can't map onto it without ambiguity. Drag to the exact size instead of typing a length."
 msgstr "تم تحجيم هذه النسخة بشكل غير متساوٍ عبر محاورها، لذا لا يمكن تعيين مسافة مدخلة واحدة عليها بدون لبس. اسحب إلى الحجم الدقيق بدلاً من كتابة طول."
 
 #: src/kernelErrors.ts
-msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
-msgstr "تم تحجيم هذه النسخة بشكل غير متساوٍ، لذا لا يمكن فتحها للتحرير المباشر. وحّد مقياسها أولاً."
+#~ msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+#~ msgstr "تم تحجيم هذه النسخة بشكل غير متساوٍ، لذا لا يمكن فتحها للتحرير المباشر. وحّد مقياسها أولاً."
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "This instance only — leave empty to show the definition name"
@@ -16091,8 +16103,12 @@ msgstr "يحتاج هذا إلى إجابتك أولاً."
 #~ msgstr "لا يمكن فتح هذا المكوّن المتداخل للتعديل هنا — موضعه معكوس، أو محجم بشكل غير متساوٍ، أو داخل مجموعة. فكك النسخة، أو اجعلها فريدة، لتعديل أجزائها."
 
 #: src/kernelErrors.ts
-msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
-msgstr "لا يمكن فتح هذا المكوّن المتداخل للتحرير هنا — نسخته محجّمة بشكل غير متساوٍ أو داخل مجموعة. فكّك النسخة، أو اجعلها فريدة، لتحرير أجزائها."
+#~ msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+#~ msgstr "لا يمكن فتح هذا المكوّن المتداخل للتحرير هنا — نسخته محجّمة بشكل غير متساوٍ أو داخل مجموعة. فكّك النسخة، أو اجعلها فريدة، لتحرير أجزائها."
+
+#: src/kernelErrors.ts
+msgid "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
+msgstr ""
 
 #: src/health/healthBatch.ts
 msgid "This object is no longer in the model."

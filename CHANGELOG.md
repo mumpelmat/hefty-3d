@@ -26,6 +26,7 @@ files altogether says so under **Changed**.
 - A shape drawn on a solid that isn't open no longer cuts into its face. It lies on the face as a drawing of its own, and Push/Pull makes a new solid of it. To draw on the faces themselves, open the solid with a double-click first. **Settings ▸ Editing ▸ Draw directly on closed solids** brings the old way back.
 - One click with the Select tool outside an open group, component, or solid steps out of it, one level at a time. It used to take a double-click on empty space. A double-click opens what the first click selects, on its edges as well as its faces.
 - Paint colors what a click would select: a whole solid, a whole group, or a component copy, outlined while the pointer is over it. To paint single faces, open the solid with a double-click first.
+- A component that is scaled unevenly opens for editing like any other, with other components inside it. The edit reaches every placement. Round parts stay round unless you reshape them there; a circle drawn in a stretched placement is an oval in the component, and keeps its smooth shading.
 
 ### Fixed in Hefty
 

@@ -425,9 +425,9 @@ describe('a line drawn inside an open component', () => {
   })
 })
 
-/** A two-solid component whose one placement is scaled unevenly (no session
- *  can open: a double-click falls back to editing through the instance), and a
- *  third solid beside it. */
+/** A two-solid component whose one placement is scaled unevenly, edited in
+ *  place through the instance, without a session, and a third solid beside
+ *  it. */
 function unevenComponent(): { m: Mounted; instance: bigint; def: bigint } {
   const m = mount((s) => {
     box(s, -0.7, 0, 0.5)
@@ -443,7 +443,7 @@ function unevenComponent(): { m: Mounted; instance: bigint; def: bigint } {
   })
   const instance = [...m.scene.instance_ids()][0]
   const def = m.scene.instance_def(instance)!
-  act(() => { m.api().runOpenExplodeSessionOrFallback(instance, { kind: 'instance', id: instance }) })
+  act(() => { m.api().enterInContext?.(instance) })
   if (m.state.activeContext.length !== 1 || m.api().sessionStack().length !== 0) {
     throw new Error('expected the in-context fallback')
   }

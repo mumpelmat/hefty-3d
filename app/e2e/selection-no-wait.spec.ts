@@ -80,7 +80,7 @@ async function boxes(page: Page): Promise<{ lone: string; group: string; member:
   return { lone, group: group.id, member }
 }
 
-/** An unevenly scaled component instance, which is entered in context. */
+/** An unevenly scaled component instance, and a box beside it. */
 async function unevenInstance(page: Page): Promise<{ ins: string; obj: string; other: string }> {
   await ready(page)
   await page.evaluate(() => {

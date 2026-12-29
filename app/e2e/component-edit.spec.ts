@@ -50,13 +50,12 @@ import {
  * instance sees it — there is no separate per-instance copy to diverge.
  *
  * A plain double-click on a component instance now opens an explode session
- * by default (feat(viewport): make the explode session a plain double-
- * click) — the OLD default double-click behavior this file was written to
- * exercise. Every journey below now scales instance A non-uniformly first,
- * with a REAL Scale-tool pointer gesture (`scaleInstanceYNonUniform`), so
- * the double-click still falls back to the K1/K2 in-context editing model
- * this file is actually testing (`ExplodeSessionPoseUnsupported`), exactly
- * the way a mirrored or non-uniformly-scaled instance does in production.
+ * by default, on any placement whose parts can stand as solids at its
+ * scale. The K1/K2 in-context editing model this file tests is what the
+ * rest get, so every journey below enters it through the harness
+ * (`enterInContext`). Instance A is scaled non-uniformly first, with a REAL
+ * Scale-tool pointer gesture (`scaleInstanceYNonUniform`), because the
+ * tools here work through the pose and an uneven one is the hard case.
  * The scale is a Y-only stretch anchored at the box's own Y center, so every
  * y=0.5 coordinate already in this file (the box's vertical centerline) is
  * untouched; only the front face (local y=0) moves, to `frontFaceY()`.
@@ -142,29 +141,22 @@ async function clickWorld(page: Page, ctx: Ctx, x: number, y: number, z: number)
   await page.waitForTimeout(120)
 }
 
-/** A real double-click at a world point — the app's "enter this node's
- *  editing context" gesture. A plain double-click on a component instance
- *  now opens an explode session by default (feat(viewport): make the
- *  explode session a plain double-click); it falls back to this file's
- *  K1/K2 in-context editing model only when the instance's pose fails the
- *  kernel's similarity gate (`ExplodeSessionPoseUnsupported` — a
- *  non-uniform scale or a mirror). Every test below reaches K1/K2 by
- *  scaling the instance non-uniformly first, via `scaleInstanceYNonUniform`. */
-
-/** The reworked contract of every double-click in this file: it must land
- *  in the K1/K2 in-context fallback, NEVER an explode session (the
- *  non-uniform scale each test applies first is what forces that). Assert
- *  it explicitly — without this, a broken scale gesture would silently
- *  flip the whole test onto the session path, where most of these
- *  assertions would still pass while testing the wrong model. */
+/** Every journey here must run in the K1/K2 context, NEVER an explode
+ *  session: most of these assertions would pass there too, while testing
+ *  the wrong model. */
 async function expectFallbackNotSession(page: Page): Promise<void> {
   expect(await page.evaluate(() => window.__hew_test!.getExplodeSessionInstance())).toBeNull()
 }
 
-async function dblClickWorld(page: Page, ctx: Ctx, x: number, y: number, z: number): Promise<void> {
-  const p = px(ctx, x, y, z)
-  await page.mouse.move(p.x, p.y)
-  await page.mouse.click(p.x, p.y, { clickCount: 2 })
+/** Edits the instance in place, without a session. */
+async function enterInContext(page: Page, instanceId: string): Promise<void> {
+  await page.evaluate((id) => window.__hew_test!.enterInContext(id), instanceId)
+  await expect.poll(async () =>
+    page.evaluate(() => {
+      const { result } = window.__hew_test!.apiDispatch({ method: 'hew.query.context', params: {} })
+      return (result as { fallback: unknown[] }).fallback.length
+    }),
+  ).toBe(1)
 }
 
 /**
@@ -297,12 +289,8 @@ test('component-edit parity: draw, idle-lock draw, and Follow Me inside a compon
   // the starting state looking for it.
   const hashBeforeContext = await page.evaluate(() => window.__hew_test!.getModelStateHash())
 
-  // ---- 1. Double-click into instance A's own editing context ------------
-  // A point on the box's top face at its Y CENTER (y=0.5) — the one point
-  // the scale above deliberately leaves fixed; instance A's pose is now
-  // non-uniform (ExplodeSessionPoseUnsupported), so this falls back to the
-  // K1/K2 context this test exercises rather than opening a session.
-  await dblClickWorld(page, ctx, 1, 0.5, 1)
+  // ---- 1. Into instance A's own editing context -------------------------
+  await enterInContext(page, setup.instance)
   await expectFallbackNotSession(page)
 
   // ---- 2. Rectangle tool, REAL clicks, on the FRONT member face ---------
@@ -550,7 +538,7 @@ test('component-edit parity: a real on-face circle imprints a component member\'
     setup.component,
   )
 
-  await dblClickWorld(page, ctx, 1, 0.5, 1)
+  await enterInContext(page, setup.instance)
   await expectFallbackNotSession(page)
   await page.keyboard.press('c')
   await clickWorld(page, ctx, 1, 0.5, 1)
@@ -592,7 +580,7 @@ test('component-edit parity: selected members rotate and scale through real tool
   // coordinate below sits at y=0.5, the Y center this scale leaves fixed, so
   // nothing else in this test needs adjusting.
   await scaleInstanceYNonUniform(page, ctx, setup.instance, SCALE_Y)
-  await dblClickWorld(page, ctx, 1, 0.5, 1)
+  await enterInContext(page, setup.instance)
   await expectFallbackNotSession(page)
   await page.keyboard.press('Space')
   await clickWorld(page, ctx, 1, 0.5, 1)
@@ -645,7 +633,7 @@ test('component-edit parity: Shift-selected members boolean through the Object m
   // and the two boxes share that same Y range, so the instance's combined
   // bounding box is still centered on y=0.5 too.
   await scaleInstanceYNonUniform(page, ctx, setup.instance, SCALE_Y)
-  await dblClickWorld(page, ctx, 0.4, 0.5, 1)
+  await enterInContext(page, setup.instance)
   await expectFallbackNotSession(page)
   await page.keyboard.press('Space')
   await clickWorld(page, ctx, 0.4, 0.5, 1)
@@ -681,7 +669,7 @@ test('component-edit parity: definition-sketch inference feeds selection, Rotate
   // else below is positioned relative to the box's front face, so no other
   // coordinate needs adjusting.
   await scaleInstanceYNonUniform(page, ctx, setup.instance, SCALE_Y)
-  await dblClickWorld(page, ctx, 1, 0.5, 1)
+  await enterInContext(page, setup.instance)
   await expectFallbackNotSession(page)
   await page.keyboard.press('r')
   await clickWorld(page, ctx, 3, 0, 0)

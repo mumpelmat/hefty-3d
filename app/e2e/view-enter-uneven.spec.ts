@@ -1,10 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 
 /**
- * `hew.view.enter` on a top-level component instance scaled unevenly whose
- * definition holds one object: no session can take it, so the window enters
- * it in context. The call must leave the window inside it and select the
- * target, whether it is named by `id` or by a path ending in the member.
+ * `hew.view.enter` on a top-level component instance scaled unevenly: it
+ * opens a session like any other, and a path ending in the member goes on
+ * to the member and selects it.
  */
 
 declare global {
@@ -59,15 +58,17 @@ test('hew.view.enter inside a one-command transaction enters and selects', async
 })
 
 for (const form of ['id', 'path'] as const) {
-  test(`hew.view.enter on an unevenly scaled instance by ${form} enters in context and selects`, async ({ page }) => {
+  test(`hew.view.enter on an unevenly scaled instance by ${form} opens it`, async ({ page }) => {
     const { ins, obj } = await setup(page)
     const params = form === 'id' ? { id: ins } : { path: [ins, obj] }
     const r = await dispatch(page, 'hew.view.enter', params)
     const s = await state(page)
     expect(r.error).toBeUndefined()
     const { ctx, sel } = s as { ctx: { stack: unknown[]; fallback: unknown[] }; sel: { entries?: unknown[]; ids?: string[] } }
-    expect(ctx.fallback.length).toBeGreaterThan(0)
-    expect(JSON.stringify(sel)).toContain(form === 'id' ? ins : obj)
+    expect(ctx.stack).toHaveLength(1)
+    // The opened instance is the frame itself; only a member is selected.
+    expect(ctx.fallback).toHaveLength(form === 'id' ? 0 : 1)
+    if (form === 'path') expect(JSON.stringify(sel)).toContain(obj)
   })
 }
 
@@ -97,7 +98,7 @@ test('a one-command transaction around hew.view.enter answers the refusal the wi
   expect((await dispatch(page, 'hew.view.enter', { id: assemblyId })).error).toBeUndefined()
   await page.evaluate((c) => window.__hew_test!.placeInstance(c, 3, 3, 0), part.component)
   expect((await dispatch(page, 'hew.view.exit_all')).error).toBeUndefined()
-  const scaled = await dispatch(page, 'hew.entity.scale', { ids: [assemblyId], anchor: [3.5, 0.5, 0], factors: [1, 2, 1] })
+  const scaled = await dispatch(page, 'hew.entity.scale', { ids: [assemblyId], anchor: [3.5, 0.5, 0], factors: [20, 0.01, 1e-11] })
   expect(scaled.error).toBeUndefined()
 
   const r = await dispatch(page, 'hew.doc.transact', {
@@ -110,12 +111,12 @@ test('a one-command transaction around hew.view.enter answers the refusal the wi
 })
 
 // The reporter's imported component: a very small, unevenly scaled instance.
-test('a very small uneven scale enters in context like any other', async ({ page }) => {
+test('a very small uneven scale opens like any other', async ({ page }) => {
   const { ins, obj } = await setup(page, [0.0053, 0.0053, 0.0058])
   const r = await dispatch(page, 'hew.doc.transact', { commands: [{ method: 'hew.view.enter', params: { path: [ins, obj] } }] })
   const s = (await state(page)) as { ctx: { stack: unknown[]; fallback: unknown[] }; sel: unknown }
   expect(r.error).toBeUndefined()
-  expect(s.ctx.fallback).toHaveLength(2)
+  expect(s.ctx.stack).toHaveLength(1)
   expect(JSON.stringify(s.sel)).toContain(obj)
 })
 

@@ -424,7 +424,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
     msg`This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving.`,
   ExplodeSessionNotOpen: msg`No component is currently open for editing.`,
   ExplodeSessionPoseUnsupported:
-    msg`This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first.`,
+    msg`This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first.`,
   ExplodeSessionScope:
     msg`That isn't available while a group or component is open for editing. Close it first (Escape, or double-click outside), then try again.`,
   ExplodeSessionGroupedInstance:
@@ -438,7 +438,7 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   // asking the kernel, since a pose/grouped-instance refusal on the SAME
   // instance would otherwise fall back to K1 silently.
   NestedComponentInContext:
-    msg`This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts.`,
+    msg`This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts.`,
 
   // App-side refusal (not a kernel code): the window declined an entry
   // `hew.view.enter` had the kernel accept, for a reason it has no name of

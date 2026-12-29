@@ -92,7 +92,7 @@ function box(scene: Scene): bigint {
 }
 
 /** `stretched`: the box is a component whose placement is scaled unevenly,
- *  so entering it takes the in-context fallback instead of a session. */
+ *  edited in place (`enterStretched`) instead of in a session. */
 function mount(options: { stretched?: boolean; material?: boolean } = {}) {
   const scene = new Scene()
   const solid = box(scene)
@@ -132,8 +132,7 @@ function mount(options: { stretched?: boolean; material?: boolean } = {}) {
   const api = () => apiRef.current!
   const enterStretched = () => {
     act(() => {
-      ;(api() as unknown as { runOpenExplodeSessionOrFallback(id: bigint, fallback: NodeRef): void })
-        .runOpenExplodeSessionOrFallback(instance, { kind: 'instance', id: instance })
+      api().enterInContext?.(instance)
     })
     rerender()
     expect(activeContext).toEqual([{ kind: 'instance', id: instance }])

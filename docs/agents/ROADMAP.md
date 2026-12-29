@@ -645,12 +645,13 @@ below.
   folding edits and mid-session creations back into the container; both
   entry paths — viewport drill-down and Outliner double-click — produce
   the same breadcrumb, with every level on it marked as editing. A
-  component session requires the instance's pose to be a similarity
-  (uniform scale; a mirror is allowed); a group-nested placement now opens through
-  its group's session, and a non-uniformly-scaled placement, or one entered
-  directly inside a group, falls back to the previous
-  in-context editing model (the component-edit-parity machinery, still
-  fully supported for those cases). Session open/close are ordinary undo
+  component session opens on any pose the parts can stand at as solids,
+  uneven scale, shear and mirror included; circles rest while an uneven one
+  is open and come back at the close wherever they still hold. A group-nested
+  placement opens through its group's session. A pose too extreme for the
+  parts, or a placement entered directly inside a group, falls back to the
+  previous in-context editing model (the component-edit-parity machinery,
+  still fully supported for those cases). Session open/close are ordinary undo
   steps, and saving — autosave included — works transparently mid-session
 - In-context resize: the Tape Measure's measure-then-type gesture inside
   an open group or component resizes just that container's contents about

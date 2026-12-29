@@ -2678,6 +2678,64 @@ impl Sketch {
         Ok(())
     }
 
+    /// Gives back the circle records an uneven session pose dropped when it
+    /// was baked in, for every chain that still is the circle it was now
+    /// that the inverse pose has brought the sketch back to definition
+    /// scale: the sketch half of
+    /// [`crate::Object::restore_session_claims`]. `pristine` is the sketch
+    /// as it was before the session; a chain moved as a whole takes its
+    /// circle along. Metadata only.
+    pub(crate) fn restore_session_curves(&mut self, pristine: &Sketch) {
+        let near = tol::FEATURE_MIN;
+        let dropped: Vec<(SketchCurveId, CurveAnalytic)> = pristine
+            .curves
+            .iter()
+            .filter_map(|(id, a)| Some((id, (*a)?)))
+            .filter(|&(id, _)| self.curves.get(id) == Some(&None))
+            .collect();
+        for (cid, was) in dropped {
+            let ends: Vec<SketchVertexId> = self
+                .edges
+                .values()
+                .filter(|e| e.curve == Some(cid))
+                .flat_map(|e| [e.from, e.to])
+                .collect();
+            let moved: Vec<Vec3> = ends
+                .iter()
+                .filter_map(|&v| {
+                    Some(self.vertices[v].position - pristine.vertices.get(v)?.position)
+                })
+                .collect();
+            let Some(&first) = moved.first() else {
+                continue;
+            };
+            if moved.iter().any(|m| (*m - first).length() > near) {
+                continue;
+            }
+            let shift = if first.length() > near {
+                first
+            } else {
+                Vec3::ZERO
+            };
+            let geom = CurveGeom {
+                center: was.geom.center + shift,
+                radius: was.geom.radius,
+            };
+            let on_circle = ends.iter().all(|&v| {
+                // A point a crossing line put on a chord lies inside.
+                (self.vertices[v].position - geom.center).length() <= geom.radius + tol::PLANE_DIST
+            });
+            if !on_circle || self.plane.signed_distance(geom.center).abs() > tol::PLANE_DIST {
+                continue;
+            }
+            self.curves[cid] = Some(CurveAnalytic {
+                geom,
+                kind: was.kind,
+            });
+            self.smooth_curves.remove(&cid);
+        }
+    }
+
     /// Reverses every region's outer and hole cycles in place, keeping the
     /// region ids (the winding flip a reflection causes).
     fn reverse_region_cycles(&mut self) {

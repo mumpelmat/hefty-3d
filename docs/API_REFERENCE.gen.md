@@ -874,7 +874,7 @@ Turn a file (hew, skp, glb, gltf, stl, dae), given as bytes or by path, into one
 - `load_failed` — The Library item couldn't be read, so the part wasn't updated. The Library file may be damaged.
 - `unsupported_format`
 - `unsupported_for_definition`
-- `import_too_large`
+- `import_too_large` — This file is too large to add to the open model. Together they need more memory than the 4 GB Hefty can use. Nothing has changed. Open the file on its own, or make it smaller first.
 - `empty_group` — Select at least one object to group.
 - `explode_session_scope` — That isn't available while a group or component is open for editing. Exit it first, then try again.
 - `component_expansion_exceeded` — That would multiply past a million rendered component parts. Reduce how many copies the nested components repeat — explode or thin out a level — and try again.
@@ -4103,7 +4103,7 @@ Open a group/component editing frame (transaction-balanced only).
 - `unknown_entity`
 - `explode_session_open` — This component is already open for editing further out. Exit back to that level instead of entering it again, and exit every level before saving.
 - `explode_session_nested_group` — This group is nested inside another one, so it can't be opened for editing directly. Enter its enclosing group first, then drill down to this one.
-- `explode_session_pose_unsupported` — This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first.
+- `explode_session_pose_unsupported` — This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first.
 - `explode_session_grouped_instance` — This instance sits inside a group, so it opens in the in-context editing mode instead.
 - `unknown_group` — That group is no longer there. The model changed since its id was read. Query the model again and use a current id.
 - `unknown_instance` — That component instance is no longer there. The model changed since its id was read. Query the model again and use a current id.
@@ -16051,7 +16051,7 @@ Chamfer the edges of a solid, or chamfer a 2D corner, as the Fillet tool's Chamf
 - `unsupported_edge` — This edge can't be filleted yet.
 - `obstructed` — The fillet would cut into other geometry.
 - `segments_out_of_range` — Use between 2 and 96 segments.
-- `non_uniform_instance` — Make this component unique, or reset its scale, to fillet it.
+- `non_uniform_instance` — Open this component for editing, or reset its scale, to fillet it.
 - `stop_out_of_range` — A stop or radius point has to sit on the edge, farther from its end than the radius.
 - `corner_not_blendable` — Only a corner where two straight lines meet can be rounded.
 - `corner_is_straight` — Those lines are in a straight line; there is no corner to round.
@@ -16620,7 +16620,7 @@ Round, cove, bullnose or profile the edges of a solid, or round a 2D corner, as 
 - `unsupported_edge` — This edge can't be filleted yet.
 - `obstructed` — The fillet would cut into other geometry.
 - `segments_out_of_range` — Use between 2 and 96 segments.
-- `non_uniform_instance` — Make this component unique, or reset its scale, to fillet it.
+- `non_uniform_instance` — Open this component for editing, or reset its scale, to fillet it.
 - `stop_out_of_range` — A stop or radius point has to sit on the edge, farther from its end than the radius.
 - `corner_not_blendable` — Only a corner where two straight lines meet can be rounded.
 - `corner_is_straight` — Those lines are in a straight line; there is no corner to round.
@@ -20755,7 +20755,7 @@ Converge the user's window onto a node, opening group and component sessions lev
 - `unknown_entity`
 - `unknown_occurrence`
 - `gesture_in_progress`
-- `nested_component_in_context` — This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts.
+- `nested_component_in_context` — This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts.
 - `locked_node` — Locked. Unlock it to change it.
 - `newer_node` — This needs the Hew release named in `detail.since` or later to change. Update Hefty to edit it.
 - `enter_refused` — Hefty couldn't open that for editing.

@@ -8,7 +8,7 @@
 //!   definition-owned sketches into WORLD-owned geometry at the instance's
 //!   pose (SAME `ObjectId`/`SketchId`s — a move, not `explode_instance`'s
 //!   copy), and hides every live instance of that definition; refuses typed
-//!   on a non-similarity pose (mirrors are fine), or a second session.
+//!   on a second session, or a pose that cannot carry the parts.
 //! - the user edits the (now plain world) members with the ordinary tool
 //!   set; `close_explode_session` folds them back — unbaking a touched
 //!   member, restoring an untouched one from its pristine snapshot
@@ -344,7 +344,8 @@ fn drift_measurement_over_100_open_close_cycles() {
 
 // --------------------------------------------------------------- spec 4
 
-/// **Pose gate**: a non-uniformly-scaled pose refuses typed; a mirrored
+/// **Poses**: an unevenly scaled pose opens (its own specs are in
+/// `uneven_session_specs.rs`); a mirrored
 /// pose opens (a reflection is a similarity with a free sign) and a member
 /// edit folds back at the mirror of the edit; a uniform-scaled + rotated pose
 /// opens.
@@ -435,17 +436,18 @@ fn mirrored_session_survives_undo_redo_and_reopen() {
 }
 
 #[test]
-fn pose_gate_refuses_non_similarity_and_opens_mirrors() {
+fn uneven_mirrored_and_even_poses_all_open() {
     let mut doc = Document::new();
     let (_component, instance, member_a, member_b) = two_member_component(&mut doc);
 
-    // Non-uniform scale: refused typed.
+    // Non-uniform scale: opens, and closing it untouched changes nothing.
     doc.transform_instance(instance, &Transform::scale(Vec3::new(1.0, 2.0, 1.0)))
         .expect("compose a non-uniform scale");
-    assert_eq!(
-        doc.open_explode_session(instance).unwrap_err(),
-        DocumentError::ExplodeSessionPoseUnsupported
-    );
+    let before = doc.save();
+    doc.open_explode_session(instance)
+        .expect("an uneven pose opens a session");
+    doc.close_explode_session().expect("close");
+    assert!(doc.save() == before);
     // Undo the non-uniform scale back to identity (its own exact inverse).
     doc.transform_instance(instance, &Transform::scale(Vec3::new(1.0, 0.5, 1.0)))
         .expect("undo the non-uniform scale");

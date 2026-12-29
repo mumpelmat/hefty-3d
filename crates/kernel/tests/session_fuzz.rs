@@ -6,8 +6,9 @@
 //! linked placement, unlink one), and booleans over two nodes (the seed
 //! boxes stand apart, so a Union lands in a new group of pieces, a node the
 //! closes must fold) — interleaved with component and group EDITING SESSIONS
-//! (opened, stacked, closed innermost-first) and undo/redo, over a document
-//! of plain boxes.
+//! (opened, stacked, closed innermost-first, on even, mirrored and unevenly
+//! stretched placements) and undo/redo, over a document of plain boxes and
+//! cylinders.
 //!
 //! `document_fuzz.rs` covers geometry-heavy ops but never opens an editing
 //! session, so a session that closed into an inconsistent tree went
@@ -172,6 +173,17 @@ enum Op {
     },
     OpenGroupSession {
         sel: usize,
+    },
+    /// Stretch and turn a placement (`how` picks the map), so the next
+    /// open bakes an uneven pose, or a sheared one a level further down.
+    StretchPlacement {
+        sel: usize,
+        how: u8,
+    },
+    /// A cylinder drawn as a recorded gesture and pulled up: round walls
+    /// and edges, whose claims an uneven session drops and gives back.
+    AddCylinder {
+        at: u8,
     },
     /// Move a member of a definition in the definition's frame
     /// (`transform_def_members`).
@@ -407,6 +419,8 @@ fn arb_op() -> impl Strategy<Value = Op> {
         1 => (sel(), sel()).prop_map(|(comp, sel)| Op::DuplicateDefMembers { comp, sel }),
         3 => sel().prop_map(|sel| Op::OpenComponentSession { sel }),
         3 => sel().prop_map(|sel| Op::OpenGroupSession { sel }),
+        2 => (sel(), 0u8..3).prop_map(|(sel, how)| Op::StretchPlacement { sel, how }),
+        1 => any::<u8>().prop_map(|at| Op::AddCylinder { at }),
         2 => Just(Op::DeleteSessionMembers),
         2 => sel().prop_map(|sel| Op::WrapLinked { sel }),
         2 => sel().prop_map(|sel| Op::DuplicateLinked { sel }),
@@ -614,6 +628,40 @@ fn add_box(doc: &mut Document, x: f64) -> ObjectId {
     }
     let regions = doc.extrudable_regions(s).expect("sketch is live");
     doc.extrude_region(s, regions[0], 1.0).expect("extrude").0
+}
+
+/// A cylinder of radius 0.5 beside the row of boxes, its circle claimed.
+fn add_cylinder(doc: &mut Document, x: f64) {
+    let ground = Plane::from_polygon(&[
+        Point3::new(0.0, 0.0, 0.0),
+        Point3::new(1.0, 0.0, 0.0),
+        Point3::new(0.0, 1.0, 0.0),
+    ])
+    .expect("ground");
+    let s = doc.add_sketch(ground);
+    if doc.begin_sketch_gesture(s).is_err() {
+        return;
+    }
+    let (center, radius) = (Point3::new(x, -3.0, 0.0), 0.5);
+    let sk = doc.sketch_mut(s).expect("a sketch just made");
+    sk.begin_curve_with(kernel::CurveGeom { center, radius })
+        .expect("circle");
+    let pt = |i: u32| {
+        let a = f64::from(i % 12) / 12.0 * std::f64::consts::TAU;
+        Point3::new(
+            center.x + radius * kernel::trig::cos(a),
+            center.y + radius * kernel::trig::sin(a),
+            0.0,
+        )
+    };
+    for i in 0..12 {
+        sk.add_segment(pt(i), pt(i + 1)).expect("chord");
+    }
+    sk.end_curve();
+    let _ = doc.end_sketch_gesture(s);
+    if let Some(&region) = doc.extrudable_regions(s).unwrap_or_default().first() {
+        let _ = doc.extrude_region(s, region, 1.0);
+    }
 }
 
 /// Every live node, in a stable order, for selectors to index into.
@@ -1068,6 +1116,18 @@ fn apply(doc: &mut Document, op: &Op) -> Result<(), String> {
                 let _ = doc.open_group_session(g);
             }
         }
+        Op::StretchPlacement { sel, how } => {
+            if let Some(i) = pick(&instances, sel) {
+                let turn = Transform::rotation(Vec3::new(1.0, 2.0, 3.0), 0.6).expect("axis");
+                let t = match how {
+                    0 => Transform::scale(Vec3::new(3.0, 1.0, 0.5)),
+                    1 => Transform::scale(Vec3::new(1.0, 1.0, 2.5)).then(&turn),
+                    _ => turn.then(&Transform::scale(Vec3::new(-0.4, 1.0, 1.7))),
+                };
+                let _ = doc.transform_instance(i, &t);
+            }
+        }
+        Op::AddCylinder { at } => add_cylinder(doc, f64::from(at % 8) * 2.0),
         Op::BooleanNodes { a, b, kind } => {
             // Operands must be top-level, and inside a session they must
             // be session geometry: pick from those so the op mostly runs.

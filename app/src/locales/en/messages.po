@@ -8937,8 +8937,8 @@ msgid "Make these objects solid"
 msgstr "Make these objects solid"
 
 #: src/kernelErrorCopy/blend.ts
-msgid "Make this component unique, or reset its scale, to fillet it."
-msgstr "Make this component unique, or reset its scale, to fillet it."
+#~ msgid "Make this component unique, or reset its scale, to fillet it."
+#~ msgstr "Make this component unique, or reset its scale, to fillet it."
 
 #: src/health/healthCopy.ts
 msgid "Make this import solid"
@@ -10745,6 +10745,10 @@ msgstr "Open the list of every object that isn't solid."
 #: src/palette/registry.ts
 msgid "Open the online user guide in your browser."
 msgstr "Open the online user guide in your browser."
+
+#: src/kernelErrorCopy/blend.ts
+msgid "Open this component for editing, or reset its scale, to fillet it."
+msgstr "Open this component for editing, or reset its scale, to fillet it."
 
 #: src/App.tsx
 msgid "Open this file?"
@@ -15929,6 +15933,10 @@ msgstr "This component instance is scaled unevenly, so Follow Me can't stop a sw
 msgid "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 msgstr "This component is already open for editing further out. Step back out to it (Escape) instead of opening it again — and close the editor before saving."
 
+#: src/viewport/Viewport.tsx
+msgid "This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round."
+msgstr "This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round."
+
 #: src/kernelErrors.ts
 msgid "This component is used inside another component's definition. Make that component's instances unique or explode them first, or delete the outer component."
 msgstr "This component is used inside another component's definition. Make that component's instances unique or explode them first, or delete the outer component."
@@ -16119,12 +16127,16 @@ msgid "This instance has an unfinished sketch inside it, and its scale isn't eve
 msgstr "This instance has an unfinished sketch inside it, and its scale isn't even across all three axes, so the sketch's circles and arcs can't be baked exactly. Even out the instance's scale first, or finish (extrude) the sketch before exploding."
 
 #: src/kernelErrors.ts
+msgid "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
+msgstr "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
+
+#: src/kernelErrors.ts
 msgid "This instance is scaled unevenly across its axes, so a single typed distance can't map onto it without ambiguity. Drag to the exact size instead of typing a length."
 msgstr "This instance is scaled unevenly across its axes, so a single typed distance can't map onto it without ambiguity. Drag to the exact size instead of typing a length."
 
 #: src/kernelErrors.ts
-msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
-msgstr "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+#~ msgid "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+#~ msgstr "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
 
 #: src/panels/ObjectInfoPanel.tsx
 msgid "This instance only — leave empty to show the definition name"
@@ -16264,8 +16276,12 @@ msgstr "This needs your answer first."
 #~ msgstr "This nested component can't open for editing here — its placement is mirrored, unevenly scaled, or inside a group. Explode the instance, or make it unique, to edit its parts."
 
 #: src/kernelErrors.ts
-msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
-msgstr "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+#~ msgid "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+#~ msgstr "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+
+#: src/kernelErrors.ts
+msgid "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
+msgstr "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
 
 #: src/health/healthBatch.ts
 msgid "This object is no longer in the model."

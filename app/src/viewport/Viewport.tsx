@@ -174,7 +174,7 @@ import { worldBoundsForSelection } from '../panels/objectBounds'
 import type { Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
 import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, gestureCanUse, parallelSnap, type ReferenceEdge } from '../tools/referenceEdge'
 import { toolHasArmedGesture } from '../tools/types'
-import { facePlaneBasis, rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
+import { facePlaneBasis, isUnevenPose, rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
 import { readAnnotation, commitAnnotationText, initialEditorText, type AnnotationSnapshot } from './annotationEdit'
 import { collectLeafIds, isDraftKind, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
 import { selectModeFor, isModifiedSelectPress } from './selectModifiers'
@@ -737,6 +737,10 @@ export type StandardView = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right
  * can't drift apart.
  */
 const POLE_TILT = 0.001
+
+/** Whether this window has said what an uneven scale does to circles in an
+ *  open component. */
+let unevenSessionExplained = false
 /** The default for an id-list prop left unset: one shared empty list, so
  *  the effects that read it do not run again on every render. */
 const NO_IDS: readonly bigint[] = []
@@ -857,6 +861,10 @@ export interface ViewportApi {
    * (a session or the fallback), else the refusal's name.
    */
   runOpenExplodeSessionOrFallback: (instanceId: bigint, fallback: NodeRef) => EnterOutcome
+  /** Edit `instanceId` in place without a session, the fallback of
+   *  `runOpenExplodeSessionOrFallback`, whatever its placement. For the
+   *  test harness. */
+  enterInContext?: (instanceId: bigint) => void
   /** Close the open explode session, folding edits back into the
    *  definition. A no-op (returns `false`) if none is open. */
   runCloseExplodeSession: () => boolean
@@ -7095,7 +7103,8 @@ export default function Viewport({
     /**
      * The double-click gesture's own open attempt: a plain double-click on a
      * component instance opens an explode session; if the kernel gates it —
-     * `ExplodeSessionPoseUnsupported` (non-uniform scale or shear; a mirror opens a session) or
+     * `ExplodeSessionPoseUnsupported` (an uneven scale too extreme for the
+     * parts to stand as solids; any other uneven scale opens a session) or
      * `ExplodeSessionGroupedInstance` (the entered instance itself is
      * nested in a group, which a session's bake to top-level world objects
      * cannot honor; a grouped SIBLING is fine — siblings stay live,
@@ -7118,6 +7127,7 @@ export default function Viewport({
      */
     function openExplodeSessionOrFallback(instanceId: bigint, fallback: NodeRef): EnterOutcome {
       const componentId = wasmScene.instance_def(instanceId)
+      const pose = wasmScene.instance_pose(instanceId)
       try {
         rememberLinkedSessionLabel(instanceId)
         wasmScene.open_explode_session(instanceId)
@@ -7143,7 +7153,19 @@ export default function Viewport({
       handleSceneRefresh()
       refreshSessionScope()
       sceneRenderer.refreshAllSketches()
+      // A circle at this scale is an ellipse in the component. Said once.
+      if (!unevenSessionExplained && pose !== undefined && isUnevenPose(pose)) {
+        unevenSessionExplained = true
+        handleToast(t`This component is scaled unevenly. Circles you draw or reshape in it become straight segments. The others stay round.`)
+      }
       return { ok: true }
+    }
+
+    /** Edits `instanceId` in place, through its pose, without opening a
+     *  session: the entry a person gets only where no session can open. For
+     *  the test harness, which has no such placement to click. */
+    function enterInContext(instanceId: bigint): void {
+      onEnterContextRef.current?.({ kind: 'instance', id: instanceId })
     }
 
     function runCloseExplodeSession(): boolean {
@@ -9411,7 +9433,7 @@ export default function Viewport({
         toolController.setTool(tool)
       }
 
-      apiRefRef.current.current = { refreshSelectionColors: () => { sceneRenderer.refreshSelectionColors(); scheduleRender() }, runBoolean, operandTriangles, runGroup, runUngroup, runReparent, runDelete, runMakeComponent, runPlaceInstance, runExplodeInstance, runMakeUnique, runFlipAlong, runOpenExplodeSession, runOpenExplodeSessionOrFallback: openExplodeSessionOrFallback, runCloseExplodeSession, explodeSessionInstance: () => explodeSessionInstanceRef.current, runOpenGroupSession, runCloseGroupSession, runCloseInnermostSession, sessionStack: () => [...sessionStackRef.current], sessionMembers: () => (sessionDirectMembersRef.current === null ? null : [...sessionDirectMembersRef.current]), hasArmedGesture: () => toolHasArmedGesture(toolController.activeTool), settleForContextChange: () => toolController.activeTool.settleForContextChange?.() ?? false, confirmPendingRescale, cancelPendingRescale, notifyLoaded, refreshScene, refreshSketches, refreshSessionScope, syncMaterialOpacity, isCapturingInput, documentChanged: () => { toolController.activeTool.onDocumentChanged?.() }, runUndo, runRedo, zoomExtents, zoomToWorldBounds, setHealthOverlay, setStandardView, setViewDirection, orbitDrag, endOrbitDrag, subscribeCameraOrientation, setCamera, captureFrame, renderPrintPages, imageRenderLimits: () => {
+      apiRefRef.current.current = { refreshSelectionColors: () => { sceneRenderer.refreshSelectionColors(); scheduleRender() }, runBoolean, operandTriangles, runGroup, runUngroup, runReparent, runDelete, runMakeComponent, runPlaceInstance, runExplodeInstance, runMakeUnique, runFlipAlong, runOpenExplodeSession, enterInContext, runOpenExplodeSessionOrFallback: openExplodeSessionOrFallback, runCloseExplodeSession, explodeSessionInstance: () => explodeSessionInstanceRef.current, runOpenGroupSession, runCloseGroupSession, runCloseInnermostSession, sessionStack: () => [...sessionStackRef.current], sessionMembers: () => (sessionDirectMembersRef.current === null ? null : [...sessionDirectMembersRef.current]), hasArmedGesture: () => toolHasArmedGesture(toolController.activeTool), settleForContextChange: () => toolController.activeTool.settleForContextChange?.() ?? false, confirmPendingRescale, cancelPendingRescale, notifyLoaded, refreshScene, refreshSketches, refreshSessionScope, syncMaterialOpacity, isCapturingInput, documentChanged: () => { toolController.activeTool.onDocumentChanged?.() }, runUndo, runRedo, zoomExtents, zoomToWorldBounds, setHealthOverlay, setStandardView, setViewDirection, orbitDrag, endOrbitDrag, subscribeCameraOrientation, setCamera, captureFrame, renderPrintPages, imageRenderLimits: () => {
         const gl = renderer.getContext()
         const maxSide = (gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number) || 4096
         return { viewport: { width: el.clientWidth, height: el.clientHeight }, maxSide }
@@ -12991,9 +13013,8 @@ export default function Viewport({
           } else if (selectable.kind === 'instance') {
             // A component instance opens an explode session — silently
             // falling back to the ordinary "enter this instance's edit
-            // context" gesture (K1/K2) when the instance's pose can't
-            // support one (non-uniform scale), or a sibling
-            // placement sits inside a group. Works with a group session
+            // context" gesture (K1/K2) when the instance's scale is too
+            // extreme for one, or it sits inside a group. Works with a group session
             // already open beneath it now too — only ANOTHER component
             // frame already open (always innermost) refuses.
             openExplodeSessionOrFallback(selectable.id, selectable)

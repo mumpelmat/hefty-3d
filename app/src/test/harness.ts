@@ -1066,6 +1066,13 @@ export interface HewTestHarness {
   getExplodeSessionInstance(): string | null
 
   /**
+   * Edits a component instance in place, without a session (the K1/K2
+   * context). A person reaches it only through a placement no session can
+   * open, which a spec has no simple way to build.
+   */
+  enterInContext(instance: string): void
+
+  /**
    * Every live world instance rendering a definition on loan to an open
    * component session — the entered instance's live sibling placements
    * (ARCHITECTURE.md 2.11) — as decimal handle strings; empty with no
@@ -3046,6 +3053,8 @@ export function installTestHarness(deps: HarnessDeps): () => void {
 
     getInstancesOf: (component) =>
       query((s) => Array.from(s.instances_of(BigInt(component))).map(String)),
+
+    enterInContext: (instance) => deps.getViewportApi()?.enterInContext?.(BigInt(instance)),
 
     getExplodeSessionInstance: () =>
       query((s) => {

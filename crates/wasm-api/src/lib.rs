@@ -34351,8 +34351,8 @@ mod tests {
         assert_eq!(edge_sketch(&scene), Some(box_line), "top level");
     }
 
-    /// The legacy in-context edit of a non-uniformly scaled placement (no
-    /// explode session for that pose): the scope is that one instance. Shaded
+    /// The in-context edit of a placement, without an explode session: the
+    /// scope is that one instance. Shaded
     /// and X-ray reach its face through the box in front and pass over a
     /// sibling copy; the member's object id alone names no placement.
     #[test]
@@ -34370,7 +34370,6 @@ mod tests {
                 &[1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.5, 0.0, 0.0, 0.5, 0.0],
             )
             .unwrap();
-        assert!(scene.open_explode_session(squashed).is_err(), "pose gate");
         let enclosing = scene_box(&mut scene, 0.0, -2.0, 4.0, 0.0, 2.0);
         let sibling = scene
             .place_instance(

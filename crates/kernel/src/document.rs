@@ -624,8 +624,8 @@ struct ExplodeSession {
     /// The definition whose members are on loan to the world tree.
     component: ComponentId,
     /// Definition-local → world, captured at open (`instance`'s pose at that
-    /// moment). Guaranteed a similarity (the pose
-    /// gate; a mirror is allowed) — see [`Document::open_explode_session`].
+    /// moment). Any invertible pose every part was checked to carry, uneven
+    /// ones included — see [`Document::open_explode_session`].
     pose: Transform,
     pose_inv: Transform,
     /// Live members at open time, in `ComponentDef.members` order.
@@ -2990,8 +2990,14 @@ enum DocAction {
         /// Each object, as it stood in the session, whose blend records
         /// the close's unbake dropped: a reflecting pose turns faces over,
         /// which a record does not follow, and re-baking cannot bring the
-        /// record back. Undo puts each back verbatim after re-baking.
+        /// record back. An uneven pose keeps every object it unbaked, for
+        /// the circle and surface claims it dropped. Undo puts each back
+        /// verbatim after re-baking.
         record_drops: Vec<(ObjectId, Object)>,
+        /// Each drawing an uneven pose unbaked, as it stood in the
+        /// session, for the circles it dropped. Undo puts each back
+        /// verbatim after re-baking.
+        sketch_drops: Vec<(SketchId, Sketch)>,
     },
     /// `open_group_session` applied the ungroup posture to a top-level
     /// group for an editing session (docs/design/group-session.md):
@@ -4951,12 +4957,11 @@ pub enum DocumentError {
     ExplodeSessionOpen,
     /// `close_explode_session` was called with no session open.
     ExplodeSessionNotOpen,
-    /// `open_explode_session` was given an instance whose pose is not a
-    /// similarity (a mirror is fine). A similarity is exactly the
-    /// class of maps that keep a circle a circle
-    /// ([`Transform::similarity_scale`]), which is what lets analytic
-    /// curve/surface metadata survive the bake/unbake round trip instead of
-    /// being dropped. Refused typed rather than degrading fidelity.
+    /// `open_explode_session` was given an instance whose uneven pose (not
+    /// a similarity) cannot carry the definition's parts as solids: it
+    /// squeezes some part until a face has no width left, or stretches one
+    /// until its points no longer lie on a plane. An uneven pose that
+    /// carries every part opens like any other.
     ExplodeSessionPoseUnsupported,
     /// The operation cannot run while an explode session is open — it would
     /// either restructure the document tree or mutate poses out from under
@@ -5273,8 +5278,8 @@ impl std::fmt::Display for DocumentError {
             DocumentError::ExplodeSessionNotOpen => write!(f, "no explode session is open"),
             DocumentError::ExplodeSessionPoseUnsupported => write!(
                 f,
-                "instance pose is not a similarity (it is scaled unevenly or sheared), \
-                 which an explode session requires"
+                "instance is scaled so unevenly that its parts cannot stand as solids \
+                 at that scale, which an explode session requires"
             ),
             DocumentError::ExplodeSessionScope => write!(
                 f,
@@ -28924,9 +28929,9 @@ impl Document {
                 continue;
             }
             pristine_sketches.insert(s, self.sketches[s].clone());
-            self.sketches[s].apply_transform(&pose).expect(
-                "a similarity maps a sketch plane: the session pose was validated one at open",
-            );
+            self.sketches[s]
+                .apply_transform(&pose)
+                .expect("the session pose was checked on every sketch it bakes");
             self.def_sketches.remove(&s);
         }
         // Surfaced member groups become ordinary world groups (parents
@@ -28993,8 +28998,8 @@ impl Document {
     /// - [`DocumentError::ExplodeSessionOpen`] — the instance's definition
     ///   is already on loan to an open frame.
     /// - [`DocumentError::ExplodeSessionPoseUnsupported`] — the instance's
-    ///   pose is not a similarity (see the pose
-    ///   gate rationale on that error variant).
+    ///   uneven pose cannot carry some part (see that error variant).
+    /// - [`DocumentError::Transform`] — an even pose cannot either.
     ///
     /// On `Err` the document is untouched.
     pub fn open_explode_session(
@@ -29015,14 +29020,22 @@ impl Document {
         if self.defs_on_loan().contains(&component) {
             return Err(DocumentError::ExplodeSessionOpen);
         }
+        // An uneven pose opens too: circles rest while it is open (they are
+        // ellipses there) and come back at the close. A pose that cannot
+        // carry the parts refuses under its own name, which the app answers
+        // by editing the definition in place.
+        let refused = |e: TransformError| {
+            if pose.similarity_scale().is_none() {
+                DocumentError::ExplodeSessionPoseUnsupported
+            } else {
+                DocumentError::Transform(e)
+            }
+        };
         // A frozen placement is not opened, nor one whose shape is frozen
         // through another placement: its members would stop being the
         // shape's for the session, and the close would write into a locked
         // thing (OW-1).
         self.refuse_def_edit(instance, component)?;
-        if pose.similarity_scale().is_none() {
-            return Err(DocumentError::ExplodeSessionPoseUnsupported);
-        }
         // A group-nested ENTERED instance refuses (adversarial-review
         // finding: the bake orphaned members from the entered instance's
         // containing group for the session's duration, and a mid-session
@@ -29095,7 +29108,7 @@ impl Document {
                 self.objects[m]
                     .object
                     .check_transform(&pose)
-                    .map_err(DocumentError::Transform)?;
+                    .map_err(refused)?;
             }
         }
         // Likewise every sketch of the definition: a pose that would carry
@@ -29104,12 +29117,12 @@ impl Document {
             self.sketches[s]
                 .clone()
                 .apply_transform(&pose)
-                .map_err(DocumentError::Transform)?;
+                .map_err(refused)?;
         }
 
         // The bake inverts the pose: a pose that cannot be inverted
         // (a huge translation under a small scale) refuses the open here.
-        pose.inverse().map_err(DocumentError::Transform)?;
+        pose.inverse().map_err(refused)?;
         let mut session = self.bake_explode_session(
             instance,
             component,
@@ -29301,6 +29314,11 @@ impl Document {
         let mut folded_sketches: Vec<SketchId> = Vec::new();
         let mut restored_sketches: Vec<SketchId> = Vec::new();
         let mut record_drops: Vec<(ObjectId, Object)> = Vec::new();
+        let mut sketch_drops: Vec<(SketchId, Sketch)> = Vec::new();
+        // An uneven pose drops circle claims both ways, so whatever is
+        // unbaked is kept as it stood for the undo, and what was there at
+        // the open takes back the claims that still hold.
+        let uneven = session.pose.similarity_scale().is_none();
 
         // Original members: restore (untouched, verbatim) or unbake (touched),
         // either way retargeting to `Definition`; a member DELETED (hidden)
@@ -29321,14 +29339,18 @@ impl Document {
             // dirty marker with it. Snapshot-or-dirty therefore under-counts
             // exactly this case; the no-snapshot rule closes it: unbake.
             if dirty_objects.contains(&m) || !session.pristine_objects.contains_key(&m) {
-                if self.objects[m]
-                    .object
-                    .session_pose_drops_records(&session.pose_inv)
+                if uneven
+                    || self.objects[m]
+                        .object
+                        .session_pose_drops_records(&session.pose_inv)
                 {
                     record_drops.push((m, self.objects[m].object.clone()));
                 }
                 // Checked by `close_explode_session` before anything moved.
                 self.objects[m].object.apply_session_pose(&session.pose_inv);
+                if uneven && let Some(pristine) = session.pristine_objects.get(&m) {
+                    self.objects[m].object.restore_session_claims(pristine);
+                }
             } else {
                 self.objects[m].object = session.pristine_objects[&m].clone();
             }
@@ -29457,9 +29479,15 @@ impl Document {
             }
             // Same no-snapshot rule as the member loop above.
             if dirty_sketches.contains(&s) || !session.pristine_sketches.contains_key(&s) {
-                self.sketches[s].apply_transform(&session.pose_inv).expect(
-                    "a similarity maps a sketch plane: the session pose was validated one at open",
-                );
+                if uneven {
+                    sketch_drops.push((s, self.sketches[s].clone()));
+                }
+                self.sketches[s]
+                    .apply_transform(&session.pose_inv)
+                    .expect("the session pose was checked on every sketch it bakes");
+                if uneven && let Some(pristine) = session.pristine_sketches.get(&s) {
+                    self.sketches[s].restore_session_curves(pristine);
+                }
             } else {
                 self.sketches[s] = session.pristine_sketches[&s].clone();
             }
@@ -29479,9 +29507,10 @@ impl Document {
             if !is_new_world_member {
                 continue;
             }
-            if self.objects[o]
-                .object
-                .session_pose_drops_records(&session.pose_inv)
+            if uneven
+                || self.objects[o]
+                    .object
+                    .session_pose_drops_records(&session.pose_inv)
             {
                 record_drops.push((o, self.objects[o].object.clone()));
             }
@@ -29512,9 +29541,12 @@ impl Document {
             if self.def_sketches.contains_key(&s) {
                 continue;
             }
-            self.sketches[s].apply_transform(&session.pose_inv).expect(
-                "a similarity maps a sketch plane: the session pose was validated one at open",
-            );
+            if uneven {
+                sketch_drops.push((s, self.sketches[s].clone()));
+            }
+            self.sketches[s]
+                .apply_transform(&session.pose_inv)
+                .expect("the session pose was checked on every sketch it bakes");
             self.def_sketches.insert(s, session.component);
             folded_sketches.push(s);
         }
@@ -29783,6 +29815,7 @@ impl Document {
             reanchored,
             hoisted_locks,
             record_drops,
+            sketch_drops,
         };
 
         (change, action)
@@ -35799,6 +35832,7 @@ impl Document {
                 ref reanchored,
                 ref hoisted_locks,
                 ref record_drops,
+                ref sketch_drops,
             } => {
                 // Re-opens the session (docs/design/explode-session-
                 // prototype.md): un-delete an emptied definition (and the
@@ -35850,7 +35884,7 @@ impl Document {
                 for &s in folded_sketches {
                     self.sketches[s]
                         .apply_transform(&pose)
-                        .expect("a similarity maps a sketch plane: the session pose was validated one at open");
+                        .expect("the session pose was checked on every sketch it bakes");
                     self.def_sketches.remove(&s);
                 }
                 // Un-fold created groups/instances back to world (the
@@ -35895,11 +35929,14 @@ impl Document {
                     surfaced_groups.clone(),
                     surfaced_instances.iter().map(|&(i, _)| i).collect(),
                 );
-                // The objects whose records the close's unbake dropped come
-                // back as they stood in the session: the re-bake above
-                // gives them their shape, but not the records.
+                // What the close's unbake dropped records or claims from
+                // comes back as it stood in the session: the re-bake above
+                // gives it its shape, but not those.
                 for (o, obj) in record_drops {
                     self.objects[*o].object = obj.clone();
+                }
+                for (s, sketch) in sketch_drops {
+                    self.sketches[*s] = sketch.clone();
                 }
                 session.undo_len_at_open = undo_len_at_open;
                 // The reconstructed session must inherit the ORIGINAL open's

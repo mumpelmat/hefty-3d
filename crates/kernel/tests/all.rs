@@ -308,6 +308,7 @@ mod triangulate_shared_chain_specs;
 mod triangulate_shared_edge_specs;
 mod triangulate_shared_random_specs;
 mod undo_attr_restore_specs;
+mod uneven_session_specs;
 mod unit_key_specs;
 mod untangle_rule_specs;
 mod untangle_specs;

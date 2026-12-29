@@ -417,7 +417,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         }
         "ExplodeSessionNotOpen" => "No component is currently open for editing.",
         "ExplodeSessionPoseUnsupported" => {
-            "This instance is scaled unevenly, so it can't be opened for direct editing. Even out its scale first."
+            "This instance is scaled so far out of shape that its parts can't be opened at that size. Even out its scale first."
         }
         "ExplodeSessionScope" => {
             "That isn't available while a group or component is open for editing. Close it first (Escape, or double-click outside), then try again."
@@ -429,7 +429,7 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
             "This group is nested inside another one, so it can't be opened for editing directly. Enter its enclosing group first, then drill down to this one."
         }
         "NestedComponentInContext" => {
-            "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts."
+            "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts."
         }
         "EnterRefused" => "Hefty couldn't open that for editing.",
         "NothingToUndo" => "Nothing to undo.",
@@ -647,7 +647,9 @@ pub fn ui_copy(code: &str) -> Option<&'static str> {
         }
         "Obstructed" => "The fillet would cut into other geometry.",
         "SegmentsOutOfRange" => "Use between 2 and 96 segments.",
-        "NonUniformInstance" => "Make this component unique, or reset its scale, to fillet it.",
+        "NonUniformInstance" => {
+            "Open this component for editing, or reset its scale, to fillet it."
+        }
         "BlendModified" => {
             "This fillet has been changed and can't be edited. It's ordinary geometry now."
         }

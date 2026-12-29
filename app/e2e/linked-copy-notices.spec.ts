@@ -176,6 +176,17 @@ async function enter(page: Page, i: number, z = 1): Promise<void> {
   await page.waitForTimeout(250)
 }
 
+/** Edits copy `i` in place, without a session. */
+async function enterInPlace(page: Page, i: number, z = 1): Promise<void> {
+  await clickWorld(page, top(i, z))
+  await page.evaluate(() => {
+    const h = window.__hew_test!
+    h.enterInContext(h.getSelection()[0].id)
+  })
+  await page.waitForTimeout(250)
+  expect(await session(page)).toBeNull()
+}
+
 const session = (page: Page) => page.evaluate(() => window.__hew_test!.getExplodeSessionInstance())
 const hash = (page: Page) => page.evaluate(() => window.__hew_test!.getModelStateHash())
 const depth = (page: Page) => page.evaluate(() => window.__hew_test!.getUndoDepth())
@@ -458,12 +469,22 @@ test.describe('paint notice', () => {
     await expectNoNotice(page)
   })
 
-  test('painting_inside_an_unevenly_scaled_copy_says_nothing', async ({ page }) => {
+  test('painting_inside_an_unevenly_scaled_copy_says_all_four', async ({ page }) => {
     await fourCopies(page)
     await material(page)
     await scaleCopy(page, 1, [1, 1, 1.5])
     await enter(page, 1, 1.5)
-    expect(await session(page)).toBeNull()
+    expect(await session(page)).not.toBeNull()
+    await paintWith(page)
+    await clickWorld(page, top(1, 1.5))
+    await expect(toast(page, PAINTED)).toBeVisible()
+  })
+
+  test('painting_an_unevenly_scaled_copy_in_place_says_nothing', async ({ page }) => {
+    await fourCopies(page)
+    await material(page)
+    await scaleCopy(page, 1, [1, 1, 1.5])
+    await enterInPlace(page, 1, 1.5)
     await paintWith(page)
     const d = await depth(page)
     await clickWorld(page, top(1, 1.5))
@@ -527,8 +548,7 @@ test.describe('shape notice', () => {
   test('drawing_on_a_face_inside_an_unevenly_scaled_copy_counts_the_differently_scaled_ones', async ({ page }) => {
     await fourCopies(page)
     await scaleCopy(page, 1, [1, 1, 1.5])
-    await enter(page, 1, 1.5)
-    expect(await session(page)).toBeNull()
+    await enterInPlace(page, 1, 1.5)
     const d = await depth(page)
     await page.keyboard.press('r')
     await clickWorld(page, [4.5, 0.5, 1.5])

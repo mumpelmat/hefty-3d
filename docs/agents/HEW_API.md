@@ -894,8 +894,8 @@ commands weld to, `hew.query.context` reports the current stack, so a
 client can plan against — or decline to fight — whatever frame the user
 has open.
 
-The eligibility gates on entering a component instance (similarity pose,
-no elsewhere-grouped sibling placement) surface as typed refusals at
+The eligibility gates on entering a component instance (a pose its parts
+can stand at as solids, a placement not inside a group) surface as typed refusals at
 protocol 1. This is deliberately narrower than the UI, which falls back
 to the in-context editing model for such instances (ARCHITECTURE.md
 §2.11): the fallback machinery operates through the pose without baking,
@@ -918,9 +918,9 @@ takes an `id` (an object, group, or instance in the world) or a `path` (an
 occurrence path of instances outermost first; the last element is the
 node to enter and may be a member object inside the last instance), opens
 group and component sessions level by level, and falls back to the
-in-context entry for an instance a session cannot take (unevenly scaled, or
-placed in a group elsewhere; a mirrored instance opens a session like any
-other). A session entry makes the entered node the frame: its own id does
+in-context entry for an instance a session cannot take (scaled so far out
+of shape that its parts cannot stand as solids; an uneven or mirrored
+instance opens a session like any other). A session entry makes the entered node the frame: its own id does
 not resolve while the session is open, so `hew.selection.get` answers `[]`.
 An in-context entry selects the target. `hew.view.exit` pops the innermost
 entry, a fallback entry or a session frame; `hew.view.exit_all`
@@ -938,7 +938,8 @@ window declines after the kernel accepted it is the call's own refusal, not
 `hew.doc.transact`, which is the form `hew_transact` sends:
 
 - `nested_component_in_context`: the definition nests other groups or
-  components and sits on an unevenly scaled or group-placed instance.
+  components and sits on an instance scaled too far out of shape for its
+  parts, or addressed inside a group that is not open.
 - `gesture_in_progress`: a tool gesture was armed by the time the window
   acted.
 - `locked_node`: the node is locked, itself or through a group above it,

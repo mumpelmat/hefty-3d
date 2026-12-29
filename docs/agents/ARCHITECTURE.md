@@ -891,13 +891,24 @@ member into a set of its own; the close leaves that member in the set and
 folds the set's placements in, so they come back as a nested pair. Every
 placement of the definition then shows the result.
 
-This works only when the instance's pose is a **similarity** — a rotation,
-uniform scale, and optionally a mirror (`Transform::similarity_scale`).
-Similarities are exactly the transforms that keep a circle a circle, which
-is what lets analytic curve and surface metadata (2.6) survive the
-bake/unbake round trip intact. A mirrored pose bakes like any other: the
+The instance's pose may be uneven. Under a **similarity** — a rotation,
+uniform scale, and optionally a mirror (`Transform::similarity_scale`) — a
+circle stays a circle, so analytic curve and surface metadata (2.6) survives
+the bake/unbake round trip intact. A mirrored pose bakes like any other: the
 geometry is mirrored and every face is turned over, so the solid stays
-right side out. Group nesting gates a session the same way for the
+right side out. Under any other pose (a stretch, or the shear a turned part
+takes inside a stretched component) a circle is an ellipse in the world, so
+the bake drops the claims and marks the seams soft. The close gives them
+back from the snapshot taken at the open: verbatim for a member nothing
+touched, and for a touched one wherever the geometry at definition scale
+still is the claimed one (painted, moved as a whole, a cylinder pushed along
+its axis; `Object::restore_session_claims`, `Sketch::restore_session_curves`).
+What was drawn round in the world is an ellipse in the definition and folds
+in without a claim, its facets and smooth shading kept. Because the unbake
+drops claims, the close records every object and drawing it unbakes as it
+stood, and its undo puts those back verbatim. A pose that cannot carry the
+parts as solids at all (a face with no width left) is refused before
+anything moves. Group nesting gates a session for the
 ENTERED instance: the bake produces top-level world objects, which a
 group-nested placement cannot survive coherently (splicing baked members
 into a containing group is not modeled). A sibling nested in some other
@@ -905,8 +916,8 @@ group does not trip it: nothing hides a sibling, so its group keeps
 listing a live member. Session nesting dissolves the common case of the
 gate: an instance inside a Group is genuinely top-level while its group's
 frame is open, so drilling in through the group opens its explode session
-normally. An instance that fails either gate — a non-uniform scale, or a
-placement entered directly inside a group — falls back to the previous
+normally. An instance that fails either gate — a pose too extreme for its
+parts, or a placement entered directly inside a group — falls back to the previous
 in-context editing model instead: the tool set operates on the
 definition's members directly, through the pose, without baking or
 retargeting anything. That model remains fully supported for exactly

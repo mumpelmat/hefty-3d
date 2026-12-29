@@ -917,7 +917,7 @@ export function enterRefusedReply(frame: string, refusal: EnterRefusal): string 
 export const ENTER_REFUSAL_COPY: Record<string, string> = {
   gesture_in_progress: 'A tool gesture is in progress in the Hefty window. Wait for it to finish, then try again.',
   nested_component_in_context:
-    "This nested component can't open for editing here — its placement is unevenly scaled or inside a group. Explode the instance, or make it unique, to edit its parts.",
+    "This nested component can't open for editing here. It sits inside a group, or it is scaled too far out of shape. Explode the instance, or make it unique, to edit its parts.",
   locked_node: 'Locked. Unlock it to change it.',
   newer_node: 'This needs a newer Hew to change. Update Hefty to edit it.',
   locked_node_indirect: 'This shape is also used inside a locked group. Make this copy unique to change it.',
