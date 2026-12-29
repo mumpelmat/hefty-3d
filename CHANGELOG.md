@@ -16,6 +16,8 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+## [1.7.1] (2026-12-29) - The "Hands-On" Release
+
 ### Added in Hefty
 
 - The Library comes with 25 more materials, 100 in all. **Roof**: beaver-tail tiles, pantiles, anthracite tiles, slate, wood shingles, thatch, standing seams in zinc and copper, bitumen, and a green roof. **Outdoors**: mud, cracked earth, stony soil, fallen leaves, moss, dirty concrete, and rust. **Skin**: eight tones from light to dark. `docs/MATERIALS_COOKBOOK.md` says how to draw more of them.

@@ -3,7 +3,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Hefty is an unofficial fork of Hew, version 1.7.0, maintained by Mattes
+> **Hefty is an unofficial fork of Hew, version 1.7.1, maintained by Mattes
 > Buskies / NoFog Studio
 > ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
@@ -177,7 +177,7 @@ holds the exhaustive references AI agents work from.
 ## Changes in this fork
 
 This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
-Version 1.7.0 of the fork carries the following changes, made by Mattes
+Version 1.7.1 of the fork carries the following changes, made by Mattes
 Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
 and the Git history after that commit records each.
 
