@@ -161,6 +161,27 @@ export function toolsInGroup(group: ToolGroup): ToolSpec[] {
   return TOOL_REGISTRY.filter((t) => t.group === group)
 }
 
+/** The rail's tools for two columns: each row holds two that belong together.
+ *  3D Text follows Polygon, and the eraser stands beside Select. */
+/* oxlint-disable lingui/no-unlocalized-strings -- tool names as IDs */
+const PAIR_ORDER: Record<ToolGroup, readonly ToolName[]> = {
+  Draw: ['Select', 'Eraser', 'Line', 'Arc', 'Rectangle', 'Circle', 'Polygon'],
+  Modify: ['Move', 'Rotate', 'Scale', 'Flip', 'Push/Pull', 'Follow Me', 'Offset', 'Fillet', 'Loft'],
+  Inspect: ['Tape Measure', 'Dimension', 'Paint', 'Eyedropper', 'Section Plane'],
+}
+/* oxlint-enable lingui/no-unlocalized-strings */
+
+const PAIRED = new Set(Object.values(PAIR_ORDER).flat())
+
+/** A tool this build leaves out is passed over, and a rail tool missing from
+ *  the order above still shows, last in its group. */
+export const RAIL_PAIRS = Object.fromEntries(
+  RAIL_GROUPS.map((group) => [
+    group,
+    [...PAIR_ORDER[group].flatMap((name) => BY_NAME.get(name) ?? []), ...toolsInGroup(group).filter((tool) => !PAIRED.has(tool.name))],
+  ]),
+) as Record<ToolGroup, ToolSpec[]>
+
 /** Translated display name for a tool ID, resolved at call time. Falls back
  * to the ID itself for a name the registry doesn't know (the viewport can
  * report non-registry names). Use this wherever a tool name is SHOWN; keep

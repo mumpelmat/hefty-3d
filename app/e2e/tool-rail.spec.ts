@@ -80,3 +80,22 @@ test('compact rail: View > Compact Tool Rail toggles it with a check mark', asyn
   await expect(page.getByRole('button', { name: 'Expand tool rail' })).toBeVisible()
   await expect(await openItem()).toContainText('✓')
 })
+
+test('compact rail with large icons: two columns, nothing to scroll in a small window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => localStorage.setItem('hew.settings.iconSize', 'large'))
+  await page.reload()
+  await ready(page)
+  await page.getByRole('button', { name: 'Compact tool rail' }).click()
+  const rail = page.getByRole('complementary', { name: 'Tool rail' })
+  const box = (name: string) => rail.getByRole('radio', { name, exact: true }).boundingBox()
+  const [move, rotate, scale] = [await box('Move'), await box('Rotate'), await box('Scale')]
+  expect(rotate!.y).toBe(move!.y)
+  expect(rotate!.x).toBeGreaterThan(move!.x)
+  expect(scale!.x).toBe(move!.x)
+  const over = await rail.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])
+  expect(over).toEqual([0, 0])
+  const eraser = rail.getByRole('radio', { name: 'Eraser' })
+  await eraser.click()
+  await expect(eraser).toHaveAttribute('aria-checked', 'true')
+})

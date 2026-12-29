@@ -1,6 +1,6 @@
 import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
-import { ToolRail, RAIL_NARROW_WIDTH, RAIL_WIDE_WIDTH } from './ToolRail'
+import { ToolRail, RAIL_NARROW_WIDTH, RAIL_PAIR_WIDTH, RAIL_WIDE_WIDTH } from './ToolRail'
 import { setIconColors, setIconSize } from '../settings/view'
 import { RAIL_GROUPS, toolsInGroup } from '../tools/toolRegistry'
 
@@ -107,12 +107,30 @@ describe('ToolRail icons', () => {
       expect(svg('Move')).toHaveAttribute('fill', 'currentColor')
       expect(svg('Move').outerHTML).not.toContain('--icon-')
       expect(svg('Move')).toHaveAttribute('width', '24')
-      expect(container.querySelector('aside, [role="complementary"]')).toHaveStyle({ width: `${RAIL_NARROW_WIDTH + 8}px` })
+      expect(container.querySelector('aside, [role="complementary"]')).toHaveStyle({ width: `${RAIL_PAIR_WIDTH}px` })
     } finally {
       act(() => {
         setIconColors('color')
         setIconSize('normal')
       })
+    }
+  })
+
+  it('stand in two columns, every tool once, when large in the narrow rail', () => {
+    act(() => setIconSize('large'))
+    try {
+      const { rerender } = render(<ToolRail activeTool="Select" onSelectTool={vi.fn()} onDrawText={vi.fn()} narrow />)
+      const names = () => screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))
+      expect([...names()].sort()).toEqual([...railTools].sort())
+      expect(names().slice(0, 2)).toEqual(['Select', 'Eraser'])
+      expect(screen.getByRole('radio', { name: 'Select' }).parentElement).toHaveStyle({ display: 'grid' })
+      expect(screen.getByRole('radio', { name: 'Polygon' }).nextElementSibling).toHaveAttribute('aria-label', '3D Text…')
+      // With names there is one column, in the usual order.
+      rerender(<ToolRail activeTool="Select" onSelectTool={vi.fn()} onDrawText={vi.fn()} />)
+      expect(names()).toEqual(railTools)
+      expect(screen.getByRole('radio', { name: 'Select' }).parentElement).not.toHaveStyle({ display: 'grid' })
+    } finally {
+      act(() => setIconSize('normal'))
     }
   })
 })

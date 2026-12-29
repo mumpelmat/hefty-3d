@@ -1979,7 +1979,8 @@ below.
   tool rail and the display bar draw three-color icons
   (`tools/colorIcons.ts`, colors `--icon-line`, `--icon-surface` and
   `--icon-accent` in tokens.css) or the one-color Material Symbols, at the
-  usual size or at 24 px (`panels/BarIcon.tsx`). Cursors, the dock, the
+  usual size or at 24 px (`panels/BarIcon.tsx`). At 24 px the compact rail
+  has two columns with related tools side by side (`RAIL_PAIRS`). Cursors, the dock, the
   palette and Settings ▸ Controls always use the symbols
 - Sun shadows (View ▸ Shadows, the display bar, the palette; the tray's
   Shadows section by View ▸ Shadows Panel; Hefty): the document's `shadows` (`hefty-shadows`,

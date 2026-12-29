@@ -61,6 +61,22 @@ describe('production build', () => {
     expect(screen.getByRole('button', { name: 'Library' })).toBeInTheDocument()
   })
 
+  it('ToolRail with large icons in two columns: no withheld tool, every other one there', async () => {
+    await fresh(false)
+    const { ToolRail } = await import('../panels/ToolRail')
+    const { setIconSize } = await import('../settings/view')
+    const { RAIL_GROUPS, toolsInGroup } = await import('../tools/toolRegistry')
+    setIconSize('large')
+    try {
+      render(<ToolRail activeTool="Select" onSelectTool={vi.fn()} narrow />)
+      const names = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))
+      for (const tool of gatedTools) expect(names, tool).not.toContain(tool)
+      expect([...names].sort()).toEqual(RAIL_GROUPS.flatMap(toolsInGroup).map((tool) => tool.name).sort())
+    } finally {
+      setIconSize('normal')
+    }
+  })
+
   it('Settings: no Preview tab', async () => {
     await fresh(false)
     const { SettingsWindow } = await import('../settings/SettingsWindow')

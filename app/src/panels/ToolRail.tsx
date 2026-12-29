@@ -15,17 +15,17 @@
  * counts exactly the tools as the group's options.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
 import { isPreviewTool, previewBuild } from '../preview'
 import { withPreviewTag } from '../preview/copy'
-import { RAIL_GROUPS, TOOL_GROUP_LABELS, toolsInGroup, toolSpec, toolLabel, type ToolName } from '../tools/toolRegistry'
+import { RAIL_GROUPS, RAIL_PAIRS, TOOL_GROUP_LABELS, toolsInGroup, toolSpec, toolLabel, type ToolName } from '../tools/toolRegistry'
 import { useKeymap } from '../keymap/useKeymap'
 import { railShortcutLabel } from '../keymap/keymap'
 import { useIsRtl } from '../i18n/direction'
 import { InlineIcon } from './InlineIcon'
-import { BarIcon, useIconSize } from './BarIcon'
+import { BarIcon, LARGE_ICON, useIconSize } from './BarIcon'
 import { TEXT_COLOR_ICON, TOOL_COLOR_ICON } from '../tools/colorIcons'
 import libraryBooksSvg from '@material-symbols/svg-400/outlined/library_books.svg?raw'
 import chevronLeftSvg from '@material-symbols/svg-400/outlined/chevron_left.svg?raw'
@@ -43,6 +43,22 @@ export const RAIL_WIDE_WIDTH = 172
 export const RAIL_NARROW_WIDTH = 34
 /** A rail icon's size in pixels, unless icons are large. */
 const RAIL_ICON = 16
+/** The narrow rail with large icons stands them in two columns, so that every
+ * tool fits a small window without scrolling. */
+const PAIR_PAD = 6
+const PAIR_GAP = 3
+export const RAIL_PAIR_WIDTH = 2 * (LARGE_ICON + 2 * PAIR_PAD) + PAIR_GAP
+const PAIR_GRID: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: `${PAIR_GAP}px` }
+const BOTH_COLUMNS: CSSProperties = { gridColumn: '1 / -1' }
+
+function usePaired(narrow: boolean): boolean {
+  return useIconSize(RAIL_ICON) === LARGE_ICON && narrow
+}
+
+/** A row's padding: closer when the rail has two columns. */
+function useRowPadding(narrow: boolean): string {
+  return usePaired(narrow) ? `4px ${PAIR_PAD}px` : '6px var(--space-4)'
+}
 
 export interface ToolRailProps {
   activeTool: ToolName
@@ -135,7 +151,7 @@ function RailSearchField({ onOpen, kbd }: { onOpen: () => void; kbd: string }) {
 
 /** The palette field's narrow-rail form: an icon-only row that opens the
  * same palette, its shortcut carried by the tooltip. */
-function RailSearchButton({ onOpen, kbd }: { onOpen: () => void; kbd: string }) {
+function RailSearchButton({ onOpen, kbd, paired }: { onOpen: () => void; kbd: string; paired: boolean }) {
   const { t } = useLingui()
   const [hovered, setHovered] = useState(false)
   return (
@@ -151,8 +167,8 @@ function RailSearchButton({ onOpen, kbd }: { onOpen: () => void; kbd: string }) 
         alignItems: 'center',
         // One px less than a tool row's padding, so the hairline border
         // leaves the icon on the same column as the tool icons below.
-        padding: '5px calc(var(--space-4) - 1px)',
-        margin: '0 0 var(--space-3, 8px)',
+        padding: paired ? `4px ${PAIR_PAD - 1}px` : '5px calc(var(--space-4) - 1px)',
+        margin: paired ? 0 : '0 0 var(--space-3, 8px)',
         width: '100%',
         borderRadius: 'var(--radius-control)',
         border: '1px solid var(--border-hairline)',
@@ -170,7 +186,7 @@ function ToolIcon({ name }: { name: ToolName }) {
   return <BarIcon svg={TOOL_ICON_SVG[name]} color={TOOL_COLOR_ICON[name]} normal={RAIL_ICON} />
 }
 
-function RailWidthToggle({ narrow, onToggle }: { narrow: boolean; onToggle: () => void }) {
+function RailWidthToggle({ narrow, onToggle, paired }: { narrow: boolean; onToggle: () => void; paired: boolean }) {
   const { t } = useLingui()
   const rtl = useIsRtl()
   const [hovered, setHovered] = useState(false)
@@ -199,7 +215,7 @@ function RailWidthToggle({ narrow, onToggle }: { narrow: boolean; onToggle: () =
         cursor: 'pointer',
         color: hovered ? 'var(--text-secondary)' : 'var(--text-faint)',
         background: hovered ? 'var(--surface-hover)' : 'transparent',
-        marginBottom: 'var(--space-3, 8px)',
+        ...(paired ? { justifySelf: 'center' } : { marginBottom: 'var(--space-3, 8px)' }),
       }}
     >
       {/* The chevron points at the edge the rail will move toward, so it
@@ -210,7 +226,7 @@ function RailWidthToggle({ narrow, onToggle }: { narrow: boolean; onToggle: () =
   )
 }
 
-function GroupHeading({ label, narrow }: { label: string; narrow: boolean }) {
+function GroupHeading({ label, narrow, paired }: { label: string; narrow: boolean; paired: boolean }) {
   // Narrow: a purely visual divider. The group names carry no meaning a
   // screen reader needs (each tool row is labeled on its own), and a
   // separator role inside the radiogroup would be counted among its options.
@@ -219,7 +235,7 @@ function GroupHeading({ label, narrow }: { label: string; narrow: boolean }) {
       <div
         aria-hidden="true"
         data-rail-divider={label}
-        style={{ borderTop: '1px solid var(--border-hairline)', margin: '8px var(--space-4)' }}
+        style={{ borderTop: '1px solid var(--border-hairline)', margin: '8px var(--space-4)', ...(paired ? BOTH_COLUMNS : {}) }}
       />
     )
   }
@@ -243,6 +259,7 @@ function GroupHeading({ label, narrow }: { label: string; narrow: boolean }) {
 /** 3D Text… opens a dialog and is no tool: a button among the drawing tools. */
 function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun: () => void }) {
   const { t } = useLingui()
+  const padding = useRowPadding(narrow)
   const [hovered, setHovered] = useState(false)
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- command id
   const command = 'draw-3d-text'
@@ -262,7 +279,7 @@ function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun:
         display: 'flex',
         alignItems: 'center',
         gap: 'var(--space-4)',
-        padding: '6px var(--space-4)',
+        padding,
         borderRadius: 'var(--radius-control)',
         border: 'none',
         width: '100%',
@@ -289,6 +306,7 @@ function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun:
 /** One extra item as a rail button: named, titled with its note and state,
  *  and inert while disabled. */
 function ExtraRow({ item, narrow, onRun }: { item: ExtraItem; narrow: boolean; onRun: (id: string) => void }) {
+  const padding = useRowPadding(narrow)
   const [hovered, setHovered] = useState(false)
   const tip = extraTip(item)
   const iconSize = useIconSize(RAIL_ICON)
@@ -305,7 +323,7 @@ function ExtraRow({ item, narrow, onRun }: { item: ExtraItem; narrow: boolean; o
         display: 'flex',
         alignItems: 'center',
         gap: 'var(--space-4)',
-        padding: '6px var(--space-4)',
+        padding,
         borderRadius: 'var(--radius-control)',
         border: 'none',
         width: '100%',
@@ -371,6 +389,7 @@ function ToolRow({
   narrow: boolean
   onSelect: () => void
 }) {
+  const padding = useRowPadding(narrow)
   const [hovered, setHovered] = useState(false)
   const shortcut = railShortcutLabel(toolSpec(name).actionId)
   const rtl = useIsRtl()
@@ -393,7 +412,7 @@ function ToolRow({
         display: 'flex',
         alignItems: 'center',
         gap: 'var(--space-4)',
-        padding: '6px var(--space-4)',
+        padding,
         borderRadius: 'var(--radius-control)',
         border: 'none',
         width: '100%',
@@ -432,6 +451,7 @@ function LibraryRow({ active, narrow, onSelect, mark }: { active: boolean; narro
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- command id
   const libraryKbd = railShortcutLabel('open-library')
   const rtl = useIsRtl()
+  const padding = useRowPadding(narrow)
   const [hovered, setHovered] = useState(false)
   return (
     <button
@@ -446,7 +466,7 @@ function LibraryRow({ active, narrow, onSelect, mark }: { active: boolean; narro
         display: 'flex',
         alignItems: 'center',
         gap: 'var(--space-4)',
-        padding: '6px var(--space-4)',
+        padding,
         borderRadius: 'var(--radius-control)',
         border: 'none',
         width: '100%',
@@ -492,7 +512,9 @@ export function ToolRail({
   drawTextOff = false,
 }: ToolRailProps) {
   // Subscribes the rail to locale changes so tool names and headings re-resolve.
-  const iconSize = useIconSize(RAIL_ICON)
+  const paired = usePaired(narrow)
+  const rows = paired ? PAIR_GRID : undefined
+  const section = paired ? { ...PAIR_GRID, ...BOTH_COLUMNS } : undefined
   const { t, i18n } = useLingui()
   // …and to keymap changes, so every tool's shortcut chip stays true.
   useKeymap()
@@ -504,7 +526,7 @@ export function ToolRail({
       role="complementary"
       aria-label={t`Tool rail`}
       style={{
-        width: `${narrow ? RAIL_NARROW_WIDTH + iconSize - RAIL_ICON : RAIL_WIDE_WIDTH}px`,
+        width: `${paired ? RAIL_PAIR_WIDTH : narrow ? RAIL_NARROW_WIDTH : RAIL_WIDE_WIDTH}px`,
         flexShrink: 0,
         background: 'var(--surface-panel)',
         // The rail is the first flex child, so it sits at the inline start:
@@ -516,20 +538,21 @@ export function ToolRail({
         gap: '3px',
         padding: 'var(--space-5) var(--space-4)',
         overflowY: 'auto',
+        ...(paired ? { display: 'grid', gridTemplateColumns: '1fr 1fr', alignContent: 'start', alignItems: 'center' } : {}),
       }}
     >
-      {onToggleNarrow !== undefined && <RailWidthToggle narrow={narrow} onToggle={onToggleNarrow} />}
+      {onToggleNarrow !== undefined && <RailWidthToggle narrow={narrow} onToggle={onToggleNarrow} paired={paired} />}
       {onOpenPalette !== undefined &&
         (narrow ? (
-          <RailSearchButton onOpen={onOpenPalette} kbd={paletteKbd ?? fallbackKbd} />
+          <RailSearchButton onOpen={onOpenPalette} kbd={paletteKbd ?? fallbackKbd} paired={paired} />
         ) : (
           <RailSearchField onOpen={onOpenPalette} kbd={paletteKbd ?? fallbackKbd} />
         ))}
-      <div role="radiogroup" aria-label={t`Tools`} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <div role="radiogroup" aria-label={t`Tools`} style={{ display: 'flex', flexDirection: 'column', gap: '3px', ...(paired ? BOTH_COLUMNS : {}) }}>
         {RAIL_GROUPS.map((group) => (
-          <div key={group}>
-            <GroupHeading label={i18n._(TOOL_GROUP_LABELS[group])} narrow={narrow} />
-            {toolsInGroup(group).map((tool) => (
+          <div key={group} style={rows}>
+            <GroupHeading label={i18n._(TOOL_GROUP_LABELS[group])} narrow={narrow} paired={paired} />
+            {(paired ? RAIL_PAIRS[group] : toolsInGroup(group)).map((tool) => (
               <ToolRow
                 key={tool.name}
                 name={tool.name}
@@ -543,16 +566,16 @@ export function ToolRail({
         ))}
       </div>
       {extraGroups?.map((group) => (
-        <div key={group.key}>
-          <GroupHeading label={group.label} narrow={narrow} />
+        <div key={group.key} style={section}>
+          <GroupHeading label={group.label} narrow={narrow} paired={paired} />
           {group.items.map((item) => (
             <ExtraRow key={item.id} item={item} narrow={narrow} onRun={(id) => onRunExtra?.(id)} />
           ))}
         </div>
       ))}
       {onOpenLibrary !== undefined && (
-        <div>
-          <GroupHeading label={t`Library`} narrow={narrow} />
+        <div style={section}>
+          <GroupHeading label={t`Library`} narrow={narrow} paired={paired} />
           <LibraryRow active={libraryOpen} narrow={narrow} onSelect={onOpenLibrary} mark={libraryMark} />
         </div>
       )}
