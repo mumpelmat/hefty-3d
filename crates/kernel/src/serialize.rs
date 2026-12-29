@@ -5164,6 +5164,10 @@ pub(crate) struct DocSaveData {
     /// document without a style. Written by `carry.rs`, never by the
     /// baseline writer.
     pub styles: Option<crate::document_style::StylesFeature>,
+    /// The `hefty-shadows` text (`document_shadows.rs`), or `None` for a
+    /// document without shadows. Written by `carry.rs`, never by the
+    /// baseline writer.
+    pub shadows: Option<String>,
 }
 
 /// Encodes a complete document into `.hew` zip bytes (HEW_FILE_FORMAT.md):
@@ -7677,8 +7681,10 @@ fn decode_scene(dto: &SceneDto, format_version: u32) -> Result<crate::scenes::Sc
         // The planes the Scene turns on are `hefty-section-planes`' (or
         // read from `section`): the load settles them (`section_planes.rs`).
         section_planes: None,
-        // Set at the end of the load (`document_style.rs`).
+        // Set at the end of the load (`document_style.rs`,
+        // `document_shadows.rs`).
         style: None,
+        shadows: None,
         // `render_mode` and `tangent_edges` are `hefty-scene-view`'s, `clay`
         // is `hefty-clay-view`'s: the
         // load moves them in from the carried keys (`carry.rs`).

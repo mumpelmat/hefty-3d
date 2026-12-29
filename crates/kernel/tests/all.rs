@@ -137,6 +137,7 @@ mod doc_save_load_hash_repro;
 mod document_fuzz;
 mod document_fuzz_repro_boolean_staple;
 mod document_id;
+mod document_shadows_specs;
 mod document_specs;
 mod document_style_specs;
 mod double_membership_specs;

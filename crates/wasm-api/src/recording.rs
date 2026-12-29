@@ -690,6 +690,9 @@ pub enum RecordedCall {
     AddStyleImage { bytes: Vec<u8> },
     /// `insert_style_item(bytes)`.
     InsertStyleItem { bytes: Vec<u8> },
+    /// `set_shadows_json(json)`: persisted view state, same rationale as
+    /// [`RecordedCall::SetViewStyle`]. Additive.
+    SetShadows { json: Option<String> },
     /// `add_scene(name, props, camera_json, display_json, after)` — Scenes
     /// (docs/design/scenes.md) are persisted view state; every Scene edit
     /// replays so saved bytes and the state hash match. Additive variants,

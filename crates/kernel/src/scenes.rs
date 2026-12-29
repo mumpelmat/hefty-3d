@@ -223,6 +223,10 @@ pub struct Scene {
     /// display: `Some(None)` is Hew's own look, `None` leaves the style
     /// alone on apply.
     pub style: Option<Option<u64>>,
+    /// The sun shadows the Scene shows (`document_shadows.rs`), captured
+    /// with the display: `Some(None)` is a document that had none, `None`
+    /// leaves them alone on apply.
+    pub shadows: Option<Option<crate::document_shadows::ShadowSettings>>,
     /// The Scene's own transition time in seconds (a `.skp` page's
     /// transition); `None` is the document's own. Not a captured view
     /// property: it plays no part in apply or drift.
@@ -234,14 +238,16 @@ pub struct Scene {
 
 impl Scene {
     /// Which properties this Scene captures (`Some` fields). The display
-    /// property covers the editor's toggles and the view style alike.
+    /// property covers the editor's toggles, the view style and the shadows alike.
     pub fn props(&self) -> SceneProps {
         SceneProps {
             camera: self.camera.is_some(),
             hidden_nodes: self.hidden_nodes.is_some(),
             hidden_tags: self.hidden_tags.is_some(),
             section: self.section.is_some(),
-            display: self.display.is_some() || self.view_style.is_some(),
+            display: self.display.is_some()
+                || self.view_style.is_some()
+                || matches!(self.shadows, Some(Some(_))),
         }
     }
 }
@@ -403,6 +409,7 @@ impl Document {
             display: None,
             view_style: None,
             style: None,
+            shadows: None,
             transition_s: None,
             delay_s: None,
         };
@@ -470,6 +477,7 @@ impl Document {
             scene.display = None;
             scene.view_style = None;
             scene.style = None;
+            scene.shadows = None;
         }
         self.scenes[index] = scene;
         Ok(())
@@ -598,6 +606,9 @@ impl Document {
             // from the Scenes.
             let _ = self.set_active_style(style);
         }
+        if let Some(shadows) = &scene.shadows {
+            self.apply_scene_shadows(shadows);
+        }
         Ok(resolved)
     }
 
@@ -627,6 +638,13 @@ impl Document {
             props.display = true;
         }
         if scene.style.is_some_and(|s| s != self.styles().active()) {
+            props.display = true;
+        }
+        if scene
+            .shadows
+            .as_ref()
+            .is_some_and(|s| self.shadows_drifted(s))
+        {
             props.display = true;
         }
         if let Some(captured) = &scene.hidden_tags {
@@ -726,6 +744,7 @@ impl Document {
         {
             scene.display = Some(d);
             scene.style = Some(self.styles().active());
+            scene.shadows = Some(self.shadows().cloned());
         }
         if props.display {
             // The look goes with the display: the document's own view

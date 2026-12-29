@@ -3214,6 +3214,7 @@ fn d28_the_probes_cover_the_claim_forms_and_rule_cells() {
             "hefty-faces-camera",
             "hefty-scene-view",
             "hefty-section-planes",
+            "hefty-shadows",
             "hefty-styles",
             "hefty-texture-axes"
         ]

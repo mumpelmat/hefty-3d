@@ -609,7 +609,7 @@ defined features are `blend-picks` and `blend-sides`, from Hew 1.6.0.
 Hefty 1.6.0 adds `hefty-scene-view` and `hefty-section-planes`, Hefty
 1.6.1 `hefty-clay-view` and `hefty-texture-axes` (Hew writes that one
 too, from 1.6.0), Hefty 1.7.0 `hefty-styles` and Hefty 1.7.2
-`hefty-faces-camera` (Defined features, below).
+`hefty-faces-camera` and `hefty-shadows` (Defined features, below).
 
 #### The order of a reader's checks
 
@@ -769,6 +769,7 @@ data. Saving to `.skp` and every export write none of it.
 | `hefty-faces-camera` | `1.7.2` | `keep` | false | `components.faces_camera` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 | `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
+| `hefty-shadows` | `1.7.2` | `keep` | false | `manifest.shadows` |
 | `hefty-styles` | `1.7.0` | `keep` | false | `entry:styles/`, `manifest.styles` |
 | `hefty-texture-axes` | `1.6.1` | `keep` | false | `objects.texture_axes` |
 
@@ -889,6 +890,20 @@ read from its `section` again. A file without the feature reads its one
 plane as "Section Plane 1" and matches each Scene's captured active cut to
 it, or to an inactive plane of its own when it differs. A value the
 reader cannot read keeps the item as a leftover.
+
+`hefty-shadows` records the sun shadows of the document and those each
+Scene shows (§4.18). A file that holds it is container 34 with `needs_hew`
+`"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-shadows": { "since": "1.7.2", "rule": "keep",
+                                 "claims": ["manifest.shadows"] } }
+```
+
+It is written only by a document that has used shadows, so a place is in no
+file whose author never set one. Hew 1.5.1 and Hefty 1.7.1 keep the key and
+draw the model without shadows. A value the reader cannot read stays as a
+leftover.
 
 `hefty-styles` records the styles of the document, the one it is drawn in
 and the one each Scene shows (§4.17). A file that holds it is container 34
@@ -2688,6 +2703,56 @@ missing means Hew's own look for that part. Colors are `"#rrggbb"`.
 
 **Not undoable.** Like the view style (§4.15), styles are view state outside
 the document's undo/redo history.
+
+### 4.18 Shadows
+
+`shadows` (feature `hefty-shadows`, optional) holds the sun shadows: the
+settings the document has now, and per Scene the ones it shows.
+
+```jsonc
+"shadows": {
+  "current": {
+    "on": true,
+    "date": "2026-06-21", "minute": 870,      // what the clock at the place shows
+    "place": "Reykjavík", "country": "Iceland",
+    "latitude": 64.1466, "longitude": -21.9426,
+    "utc_offset": 0, "daylight_saving": false,
+    "north": 0,
+    "on_faces": true, "on_ground": true, "soft": true,
+    "light": 80, "dark": 45
+  },
+  "scenes": [{ "sid": 12, "shadows": null }]
+}
+```
+
+Every member is required and no other is allowed; a value that breaks a
+rule below makes the whole item a leftover.
+
+- `on`: whether shadows are shown.
+- `date`: `YYYY-MM-DD`, a day that exists, 1970 to 2100. `minute`: minutes
+  since midnight, 0 to 1439. Both are the clock at the place, not UTC.
+- `place`, `country`: names to show, up to 200 characters, without spaces at
+  either end; may be empty.
+- `latitude` −90 to 90, north positive; `longitude` −180 to 180, east
+  positive; both in degrees.
+- `utc_offset`: the place's standard time in minutes east of UTC, −840 to
+  840. `daylight_saving`: the clock is an hour ahead of that.
+- `north`: where north is, in degrees clockwise from the model's +Y seen
+  from above, at least 0 and under 360.
+- `on_faces`, `on_ground`: whether shadows fall on the model and on the
+  ground plane. `soft`: soft edges, else hard ones.
+- `light`, `dark`: the brightness of what the sun lights and of what lies in
+  shadow, 0 to 100.
+
+`current` is `null` when only a Scene holds shadows. `scenes[]` has, per
+Scene that captured the display, its `sid` and what it shows, in the form of
+`current`; `null` means none, and applying such a Scene switches the shadows
+off and leaves the rest as it is. A Scene listed twice makes the item a
+leftover. A Scene without a row leaves the shadows alone when it is applied.
+In a file without this feature, a Scene with `display` shows none.
+
+**Not undoable.** Like styles (§4.17), shadows are view state outside the
+document's undo/redo history, and the state hash leaves them out.
 
 ## 5. Versioning policy
 

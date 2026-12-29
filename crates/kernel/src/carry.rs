@@ -497,6 +497,23 @@ pub const SECTION_PLANES: FeatureDef = FeatureDef {
 /// The top-level key [`SECTION_PLANES`] claims.
 pub(crate) const SECTION_PLANES_KEY: &str = "section_planes";
 
+/// `hefty-shadows`: the top-level `shadows`, the sun shadows of the document
+/// and of each Scene (`document_shadows.rs`). `keep`, as document-owned data
+/// is: a build that cannot read it draws the model without them and hands
+/// it on. Written only by a document that has used shadows.
+pub const SHADOWS: FeatureDef = FeatureDef {
+    name: "hefty-shadows",
+    since: "1.7.2",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &["manifest.shadows"],
+    label_key: "hefty-shadows",
+    validate: Some(validate_shadows),
+};
+
+/// The top-level key [`SHADOWS`] claims.
+pub(crate) const SHADOWS_KEY: &str = "shadows";
+
 /// `hefty-styles`: the top-level `styles`, the styles of the document with
 /// the active one and the one each Scene shows (`document_style.rs`), and
 /// their pictures as `styles/` entries of the zip. `keep`, as document-owned
@@ -546,6 +563,7 @@ pub static FEATURES: &[FeatureDef] = &[
     FACES_CAMERA,
     SCENE_VIEW,
     SECTION_PLANES,
+    SHADOWS,
     STYLES,
     TEXTURE_AXES,
 ];
@@ -2138,6 +2156,17 @@ pub(crate) fn write_document(
             _ => true,
         });
     }
+    // The shadows this build writes; a carried `shadows` (a leftover) gives
+    // way to them.
+    let own_shadows = data.shadows.clone();
+    if own_shadows.is_some() {
+        items.retain(|(key, item)| match (key, &item.data) {
+            (CarryKey::Document, CarriedData::Key { path, key: k, .. }) => {
+                !(path.is_empty() && k == SHADOWS_KEY)
+            }
+            _ => true,
+        });
+    }
     // The styles this build writes; a carried `styles` or picture (a
     // leftover) gives way to them.
     let own_styles = data.styles.clone();
@@ -2180,6 +2209,7 @@ pub(crate) fn write_document(
         && own_picks.is_empty()
         && own_view.is_empty()
         && own_planes.is_none()
+        && own_shadows.is_none()
         && own_styles.is_none()
         && own_axes.is_empty()
         && own_facing.is_empty()
@@ -2346,6 +2376,15 @@ pub(crate) fn write_document(
         top.push(Member {
             key: SECTION_PLANES_KEY.to_string(),
             key_raw: SECTION_PLANES_KEY.to_string(),
+            raw,
+        });
+    }
+
+    if let Some(raw) = own_shadows {
+        features.insert(SHADOWS.name);
+        top.push(Member {
+            key: SHADOWS_KEY.to_string(),
+            key_raw: SHADOWS_KEY.to_string(),
             raw,
         });
     }
@@ -2743,6 +2782,7 @@ impl Document {
             && !writes_scene_view(&data)
             && data.section_planes.is_none()
             && data.styles.is_none()
+            && data.shadows.is_none()
             && texture_axes_rows(&data).is_empty()
             && data.component_facing.is_empty()
         {
@@ -3555,6 +3595,25 @@ fn validate_section_planes(
         && crate::section_planes::SectionPlanesFeature::parse(raw).is_some()
 }
 
+// ══════════════════════════════════════════════════════════════ shadows
+
+/// [`SHADOWS`]'s `validate`: the item is the top-level key itself and reads
+/// as `ShadowsFeature::parse` reads it.
+fn validate_shadows(
+    _doc: &Document,
+    _objects: &SidObjects,
+    owner: Option<u64>,
+    item: &CarriedItem,
+) -> bool {
+    let CarriedData::Key { path, key, raw, .. } = &item.data else {
+        return false;
+    };
+    owner.is_none()
+        && path.is_empty()
+        && key == SHADOWS_KEY
+        && crate::document_shadows::ShadowsFeature::parse(raw).is_some()
+}
+
 // ═══════════════════════════════════════════════════════════════ styles
 
 /// [`STYLES`]'s `validate`: the item is the top-level key itself and reads
@@ -3646,6 +3705,20 @@ impl CarryTable {
         })
         .into_iter()
         .find(|(k, _)| *k == CarryKey::Document)
+        .map(|(_, f)| f)
+    }
+
+    /// Takes out the `hefty-shadows` item that passed its `validate`, as
+    /// [`Self::take_blend_sides`] does.
+    pub(crate) fn take_shadows(&mut self) -> Option<crate::document_shadows::ShadowsFeature> {
+        self.take_known_keys(SHADOWS.name, |data| match data {
+            CarriedData::Key { path, key, raw, .. } if path.is_empty() && key == SHADOWS_KEY => {
+                crate::document_shadows::ShadowsFeature::parse(raw)
+            }
+            _ => None,
+        })
+        .into_iter()
+        .next()
         .map(|(_, f)| f)
     }
 
@@ -4045,6 +4118,7 @@ mod probe_wall_tests {
         "hefty-faces-camera",
         "hefty-scene-view",
         "hefty-section-planes",
+        "hefty-shadows",
         "hefty-styles",
         "hefty-texture-axes",
     ];

@@ -157,6 +157,35 @@ fn styled() -> kernel::Document {
     doc
 }
 
+/// A document with sun shadows, a Scene that shows them and one that
+/// captured none (`hefty-shadows`).
+fn shaded() -> kernel::Document {
+    let mut doc = kernel::Document::new();
+    ff::board(&mut doc, 0.0);
+    let display = kernel::DisplayState::toggles(true, false, true);
+    let noon = serde_json::json!({
+        "on": true, "date": "2026-06-21", "minute": 720,
+        "place": "Oslo", "country": "Norway",
+        "latitude": 59.91, "longitude": 10.75,
+        "utc_offset": 60, "daylight_saving": true, "north": 0,
+        "on_faces": true, "on_ground": true, "soft": true,
+        "light": 80, "dark": 45
+    });
+    let noon = kernel::ShadowSettings::from_json(&noon).expect("shadow settings");
+    for shadows in [None, Some(noon)] {
+        doc.set_shadows(shadows);
+        doc.add_scene(
+            None,
+            kernel::SceneProps::ALL,
+            None,
+            Some(display.clone()),
+            None,
+        )
+        .expect("the Scene is added");
+    }
+    doc
+}
+
 /// A solid with a texture on every face (`hefty-texture-axes`).
 fn textured_wall() -> kernel::Document {
     let mut doc = kernel::Document::new();
@@ -203,6 +232,7 @@ fn stream() -> Vec<(String, Vec<u8>)> {
     push("clay-scene".into(), &clay_scene());
     push("texture-axes".into(), &textured_wall());
     push("styles".into(), &styled());
+    push("shadows".into(), &shaded());
 
     // The ten fixtures (unknown `future-` features), carried through this
     // tree's loader and written back out by its writer. The two this tree
@@ -529,6 +559,7 @@ fn the_previous_release_reads_or_is_deliberately_shut_out() {
         ("clay-scene", "hefty-clay-view"),
         ("texture-axes", "hefty-texture-axes"),
         ("styles", "hefty-styles"),
+        ("shadows", "hefty-shadows"),
     ] {
         let (_, bytes) = files.iter().find(|(n, _)| n == name).unwrap();
         let written = raw::scan(bytes).unwrap();

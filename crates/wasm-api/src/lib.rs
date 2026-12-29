@@ -34,6 +34,7 @@ mod part_axes_api;
 mod plugins_api;
 mod recording;
 mod scenes_api;
+mod shadows_api;
 mod solid_move_api;
 mod sources_api;
 mod styles_api;
@@ -17381,6 +17382,9 @@ impl Scene {
                 }
                 InsertStyleItem { bytes } => {
                     self.insert_style_item(&bytes)?;
+                }
+                SetShadows { json } => {
+                    self.set_shadows_json(json)?;
                 }
                 AddScene {
                     name,

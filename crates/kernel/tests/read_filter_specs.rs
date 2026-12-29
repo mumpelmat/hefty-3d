@@ -186,6 +186,8 @@ fn tagged_note_import() -> kernel::ImportScene {
             }],
             annotation_tags: vec![vec![vec!["Notes".into()]]],
             facing_defs: Vec::new(),
+            shadows: None,
+            scene_shadows: Vec::new(),
             native: false,
         },
     }

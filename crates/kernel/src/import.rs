@@ -893,6 +893,12 @@ pub struct ImportSceneExtra {
     /// The definitions, by index into [`ImportScene::defs`], that always
     /// face the camera ([`crate::Document::component_faces_camera`]).
     pub facing_defs: Vec<usize>,
+    /// The source document's sun shadows, adopted under the same
+    /// empty-document rule as [`ImportScene::camera`].
+    pub shadows: Option<crate::ShadowSettings>,
+    /// The shadows each scene captured, parallel to
+    /// [`ImportScene::scenes`] (empty, or short, for none).
+    pub scene_shadows: Vec<Option<crate::ShadowSettings>>,
     /// The import is Hew's own work, not a foreign file's: a `.skp` Hew
     /// wrote (its `hew` dictionary says so) or a picture Hew placed. Its
     /// objects and sketches are the user's, so it marks imported only the

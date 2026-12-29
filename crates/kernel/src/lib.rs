@@ -31,6 +31,7 @@ pub mod carry;
 pub mod changes;
 pub mod deform;
 pub mod document;
+pub mod document_shadows;
 pub mod document_style;
 pub mod error;
 pub mod geo;
@@ -113,6 +114,7 @@ pub use document::{
     HistoryTrim,
 };
 pub use document::{FacingView, MAX_ARRAY_COUNT, PathArraySpec};
+pub use document_shadows::ShadowSettings;
 pub use document_style::{DocumentStyle, DocumentStyles};
 pub use error::TopologyError;
 pub use geo::{GeoReference, GeoReferenceError};

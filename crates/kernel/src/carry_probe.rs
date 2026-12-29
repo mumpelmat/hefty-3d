@@ -119,6 +119,7 @@ pub static FEATURES: &[FeatureDef] = &[
     crate::carry::FACES_CAMERA,
     crate::carry::SCENE_VIEW,
     crate::carry::SECTION_PLANES,
+    crate::carry::SHADOWS,
     crate::carry::STYLES,
     crate::carry::TEXTURE_AXES,
 ];

@@ -5720,6 +5720,9 @@ pub struct Document {
     /// The styles (`document_style.rs`). View state outside undo history,
     /// like `camera`.
     pub(crate) styles: crate::document_style::DocumentStyles,
+    /// The sun shadows (`document_shadows.rs`), or `None` while they were
+    /// never used. View state outside undo history, like `camera`.
+    pub(crate) shadows: Option<crate::document_shadows::ShadowSettings>,
     /// Persistent per-entity **stable ids** (manifest v14+; docs/agents/HEW_API.md
     /// §5.1): the identity that survives save/load, undo/redo, and the
     /// dense-id renumbering every save performs (HEW_FILE_FORMAT.md §4.2).
@@ -7170,6 +7173,7 @@ impl Document {
             section_plane: self.section_plane(),
             section_planes: self.section_planes_feature_text(),
             styles: self.styles_feature(),
+            shadows: self.shadows_feature_text(),
         }
     }
 
@@ -8210,6 +8214,9 @@ impl Document {
         // ── Styles: `hefty-styles` ────────────────────────────────────────
         let styles = doc.adopt_styles();
         doc.settle_styles(styles);
+        // ── Sun shadows: `hefty-shadows` ──────────────────────────────────
+        let shadows = doc.adopt_shadows();
+        doc.settle_shadows(shadows);
         // ── Texture axes: `hefty-texture-axes`, or the older rule ─────────
         let axes = doc.adopt_texture_axes();
         doc.settle_texture_axes(axes);
@@ -8327,6 +8334,19 @@ impl Document {
         taken
     }
 
+    /// Takes the `hefty-shadows` data that passed its check out of the
+    /// carried data, as [`Document::adopt_styles`] does for the styles.
+    fn adopt_shadows(&mut self) -> Option<crate::document_shadows::ShadowsFeature> {
+        if self.carry.is_empty() {
+            return None;
+        }
+        let taken = crate::carry::CarryTable::take_shadows(self.carry_mut());
+        if taken.is_some() && !self.carry.is_empty() {
+            self.take_load_fingerprints();
+        }
+        taken
+    }
+
     /// Takes the `hefty-texture-axes` data that passed its check out of the
     /// carried data, by the stable id of its object: this build reads the
     /// feature, so the Objects own it and a save writes it from them.
@@ -8361,6 +8381,7 @@ impl Document {
     fn ingest_scene(
         &mut self,
         recipe: crate::import::ImportSceneRecipe,
+        shadows: Option<crate::ShadowSettings>,
         keys: &BTreeMap<u64, Vec<NodeId>>,
         placements: &[(ObjectId, Transform)],
     ) -> Result<u64, DocumentError> {
@@ -8393,6 +8414,9 @@ impl Document {
         // moment (`add_scene` captured the latter).
         if let Some(scene) = self.scenes.iter_mut().find(|s| s.sid == sid) {
             scene.view_style = recipe.view_style;
+            if self.shadows.is_some() {
+                scene.shadows = shadows.map(|s| Some(s.usable()));
+            }
         }
         let hidden_nodes = recipe.hidden_keys.map(|ks| {
             ks.iter()
@@ -8815,6 +8839,9 @@ impl Document {
             if let Some(style) = view_style {
                 self.view_style = Some(style);
             }
+            if let Some(shadows) = &extra.shadows {
+                self.set_shadows(Some(shadows.clone()));
+            }
             if let Some(section) = section {
                 match self.set_section_plane(section) {
                     Ok(()) => {}
@@ -9044,9 +9071,18 @@ impl Document {
         // the loader does. Part of the import, undone with it.
         let _ = self.hoist_linked_root_locks_of(&all_components);
 
+        // Adopted with the document's own: into existing work the scenes come
+        // without theirs, as that work has its own place and time.
+        let mut scene_shadows = if was_empty {
+            extra.scene_shadows
+        } else {
+            Default::default()
+        }
+        .into_iter();
         let scene_sids: Vec<Option<u64>> = scenes
             .into_iter()
             .map(|mut recipe| {
+                let shadows = scene_shadows.next().flatten();
                 let name = recipe.name.clone();
                 // A captured cut the document would refuse
                 // (`set_section_plane`'s rule, which the loader re-checks)
@@ -9061,7 +9097,7 @@ impl Document {
                         code: "",
                     });
                 }
-                self.ingest_scene(recipe, &keys, &placements)
+                self.ingest_scene(recipe, shadows, &keys, &placements)
                     .map_err(|e| {
                         skipped.push(SkippedMesh {
                             name: format!("scene '{name}'"),
