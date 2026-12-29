@@ -53,14 +53,14 @@ class Pictures(unittest.TestCase):
     def test_every_example_repeats_without_a_seam(self):
         for r in hm.read_recipes(HERE / "examples.json"):
             with self.subTest(r.name):
-                self.assertEqual(hm.check(hm.draw(r), r.pattern["type"] != "none"), ([], []))
+                self.assertEqual(hm.check(hm.draw(r), r.breaks_at_edge()), ([], []))
 
     def test_the_materials_of_the_app_repeat_without_a_seam(self):
         for raw in json.loads((HERE / "built_in.json").read_text(encoding="utf-8"))["materials"]:
             raw.pop("key")
             r = hm.Recipe(raw, HERE)
             with self.subTest(r.name):
-                self.assertEqual(hm.check(hm.draw(r), r.pattern["type"] != "none")[0], [])
+                self.assertEqual(hm.check(hm.draw(r), r.breaks_at_edge())[0], [])
 
     def test_a_herringbone_piece_is_whole_widths_long(self):
         p = {"type": "herringbone", "piece": [0.099, 0.499], "columns": 1, "rows": 1, "joint": 0.001}
@@ -71,11 +71,21 @@ class Pictures(unittest.TestCase):
             recipe(size=None, pixels=1024, pattern={**p, "piece": [0.099, 0.449]})
 
     def test_every_surface_repeats_without_a_seam(self):
-        for kind in ("ceramic", "stone", "wood", "concrete", "brushed", "ribbed", "fabric", "leather", "gravel", "grass"):
+        for kind in ("ceramic", "stone", "wood", "concrete", "brushed", "ribbed", "fabric", "leather", "gravel", "grass", "thatch", "moss", "cracked", "leaves"):
             with self.subTest(kind):
                 self.assertEqual(hm.check(hm.draw(recipe(surface={"type": kind, "color": "#a08060"})))[0], [])
         veined = recipe(surface={"type": "stone", "color": "#e8e6e2", "veins": 1})
         self.assertEqual(hm.check(hm.draw(veined))[0], [])
+        for kind in ("stone", "concrete"):
+            stained = recipe(surface={"type": kind, "color": "#a5a29a", "stains": 1, "stain_color": "#4b4537"})
+            self.assertEqual(hm.check(hm.draw(stained))[0], [])
+
+    def test_a_roof_repeats_without_a_seam_however_its_pieces_end(self):
+        for end in hm.COURSE_ENDS:
+            for shift in (0, 0.5):
+                with self.subTest(end=end, shift=shift):
+                    p = {"type": "courses", "piece": [0.177, 0.145], "columns": 3, "rows": 4, "joint": 0.003, "shift": shift, "end": end, "ragged": 0.05}
+                    self.assertEqual(hm.check(hm.draw(recipe(size=None, pattern=p)), True)[0], [])
 
     def test_a_picture_that_does_not_repeat_is_refused(self):
         with tempfile.TemporaryDirectory() as t:
@@ -143,6 +153,9 @@ class Refusals(unittest.TestCase):
         self.refused("thinner than one pixel", size=None, pattern=tiles(piece=[0.998, 0.998], joint=0.002))
         self.refused("surface.source is missing", surface={"type": "image", "file": "a.png"})
         self.refused("turn must be", turn="wall")
+        courses = {"type": "courses", "piece": [0.177, 0.145], "columns": 2, "rows": 2, "joint": 0.003}
+        self.refused("pattern.end must be", size=None, pattern={**courses, "end": "pointed"})
+        self.refused("pattern.drop", size=None, pattern={**courses, "drop": 0.9})
 
     def test_two_materials_of_one_name_are_refused(self):
         with tempfile.TemporaryDirectory() as t:

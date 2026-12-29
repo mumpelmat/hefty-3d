@@ -2243,6 +2243,10 @@ msgstr "Другое окно уже работает с этим источни
 msgid "Anthracite"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Anthracite roof tiles"
+msgstr ""
+
 #: src/plugins/PluginDetail.tsx
 msgid "Anything this plugin saves stays on this device. It does not travel with a model file, and it is not part of Undo. Removing the plugin removes what it saved."
 msgstr "Всё, что сохраняет этот плагин, остаётся на этом устройстве. Эти данные не переносятся вместе с файлом модели и не участвуют в отмене действий. При удалении плагина они удаляются."
@@ -2534,6 +2538,10 @@ msgid "Beach"
 msgstr ""
 
 #: src/library/starterMaterials.ts
+msgid "Beaver-tail tiles"
+msgstr ""
+
+#: src/library/starterMaterials.ts
 msgid "Beech"
 msgstr ""
 
@@ -2602,6 +2610,10 @@ msgstr "фаска"
 #: src/palette/curveEntries.ts
 msgid "Bevel the edges of a solid, or a drawn corner, with a flat cut."
 msgstr "Снимите фаску с рёбер тела или нарисованного угла плоским срезом."
+
+#: src/library/starterMaterials.ts
+msgid "Bitumen sheeting"
+msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Black"
@@ -4371,6 +4383,10 @@ msgstr "Количество или масштаб"
 msgid "cove"
 msgstr "выкружка"
 
+#: src/library/starterMaterials.ts
+msgid "Cracked earth"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Crayon"
 msgstr ""
@@ -4914,6 +4930,10 @@ msgstr "Для инструмента «Размер» сейчас нечего
 #: src/panels/PrintDialog.tsx
 msgid "Dimensions & text"
 msgstr "Размеры и текст"
+
+#: src/library/starterMaterials.ts
+msgid "Dirty concrete"
+msgstr ""
 
 #: src/panels/RecoveryDialog.tsx
 msgid "Discard"
@@ -5690,6 +5710,10 @@ msgstr "Не удалось загрузить"
 msgid "Failed: {name}"
 msgstr ""
 
+#: src/library/starterMaterials.ts
+msgid "Fallen leaves"
+msgstr ""
+
 #: src/settings/view.ts
 #: src/settings/ViewPane.tsx
 msgid "Fast"
@@ -6426,6 +6450,10 @@ msgstr ""
 
 #: src/panels/MatchPictureDialog.tsx
 msgid "Green line {n}, start"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Green roof"
 msgstr ""
 
 #: src/i18n/nativeMenu.ts
@@ -9167,6 +9195,10 @@ msgstr "Другие команды плагинов…"
 msgid "more room"
 msgstr "больше места"
 
+#: src/library/starterMaterials.ts
+msgid "Moss"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "mouselook"
 msgstr "обзор мышью"
@@ -9314,6 +9346,10 @@ msgstr "Перемещение этой грани искривило бы со�
 #: src/kernelErrors.ts
 msgid "Moving this point would make lines cross or merge. Move it somewhere clear, or delete and redraw the lines instead."
 msgstr "Перемещение этой точки привело бы к пересечению или слиянию линий. Переместите её в свободное место либо удалите и перечертите линии."
+
+#: src/library/starterMaterials.ts
+msgid "Mud"
+msgstr ""
 
 #. Short uppercase chip on the contextual dock naming what is selected
 #: src/panels/dockLogic.ts
@@ -10744,6 +10780,10 @@ msgstr "Сдвиг вида"
 #: src/palette/registry.ts
 msgid "panels"
 msgstr "панели"
+
+#: src/library/starterMaterials.ts
+msgid "Pantiles"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "paper"
@@ -12429,6 +12469,11 @@ msgid "Roll back to {version}"
 msgstr "Откатить до версии {version}"
 
 #: src/library/starterMaterials.ts
+msgctxt "materials"
+msgid "Roof"
+msgstr ""
+
+#: src/library/starterMaterials.ts
 msgid "Roof tiles"
 msgstr ""
 
@@ -12546,6 +12591,10 @@ msgstr "Работает"
 #: src/viewport/Viewport.tsx
 msgid "Running without graphics acceleration — large models will be slow."
 msgstr "Работа без аппаратного ускорения графики — большие модели будут медленными."
+
+#: src/library/starterMaterials.ts
+msgid "Rust"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "same shape"
@@ -13698,9 +13747,46 @@ msgstr "обтяжка"
 msgid "Skin"
 msgstr "Обтяжка"
 
+#: src/library/starterMaterials.ts
+msgctxt "materials"
+msgid "Skin"
+msgstr ""
+
 #: src/palette/curveEntries.ts
 msgid "Skin a solid through two or more shapes (the same as Loft)."
 msgstr "Обтяжка тела по двум или более сечениям (то же, что «По сечениям»)."
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 1"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 2"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 3"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 4"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 5"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 6"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 7"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Skin tone 8"
+msgstr ""
 
 #: src/updater/UpdateWindow.tsx
 msgid "Skip This Version"
@@ -13716,6 +13802,10 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Slate"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Slate roofing"
 msgstr ""
 
 #: src/i18n/historyLabels.ts
@@ -13967,6 +14057,14 @@ msgstr "Стандартный вид: Сверху"
 msgid "Standard Views"
 msgstr "Стандартные виды"
 
+#: src/library/starterMaterials.ts
+msgid "Standing seam, copper"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Standing seam, zinc"
+msgstr ""
+
 #: src/palette/registry.ts
 msgid "Start a new, blank document."
 msgstr "Создать новый пустой документ."
@@ -14033,6 +14131,10 @@ msgstr "STL модель (.stl)"
 
 #: src/library/starterMaterials.ts
 msgid "Stone and tiles"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Stony soil"
 msgstr ""
 
 #: src/panels/AssistantPanel.tsx
@@ -14769,6 +14871,10 @@ msgstr "Это создаст вложенность компонентов гл
 #: src/kernelErrors.ts
 msgid "That would stretch a picture or texture on the object so far it couldn't stay on its face, so it was refused. Try a smaller stretch."
 msgstr "Изображение или текстура растянулись бы на объекте настолько, что не удержались бы на его грани, поэтому действие отклонено. Попробуйте растянуть меньше."
+
+#: src/library/starterMaterials.ts
+msgid "Thatch"
+msgstr ""
 
 #: src/plugins/errorCopy.ts
 #: src/plugins/pluginIndex.ts
@@ -17590,6 +17696,10 @@ msgstr ""
 
 #: src/library/starterMaterials.ts
 msgid "Wood"
+msgstr ""
+
+#: src/library/starterMaterials.ts
+msgid "Wood shingles"
 msgstr ""
 
 #: src/App.tsx

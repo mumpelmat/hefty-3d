@@ -16,6 +16,10 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+### Added in Hefty
+
+- The Library comes with 25 more materials, 100 in all. **Roof**: beaver-tail tiles, pantiles, anthracite tiles, slate, wood shingles, thatch, standing seams in zinc and copper, bitumen, and a green roof. **Outdoors**: mud, cracked earth, stony soil, fallen leaves, moss, dirty concrete, and rust. **Skin**: eight tones from light to dark. `docs/MATERIALS_COOKBOOK.md` says how to draw more of them.
+
 ### Changed in Hefty
 
 - **File ▸ Import… adds the file to the open model.** It used to replace the model, or open another window. Hefty shows how large the file is first; if the size is wrong, choose the unit it was drawn in and every row shows the size it would give. Then the file hangs on the pointer with full snapping until you click. It arrives as one group and one undo step, its loose lines with it, and importing the same file again shares its components. Hefty files can be imported too. Scenes and section planes stay in the file, and Hefty says so. A file that needs more memory than the open model leaves free is refused before anything changes. Open, and dropping a file on the window, work as before.

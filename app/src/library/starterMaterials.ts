@@ -44,8 +44,10 @@ const GLASS = msg`Glass`
 const METAL = msg`Metal`
 const WOOD = msg`Wood`
 const STONE = msg`Stone and tiles`
+const ROOF = msg({ message: 'Roof', context: 'materials' })
 const FABRIC = msg`Fabric`
 const GROUND = msg`Outdoors`
+const SKIN = msg({ message: 'Skin', context: 'materials' })
 const TINT: [number, number, number] = [255, 255, 255]
 
 export const STARTER_MATERIALS: readonly StarterMaterial[] = [
@@ -113,7 +115,17 @@ export const STARTER_MATERIALS: readonly StarterMaterial[] = [
   { key: '34', group: STONE, name: msg`Concrete`, color: TINT, picture: true },
   { key: '6b', group: STONE, name: msg`Exposed concrete`, color: TINT, picture: true },
   { key: '6c', group: STONE, name: msg`Plaster`, color: TINT, picture: true },
-  { key: '6d', group: STONE, name: msg`Roof tiles`, color: TINT, picture: true },
+  { key: '6d', group: ROOF, name: msg`Roof tiles`, color: TINT, picture: true },
+  { key: '90', group: ROOF, name: msg`Beaver-tail tiles`, color: TINT, picture: true },
+  { key: '91', group: ROOF, name: msg`Pantiles`, color: TINT, picture: true },
+  { key: '92', group: ROOF, name: msg`Anthracite roof tiles`, color: TINT, pbr: [0, 0.55], picture: true },
+  { key: '93', group: ROOF, name: msg`Slate roofing`, color: TINT, pbr: [0, 0.7], picture: true },
+  { key: '94', group: ROOF, name: msg`Wood shingles`, color: TINT, picture: true },
+  { key: '95', group: ROOF, name: msg`Thatch`, color: TINT, picture: true },
+  { key: '96', group: ROOF, name: msg`Standing seam, zinc`, color: TINT, pbr: [1, 0.6], picture: true },
+  { key: '97', group: ROOF, name: msg`Standing seam, copper`, color: TINT, pbr: [1, 0.45], picture: true },
+  { key: '98', group: ROOF, name: msg`Bitumen sheeting`, color: TINT, picture: true },
+  { key: '99', group: ROOF, name: msg`Green roof`, color: TINT, picture: true },
   { key: '70', group: FABRIC, name: msg`Linen`, color: TINT, picture: true },
   { key: '73', group: FABRIC, name: msg`Blue fabric`, color: TINT, picture: true },
   { key: '71', group: FABRIC, name: msg`Gray felt`, color: TINT, picture: true },
@@ -124,6 +136,21 @@ export const STARTER_MATERIALS: readonly StarterMaterial[] = [
   { key: '82', group: GROUND, name: msg`Soil`, color: TINT, picture: true },
   { key: '83', group: GROUND, name: msg`Paving stones`, color: TINT, picture: true },
   { key: '84', group: GROUND, name: msg`Asphalt`, color: TINT, picture: true },
+  { key: 'b0', group: GROUND, name: msg`Mud`, color: TINT, pbr: [0, 0.6], picture: true },
+  { key: 'b1', group: GROUND, name: msg`Cracked earth`, color: TINT, picture: true },
+  { key: 'b2', group: GROUND, name: msg`Stony soil`, color: TINT, picture: true },
+  { key: 'b3', group: GROUND, name: msg`Fallen leaves`, color: TINT, picture: true },
+  { key: 'b6', group: GROUND, name: msg`Moss`, color: TINT, picture: true },
+  { key: 'b4', group: GROUND, name: msg`Dirty concrete`, color: TINT, picture: true },
+  { key: 'b5', group: GROUND, name: msg`Rust`, color: TINT, picture: true },
+  { key: 'a0', group: SKIN, name: msg`Skin tone 1`, color: [246, 222, 204] },
+  { key: 'a1', group: SKIN, name: msg`Skin tone 2`, color: [238, 204, 180] },
+  { key: 'a2', group: SKIN, name: msg`Skin tone 3`, color: [226, 184, 152] },
+  { key: 'a3', group: SKIN, name: msg`Skin tone 4`, color: [206, 158, 122] },
+  { key: 'a4', group: SKIN, name: msg`Skin tone 5`, color: [180, 128, 92] },
+  { key: 'a5', group: SKIN, name: msg`Skin tone 6`, color: [146, 98, 68] },
+  { key: 'a6', group: SKIN, name: msg`Skin tone 7`, color: [108, 70, 48] },
+  { key: 'a7', group: SKIN, name: msg`Skin tone 8`, color: [72, 47, 35] },
 ]
 
 /** A starter material's fixed library id. */

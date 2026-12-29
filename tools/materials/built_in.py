@@ -31,7 +31,7 @@ def main(only):
         if only and key not in only:
             continue
         picture = hm.draw(r)
-        errors, warnings = hm.check(picture, r.pattern["type"] not in ("none",) and r.joint > 0)
+        errors, warnings = hm.check(picture, r.breaks_at_edge())
         failed += bool(errors)
         path = OUT / f"{key}.jpg"
         # Smaller than a Library item's picture: the app carries all of them.

@@ -13,7 +13,8 @@ paint with them, edit them, and delete them like any other item.
 - [Rules for every material](#rules-for-every-material)
 - [Make materials with the script](#make-materials-with-the-script)
 - [Recipe fields](#recipe-fields)
-- [Tiles](#tiles), [Wood](#wood), [Metal](#metal), [Concrete](#concrete)
+- [Tiles](#tiles), [Wood](#wood), [Metal](#metal), [Concrete](#concrete),
+  [Roofs](#roofs), [Ground and dirt](#ground-and-dirt)
 - [Pictures from an image generator](#pictures-from-an-image-generator)
 - [Without the script](#without-the-script)
 - [Share a set](#share-a-set)
@@ -163,12 +164,15 @@ sizes are as you see the material on a wall.
 
 | Field | Meaning | If left out |
 | --- | --- | --- |
-| `type` | `tiles`, `planks` (length runs up the picture), `panels` (with tie holes), `herringbone`, or `none` | |
-| `piece` | One piece, `[width, height]`, without its joint | required |
+| `type` | `tiles`, `planks` (length runs up the picture), `panels` (with tie holes), `herringbone`, `courses` (roof tiles, slates, shingles), `seams` (sheet metal with standing seams), or `none` | |
+| `piece` | One piece, `[width, height]`, without its joint. For `courses` the part that shows, for `seams` one bay. | required |
 | `columns`, `rows` | How many pieces the picture shows | 2 and 2 |
 | `joint`, `joint_color` | Width and color of the joint | 0 and gray |
 | `shift` | How far each row moves on, as part of a piece: 0 for a grid, 0.5 for a running bond. For planks, each column. | 0 |
 | `tone_spread` | How much pieces differ in brightness | 0.03 |
+| `end`, `drop` | Courses only: how a piece ends at the bottom, `straight`, `round`, or `wave`, and how deep that is, 0 to 0.6 of its height | `straight`, 0.3 |
+| `wave` | Courses only: how strongly each piece is curved across, 0 to 1 | 0 |
+| `ragged` | Courses only: how unevenly the pieces end, 0 to 0.3 of their height | 0 |
 | `holes`, `hole_diameter`, `hole_color` | Panels only: holes in one panel, `[columns, rows]`, and their look | `[2, 2]`, 0.025, dark gray |
 
 For `herringbone`, `columns` and `rows` count the repeats, 1 and 1 to start
@@ -188,15 +192,19 @@ Two things have to fit, and the script says so when they don't:
 | --- | --- |
 | `plain` | none. Without a pattern this is a color with no picture. |
 | `ceramic` | `contrast` |
-| `stone` | `contrast`, `speckle` (0 to 2), `veins` (0 to 1), `vein_color` |
+| `stone` | `contrast`, `speckle` (0 to 2), `veins` (0 to 1), `vein_color`, `stains` (0 to 1), `stain_color` |
 | `wood` | `dark` (color of the grain), `contrast`. Grain runs up the picture. |
-| `concrete` | `contrast`, `pores` (0 to 2) |
+| `concrete` | `contrast`, `pores` (0 to 2), `stains` (0 to 1), `stain_color` |
 | `brushed` | `contrast`. The brushing runs up the picture. |
 | `ribbed` | `contrast`, `pitch` (width of one wave in meters). Folded sheet; the waves run up the picture. |
 | `fabric` | `contrast`, `thread` (thickness in meters) |
 | `leather` | `contrast` |
 | `gravel` | `contrast`, `grain` (size of a stone in meters), `gap` (0 to 0.8, how far apart they lie), `gap_color`, `mix` (0 to 1, how much their colors differ). With a wide gap it is terrazzo. |
 | `grass` | `dark`, `contrast` |
+| `thatch` | `dark`, `contrast`. The reed runs up the picture. |
+| `moss` | `dark`, `contrast`, `grain` (size of a cushion in meters), `mix` (0 to 1, how much of a second plant), `mix_color` |
+| `cracked` | `contrast`, `grain` (size of a plate in meters), `gap` (0 to 0.5, width of a crack as part of a plate), `gap_color`. Dried ground. |
+| `leaves` | `dark` (the ground), `mix_color` (the leaves run from `color` to it), `contrast`, `grain` (length of a leaf in meters) |
 | `image` | see [Pictures from an image generator](#pictures-from-an-image-generator) |
 
 Colors are `"#rrggbb"`. `contrast` is 1 when left out; 0.5 is calmer, 2 is
@@ -390,6 +398,50 @@ the gray slightly warm. A blue gray looks like plastic. `roughness` is 0.85 to
   ]
 }
 ```
+
+## Roofs
+
+| Kind | Recipe |
+| --- | --- |
+| Beaver-tail tiles | `courses`, piece 0.177 × 0.145, joint 3 mm, `shift` 0.5, `end` `round`, `drop` 0.45, surface `stone` |
+| Pantiles | `courses`, piece 0.215 × 0.33, no joint, `end` `wave`, `drop` 0.1, `wave` 1, surface `stone` |
+| Flat interlocking tiles | `courses`, piece 0.295 × 0.34, joint 5 mm, `wave` 0.5, surface `stone` |
+| Slate | `courses`, piece 0.247 × 0.2, joint 3 mm, `shift` 0.5, `ragged` 0.02, surface `stone` |
+| Wood shingles | `courses`, piece 0.117 × 0.17, joint 4 mm, `ragged` 0.09, surface `wood` |
+| Standing seam | `seams`, piece 0.505 × 2.1, joint 25 mm (the seam), 4 columns, 1 row, surface `stone` with a low `speckle` |
+| Thatch | no pattern, surface `thatch` |
+
+- The picture's top points up the slope, so draw the rows level.
+- Eight rows and six columns are enough. With fewer, one bright tile shows as
+  a grid.
+- Bare zinc and copper have `metallic` 1 and a `roughness` of 0.4 to 0.6, coated
+  sheet and green, weathered copper 0.
+
+```json
+{
+  "materials": [
+    {
+      "name": "Beaver-tail tiles, brown",
+      "collection": "Roof",
+      "keywords": ["roof", "tile", "clay", "brown"],
+      "seed": 45,
+      "pattern": { "type": "courses", "piece": [0.177, 0.145], "columns": 6, "rows": 8, "joint": 0.003, "joint_color": "#2e211b", "shift": 0.5, "end": "round", "drop": 0.45, "tone_spread": 0.07 },
+      "surface": { "type": "stone", "color": "#6f4a3a", "speckle": 0.7 },
+      "roughness": 0.9
+    }
+  ]
+}
+```
+
+## Ground and dirt
+
+- Dry earth is `cracked`, forest floor `leaves`, moss and green roofs `moss`,
+  stony ground `gravel` with a wide `gap` in the color of the soil.
+- To make a clean surface dirty, add `stains` of 0.4 to 0.8 to `stone` or
+  `concrete`. The dirt runs down the picture, as rain draws it.
+- Rust is `stone` with `"contrast": 1.8` and stains in a brighter orange.
+- Spots repeat visibly on large areas. Cover at least 1.2 m, and 2.4 m on
+  walls.
 
 ## Pictures from an image generator
 

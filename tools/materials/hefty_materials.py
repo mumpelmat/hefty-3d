@@ -45,19 +45,27 @@ PATTERN_KEYS = {
     "panels": {"piece", "columns", "rows", "joint", "joint_color", "shift", "tone_spread",
                "holes", "hole_diameter", "hole_color"},
     "herringbone": {"piece", "columns", "rows", "joint", "joint_color", "tone_spread"},
+    "courses": {"piece", "columns", "rows", "joint", "joint_color", "shift", "tone_spread",
+                "end", "drop", "wave", "ragged"},
+    "seams": {"piece", "columns", "rows", "joint", "tone_spread"},
 }
+COURSE_ENDS = ("straight", "round", "wave")
 SURFACE_KEYS = {
     "plain": {"color"},
     "ceramic": {"color", "contrast"},
-    "stone": {"color", "contrast", "speckle", "vein_color", "veins"},
+    "stone": {"color", "contrast", "speckle", "vein_color", "veins", "stains", "stain_color"},
     "wood": {"color", "dark", "contrast"},
-    "concrete": {"color", "contrast", "pores"},
+    "concrete": {"color", "contrast", "pores", "stains", "stain_color"},
     "brushed": {"color", "contrast"},
     "ribbed": {"color", "contrast", "pitch"},
     "fabric": {"color", "contrast", "thread"},
     "leather": {"color", "contrast"},
     "gravel": {"color", "contrast", "grain", "gap", "gap_color", "mix"},
     "grass": {"color", "dark", "contrast"},
+    "thatch": {"color", "dark", "contrast"},
+    "moss": {"color", "dark", "contrast", "grain", "mix", "mix_color"},
+    "cracked": {"color", "contrast", "grain", "gap", "gap_color"},
+    "leaves": {"color", "dark", "contrast", "grain", "mix_color"},
     "image": {"file", "covers", "flatten", "seamless", "source", "license", "tint"},
 }
 
@@ -177,6 +185,12 @@ class Recipe:
             given = pair(raw["size"], "size")
             if any(abs(a - b) > 5e-4 for a, b in zip(given, self.size)):
                 raise RecipeError(f"size {given[0]:g} x {given[1]:g} m does not fit the pattern, which covers {self.size[0]:g} x {self.size[1]:g} m. Leave size out.")
+        if p["type"] == "courses":
+            if p.get("end", "straight") not in COURSE_ENDS:
+                raise RecipeError(f'pattern.end must be one of: {", ".join(COURSE_ENDS)}')
+            number(p, "drop", 0.3, 0, 0.6, "pattern")
+            number(p, "wave", 0, 0, 1, "pattern")
+            number(p, "ragged", 0, 0, 0.3, "pattern")
         if p["type"] == "panels":
             holes = p.get("holes", [2, 2])
             if not isinstance(holes, list) or len(holes) != 2 or not all(isinstance(h, int) and 0 <= h <= 20 for h in holes):
@@ -185,6 +199,10 @@ class Recipe:
     def world_size(self):
         """The size of the picture as Hefty gets it."""
         return self.size[::-1] if self.turn else self.size
+
+    def breaks_at_edge(self):
+        """Whether the picture's edge runs along joints or the ends of pieces."""
+        return self.pattern["type"] in ("courses", "seams") or (self.pattern["type"] != "none" and self.joint > 0)
 
     def file_name(self):
         slug = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")
@@ -273,7 +291,7 @@ def surface_picture(recipe, rng):
                 swell = smooth(-0.9, 1.6, noise(rng, shape, m, (0.5, 0.5), 2))
                 line = line + weight * swell * (np.exp(-(course / width) ** 2) + 0.35 * np.exp(-np.abs(course) / (5 * width)))
             out = blend(out, vein, veins * line)
-        return out
+        return stained(recipe, rng, out)
     if kind == "wood":
         dark = color(s["dark"], "surface.dark") if "dark" in s else base * 0.62
         # Growth rings: a field stretched along the board, cut into bands.
@@ -289,7 +307,7 @@ def surface_picture(recipe, rng):
             size = max(0.004, 2.2 / m)
             pores = smooth(3.55 - 0.45 * amount, 3.95 - 0.45 * amount, noise(rng, shape, m, (size, size), 1.6))
             out *= (1 - 0.35 * pores)[..., None]
-        return out
+        return stained(recipe, rng, out)
     if kind == "ribbed":
         # Sheet folded in waves that run up the picture; whole waves fit.
         waves = max(1, round(recipe.size[0] / number(s, "pitch", 0.076, 0.004, 1, "surface")))
@@ -331,14 +349,101 @@ def surface_picture(recipe, rng):
         blades = sum(noise(rng, shape, m, g, 0.35) for g in ((0.004, 0.035), (0.03, 0.005), (0.008, 0.02))) / 1.7
         patch = noise(rng, shape, m, (0.30, 0.30), 1.1)
         return blend(base, dark, k * (0.34 - 0.24 * blades - 0.10 * patch))
+    if kind == "thatch":
+        dark = color(s["dark"], "surface.dark") if "dark" in s else base * 0.5
+        # Reed stalks run up the slope, none quite straight; between bundles
+        # it is darker, and the cut ends catch light in short dashes.
+        stalks = noise(rng, shape, m, (0.006, 0.16), 0.25)
+        fine = noise(rng, shape, m, (0.003, 0.05), 0.1)
+        bundles = noise(rng, shape, m, (0.05, 0.35), 1.2)
+        ends = smooth(1.4, 2.6, noise(rng, shape, m, (0.006, 0.014), 0.3))
+        return blend(base, dark, k * (0.36 + 0.20 * stalks + 0.09 * fine + 0.10 * bundles - 0.28 * ends))
+    if kind == "moss":
+        dark = color(s["dark"], "surface.dark") if "dark" in s else base * 0.45
+        # Small cushions, bright on top and dark in the gaps between them.
+        grain = number(s, "grain", 0.03, 0.004, 0.5, "surface")
+        near, second, which = cells(rng, shape, max(24, round(recipe.size[0] * recipe.size[1] / grain ** 2)), recipe.size, 0.35)
+        tones = np.clip(rng.standard_normal(which.max() + 1), -2, 2)[which]
+        fuzz = noise(rng, shape, m, (0.004, 0.004), 0.2)
+        depth = 1 - smooth(0, 0.45 * grain, second - near)
+        out = blend(base, dark, k * (0.24 + 0.42 * depth - 0.13 * fuzz - 0.07 * tones))
+        mix = number(s, "mix", 0, 0, 1, "surface")
+        if mix:
+            # Patches of a second plant.
+            patch = smooth(0.6 - mix, 1.3 - mix, noise(rng, shape, m, (0.12, 0.12), 0.9) + 0.35 * tones)
+            other = shade(color(s.get("mix_color", "#a8893f"), "surface.mix_color"), k * (0.10 * fuzz + 0.05 * tones - 0.25 * depth))
+            out = blend(out, other, 0.85 * patch)
+        return out
+    if kind == "cracked":
+        # Dried ground: plates with worn rims, and dark cracks between them.
+        grain = number(s, "grain", 0.08, 0.01, 1, "surface")
+        gap = color(s.get("gap_color", "#4a3a2a"), "surface.gap_color")
+        width = number(s, "gap", 0.06, 0, 0.5, "surface") * grain
+        near, second, which = cells(rng, shape, max(16, round(recipe.size[0] * recipe.size[1] / grain ** 2)), recipe.size, 0.14)
+        tones = np.clip(rng.standard_normal(which.max() + 1), -2, 2)[which]
+        rim = second - near + 0.10 * width * noise(rng, shape, m, (0.006, 0.006), 0.6)
+        body = shade(base, k * (0.035 * tones + 0.030 * noise(rng, shape, m, (0.05, 0.05), 0.6) + 0.028 * noise(rng, shape, m, (0.004, 0.004), 0.3) - 0.16 * np.exp(-np.maximum(rim - width, 0) / (0.10 * grain))))
+        return blend(gap[None, None, :] * np.ones_like(body), body, smooth(width * 0.7, width * 1.25, rim))
+    if kind == "leaves":
+        return fallen_leaves(recipe, rng, base, k)
     # Brushed metal: hair lines that run up the picture.
     streaks = noise(rng, shape, m, (0.002, 0.5), 0.2) + 0.6 * noise(rng, shape, m, (0.012, 1.5), 0.6)
     return shade(base, 0.028 * k * streaks)
 
 
-def cells(rng, shape, count, size):
+def stained(recipe, rng, out):
+    """Patches of dirt or rust over a surface, and what the rain drew down from
+    them, when the recipe asks for any."""
+    s, m, shape = recipe.surface, recipe.per_meter, recipe.shape
+    amount = number(s, "stains", 0, 0, 1, "surface")
+    if not amount:
+        return out
+    stain = color(s.get("stain_color", "#5c5344"), "surface.stain_color")
+    cloud = noise(rng, shape, m, (0.35, 0.35), 0.9) + 0.35 * noise(rng, shape, m, (0.02, 0.02), 0.5)
+    runs = noise(rng, shape, m, (0.03, 1.2), 0.8)
+    spread = smooth(-0.6, 1.9, cloud) + 0.45 * smooth(0.5, 2.4, runs)
+    return blend(out, out * 0.35 + stain * 0.65, amount * spread)
+
+
+def fallen_leaves(recipe, rng, base, k):
+    """Leaves lying over each other every which way, the last ones on top."""
+    s, m, (w, h) = recipe.surface, recipe.per_meter, recipe.shape
+    length = number(s, "grain", 0.06, 0.01, 0.5, "surface")
+    dark = color(s["dark"], "surface.dark") if "dark" in s else base * 0.35
+    other = color(s.get("mix_color", "#a5652c"), "surface.mix_color")
+    out = shade(dark, 0.10 * noise(rng, recipe.shape, m, (0.01, 0.01), 0.5))
+    count = round(5 * recipe.size[0] * recipe.size[1] / length ** 2)
+    for n in range(count):
+        long = length * rng.uniform(0.7, 1.25) * m / 2
+        wide = long * rng.uniform(0.38, 0.62)
+        cx, cy, angle = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0, 2 * np.pi)
+        r = int(math.ceil(long)) + 2
+        xs, ys = np.arange(int(cx) - r, int(cx) + r + 1), np.arange(int(cy) - r, int(cy) + r + 1)
+        dx, dy = np.meshgrid(xs + 0.5 - cx, ys + 0.5 - cy)
+        along = (dx * np.cos(angle) + dy * np.sin(angle)) / long
+        across = (-dx * np.sin(angle) + dy * np.cos(angle)) / wide
+        # A lens, pointed at both ends, its midrib a little bent.
+        across = across - rng.uniform(-0.25, 0.25) * (1 - along ** 2)
+        inside = (1 - along ** 2) * (1 - 0.25 * along) - np.abs(across)
+        cover = smooth(0, 3 / wide, inside) * (np.abs(along) < 1)
+        # Deeper leaves have turned to earth.
+        fresh = 0.35 + 0.65 * n / count
+        tint = (base + (other - base) * rng.uniform(0, 1)) * (1 + 0.12 * k * rng.uniform(-1, 1))
+        rib = np.exp(-(np.abs(across) * wide / 0.9) ** 2)
+        veins = 0.5 + 0.5 * np.cos((along * 9 - np.abs(across) * 3) * np.pi)
+        light = 1 + k * (0.10 * across + 0.10 * rib - 0.07 * veins * (np.abs(across) > 0.08))
+        leaf = (dark + (tint - dark) * fresh)[None, None, :] * light[..., None]
+        at = np.ix_(ys % h, xs % w)
+        # Its shadow, then the leaf itself.
+        near = smooth(-0.35, 0, inside) * (np.abs(along) < 1.05)
+        out[at] = blend(out[at] * (1 - 0.22 * near)[..., None], leaf, cover)
+    return out
+
+
+def cells(rng, shape, count, size, warp=0):
     """Random points spread evenly, repeating: for each pixel the distance to
-    the nearest and to the second nearest, in meters, and which one is nearest."""
+    the nearest and to the second nearest, in meters, and which one is nearest.
+    `warp` bends the borders between them, by that part of a cell."""
     w, h = shape
     across = max(1, round(math.sqrt(count * size[0] / size[1])))
     up = max(1, round(count / across))
@@ -346,6 +451,10 @@ def cells(rng, shape, count, size):
     x = (np.arange(w) + 0.5) / w * across
     y = (np.arange(h) + 0.5) / h * up
     x, y = np.meshgrid(x, y)
+    if warp:
+        bend = 1.2 * size[0] / across
+        x = x + warp / 2 * noise(rng, shape, w / size[0], (bend, bend), 1.2)
+        y = y + warp / 2 * noise(rng, shape, w / size[0], (bend, bend), 1.2)
     ix, iy = np.floor(x).astype(int), np.floor(y).astype(int)
     sx, sy = size[0] / across, size[1] / up
     near = np.full((h, w), np.inf)
@@ -444,6 +553,10 @@ def lay_pieces(recipe, surface, rng):
     w, h = recipe.shape
     if p["type"] == "herringbone":
         return lay_herringbone(recipe, surface, rng)
+    if p["type"] == "courses":
+        return lay_courses(recipe, surface, rng)
+    if p["type"] == "seams":
+        return lay_seams(recipe, surface, rng)
     # The pitch in meters, from the whole picture, so the pieces end at its edge.
     x = (np.arange(w) + 0.5) / w * recipe.columns
     y = (np.arange(h) + 0.5) / h * recipe.rows
@@ -518,6 +631,76 @@ def lay_herringbone(recipe, surface, rng):
         joint = color(p.get("joint_color", "#9a978f"), "pattern.joint_color")
         out = blend(np.broadcast_to(joint, out.shape), out, smooth(-pixel / 2, pixel / 2, inside))
     return out
+
+
+def lay_courses(recipe, surface, rng):
+    """Roof tiles, slates or shingles: each row lies over the one below it and
+    throws a thin shadow on it. `piece` is the part of one that shows."""
+    p, m = recipe.pattern, recipe.per_meter
+    w, h = recipe.shape
+    columns, rows = recipe.columns, recipe.rows
+    wide, tall = recipe.piece[0] + recipe.joint, recipe.piece[1] + recipe.joint
+    x, y = np.meshgrid((np.arange(w) + 0.5) / w * columns, (np.arange(h) + 0.5) / h * rows)
+    end, drop = p.get("end", "straight"), p.get("drop", 0.3)
+    ragged = rng.uniform(-1, 0, rows * columns) * p.get("ragged", 0)
+
+    def piece_at(row):
+        """Which piece of `row` a pixel is over, where across it, and how far
+        down (in rows, from the row's own top) that piece reaches there."""
+        row = row % rows
+        sx = x + row * recipe.shift
+        index = row * columns + np.floor(sx).astype(int) % columns
+        fx = sx - np.floor(sx)
+        reach = 1 + ragged[index]
+        if end == "round":
+            reach = reach - drop * (1 - np.sqrt(np.clip(1 - (2 * fx - 1) ** 2, 0, 1)))
+        elif end == "wave":
+            reach = reach - drop * (0.5 - 0.5 * np.sin(2 * np.pi * fx))
+        return index, fx, reach
+
+    row = np.floor(y).astype(int)
+    index, fx, reach = piece_at(row)
+    below = y - row > reach
+    lower = piece_at(row + 1)
+    # How far under the end of the piece above, in meters.
+    above = piece_at(row - 1)[2]
+    under = np.where(below, y - row - reach, y - row + 1 - above) * tall
+    index, fx = np.where(below, lower[0], index), np.where(below, lower[1], fx)
+    to_end = np.where(below, lower[2] + 1 - (y - row), reach - (y - row)) * tall
+    down = np.where(below, y - row - 1, y - row) * tall
+
+    count = rows * columns
+    sh, sw, _ = surface.shape
+    jump_x, jump_y = rng.integers(0, sw, count)[index], rng.integers(0, sh, count)[index]
+    out = surface[(np.floor(down * m + 1e-6).astype(int) + jump_y) % sh, (np.floor(fx * wide * m + 1e-6).astype(int) + jump_x) % sw]
+    light = np.clip(rng.standard_normal(count), -2, 2)[index] * recipe.tone_spread
+    # A curved tile is lit on one flank of its wave and dark on the other.
+    light = light + 0.30 * number(p, "wave", 0, 0, 1, "pattern") * np.cos(2 * np.pi * fx + 0.6)
+    thick = max(0.006, 1.6 / m)
+    light = light - 0.42 * np.exp(-np.maximum(under, 0) / (1.6 * thick))
+    light = light + 0.12 * np.exp(-(np.maximum(to_end, 0) / (0.7 * thick)) ** 2)
+    out = out * np.clip(1 + light, 0.1, 2)[..., None]
+    if recipe.joint > 0:
+        joint = color(p.get("joint_color", "#3a3532"), "pattern.joint_color")
+        side = np.minimum(fx, 1 - fx) * wide - recipe.joint / 2
+        out = blend(np.broadcast_to(joint, out.shape), out, smooth(-0.5 / m, 0.5 / m, side))
+    return out
+
+
+def lay_seams(recipe, surface, rng):
+    """Sheet metal bays with a standing seam between each two, running up."""
+    p, m = recipe.pattern, recipe.per_meter
+    w, h = recipe.shape
+    x = (np.arange(w) + 0.5) / w * recipe.columns
+    bay, fx = np.floor(x).astype(int) % recipe.columns, x - np.floor(x)
+    wide = recipe.piece[0] + recipe.joint
+    tone = np.clip(rng.standard_normal(recipe.columns), -2, 2) * recipe.tone_spread
+    # The seam stands at the bay's left: its lit side, then its shadow.
+    at = np.where(fx > 0.5, fx - 1, fx) * wide
+    half = recipe.joint / 2
+    light = tone[bay] + 0.30 * np.exp(-((at + half / 2) / (0.6 * half)) ** 2) - 0.45 * np.exp(-((at - 0.8 * half) / (0.7 * half)) ** 2)
+    light = light - 0.12 * np.where(at > 0, np.exp(-at / (4 * half)), 0)
+    return surface * (1 + light)[None, :, None]
 
 
 def drill_holes(recipe, out, x, y):
@@ -618,7 +801,7 @@ def make(recipes, out):
             print(f"ok    {r.name}: plain color, no picture")
             continue
         picture = draw(r)
-        errors, warnings = check(picture, r.pattern["type"] != "none" and r.joint > 0)
+        errors, warnings = check(picture, r.breaks_at_edge())
         (pictures / f"{r.file_name()}.jpg").write_bytes(encode(turned(r, picture)))
         preview(picture).save(previews / f"{r.file_name()}.jpg", quality=90)
         print(f"{'FAIL ' if errors else 'ok   '} {r.name}: {r.size[0]:.4g} x {r.size[1]:.4g} m, {picture.width} x {picture.height} pixels{', turned' if r.turn else ''}")
