@@ -94,6 +94,7 @@ import { parseHistoryEntries } from './panels/changesModel'
 import { ToolRail } from './panels/ToolRail'
 import { TrayHideRow, TrayShowTab } from './panels/TrayToggle'
 import { ContextualDock } from './panels/ContextualDock'
+import { QuickTips } from './panels/QuickTips'
 import { DisplayBar } from './panels/DisplayBar'
 import { nextSelection, mergeSelection, withNodes, isNodeItem, type SelItem, type SelectMode, canBoolean as canBooleanHelper, canBooleanInComponent, canMakeComponent, canPlaceInstance, canExplodeInstance, canMakeUnique, canGroup as canGroupHelper, canUngroup as canUngroupHelper, nodeEq, nodeKey, nodeKindToNumber, nodeRefFromJs, resolveLabel, entityLabel, buildTreeIndexMap, linkedSetKind, pruneDeadSelection, structuralSelection, isSketchScopedKind, makeLabelFor, placementLabel, stripTagSuffix, type NodeRef } from './panels/treeModel'
 import { SelectionPathStrip } from './panels/SelectionPathStrip'
@@ -11819,22 +11820,24 @@ export default function App() {
           macOS desktop, where the OS owns the menu bar, at the top of the
           window). Each button runs its menu item's command. */}
       {displayBarShown && (
-        <DisplayBar
-          renderMode={renderMode}
-          showAxes={axesShown}
-          showPartAxes={showPartAxes}
-          showGrid={gridShown}
-          showGuides={showGuides}
-          showTangentEdges={tangentEdgesVisible}
-          ambientOcclusion={ambientOcclusionOn}
-          shadows={shadows.on}
-          clay={clayOn}
-          clayKeepsTransparent={clayKeepsTransparent}
-          showSectionPlanes={showSectionPlanes}
-          sectionExists={sectionPlaneMenuState.exists}
-          parallelProjection={parallelProjection}
-          onCommand={(id) => menuActionRef.current(id)}
-        />
+        <QuickTips>
+          <DisplayBar
+            renderMode={renderMode}
+            showAxes={axesShown}
+            showPartAxes={showPartAxes}
+            showGrid={gridShown}
+            showGuides={showGuides}
+            showTangentEdges={tangentEdgesVisible}
+            ambientOcclusion={ambientOcclusionOn}
+            shadows={shadows.on}
+            clay={clayOn}
+            clayKeepsTransparent={clayKeepsTransparent}
+            showSectionPlanes={showSectionPlanes}
+            sectionExists={sectionPlaneMenuState.exists}
+            parallelProjection={parallelProjection}
+            onCommand={(id) => menuActionRef.current(id)}
+          />
+        </QuickTips>
       )}
 
       {/* Reply notice for followed bug reports (follow-a-report §2.3). */}
@@ -11908,30 +11911,32 @@ export default function App() {
           viewport, and the docked right tray (`06_docked_panels.md`)
           — the app-shell's full 3-column layout (`02_app_shell.md`). */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <ToolRail
-          activeTool={activeTool}
-          onSelectTool={(name) => activateTool(name)}
-          // The resting palette field lives at the top of the rail on every
-          // platform ( — macOS forced it here since it has no in-window
-          // menu bar, and the rest follow for consistency). The chip shows
-          // the palette's key from the keymap (Cmd/Ctrl+`/` by default).
-          onOpenPalette={() => openPalette()}
-          // oxlint-disable-next-line lingui/no-unlocalized-strings -- command id
-          paletteKbd={shortcutLabel('open-palette') || undefined}
-          // The BROWSE entry point stays visible on every platform — the
-          // dialog itself reports the web build's storage honestly
-          // unavailable (matching Settings ▸ Folders' posture); only the
-          // SAVE affordances hide where no store exists.
-          onOpenLibrary={openLibraryEntry}
-          libraryOpen={showLibrary}
-          libraryMark={loaderEnabled('plugins') && pluginUpdates > 0 && UpdateDot !== null ? <UpdateDot /> : undefined}
-          narrow={railNarrow}
-          onToggleNarrow={toggleRailNarrow}
-          onDrawText={() => menuActionRef.current('draw-3d-text')}
-          drawTextOff={componentFrameOpen}
-          extraGroups={pluginProps?.railGroups}
-          onRunExtra={(id) => menuActionRef.current(id)}
-        />
+        <QuickTips beside>
+          <ToolRail
+            activeTool={activeTool}
+            onSelectTool={(name) => activateTool(name)}
+            // The resting palette field lives at the top of the rail on every
+            // platform ( — macOS forced it here since it has no in-window
+            // menu bar, and the rest follow for consistency). The chip shows
+            // the palette's key from the keymap (Cmd/Ctrl+`/` by default).
+            onOpenPalette={() => openPalette()}
+            // oxlint-disable-next-line lingui/no-unlocalized-strings -- command id
+            paletteKbd={shortcutLabel('open-palette') || undefined}
+            // The BROWSE entry point stays visible on every platform — the
+            // dialog itself reports the web build's storage honestly
+            // unavailable (matching Settings ▸ Folders' posture); only the
+            // SAVE affordances hide where no store exists.
+            onOpenLibrary={openLibraryEntry}
+            libraryOpen={showLibrary}
+            libraryMark={loaderEnabled('plugins') && pluginUpdates > 0 && UpdateDot !== null ? <UpdateDot /> : undefined}
+            narrow={railNarrow}
+            onToggleNarrow={toggleRailNarrow}
+            onDrawText={() => menuActionRef.current('draw-3d-text')}
+            drawTextOff={componentFrameOpen}
+            extraGroups={pluginProps?.railGroups}
+            onRunExtra={(id) => menuActionRef.current(id)}
+          />
+        </QuickTips>
         <div
           style={{ flex: 1, minWidth: 0, position: 'relative', cursor: dropCue ? 'not-allowed' : undefined }}
           data-drop-cue={dropCue ? 'not-allowed' : undefined}

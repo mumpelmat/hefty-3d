@@ -25,6 +25,7 @@ import { useKeymap } from '../keymap/useKeymap'
 import { railShortcutLabel } from '../keymap/keymap'
 import { useIsRtl } from '../i18n/direction'
 import { InlineIcon } from './InlineIcon'
+import { tipProps } from './QuickTips'
 import { BarIcon, LARGE_ICON, useIconSize } from './BarIcon'
 import { TEXT_COLOR_ICON, TOOL_COLOR_ICON } from '../tools/colorIcons'
 import libraryBooksSvg from '@material-symbols/svg-400/outlined/library_books.svg?raw'
@@ -159,7 +160,7 @@ function RailSearchButton({ onOpen, kbd, paired }: { onOpen: () => void; kbd: st
       type="button"
       onClick={onOpen}
       aria-label={t`Search tools, actions, help`}
-      title={t`Search tools, actions, help (${kbd})`}
+      {...tipProps(t`Search tools, actions, help (${kbd})`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -196,7 +197,7 @@ function RailWidthToggle({ narrow, onToggle, paired }: { narrow: boolean; onTogg
       type="button"
       aria-label={label}
       aria-expanded={!narrow}
-      title={label}
+      {...tipProps(label)}
       onClick={() => {
         // The click moves the chevron out from under the pointer (the rail
         // changes width and the chevron re-aligns), and no mouseleave
@@ -271,7 +272,7 @@ function TextRow({ narrow, off, onRun }: { narrow: boolean; off: boolean; onRun:
       type="button"
       aria-label={t`3D Text…`}
       disabled={disabled}
-      title={blocked ?? railTitle(t`3D Text…`, shortcut, false)}
+      {...rowTip(narrow, railTitle(t`3D Text…`, shortcut, false), blocked, disabled)}
       onClick={onRun}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -314,7 +315,7 @@ function ExtraRow({ item, narrow, onRun }: { item: ExtraItem; narrow: boolean; o
     <button
       type="button"
       aria-label={item.label}
-      title={tip}
+      {...rowTip(narrow, tip, undefined, !item.enabled)}
       disabled={!item.enabled}
       onClick={() => onRun(item.id)}
       onMouseEnter={() => setHovered(true)}
@@ -378,6 +379,12 @@ function railTitle(label: string, shortcut: string, preview: boolean): string {
   return preview ? withPreviewTag(text) : text
 }
 
+/** What a row says at the pointer. An icon alone says its name at once; a row
+ *  that shows the name, or one that is off, leaves it to the slower title. */
+function rowTip(narrow: boolean, text: string, blocked?: string, off = false): { title?: string; 'data-tip'?: string } {
+  return narrow && !off ? tipProps(text, blocked) : { title: blocked ?? text }
+}
+
 function ToolRow({
   name,
   active,
@@ -404,7 +411,7 @@ function ToolRow({
       aria-checked={active}
       aria-label={label}
       disabled={blocked !== undefined}
-      title={blocked ?? railTitle(label, shortcut, previewBuild && isPreviewTool(name))}
+      {...rowTip(narrow, railTitle(label, shortcut, previewBuild && isPreviewTool(name)), blocked)}
       onClick={onSelect}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -458,7 +465,7 @@ function LibraryRow({ active, narrow, onSelect, mark }: { active: boolean; narro
       type="button"
       aria-pressed={active}
       aria-label={t`Library`}
-      title={libraryKbd === '' ? t`Library` : t`Library (${libraryKbd})`}
+      {...rowTip(narrow, libraryKbd === '' ? t`Library` : t`Library (${libraryKbd})`)}
       onClick={onSelect}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

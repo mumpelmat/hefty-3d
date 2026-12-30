@@ -19,8 +19,13 @@ export function tipProps(text: string, busyReason?: string): { title?: string; '
   return busyReason === undefined ? { 'data-tip': text } : { title: busyReason }
 }
 
-export function QuickTips({ children }: { children: ReactNode }) {
-  const [tip, setTip] = useState<{ text: string; x: number; top: number; bottom: number } | null>(null)
+interface Tip { text: string; x: number; top: number; bottom: number; beside?: { left: number; right: number } }
+
+/** `beside`: the tooltips stand next to the content, not under the control,
+ *  so that a column of icons stays in sight. */
+export function QuickTips({ children, beside = false }: { children: ReactNode; beside?: boolean }) {
+  const [tip, setTip] = useState<Tip | null>(null)
+  const content = useRef<HTMLDivElement>(null)
   const over = useRef<Element | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const last = useRef(-Infinity)
@@ -50,14 +55,15 @@ export function QuickTips({ children }: { children: ReactNode }) {
       const text = el.getAttribute('data-tip')
       if (!el.isConnected || text === null || text === '') return
       const r = el.getBoundingClientRect()
-      setTip({ text, x: r.left + r.width / 2, top: r.top, bottom: r.bottom })
+      const side = beside ? content.current?.firstElementChild?.getBoundingClientRect() : undefined
+      setTip({ text, x: r.left + r.width / 2, top: r.top, bottom: r.bottom, ...(side === undefined ? {} : { beside: side }) })
     }
     if (follows) show()
     else timer.current = setTimeout(show, WAIT_MS)
   }
 
   return (
-    <div style={{ display: 'contents' }} onPointerOver={onOver} onPointerLeave={hide} onPointerDown={hide} onWheel={hide}>
+    <div ref={content} style={{ display: 'contents' }} onPointerOver={onOver} onPointerLeave={hide} onPointerDown={hide} onWheel={hide}>
       {children}
       {tip !== null && createPortal(<Bubble {...tip} />, document.body)}
     </div>
@@ -66,17 +72,26 @@ export function QuickTips({ children }: { children: ReactNode }) {
 
 const EDGE = 6
 
-function Bubble({ text, x, top, bottom }: { text: string; x: number; top: number; bottom: number }) {
+function Bubble({ text, x, top, bottom, beside }: Tip) {
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ left: number; top: number } | null>(null)
   // Below the control, inside the window; above it where there is no room.
   useEffect(() => {
     const { width, height } = ref.current!.getBoundingClientRect()
+    if (beside !== undefined) {
+      // On the side with the room: the right one, unless the layout is mirrored.
+      const right = beside.right + EDGE + width <= window.innerWidth
+      setAt({
+        left: right ? beside.right + EDGE : Math.max(EDGE, beside.left - width - EDGE),
+        top: Math.max(EDGE, Math.min((top + bottom - height) / 2, window.innerHeight - height - EDGE)),
+      })
+      return
+    }
     setAt({
       left: Math.max(EDGE, Math.min(x - width / 2, window.innerWidth - width - EDGE)),
       top: bottom + EDGE + height > window.innerHeight ? top - height - EDGE : bottom + EDGE,
     })
-  }, [text, x, top, bottom])
+  }, [text, x, top, bottom, beside])
   return (
     <div
       ref={ref}

@@ -24,7 +24,7 @@ describe('ToolRail narrow mode', () => {
       const row = screen.getByRole('radio', { name })
       fireEvent.click(row)
       expect(onSelectTool).toHaveBeenLastCalledWith(name)
-      expect(row).toHaveAttribute('title', expect.stringContaining(name))
+      expect(row).toHaveAttribute('data-tip', expect.stringContaining(name))
     }
     expect(screen.getByRole('button', { name: 'Library' })).toBeInTheDocument()
   })
@@ -35,7 +35,7 @@ describe('ToolRail narrow mode', () => {
       <ToolRail activeTool="Select" onSelectTool={vi.fn()} onOpenPalette={onOpenPalette} paletteKbd="⌘/" narrow onToggleNarrow={vi.fn()} />,
     )
     const search = screen.getByRole('button', { name: 'Search tools, actions, help' })
-    expect(search).toHaveAttribute('title', 'Search tools, actions, help (⌘/)')
+    expect(search).toHaveAttribute('data-tip', 'Search tools, actions, help (⌘/)')
     expect(search).not.toHaveTextContent('Search…')
     fireEvent.click(search)
     expect(onOpenPalette).toHaveBeenCalledTimes(1)

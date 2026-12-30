@@ -49,3 +49,13 @@ it('leaves the reason of a held document to the title', () => {
   expect(tipProps('Text', 'Held')).toEqual({ title: 'Held' })
   expect(tipProps('Text')).toEqual({ 'data-tip': 'Text' })
 })
+
+it('stands beside the content, over no other control in it', () => {
+  render(<QuickTips beside><div data-testid="rail"><button type="button" {...tipProps('Move (M)')}><i />A</button></div></QuickTips>)
+  const box = (left: number, top: number, width: number, height: number) => () => new DOMRect(left, top, width, height)
+  screen.getByTestId('rail').getBoundingClientRect = box(0, 0, 94, 600)
+  screen.getByRole('button', { name: 'A' }).getBoundingClientRect = box(9, 100, 36, 32)
+  over('A')
+  wait(200)
+  expect(screen.getByRole('tooltip')).toHaveStyle({ left: '100px', top: '116px' })
+})

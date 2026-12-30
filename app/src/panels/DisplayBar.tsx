@@ -26,6 +26,7 @@ import formatColorResetSvg from '@material-symbols/svg-400/outlined/format_color
 import windowSvg from '@material-symbols/svg-400/outlined/window.svg?raw'
 import evShadowSvg from '@material-symbols/svg-400/outlined/ev_shadow.svg?raw'
 import sunnySvg from '@material-symbols/svg-400/outlined/sunny.svg?raw'
+import { tipProps } from './QuickTips'
 import { BarIcon, useIconSize } from './BarIcon'
 import { DISPLAY_COLOR_ICON, PARALLEL_COLOR_ICON, PERSPECTIVE_COLOR_ICON } from '../tools/colorIcons'
 import { TOOL_ICON_SVG } from '../tools/toolIcons'
@@ -117,7 +118,7 @@ function BarButton({ command, label, icon, color = DISPLAY_COLOR_ICON[command], 
       aria-pressed={pressed}
       aria-label={label}
       disabled={disabled}
-      title={tip(label, command)}
+      {...(disabled ? { title: tip(label, command) } : tipProps(tip(label, command)))}
       onClick={disabled ? undefined : onRun}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

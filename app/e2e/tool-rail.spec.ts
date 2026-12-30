@@ -99,3 +99,22 @@ test('compact rail with large icons: two columns, nothing to scroll in a small w
   await eraser.click()
   await expect(eraser).toHaveAttribute('aria-checked', 'true')
 })
+
+test('an icon says its name at the pointer: beside the compact rail, under the display bar', async ({ page }) => {
+  await page.getByRole('button', { name: 'Compact tool rail' }).click()
+  const rail = await page.getByRole('complementary', { name: 'Tool rail' }).boundingBox()
+  await page.getByRole('radio', { name: 'Move', exact: true }).hover()
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toHaveText('Move (M)')
+  expect((await tip.boundingBox())!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width)
+
+  await page.getByRole('button', { name: /^view$/i }).click()
+  await page.getByText('Display Bar').click()
+  const grid = page.locator('[data-display-command="toggle-grid"]')
+  await grid.hover()
+  await expect(tip).toContainText('Grid')
+  const [button, bubble] = [(await grid.boundingBox())!, (await tip.boundingBox())!]
+  expect(bubble.y).toBeGreaterThanOrEqual(button.y + button.height)
+  await page.mouse.move(600, 400)
+  await expect(tip).toHaveCount(0)
+})

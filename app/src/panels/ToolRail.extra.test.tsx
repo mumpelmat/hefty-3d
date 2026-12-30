@@ -63,9 +63,10 @@ describe.each([false, true])('ToolRail extra groups (narrow=%s)', (narrow) => {
     expect(img).toHaveAttribute('src', ICON)
     expect(button('a:2').querySelector('img[src^="data:image/svg+xml;base64,PHN2"]')).toBeNull()
     expect(button('a:2').querySelector('svg, img')).not.toBeNull()
+    const tip = narrow ? 'data-tip' : 'title'
     for (const id of ['a:1', 'a:2']) {
-      expect(button(id).getAttribute('title')).toContain(`Label ${id}`)
-      expect(button(id).getAttribute('title')).toContain(`Note ${id}`)
+      expect(button(id).getAttribute(tip)).toContain(`Label ${id}`)
+      expect(button(id).getAttribute(tip)).toContain(`Note ${id}`)
     }
     expect(button('b:1').getAttribute('title')).toContain('Cannot now')
     expect(button('b:1').getAttribute('title')).toContain('Label b:1')
