@@ -640,6 +640,14 @@ msgstr "{label} (по размеру)"
 msgid "{label} (unlinked)"
 msgstr "{label} (без связи)"
 
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Not saved; click to save it as it is now."
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Saved in this Scene; click to leave it out."
+msgstr ""
+
 #: src/io/documentSession.ts
 msgid "{libraryItemName} (Library item)"
 msgstr "{libraryItemName} (элемент библиотеки)"
@@ -5005,8 +5013,12 @@ msgid "Dismiss the graphics-acceleration notice"
 msgstr "Закрыть уведомление об аппаратном ускорении графики"
 
 #: src/scenes/scenesModel.ts
-msgid "Display (grid, axes, guides)"
-msgstr "Отображение (сетка, оси, направляющие)"
+msgid "Display"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Display (grid, axes, guides)"
+#~ msgstr "Отображение (сетка, оси, направляющие)"
 
 #: src/palette/registry.ts
 msgid "display bar"
@@ -5016,6 +5028,10 @@ msgstr ""
 #: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Display Bar"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Display only"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -12840,6 +12856,10 @@ msgstr "Сохранить обратно в библиотеку"
 msgid "Save failed: {reason}"
 msgstr "Не удалось сохранить: {reason}"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Save PDF…"
@@ -12878,6 +12898,10 @@ msgstr "Сохранить текущий документ."
 #: src/palette/registry.ts
 msgid "Save the selected object, group, or component as a library item."
 msgstr "Сохранить выделенный объект, группу или компонент как элемент библиотеки."
+
+#: src/panels/ScenesPanel.tsx
+msgid "Save the view as it is now in this Scene: every property that is on above"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Save the whole document as a library item."
@@ -15639,6 +15663,10 @@ msgstr "В источнике больше нет этого элемента ·
 msgid "The source no longer has this item."
 msgstr "В источнике больше нет этого элемента."
 
+#: src/scenes/scenesModel.ts
+msgid "the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "The styles that come with Hefty, and your own"
 msgstr ""
@@ -17398,6 +17426,14 @@ msgstr "Обновить все"
 msgid "Update all that changed in the Library"
 msgstr "Обновить все изменённые элементы в библиотеке"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update all that is saved"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+#~ msgid "Update everything"
+#~ msgstr ""
+
 #: src/i18n/historyLabels.ts
 msgid "Update from Library"
 msgstr "Обновление из библиотеки"
@@ -17447,6 +17483,10 @@ msgstr "Обновить выбранное"
 msgid "Update Selected"
 msgstr "Обновить выбранное"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update the display only"
+msgstr ""
+
 #: src/i18n/dialogText.ts
 msgid "Update this plugin?"
 msgstr "Обновить этот плагин?"
@@ -17463,6 +17503,10 @@ msgstr "Обновить до {version}?"
 #: src/plugins/confirmSheets.tsx
 msgid "Update to {version}? It will be able to:"
 msgstr "Обновить до {version}? Плагин сможет:"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Update view"
+msgstr ""
 
 #: src/viewport/gpuCapability.ts
 msgid "Update your graphics drivers first — that fixes most cases. Then check that hardware acceleration is turned on in Firefox's Performance settings, and that webgl.disabled hasn't been switched on in about:config."
@@ -17859,8 +17903,24 @@ msgstr "Где расположено поле с числом, которое �
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr "Куда загружаются файлы с компьютера и куда ведёт QR-код на телефоне. Самостоятельно размещённый сервер должен отдавать веб-приложение Hefty с ретранслятором по пути /relay/ (см. руководство по самостоятельному размещению)."
 
+#: src/scenes/scenesModel.ts
+msgid "where you look from, and perspective or parallel"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which objects, groups, and components are hidden"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which section planes cut"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Which styles"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which tags show"
 msgstr ""
 
 #: src/library/starterMaterials.ts

@@ -18,6 +18,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import {
   PROP_BIT,
+  PROP_DETAIL,
   PROP_LABEL,
   SCENE_COPY,
   SCENE_PROPS,
@@ -26,6 +27,7 @@ import {
   parseSecondsInput,
   sceneIndex,
   type SceneEntry,
+  type SceneProp,
 } from '../scenes/scenesModel'
 import type { ScenesController } from '../scenes/useScenesController'
 import { isComposingKey } from '../input/keyboard'
@@ -34,6 +36,14 @@ import { useBusyReason } from './busyReason'
 import { tipProps } from './QuickTips'
 import { InlineIcon } from './InlineIcon'
 import addCircleSvg from '@material-symbols/svg-400/outlined/add_circle.svg?raw'
+import addPhotoSvg from '@material-symbols/svg-400/outlined/add_a_photo.svg?raw'
+import contentCutSvg from '@material-symbols/svg-400/outlined/content_cut.svg?raw'
+import deleteSvg from '@material-symbols/svg-400/outlined/delete.svg?raw'
+import paletteSvg from '@material-symbols/svg-400/outlined/palette.svg?raw'
+import sellSvg from '@material-symbols/svg-400/outlined/sell.svg?raw'
+import syncSvg from '@material-symbols/svg-400/outlined/sync.svg?raw'
+import videocamSvg from '@material-symbols/svg-400/outlined/videocam.svg?raw'
+import visibilitySvg from '@material-symbols/svg-400/outlined/visibility.svg?raw'
 
 export interface ScenesPanelProps {
   scenes: ScenesController
@@ -41,6 +51,13 @@ export interface ScenesPanelProps {
 }
 
 const ROW_HEIGHT = 30
+const PROP_ICON: Record<SceneProp, string> = {
+  camera: videocamSvg,
+  hiddenNodes: visibilitySvg,
+  hiddenTags: sellSvg,
+  section: contentCutSvg,
+  display: paletteSvg,
+}
 const HOVER_BG = 'var(--surface-hover)'
 
 /**
@@ -256,6 +273,7 @@ export function ScenesPanel({ scenes, rename }: ScenesPanelProps) {
             onSetDescDraft={setDescDraft}
             onActivate={() => scenes.activate(entry.sid)}
             onUpdate={() => scenes.update(entry.sid)}
+            onUpdateDisplay={() => scenes.updateDisplay(entry.sid)}
             onToggleExpand={() => setExpandedSid((cur) => (cur === entry.sid ? null : entry.sid))}
             onStartRename={() => rename.start(entry)}
             onEditingTextChange={rename.change}
@@ -328,6 +346,7 @@ interface SceneRowProps {
   onSetDescDraft: (text: string) => void
   onActivate: () => void
   onUpdate: () => void
+  onUpdateDisplay: () => void
   onToggleExpand: () => void
   onStartRename: () => void
   onEditingTextChange: (text: string) => void
@@ -336,7 +355,7 @@ interface SceneRowProps {
   onCommitDescription: () => void
   onCommitTransition: (seconds: number | null) => void
   onCommitDelay: (seconds: number | null) => void
-  onToggleProp: (prop: (typeof SCENE_PROPS)[number]) => void
+  onToggleProp: (prop: SceneProp) => void
   onMoveUp: () => void
   onMoveDown: () => void
   onRefreshThumbnail: () => void
@@ -360,6 +379,7 @@ function SceneRow({
   onSetDescDraft,
   onActivate,
   onUpdate,
+  onUpdateDisplay,
   onToggleExpand,
   onStartRename,
   onEditingTextChange,
@@ -639,6 +659,8 @@ function SceneRow({
           onCommitTransition={onCommitTransition}
           onCommitDelay={onCommitDelay}
           onToggleProp={onToggleProp}
+          onUpdate={onUpdate}
+          onUpdateDisplay={onUpdateDisplay}
           staleRefs={isActive ? drift?.staleRefs ?? 0 : 0}
           onMoveUp={onMoveUp}
           onMoveDown={onMoveDown}
@@ -664,6 +686,8 @@ function SceneDetails({
   onCommitTransition,
   onCommitDelay,
   onToggleProp,
+  onUpdate,
+  onUpdateDisplay,
   staleRefs,
   onMoveUp,
   onMoveDown,
@@ -678,7 +702,9 @@ function SceneDetails({
   onCommitDescription: () => void
   onCommitTransition: (seconds: number | null) => void
   onCommitDelay: (seconds: number | null) => void
-  onToggleProp: (prop: (typeof SCENE_PROPS)[number]) => void
+  onToggleProp: (prop: SceneProp) => void
+  onUpdate: () => void
+  onUpdateDisplay: () => void
   staleRefs: number
   onMoveUp: () => void
   onMoveDown: () => void
@@ -731,39 +757,44 @@ function SceneDetails({
             textTransform: 'uppercase',
             letterSpacing: '0.08em',
             color: 'var(--text-muted)',
-            marginBottom: 2,
+            marginBottom: 4,
           }}
         >
           <Trans>Captured Properties</Trans>
         </div>
-        {SCENE_PROPS.map((prop) => (
-          <label
-            key={prop}
-            title={busyReason}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              height: 24,
-              fontSize: 12,
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={hasProp(entry, prop)}
-              disabled={busy}
-              onChange={() => onToggleProp(prop)}
-            />
-            {PROP_LABEL[prop]}
-          </label>
-        ))}
+        <div style={{ display: 'flex', gap: 4 }}>
+          {SCENE_PROPS.map((prop) => (
+            <PropToggle key={prop} prop={prop} on={hasProp(entry, prop)} onToggle={() => onToggleProp(prop)} />
+          ))}
+        </div>
       </div>
 
       {staleRefs > 0 && (
         <div style={{ fontSize: 11.5, color: 'var(--scene-stale-text)' }}>{SCENE_COPY.staleRefs(staleRefs)}</div>
       )}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <DetailButton
+          ariaLabel={t`Update all that is saved`}
+          disabled={entry.props === 0 || busy}
+          tip={t`Save the view as it is now in this Scene: every property that is on above`}
+          title={busyReason}
+          onClick={onUpdate}
+        >
+          <InlineIcon svg={syncSvg} size={15} />
+          <Trans>Update view</Trans>
+        </DetailButton>
+        <DetailButton
+          ariaLabel={t`Update the display only`}
+          disabled={busy}
+          tip={t`Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay`}
+          title={busyReason}
+          onClick={onUpdateDisplay}
+        >
+          <InlineIcon svg={paletteSvg} size={15} />
+          <Trans>Display only</Trans>
+        </DetailButton>
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <DetailButton
@@ -786,7 +817,7 @@ function SceneDetails({
         </DetailButton>
         <div style={{ flex: 1 }} />
         <DetailButton ariaLabel={t`Refresh thumbnail`} tip={t`Take this Scene's small picture again`} onClick={onRefreshThumbnail}>
-          <Trans>Refresh thumbnail</Trans>
+          <InlineIcon svg={addPhotoSvg} size={15} />
         </DetailButton>
         <DetailButton
           ariaLabel={t`Delete`}
@@ -796,10 +827,50 @@ function SceneDetails({
           onClick={onRequestDelete}
           colorVar="--scene-delete-text"
         >
-          <Trans>Delete</Trans>
+          <InlineIcon svg={deleteSvg} size={15} />
         </DetailButton>
       </div>
     </div>
+  )
+}
+
+/** One captured property as a button that stays down while the Scene saves it. */
+function PropToggle({ prop, on, onToggle }: { prop: SceneProp; on: boolean; onToggle: () => void }) {
+  const { t } = useLingui()
+  const busyReason = useBusyReason()
+  const [hovered, setHovered] = useState(false)
+  const label = PROP_LABEL[prop]
+  const detail = PROP_DETAIL[prop]
+  const tip = on
+    ? t`${label}: ${detail}. Saved in this Scene; click to leave it out.`
+    : t`${label}: ${detail}. Not saved; click to save it as it is now.`
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-label={label}
+      disabled={busyReason !== undefined}
+      {...tipProps(tip, busyReason)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={onToggle}
+      style={{
+        width: 30,
+        height: 26,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 0,
+        borderRadius: 7,
+        border: `1px solid ${on ? 'var(--accent-border)' : 'var(--border-panel)'}`,
+        background: on ? 'var(--accent-tint-15)' : hovered ? HOVER_BG : 'transparent',
+        color: on ? 'var(--accent-text-on-tint)' : 'var(--text-faint)',
+        cursor: busyReason === undefined ? 'pointer' : 'default',
+      }}
+    >
+      <InlineIcon svg={PROP_ICON[prop]} size={17} />
+    </button>
   )
 }
 
@@ -845,7 +916,7 @@ function SecondsField({
   return (
     <label
       title={busyReason}
-      style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1, fontSize: 11.5, color: 'var(--text-secondary)' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1, minWidth: 0, fontSize: 11.5, color: 'var(--text-secondary)' }}
     >
       {label}
       <input
@@ -920,12 +991,15 @@ function DetailButton({
       }}
       style={{
         height: 24,
-        padding: '0 8px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        padding: '0 6px',
         borderRadius: 7,
         border: '1px solid var(--border-panel)',
         background: hovered && disabled !== true ? HOVER_BG : 'transparent',
         color: colorVar !== undefined ? `var(${colorVar})` : 'var(--text-secondary)',
-        fontSize: 12,
+        fontSize: 11.5,
         fontFamily: 'var(--font-family-ui)',
         whiteSpace: 'nowrap',
         cursor: disabled === true ? 'default' : 'pointer',

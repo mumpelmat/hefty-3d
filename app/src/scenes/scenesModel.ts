@@ -39,7 +39,15 @@ export const PROP_LABEL: Record<SceneProp, string> = {
   get hiddenNodes() { return t`Hidden objects` },
   get hiddenTags() { return t`Visible tags` },
   get section() { return t`Section plane` },
-  get display() { return t`Display (grid, axes, guides)` },
+  get display() { return t`Display` },
+}
+/** What each property holds, for its tooltip. */
+export const PROP_DETAIL: Record<SceneProp, string> = {
+  get camera() { return t`where you look from, and perspective or parallel` },
+  get hiddenNodes() { return t`which objects, groups, and components are hidden` },
+  get hiddenTags() { return t`which tags show` },
+  get section() { return t`which section planes cut` },
+  get display() { return t`the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames` },
 }
 
 export interface CameraStateJson {
@@ -72,6 +80,11 @@ export interface DisplayStateJson {
   /** The clay view the Scene shows. Absent beside a `render_mode` it was
    *  off; absent without one, the Scene leaves it alone. */
   clay?: ClayView
+  /** Three more switches, each absent like `render_mode`: ambient
+   *  occlusion, the parts' own axes, and the frames of the section planes. */
+  ambient_occlusion?: boolean
+  part_axes?: boolean
+  section_frames?: boolean
 }
 
 export interface SectionPlaneJson {
@@ -187,7 +200,10 @@ export function parseDisplayJson(v: unknown): DisplayStateJson | undefined {
   if (o.render_mode === 'shaded' || o.render_mode === 'xray' || o.render_mode === 'wireframe') {
     display.render_mode = o.render_mode
   }
-  if (typeof o.tangent_edges === 'boolean') display.tangent_edges = o.tangent_edges
+  for (const key of ['tangent_edges', 'ambient_occlusion', 'part_axes', 'section_frames'] as const) {
+    const on = o[key]
+    if (typeof on === 'boolean') display[key] = on
+  }
   if (o.clay === 'all' || o.clay === 'opaque_only') display.clay = o.clay
   return display
 }

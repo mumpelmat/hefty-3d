@@ -27,10 +27,12 @@ files altogether says so under **Changed**.
 - **A standard library** fills your Library with ready-made models, components, materials, and styles, in the background and without a click, and keeps them up to date. An item you changed is never replaced, and one you deleted does not come back. Everything loaded works without the internet. The files come from GitHub, which sees your IP address as with any download; nothing about you or your models is sent. **Settings ▸ Folders ▸ Load the standard library** turns it off.
 - A Library source can hold styles. Hefty 1.7.1 and older, and Hew, still read such a source and leave the styles out.
 - The Library shows on each tile which source an item came from.
+- Any Scene can take the current view, without showing it first. Its details have **Update view**, and **Display only**, which saves how the model is drawn and leaves the Scene its camera. What a Scene saves is now a row of buttons with tooltips.
 - **Purge Unused…** in the Materials section removes the materials nothing in the model wears. It lists them first, and one Undo brings them back.
 
 ### Fixed in Hefty
 
+- Scenes also keep ambient occlusion, part axes, and whether section planes show their frames. Those three used to stay as they were when you went to another Scene. Scenes from older files leave them alone until you update them.
 - **File ▸ Purge Unused…** also removes the materials that only deleted objects, or the components it removes, were painted with. They used to stay until you saved the file and opened it again. One Undo brings everything back.
 
 ## [1.7.1] (2026-12-29) - The "Hands-On" Release

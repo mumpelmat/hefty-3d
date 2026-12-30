@@ -676,6 +676,14 @@ msgstr ""
 msgid "{label} (unlinked)"
 msgstr ""
 
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Not saved; click to save it as it is now."
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Saved in this Scene; click to leave it out."
+msgstr ""
+
 #: src/App.tsx
 #~ msgid "{libraryEditingName} (Library item)"
 #~ msgstr ""
@@ -5162,8 +5170,12 @@ msgid "Dismiss the graphics-acceleration notice"
 msgstr ""
 
 #: src/scenes/scenesModel.ts
-msgid "Display (grid, axes, guides)"
+msgid "Display"
 msgstr ""
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Display (grid, axes, guides)"
+#~ msgstr ""
 
 #: src/palette/registry.ts
 msgid "display bar"
@@ -5173,6 +5185,10 @@ msgstr ""
 #: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Display Bar"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Display only"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -13107,6 +13123,10 @@ msgstr ""
 msgid "Save failed: {reason}"
 msgstr ""
 
+#: src/panels/ScenesPanel.tsx
+msgid "Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Save PDF…"
@@ -13144,6 +13164,10 @@ msgstr ""
 
 #: src/palette/registry.ts
 msgid "Save the selected object, group, or component as a library item."
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Save the view as it is now in this Scene: every property that is on above"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -15965,6 +15989,10 @@ msgstr ""
 msgid "The source no longer has this item."
 msgstr ""
 
+#: src/scenes/scenesModel.ts
+msgid "the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "The styles that come with Hefty, and your own"
 msgstr ""
@@ -17792,8 +17820,16 @@ msgstr ""
 msgid "Update all that changed in the Library"
 msgstr ""
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update all that is saved"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #~ msgid "Update available"
+#~ msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+#~ msgid "Update everything"
 #~ msgstr ""
 
 #: src/i18n/historyLabels.ts
@@ -17849,6 +17885,10 @@ msgstr ""
 msgid "Update Selected"
 msgstr ""
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update the display only"
+msgstr ""
+
 #: src/i18n/dialogText.ts
 msgid "Update this plugin?"
 msgstr ""
@@ -17864,6 +17904,10 @@ msgstr ""
 
 #: src/plugins/confirmSheets.tsx
 msgid "Update to {version}? It will be able to:"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Update view"
 msgstr ""
 
 #: src/viewport/gpuCapability.ts
@@ -18266,8 +18310,24 @@ msgstr ""
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr ""
 
+#: src/scenes/scenesModel.ts
+msgid "where you look from, and perspective or parallel"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which objects, groups, and components are hidden"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which section planes cut"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Which styles"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which tags show"
 msgstr ""
 
 #: src/library/starterMaterials.ts

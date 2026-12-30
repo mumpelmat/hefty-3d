@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRef } from 'react'
 import type { Scene } from '../wasm/loader'
 import type { ViewportApi } from '../viewport/Viewport'
-import { PROP_ALL, PROP_CAMERA, SCENE_COPY, type DisplayStateJson } from './scenesModel'
+import { PROP_ALL, PROP_CAMERA, PROP_DISPLAY, SCENE_COPY, type DisplayStateJson } from './scenesModel'
 import { useScenesController } from './useScenesController'
 
 const CAM_JSON = JSON.stringify({ projection: 'perspective', fovDeg: 45, eye: [4, -6, 3], target: [0, 0, 0], up: [0, 0, 1] })
@@ -234,13 +234,15 @@ describe('useScenesController', () => {
     const { hook, deps } = setup(scene)
     act(() => hook.result.current.update(1))
     expect(scene.update_scene).toHaveBeenCalledWith(1n, PROP_CAMERA, expect.any(String), expect.any(String))
-    expect(deps.markDirty).toHaveBeenCalledTimes(1)
+    act(() => hook.result.current.updateDisplay(1))
+    expect(scene.update_scene).toHaveBeenLastCalledWith(1n, PROP_DISPLAY, expect.any(String), expect.any(String))
+    expect(deps.markDirty).toHaveBeenCalledTimes(2)
     let err: string | null = null
     act(() => {
       err = hook.result.current.rename(1, 'B')
     })
     expect(err).toBe(SCENE_COPY.duplicateName('B'))
-    expect(deps.markDirty).toHaveBeenCalledTimes(1)
+    expect(deps.markDirty).toHaveBeenCalledTimes(2)
   })
 
   it('setTransition / setDelay write the Scene field (undefined clears), dirty, and skip a no-op', () => {

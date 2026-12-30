@@ -131,6 +131,45 @@ test('Page Down / Page Up cycle Scenes with wrap; delete asks and Escape dismiss
   await expect(rows(page)).toHaveCount(1)
 })
 
+test('a Scene that is not shown takes the display as it is now and keeps its camera', async ({ page }) => {
+  await boot(page)
+  await page.evaluate(() => localStorage.setItem('hew.displayBarShown', '1'))
+  await page.reload()
+  await page.waitForFunction(() => window.__hew_test?.isReady() === true, null, { timeout: 15_000 })
+  await page.evaluate(() => { window.__hew_test!.drawBox([0, 0, 0], [1, 1, 0], 1) })
+  const bar = (command: string) => page.locator(`[data-display-command="${command}"]`)
+  const on = ['toggle-ambient-occlusion', 'toggle-part-axes', 'toggle-clay', 'toggle-shadows']
+
+  await page.evaluate((cam) => window.__hew_test!.setCamera(cam), HOME)
+  await page.getByRole('button', { name: 'Add Scene' }).first().click()
+  await page.keyboard.press('Escape')
+  await page.evaluate((cam) => window.__hew_test!.setCamera(cam), AWAY)
+  await page.getByRole('button', { name: 'Add Scene' }).first().click()
+  await page.keyboard.press('Escape')
+
+  for (const command of on) await bar(command).click()
+  await expect(rows(page).nth(1)).toHaveAttribute('data-drifted', 'true')
+  await rows(page).nth(0).getByRole('button', { name: 'Expand Scene details' }).click()
+  await page.getByRole('button', { name: 'Update the display only' }).click()
+  await expect(rows(page).nth(1)).toHaveAttribute('data-active', 'true')
+
+  // The second Scene still shows the model as it was captured.
+  await rows(page).nth(1).click()
+  for (const command of on) await expect(bar(command)).toHaveAttribute('aria-pressed', 'false')
+  // The first one its own camera, with the new display.
+  await rows(page).nth(0).click()
+  for (const command of on) await expect(bar(command)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => eyeDistance(page, HOME.position)).toBeLessThan(1e-3)
+  await expect(rows(page).nth(0)).toHaveAttribute('data-drifted', 'false')
+
+  // The property buttons: left out, the Scene no longer changes the display.
+  await page.getByRole('checkbox', { name: 'Display' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Display' })).not.toBeChecked()
+  await rows(page).nth(1).click()
+  await rows(page).nth(0).click()
+  for (const command of on) await expect(bar(command)).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('the section plane persists across save/reload and a Scene turns it back on', async ({ page }) => {
   await boot(page)
   // Drive the real tool: activate Section Plane and click the ground.

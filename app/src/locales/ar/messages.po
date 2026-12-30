@@ -651,6 +651,14 @@ msgstr "{label} (ملاءمة)"
 msgid "{label} (unlinked)"
 msgstr "{label} (غير مرتبط)"
 
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Not saved; click to save it as it is now."
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Saved in this Scene; click to leave it out."
+msgstr ""
+
 #: src/io/documentSession.ts
 msgid "{libraryItemName} (Library item)"
 msgstr "{libraryItemName} (عنصر مكتبة)"
@@ -5104,8 +5112,12 @@ msgid "Dismiss the graphics-acceleration notice"
 msgstr "إخفاء إشعار تسريع الرسوميات"
 
 #: src/scenes/scenesModel.ts
-msgid "Display (grid, axes, guides)"
-msgstr "العرض (الشبكة، المحاور، الخطوط الإرشادية)"
+msgid "Display"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Display (grid, axes, guides)"
+#~ msgstr "العرض (الشبكة، المحاور، الخطوط الإرشادية)"
 
 #: src/palette/registry.ts
 msgid "display bar"
@@ -5115,6 +5127,10 @@ msgstr ""
 #: src/panels/DisplayBar.tsx
 #: src/panels/MenuBar.tsx
 msgid "Display Bar"
+msgstr ""
+
+#: src/panels/ScenesPanel.tsx
+msgid "Display only"
 msgstr ""
 
 #: src/palette/registry.ts
@@ -13011,6 +13027,10 @@ msgstr "حفظ مجددًا في المكتبة"
 msgid "Save failed: {reason}"
 msgstr "فشل الحفظ: {reason}"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Save PDF…"
@@ -13049,6 +13069,10 @@ msgstr "حفظ المستند الحالي."
 #: src/palette/registry.ts
 msgid "Save the selected object, group, or component as a library item."
 msgstr "حفظ الكائن أو المجموعة أو المكون المحدد كعنصر في المكتبة."
+
+#: src/panels/ScenesPanel.tsx
+msgid "Save the view as it is now in this Scene: every property that is on above"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "Save the whole document as a library item."
@@ -15835,6 +15859,10 @@ msgstr "لم يعد هذا العنصر في المصدر · تغيّر هنا"
 msgid "The source no longer has this item."
 msgstr "لم يعد هذا العنصر في المصدر."
 
+#: src/scenes/scenesModel.ts
+msgid "the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "The styles that come with Hefty, and your own"
 msgstr ""
@@ -17634,9 +17662,17 @@ msgstr "تحديث الكل"
 msgid "Update all that changed in the Library"
 msgstr "تحديث كل ما تغيّر في المكتبة"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update all that is saved"
+msgstr ""
+
 #: src/i18n/nativeMenu.ts
 #~ msgid "Update available"
 #~ msgstr "يتوفر تحديث"
+
+#: src/panels/ScenesPanel.tsx
+#~ msgid "Update everything"
+#~ msgstr ""
 
 #: src/i18n/historyLabels.ts
 msgid "Update from Library"
@@ -17691,6 +17727,10 @@ msgstr "تحديث المحدد"
 msgid "Update Selected"
 msgstr "تحديث المحدد"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update the display only"
+msgstr ""
+
 #: src/i18n/dialogText.ts
 msgid "Update this plugin?"
 msgstr "أتريد تحديث هذه الإضافة؟"
@@ -17707,6 +17747,10 @@ msgstr "أتريد التحديث إلى {version}؟"
 #: src/plugins/confirmSheets.tsx
 msgid "Update to {version}? It will be able to:"
 msgstr "أتريد التحديث إلى {version}؟ سيكون بإمكانها:"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Update view"
+msgstr ""
 
 #: src/viewport/gpuCapability.ts
 msgid "Update your graphics drivers first — that fixes most cases. Then check that hardware acceleration is turned on in Firefox's Performance settings, and that webgl.disabled hasn't been switched on in about:config."
@@ -18103,8 +18147,24 @@ msgstr "حيث يستقر المربع الذي يوضح الرقم الذي ت�
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr "المكان الذي يرفع إليه سطح المكتب والمكان الذي يوجه إليه رمز الاستجابة السريعة (QR) هاتفك. يجب أن يخدم الخادم المستضاف ذاتياً تطبيق ويب Hefty مع الترحيل ضمن ‎/relay/‎ (راجع دليل الاستضافة الذاتية)."
 
+#: src/scenes/scenesModel.ts
+msgid "where you look from, and perspective or parallel"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which objects, groups, and components are hidden"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which section planes cut"
+msgstr ""
+
 #: src/panels/StylesPanel.tsx
 msgid "Which styles"
+msgstr ""
+
+#: src/scenes/scenesModel.ts
+msgid "which tags show"
 msgstr ""
 
 #: src/library/starterMaterials.ts

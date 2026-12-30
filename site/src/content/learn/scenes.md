@@ -4,7 +4,7 @@ description: "Save named views of a model — camera, what's hidden, the section
 order: 17
 ---
 
-A Scene is a saved view of your model: where the camera sits, which objects and tags are hidden, whether and where the section plane cuts, and whether the grid, axes, and guides show. Activate a Scene and all of that comes back in one step. Set up "Assembled", "Cut layout on the sheet", and "Section through the tenons" once at the desk, then flip between them at the bench.
+A Scene is a saved view of your model: where the camera sits, which objects and tags are hidden, whether and where the section plane cuts, and how the model is drawn. Activate a Scene and all of that comes back in one step. Set up "Assembled", "Cut layout on the sheet", and "Section through the tenons" once at the desk, then flip between them at the bench.
 
 <docs-video theme="dark" slug="scenes" label="scenes demonstration"></docs-video>
 
@@ -16,7 +16,7 @@ Scenes are saved in the `.hew` file, so they travel with the model — to anothe
 
 Set up the view you want — orbit, hide what shouldn't show, place a section cut if you need one — then click **⊕** in the tray's **Scenes** section (or **View ▸ Scenes ▸ Add Scene**, or "Add Scene" in the command palette). Hew captures the current view, names it "Scene 1", "Scene 2", … and opens the name for editing right away: type a better one and press Enter, or press Escape to keep the auto-name. The new Scene lands after whichever Scene was active and becomes active itself.
 
-Each Scene remembers five things, and you can turn each one on or off in its details (expand a row with the chevron at its right):
+Each Scene remembers five things, and you can turn each one on or off with the buttons in its details (expand a row with the chevron at its right). Rest the pointer on a button to read what it saves:
 
 | Property | What it restores |
 |---|---|
@@ -24,9 +24,9 @@ Each Scene remembers five things, and you can turn each one on or off in its det
 | **Hidden objects** | Which objects, groups, and instances are hidden (the Outliner's eye toggles) |
 | **Visible tags** | Which tags are hidden (the Tags panel's eye toggles) |
 | **Section plane** | Whether a section is placed, where it cuts, and whether it's on |
-| **Display** | The View ▸ Grid, Axes, and Guides toggles, the [style](/learn/styles/), and the [shadows](/learn/shadows/) |
+| **Display** | How the model is drawn: the [style](/learn/styles/), or none, the [shadows](/learn/shadows/), and every switch of the display bar: shaded, X-ray, or wireframe, ambient occlusion, clay, tangent edges, grid, axes, part axes, guides, and section plane frames |
 
-Uncheck a property and the Scene stops touching it — a "tags only" Scene that changes what shows without moving the camera is a Scene with Camera unchecked, nothing more. Unchecking drops what was captured; check it again to capture the current state.
+Turn a property off and the Scene stops touching it — a "tags only" Scene that changes what shows without moving the camera is a Scene with Camera turned off, nothing more. Turning one off drops what was captured; turn it on again to capture the current state.
 
 Anything you create after a Scene exists is visible in it. Scenes remember what's *hidden*, so new geometry and new tags show up everywhere until you hide them and update.
 
@@ -40,7 +40,12 @@ The active Scene stays highlighted while you work. Orbit away, hide something, o
 
 ## Updating a Scene
 
-Click the **↻** that appears on a drifted row (or **View ▸ Scenes ▸ Update Scene**) to re-capture every checked property from the current view. There's no dialog: the checkboxes in the row's details are the durable answer to "which properties?". Update also refreshes the row's thumbnail.
+Click the **↻** that appears on a drifted row (or **View ▸ Scenes ▸ Update Scene**) to re-capture every property that is on from the current view. There's no dialog: the buttons in the row's details are the durable answer to "which properties?". Update also refreshes the row's thumbnail.
+
+Any Scene can take the current view, without showing it first. Its details have two buttons:
+
+- **Update view** saves everything the Scene captures, as it is now.
+- **Display only** saves just how the model is drawn, with its style and shadows. The Scene keeps its camera and everything else. Set up a look once and give it to one Scene after another this way.
 
 If a Scene hides objects that have since been deleted, its details show a line like "2 captured objects no longer exist." — harmless, and Update clears it.
 
@@ -55,7 +60,7 @@ Adding, updating, renaming, reordering, and deleting Scenes mark the document as
 
 ## Thumbnails
 
-Each row carries a small thumbnail captured when the Scene was added or updated (there's a **Refresh thumbnail** button in the details). Thumbnails are derived, not stored in the file: Hew keeps them in a local cache keyed to the saved document, so reopening the same file finds them again. A file opened elsewhere shows a camera placeholder until its Scenes are updated there.
+Each row carries a small thumbnail captured when the Scene was added or updated (there's a camera button in the details). Thumbnails are derived, not stored in the file: Hew keeps them in a local cache keyed to the saved document, so reopening the same file finds them again. A file opened elsewhere shows a camera placeholder until its Scenes are updated there.
 
 ## Scenes and the section plane
 

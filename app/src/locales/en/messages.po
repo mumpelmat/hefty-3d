@@ -676,6 +676,14 @@ msgstr "{label} (fit)"
 msgid "{label} (unlinked)"
 msgstr "{label} (unlinked)"
 
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Not saved; click to save it as it is now."
+msgstr "{label}: {detail}. Not saved; click to save it as it is now."
+
+#: src/panels/ScenesPanel.tsx
+msgid "{label}: {detail}. Saved in this Scene; click to leave it out."
+msgstr "{label}: {detail}. Saved in this Scene; click to leave it out."
+
 #: src/App.tsx
 #~ msgid "{libraryEditingName} (Library item)"
 #~ msgstr "{libraryEditingName} (Library item)"
@@ -5171,8 +5179,12 @@ msgid "Dismiss the graphics-acceleration notice"
 msgstr "Dismiss the graphics-acceleration notice"
 
 #: src/scenes/scenesModel.ts
-msgid "Display (grid, axes, guides)"
-msgstr "Display (grid, axes, guides)"
+msgid "Display"
+msgstr "Display"
+
+#: src/scenes/scenesModel.ts
+#~ msgid "Display (grid, axes, guides)"
+#~ msgstr "Display (grid, axes, guides)"
 
 #: src/palette/registry.ts
 msgid "display bar"
@@ -5183,6 +5195,10 @@ msgstr "display bar"
 #: src/panels/MenuBar.tsx
 msgid "Display Bar"
 msgstr "Display Bar"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Display only"
+msgstr "Display only"
 
 #: src/palette/registry.ts
 msgid "display options"
@@ -13124,6 +13140,10 @@ msgstr "Save back to Library"
 msgid "Save failed: {reason}"
 msgstr "Save failed: {reason}"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay"
+msgstr "Save only how the model is drawn now, with its style; the camera and the rest of the Scene stay"
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Save PDF…"
@@ -13162,6 +13182,10 @@ msgstr "Save the current document."
 #: src/palette/registry.ts
 msgid "Save the selected object, group, or component as a library item."
 msgstr "Save the selected object, group, or component as a library item."
+
+#: src/panels/ScenesPanel.tsx
+msgid "Save the view as it is now in this Scene: every property that is on above"
+msgstr "Save the view as it is now in this Scene: every property that is on above"
 
 #: src/palette/registry.ts
 msgid "Save the whole document as a library item."
@@ -15983,6 +16007,10 @@ msgstr "The source no longer has this item · changed here"
 msgid "The source no longer has this item."
 msgstr "The source no longer has this item."
 
+#: src/scenes/scenesModel.ts
+msgid "the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames"
+msgstr "the style, shadows, faces and edges, clay, ambient occlusion, axes, grid, guides, and section plane frames"
+
 #: src/panels/StylesPanel.tsx
 msgid "The styles that come with Hefty, and your own"
 msgstr "The styles that come with Hefty, and your own"
@@ -17816,9 +17844,17 @@ msgstr "Update All"
 msgid "Update all that changed in the Library"
 msgstr "Update all that changed in the Library"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update all that is saved"
+msgstr "Update all that is saved"
+
 #: src/i18n/nativeMenu.ts
 #~ msgid "Update available"
 #~ msgstr "Update available"
+
+#: src/panels/ScenesPanel.tsx
+#~ msgid "Update everything"
+#~ msgstr "Update everything"
 
 #: src/i18n/historyLabels.ts
 msgid "Update from Library"
@@ -17873,6 +17909,10 @@ msgstr "Update selected"
 msgid "Update Selected"
 msgstr "Update Selected"
 
+#: src/panels/ScenesPanel.tsx
+msgid "Update the display only"
+msgstr "Update the display only"
+
 #: src/i18n/dialogText.ts
 msgid "Update this plugin?"
 msgstr "Update this plugin?"
@@ -17889,6 +17929,10 @@ msgstr "Update to {version}?"
 #: src/plugins/confirmSheets.tsx
 msgid "Update to {version}? It will be able to:"
 msgstr "Update to {version}? It will be able to:"
+
+#: src/panels/ScenesPanel.tsx
+msgid "Update view"
+msgstr "Update view"
 
 #: src/viewport/gpuCapability.ts
 msgid "Update your graphics drivers first — that fixes most cases. Then check that hardware acceleration is turned on in Firefox's Performance settings, and that webgl.disabled hasn't been switched on in about:config."
@@ -18290,9 +18334,25 @@ msgstr "Where the box that shows the number you are typing sits. The fly speed r
 msgid "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 msgstr "Where the desktop uploads and where the QR code points your phone. A self-hosted server must serve the Hefty web app with the relay under /relay/ (see the self-hosting guide)."
 
+#: src/scenes/scenesModel.ts
+msgid "where you look from, and perspective or parallel"
+msgstr "where you look from, and perspective or parallel"
+
+#: src/scenes/scenesModel.ts
+msgid "which objects, groups, and components are hidden"
+msgstr "which objects, groups, and components are hidden"
+
+#: src/scenes/scenesModel.ts
+msgid "which section planes cut"
+msgstr "which section planes cut"
+
 #: src/panels/StylesPanel.tsx
 msgid "Which styles"
 msgstr "Which styles"
+
+#: src/scenes/scenesModel.ts
+msgid "which tags show"
+msgstr "which tags show"
 
 #: src/library/starterMaterials.ts
 msgid "White"

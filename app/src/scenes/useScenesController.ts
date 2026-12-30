@@ -33,6 +33,7 @@ import { setKernelHidden } from '../tools/planeUnits'
 import { getSceneTransitions, SCENE_TRANSITION_MS, subscribe as subscribeTransitions } from '../settings/sceneTransitions'
 import {
   PROP_ALL,
+  PROP_DISPLAY,
   SCENE_COPY,
   driftAny,
   neighborScene,
@@ -95,8 +96,12 @@ export interface ScenesController {
   /** Add Scene: capture all five properties, auto-name, insert after the
    * active Scene, activate, return the new sid (null on failure). */
   add: () => number | null
-  /** Re-capture the Scene's checked properties; refresh its thumbnail. */
+  /** Re-capture the Scene's checked properties; refresh its thumbnail. Any
+   *  Scene, the active one or not. */
   update: (sid: number) => void
+  /** Save how the model is drawn now in the Scene and leave the rest of it,
+   *  its camera too, as it is. */
+  updateDisplay: (sid: number) => void
   /** Activate a Scene. `instant` skips the camera tween (document load
    * activates the first Scene without animating into it). */
   activate: (sid: number, opts?: { instant?: boolean }) => void
@@ -259,6 +264,9 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     display.render_mode,
     display.tangent_edges,
     display.clay,
+    display.ambient_occlusion,
+    display.part_axes,
+    display.section_frames,
     hiddenKeys,
     hiddenTagPaths,
   ])
@@ -434,15 +442,15 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
     return n
   }, [viewportApi, bump, captureThumbnail])
 
-  const update = useCallback(
-    (sid: number) => {
+  const recapture = useCallback(
+    (sid: number, only?: number) => {
       const s = sceneRef.current
       if (s === null) return
       const entry = entriesRef.current.find((e) => e.sid === sid)
       if (entry === undefined) return
       viewportApi.current?.holdCamera?.()
       try {
-        s.update_scene(BigInt(sid), entry.props, cameraJson(viewportApi.current), displayJson(displayRef.current))
+        s.update_scene(BigInt(sid), only ?? entry.props, cameraJson(viewportApi.current), displayJson(displayRef.current))
       } catch (err) {
         const reason = friendlyErrorText(err)
         onToastRef.current(t`Update Scene failed: ${reason}`)
@@ -450,12 +458,17 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
       }
       markDirtyRef.current()
       bump()
-      captureThumbnail(sid)
-      // Updating the active Scene clears its drift by definition.
-      if (activeSidRef.current === sid) refreshDrift()
+      // The picture is taken of the view as it is, so one of a Scene that kept
+      // its own camera would show the wrong place.
+      const active = activeSidRef.current === sid
+      if (active || only === undefined) captureThumbnail(sid)
+      if (active) refreshDrift()
     },
     [viewportApi, bump, captureThumbnail, refreshDrift],
   )
+
+  const update = useCallback((sid: number) => recapture(sid), [recapture])
+  const updateDisplay = useCallback((sid: number) => recapture(sid, PROP_DISPLAY), [recapture])
 
   const rename = useCallback(
     (sid: number, name: string): string | null => {
@@ -617,6 +630,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
       thumbnails,
       add,
       update,
+      updateDisplay,
       activate,
       activateFirstOnLoad,
       next: () => step(1),
@@ -641,6 +655,7 @@ export function useScenesController(deps: ScenesControllerDeps): ScenesControlle
       thumbnails,
       add,
       update,
+      updateDisplay,
       activate,
       activateFirstOnLoad,
       step,

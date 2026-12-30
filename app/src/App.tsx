@@ -1216,14 +1216,15 @@ export default function App() {
    * joints. Default off; a Scene captures it and restores it. */
   const [tangentEdgesVisible, setTangentEdgesVisible] = useState(false)
   /** View ▸ Ambient Occlusion: contact shading in corners and creases,
-   * drawn while the render mode is Shaded. Off until turned on; kept across
-   * launches, not in the file. */
+   * drawn while the render mode is Shaded. Off until turned on; what the
+   * person chose is kept across launches. A Scene captures and restores it. */
   const [ambientOcclusionOn, setAmbientOcclusionOn] = useState<boolean>(
     () => window.localStorage.getItem(AMBIENT_OCCLUSION_KEY) === '1',
   )
-  useEffect(() => {
-    window.localStorage.setItem(AMBIENT_OCCLUSION_KEY, ambientOcclusionOn ? '1' : '0')
-  }, [ambientOcclusionOn])
+  const toggleAmbientOcclusion = (): void => {
+    window.localStorage.setItem(AMBIENT_OCCLUSION_KEY, ambientOcclusionOn ? '0' : '1')
+    setAmbientOcclusionOn(!ambientOcclusionOn)
+  }
   /** View ▸ Clay Model: per window like the render mode, and in a Scene's
    *  display. What it does with see-through materials is a preference. */
   const [clayOn, setClayOn] = useState(false)
@@ -1879,8 +1880,15 @@ export default function App() {
   // duration; this is only the menu/palette checkmark's own render cache.
   const measurementsPosition = useViewSetting(getMeasurementsPosition, subscribeMeasurementsPosition)
   const copiesLinked = useViewSetting(getCopiesLinked, subscribeCopiesLinked)
-  /** View ▸ Part Axes: an app-wide setting kept in localStorage and synced across windows (settings/view.ts). */
-  const showPartAxes = useViewSetting(getShowPartAxes, subscribeShowPartAxes)
+  /** View ▸ Part Axes: an app-wide setting kept in localStorage and synced
+   *  across windows (settings/view.ts). A Scene shows or hides them in this
+   *  window only. */
+  const [showPartAxes, setPartAxesShown] = useState(getShowPartAxes)
+  useEffect(() => subscribeShowPartAxes(setPartAxesShown), [])
+  const togglePartAxes = (): void => {
+    setPartAxesShown(!showPartAxes)
+    setShowPartAxes(!showPartAxes)
+  }
   /** View ▸ Realistic Materials, resolved: the stored choice, or what suits this GPU. */
   const realisticMaterials = resolveRealisticMaterials(
     useViewSetting(getRealisticMaterials, subscribeRealisticMaterials),
@@ -2874,8 +2882,11 @@ export default function App() {
       render_mode: renderMode,
       tangent_edges: tangentEdgesVisible,
       ...(clayView !== null ? { clay: clayView } : {}),
+      ambient_occlusion: ambientOcclusionOn,
+      part_axes: showPartAxes,
+      section_frames: showSectionPlanes,
     }),
-    [showGrid, showAxes, showGuides, renderMode, tangentEdgesVisible, clayView],
+    [showGrid, showAxes, showGuides, renderMode, tangentEdgesVisible, clayView, ambientOcclusionOn, showPartAxes, showSectionPlanes],
   )
   const scenesSetDisplay = useCallback((d: DisplayStateJson) => {
     setShowGrid(d.grid)
@@ -2884,6 +2895,9 @@ export default function App() {
     // A Scene captured before Scenes kept these leaves them alone.
     if (d.render_mode !== undefined) setRenderMode(d.render_mode)
     if (d.tangent_edges !== undefined) setTangentEdgesVisible(d.tangent_edges)
+    if (d.ambient_occlusion !== undefined) setAmbientOcclusionOn(d.ambient_occlusion)
+    if (d.part_axes !== undefined) setPartAxesShown(d.part_axes)
+    if (d.section_frames !== undefined) setShowSectionPlanes(d.section_frames)
     // A Scene writes the clay view only when it is on: one that kept its
     // render mode without it was captured with it off.
     if (d.clay !== undefined) setClayKeepsTransparent(d.clay === 'opaque_only')
@@ -9475,7 +9489,7 @@ export default function App() {
       case 'toggle-display-bar':  setDisplayBarShown((v) => !v); break
       case 'toggle-debug-log':    setShowDebugLog((v) => !v); break
       case 'toggle-axes':         toggleAxes(); break
-      case 'toggle-part-axes':    setShowPartAxes(!getShowPartAxes()); break
+      case 'toggle-part-axes':    togglePartAxes(); break
       case 'toggle-realistic-materials': setRealisticMaterials(!currentRealisticMaterials()); break
       case 'reset-axes':         viewportApi.current?.resetAxes(); break
       case 'toggle-grid':         toggleGrid(); break
@@ -9484,7 +9498,7 @@ export default function App() {
       case 'toggle-guides':       setShowGuides((v) => !v); break
       case 'toggle-section-planes': setShowSectionPlanes((v) => !v); break
       case 'toggle-tangent-edges': setTangentEdgesVisible((v) => !v); break
-      case 'toggle-ambient-occlusion': setAmbientOcclusionOn((v) => !v); break
+      case 'toggle-ambient-occlusion': toggleAmbientOcclusion(); break
       case 'toggle-shadows': shadowsRef.current.toggle(); break
       case 'toggle-clay': setClayOn((v) => !v); break
       case 'toggle-clay-transparent': toggleClayTransparent(); break
@@ -11722,7 +11736,7 @@ export default function App() {
           toggleAxes()
         }}
         showPartAxes={showPartAxes}
-        onTogglePartAxes={() => setShowPartAxes(!getShowPartAxes())}
+        onTogglePartAxes={togglePartAxes}
         showRealisticMaterials={realisticMaterials}
         onToggleRealisticMaterials={() => setRealisticMaterials(!currentRealisticMaterials())}
         onResetAxes={() => menuActionRef.current('reset-axes')}
@@ -11734,7 +11748,7 @@ export default function App() {
         onToggleGuides={() => setShowGuides((v) => !v)}
         onToggleTangentEdges={() => setTangentEdgesVisible((v) => !v)}
         ambientOcclusion={ambientOcclusionOn}
-        onToggleAmbientOcclusion={() => setAmbientOcclusionOn((v) => !v)}
+        onToggleAmbientOcclusion={toggleAmbientOcclusion}
         shadows={shadows.on}
         onToggleShadows={shadows.toggle}
         clayModel={clayOn}

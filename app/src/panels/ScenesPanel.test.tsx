@@ -40,6 +40,7 @@ function useFakeScenesController(
 
   const spies = useRef({
     update: vi.fn(),
+    updateDisplay: vi.fn(),
     activate: vi.fn(),
     moveUp: vi.fn(),
     moveDown: vi.fn(),
@@ -114,6 +115,7 @@ function useFakeScenesController(
     thumbnails,
     add,
     update: (sid) => spies.update(sid),
+    updateDisplay: (sid) => spies.updateDisplay(sid),
     activate: (sid) => {
       spies.activate(sid)
       setActiveSid(sid)
@@ -256,8 +258,8 @@ describe('ScenesPanel — details expand', () => {
     const chevron = screen.getByRole('button', { name: 'Expand Scene details' })
     fireEvent.click(chevron)
     expect(screen.getByText('Captured Properties')).toBeInTheDocument()
-    expect(screen.getByText('Camera')).toBeInTheDocument()
-    expect(screen.getByText('Hidden objects')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Camera' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Hidden objects' })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Scene details' }))
     expect(screen.queryByText('Captured Properties')).not.toBeInTheDocument()
   })
@@ -283,6 +285,33 @@ describe('ScenesPanel — details expand', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Expand Scene details' }))
     fireEvent.click(screen.getByLabelText('Camera'))
     expect(controller!.spies.setProps).toHaveBeenCalledWith(1, PROP_ALL & ~1)
+  })
+
+  it('a captured property says in its tooltip what it holds and what a click does', () => {
+    render(<Harness initial={[entry(1, 'Assembled', { props: PROP_ALL & ~16 })]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Scene details' }))
+    const tip = (name: string) => screen.getByRole('checkbox', { name }).getAttribute('data-tip')
+    expect(tip('Camera')).toMatch(/^Camera: .*Saved in this Scene; click to leave it out\.$/)
+    expect(screen.getByRole('checkbox', { name: 'Display' })).not.toBeChecked()
+    expect(tip('Display')).toMatch(/^Display: the style, shadows.*Not saved; click to save it as it is now\.$/)
+  })
+
+  it('updates a Scene that is not the active one, whole or its display only', () => {
+    let controller: ReturnType<typeof useFakeScenesController> | undefined
+    render(<Harness initial={[entry(1, 'A'), entry(2, 'B')]} onController={(c) => { controller = c }} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand Scene details' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Update all that is saved' }))
+    expect(controller!.spies.update).toHaveBeenCalledWith(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Update the display only' }))
+    expect(controller!.spies.updateDisplay).toHaveBeenCalledWith(2)
+    expect(controller!.spies.activate).not.toHaveBeenCalled()
+  })
+
+  it('a Scene that saves nothing has nothing to update but its display', () => {
+    render(<Harness initial={[entry(1, 'A', { props: 0 })]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Scene details' }))
+    expect(screen.getByRole('button', { name: 'Update all that is saved' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Update the display only' })).toBeEnabled()
   })
 
   it('shows the Scene’s own transition and delay, blank when it has none', () => {

@@ -1131,11 +1131,14 @@ below.
   later rendering feature
 - Scenes: named, saved views of a document — the camera, which objects
   and tags are hidden, the section plane, and the display (the
-  grid/axes/guides toggles, the render mode, tangent edges and the clay
-  view; the last three saved under the `hefty-scene-view` and
-  `hefty-clay-view` features, HEW_FILE_FORMAT.md Defined features), each independently capturable — restored in one step with an
+  grid/axes/guides toggles, the render mode, tangent edges, the clay
+  view, ambient occlusion, part axes and the section planes' frames; all but
+  the first three saved under the `hefty-scene-view`, `hefty-clay-view` and
+  `hefty-scene-toggles` features, HEW_FILE_FORMAT.md Defined features), each
+  independently capturable — restored in one step with an
   animated camera move (View ▸ Scenes ▸ Scene Transitions to turn it off).
-  Authored in the editor's Scenes tray section (add, update, rename,
+  Authored in the editor's Scenes tray section (add, update — any Scene,
+  shown or not, whole or its display only — rename,
   describe, reorder, delete; the active Scene shows a drift marker once
   the view no longer matches what it captured); consumed in Shop Mode,
   where a pill under the top strip and the Views sheet switch between
@@ -1965,7 +1968,8 @@ below.
   that section open, and a field mid-edit inside a closing section or tray
   commits first
 - Ambient occlusion (View ▸ Ambient Occlusion, the display bar and the
-  palette; off until turned on, kept across launches, never in the file):
+  palette; off until turned on, kept across launches, and in the file only
+  as part of a Scene's display):
   soft contact shading in corners and creases, drawn in the Shaded render
   mode only. three's GTAO runs on a faces-only depth and normal pass (the
   print pass's layer technique), so edges, the grid, guides and tool
