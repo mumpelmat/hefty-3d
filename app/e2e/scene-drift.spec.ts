@@ -36,7 +36,8 @@ test('a turned view can be saved in the Scene right away, and stays saved', asyn
   // It has not glided away from what was saved.
   await page.waitForTimeout(1500)
   await expect(row).toHaveAttribute('data-drifted', 'false')
-  expect(await eye()).toEqual(saved)
+  // Nine places: the camera's own update rounds the last digits anew.
+  ;(await eye()).forEach((v, i) => expect(v).toBeCloseTo(saved[i], 9))
 
   // Going back from the middle of a glide ends on the Scene.
   await turn()
