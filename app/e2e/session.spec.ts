@@ -249,7 +249,7 @@ test('panels: docked tray sections are mounted with the default layout', async (
     ['Materials', 'false'],
     ['Tags', 'false'],
   ] as const) {
-    const header = page.getByRole('button', { name: title })
+    const header = page.getByRole('button', { name: title, exact: true })
     await expect(header).toBeVisible({ timeout: 10_000 })
     await expect(header).toHaveAttribute('aria-expanded', expanded)
   }
@@ -260,7 +260,7 @@ test('panels: tray section expanded state persists across reload', async ({ page
   await waitForHarness(page)
 
   // Flip a collapsed-by-default section open…
-  const materials = page.getByRole('button', { name: 'Materials' })
+  const materials = page.getByRole('button', { name: 'Materials', exact: true })
   await expect(materials).toHaveAttribute('aria-expanded', 'false')
   await materials.click()
   await expect(materials).toHaveAttribute('aria-expanded', 'true')
@@ -268,7 +268,7 @@ test('panels: tray section expanded state persists across reload', async ({ page
   // …and it survives a full reload (same browser context → same localStorage).
   await page.reload()
   await waitForHarness(page)
-  await expect(page.getByRole('button', { name: 'Materials' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Materials', exact: true })).toHaveAttribute(
     'aria-expanded',
     'true',
   )
