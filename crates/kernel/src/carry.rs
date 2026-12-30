@@ -452,6 +452,30 @@ pub const FACES_CAMERA: FeatureDef = FeatureDef {
 /// The key [`FACES_CAMERA`] claims on a component entry.
 pub(crate) const FACES_CAMERA_KEY: &str = "faces_camera";
 
+/// `hefty-scene-toggles`: `scenes[].ambient_occlusion`,
+/// `scenes[].part_axes` and `scenes[].section_frames`, three more switches
+/// of the view a Scene with a captured display shows, each a bool. `keep`,
+/// as every rule on a scene is: a build that cannot read the keys leaves
+/// them with the Scene and applies the rest of it.
+pub const SCENE_TOGGLES: FeatureDef = FeatureDef {
+    name: "hefty-scene-toggles",
+    since: "1.7.2",
+    rule: CarryRule::Keep,
+    approx: false,
+    claims: &[
+        "scenes.ambient_occlusion",
+        "scenes.part_axes",
+        "scenes.section_frames",
+    ],
+    label_key: "hefty-scene-toggles",
+    validate: Some(validate_scene_view),
+};
+
+/// The keys on a scene entry that [`SCENE_TOGGLES`] claims.
+pub(crate) const SCENE_AMBIENT_OCCLUSION_KEY: &str = "ambient_occlusion";
+pub(crate) const SCENE_PART_AXES_KEY: &str = "part_axes";
+pub(crate) const SCENE_SECTION_FRAMES_KEY: &str = "section_frames";
+
 /// `hefty-scene-view`: `scenes[].render_mode` and `scenes[].tangent_edges`,
 /// how a Scene with a captured display shows faces (`"shaded"`, `"xray"`,
 /// `"wireframe"`) and whether it shows tangent edges. `keep`, as every
@@ -561,6 +585,7 @@ pub static FEATURES: &[FeatureDef] = &[
     BLEND_SIDES,
     CLAY_VIEW,
     FACES_CAMERA,
+    SCENE_TOGGLES,
     SCENE_VIEW,
     SECTION_PLANES,
     SHADOWS,
@@ -2131,8 +2156,8 @@ pub(crate) fn write_document(
         });
     }
     // The view settings this build writes from its Scenes; a carried
-    // `render_mode`, `tangent_edges` or `clay` on the same Scene gives way
-    // to them.
+    // key of the same name on the same Scene (a leftover) gives way to
+    // them.
     let own_view = own_scene_view(data);
     if !own_view.is_empty() {
         items.retain(|(key, item)| match (key, &item.data) {
@@ -2354,10 +2379,10 @@ pub(crate) fn write_document(
     }
 
     for (sid, key, raw) in own_view {
-        features.insert(if key == SCENE_CLAY_KEY {
-            CLAY_VIEW.name
-        } else {
-            SCENE_VIEW.name
+        features.insert(match key {
+            SCENE_CLAY_KEY => CLAY_VIEW.name,
+            SCENE_RENDER_MODE_KEY | SCENE_TANGENT_EDGES_KEY => SCENE_VIEW.name,
+            _ => SCENE_TOGGLES.name,
         });
         entry_keys.push((
             "scenes",
@@ -3497,19 +3522,22 @@ fn own_faces_camera(data: &DocSaveData, manifest: &Manifest) -> Vec<u64> {
 
 // ═══════════════════════════════════════════════════════════ scene view
 
-/// One part of a Scene's view settings as [`SCENE_VIEW`] and [`CLAY_VIEW`]
-/// write it.
+/// One part of a Scene's view settings as [`SCENE_VIEW`], [`CLAY_VIEW`] and
+/// [`SCENE_TOGGLES`] write it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum SceneViewPart {
     RenderMode(crate::scenes::RenderMode),
     TangentEdges(bool),
     Clay(crate::scenes::ClayView),
+    AmbientOcclusion(bool),
+    PartAxes(bool),
+    SectionFrames(bool),
 }
 
-/// A scene entry's `key` holding `raw`, read as [`SCENE_VIEW`] and
-/// [`CLAY_VIEW`] write it: `render_mode` a render mode token,
-/// `tangent_edges` a bool, `clay` a clay view token. `None` for anything
-/// else.
+/// A scene entry's `key` holding `raw`, read as [`SCENE_VIEW`],
+/// [`CLAY_VIEW`] and [`SCENE_TOGGLES`] write it: `render_mode` a render mode
+/// token, `clay` a clay view token, every other key a bool. `None` for
+/// anything else.
 fn parse_scene_view(key: &str, raw: &str) -> Option<SceneViewPart> {
     let v: Value = serde_json::from_str(raw).ok()?;
     match key {
@@ -3518,12 +3546,15 @@ fn parse_scene_view(key: &str, raw: &str) -> Option<SceneViewPart> {
         }
         SCENE_TANGENT_EDGES_KEY => v.as_bool().map(SceneViewPart::TangentEdges),
         SCENE_CLAY_KEY => crate::scenes::ClayView::from_token(v.as_str()?).map(SceneViewPart::Clay),
+        SCENE_AMBIENT_OCCLUSION_KEY => v.as_bool().map(SceneViewPart::AmbientOcclusion),
+        SCENE_PART_AXES_KEY => v.as_bool().map(SceneViewPart::PartAxes),
+        SCENE_SECTION_FRAMES_KEY => v.as_bool().map(SceneViewPart::SectionFrames),
         _ => None,
     }
 }
 
-/// [`SCENE_VIEW`]'s and [`CLAY_VIEW`]'s `validate`: the item is one of the keys itself on a
-/// scene entry, it reads as [`parse_scene_view`] reads it, and the Scene
+/// The `validate` of [`SCENE_VIEW`], [`CLAY_VIEW`] and [`SCENE_TOGGLES`]:
+/// the item is one of the keys itself on a scene entry, it reads as [`parse_scene_view`] reads it, and the Scene
 /// it names exists and captured the display.
 fn validate_scene_view(
     doc: &Document,
@@ -3563,6 +3594,15 @@ fn own_scene_view(data: &DocSaveData) -> Vec<(u64, &'static str, String)> {
         if let Some(clay) = d.clay {
             out.push((scene.sid, SCENE_CLAY_KEY, format!("\"{}\"", clay.token())));
         }
+        for (key, on) in [
+            (SCENE_AMBIENT_OCCLUSION_KEY, d.ambient_occlusion),
+            (SCENE_PART_AXES_KEY, d.part_axes),
+            (SCENE_SECTION_FRAMES_KEY, d.section_frames),
+        ] {
+            if let Some(on) = on {
+                out.push((scene.sid, key, on.to_string()));
+            }
+        }
     }
     out
 }
@@ -3571,7 +3611,12 @@ fn own_scene_view(data: &DocSaveData) -> Vec<(u64, &'static str, String)> {
 fn writes_scene_view(data: &DocSaveData) -> bool {
     data.scenes.iter().any(|s| {
         s.display.as_ref().is_some_and(|d| {
-            d.render_mode.is_some() || d.tangent_edges.is_some() || d.clay.is_some()
+            d.render_mode.is_some()
+                || d.tangent_edges.is_some()
+                || d.clay.is_some()
+                || d.ambient_occlusion.is_some()
+                || d.part_axes.is_some()
+                || d.section_frames.is_some()
         })
     })
 }
@@ -3674,12 +3719,12 @@ impl CarryTable {
         })
     }
 
-    /// Takes out every `hefty-scene-view` and `hefty-clay-view` item that
-    /// passed its `validate`, by the `sid` of the Scene that owns it, as
+    /// Takes out every `hefty-scene-view`, `hefty-clay-view` and
+    /// `hefty-scene-toggles` item that passed its `validate`, by the `sid` of the Scene that owns it, as
     /// [`Self::take_blend_sides`] does.
     pub(crate) fn take_scene_view(&mut self) -> Vec<(u64, SceneViewPart)> {
         let mut out = Vec::new();
-        for name in [SCENE_VIEW.name, CLAY_VIEW.name] {
+        for name in [SCENE_VIEW.name, CLAY_VIEW.name, SCENE_TOGGLES.name] {
             out.extend(self.take_known(name, |data| match data {
                 CarriedData::Key { path, key, raw, .. } if path.is_empty() => {
                     parse_scene_view(key, raw)
@@ -4116,6 +4161,7 @@ mod probe_wall_tests {
         "blend-sides",
         "hefty-clay-view",
         "hefty-faces-camera",
+        "hefty-scene-toggles",
         "hefty-scene-view",
         "hefty-section-planes",
         "hefty-shadows",

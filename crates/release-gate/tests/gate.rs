@@ -121,7 +121,8 @@ fn blank_app_version(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 // ───────────────────────────────────────────────────────────── the stream
 
-/// A Scene that captured the clay view (`hefty-clay-view`).
+/// A Scene that captured the clay view (`hefty-clay-view`) and the other
+/// switches of the view (`hefty-scene-toggles`).
 fn clay_scene() -> kernel::Document {
     let mut doc = kernel::Document::new();
     ff::board(&mut doc, 0.0);
@@ -129,6 +130,9 @@ fn clay_scene() -> kernel::Document {
         render_mode: Some(kernel::RenderMode::Shaded),
         tangent_edges: Some(true),
         clay: Some(kernel::ClayView::OpaqueOnly),
+        ambient_occlusion: Some(true),
+        part_axes: Some(false),
+        section_frames: Some(true),
         ..kernel::DisplayState::toggles(true, false, true)
     };
     let props = kernel::SceneProps::ALL;
@@ -557,6 +561,7 @@ fn the_previous_release_reads_or_is_deliberately_shut_out() {
     assert!(files.len() >= 10, "the stream is not empty");
     for (name, feature) in [
         ("clay-scene", "hefty-clay-view"),
+        ("clay-scene", "hefty-scene-toggles"),
         ("texture-axes", "hefty-texture-axes"),
         ("styles", "hefty-styles"),
         ("shadows", "hefty-shadows"),

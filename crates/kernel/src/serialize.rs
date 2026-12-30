@@ -7685,9 +7685,9 @@ fn decode_scene(dto: &SceneDto, format_version: u32) -> Result<crate::scenes::Sc
         // `document_shadows.rs`).
         style: None,
         shadows: None,
-        // `render_mode` and `tangent_edges` are `hefty-scene-view`'s, `clay`
-        // is `hefty-clay-view`'s: the
-        // load moves them in from the carried keys (`carry.rs`).
+        // The rest of the display is `hefty-scene-view`'s,
+        // `hefty-clay-view`'s and `hefty-scene-toggles`': the load moves it
+        // in from the carried keys (`carry.rs`).
         display: dto
             .display
             .as_ref()

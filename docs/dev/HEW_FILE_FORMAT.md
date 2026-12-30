@@ -609,7 +609,8 @@ defined features are `blend-picks` and `blend-sides`, from Hew 1.6.0.
 Hefty 1.6.0 adds `hefty-scene-view` and `hefty-section-planes`, Hefty
 1.6.1 `hefty-clay-view` and `hefty-texture-axes` (Hew writes that one
 too, from 1.6.0), Hefty 1.7.0 `hefty-styles` and Hefty 1.7.2
-`hefty-faces-camera` and `hefty-shadows` (Defined features, below).
+`hefty-faces-camera`, `hefty-scene-toggles` and `hefty-shadows` (Defined
+features, below).
 
 #### The order of a reader's checks
 
@@ -767,6 +768,7 @@ data. Saving to `.skp` and every export write none of it.
 | `blend-sides` | `1.6.0` | `tied` | false | `objects.blend_sides` |
 | `hefty-clay-view` | `1.6.1` | `keep` | false | `scenes.clay` |
 | `hefty-faces-camera` | `1.7.2` | `keep` | false | `components.faces_camera` |
+| `hefty-scene-toggles` | `1.7.2` | `keep` | false | `scenes.ambient_occlusion`, `scenes.part_axes`, `scenes.section_frames` |
 | `hefty-scene-view` | `1.6.0` | `keep` | false | `scenes.render_mode`, `scenes.tangent_edges` |
 | `hefty-section-planes` | `1.6.0` | `keep` | false | `manifest.section_planes` |
 | `hefty-shadows` | `1.7.2` | `keep` | false | `manifest.shadows` |
@@ -833,6 +835,22 @@ It is written only for a Scene captured with the clay view on. Hew 1.5.1
 and Hefty 1.6.0 keep the key with the Scene and show the Scene in the
 model's colours. A value a reader that knows the feature cannot read
 stays as a leftover.
+
+`hefty-scene-toggles` records three more switches of the view a Scene that
+captures the display shows (§4.14, `ambient_occlusion`, `part_axes` and
+`section_frames`). A file that holds it is container 34 with `needs_hew`
+`"1.5.1"` and this declaration:
+
+```json
+"features": { "hefty-scene-toggles": { "since": "1.7.2", "rule": "keep",
+                                       "claims": ["scenes.ambient_occlusion",
+                                                  "scenes.part_axes",
+                                                  "scenes.section_frames"] } }
+```
+
+Hew and Hefty 1.7.1 keep the keys with the Scene, and applying the Scene
+there leaves the three switches as they are. A value that is not a boolean,
+or a key on a Scene without `display`, stays as a leftover.
 
 `hefty-faces-camera` records that a component always faces the camera
 (§4.4, `faces_camera`). A file that holds it is container 34 with
@@ -2524,6 +2542,11 @@ entirely when empty. Each entry:
     `"opaque_only"`, see-through materials left as they are. Absent, a
     Scene with a `render_mode` shows without the clay view, and one
     without leaves the clay view alone.
+    Three more keys beside them (feature `hefty-scene-toggles`), each an
+    optional boolean, say whether the Scene shades corners and creases
+    (`ambient_occlusion`), shows the parts' own axes (`part_axes`) and
+    draws the frames of the section planes (`section_frames`; the cuts do
+    not depend on it). Absent, applying the Scene leaves that switch alone.
   - `view_style` (v19+) — the look the Scene restores along with its
     display toggles, the §4.15 shape: a `.skp` scene's saved style
     (backdrop and axes) opens here, and a Scene captured in Hew takes the

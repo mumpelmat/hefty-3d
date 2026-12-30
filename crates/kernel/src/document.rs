@@ -8278,9 +8278,9 @@ impl Document {
 
     /// Moves the Scene view settings that passed their check out of the
     /// carried data and into the display each Scene captured: this build
-    /// reads the `hefty-scene-view` and `hefty-clay-view` features, so the
-    /// Scenes own it and a save writes it from them. The rows that are left are fingerprinted
-    /// again.
+    /// reads the `hefty-scene-view`, `hefty-clay-view` and
+    /// `hefty-scene-toggles` features, so the Scenes own it and a save writes
+    /// it from them. The rows that are left are fingerprinted again.
     fn adopt_scene_view(&mut self) {
         let taken = crate::carry::CarryTable::take_scene_view(self.carry_mut());
         if taken.is_empty() {
@@ -8299,6 +8299,11 @@ impl Document {
                 crate::carry::SceneViewPart::RenderMode(m) => display.render_mode = Some(m),
                 crate::carry::SceneViewPart::TangentEdges(on) => display.tangent_edges = Some(on),
                 crate::carry::SceneViewPart::Clay(c) => display.clay = Some(c),
+                crate::carry::SceneViewPart::AmbientOcclusion(on) => {
+                    display.ambient_occlusion = Some(on)
+                }
+                crate::carry::SceneViewPart::PartAxes(on) => display.part_axes = Some(on),
+                crate::carry::SceneViewPart::SectionFrames(on) => display.section_frames = Some(on),
             }
         }
         if !self.carry.is_empty() {

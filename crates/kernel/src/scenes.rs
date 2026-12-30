@@ -56,6 +56,11 @@ pub struct SectionPlaneState {
 /// and never counts as drift. `clay` is `hefty-clay-view`'s: a Scene that
 /// captured the render mode without it was captured with the clay view off,
 /// one that captured neither leaves the clay view alone.
+///
+/// `ambient_occlusion`, `part_axes` and `section_frames` are
+/// `hefty-scene-toggles`': whether the view shades corners and creases,
+/// shows the parts' own axes and draws the frames of the section planes.
+/// Each is `None` on a Scene captured before them, as `render_mode` is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplayState {
     pub grid: bool,
@@ -64,11 +69,14 @@ pub struct DisplayState {
     pub render_mode: Option<RenderMode>,
     pub tangent_edges: Option<bool>,
     pub clay: Option<ClayView>,
+    pub ambient_occlusion: Option<bool>,
+    pub part_axes: Option<bool>,
+    pub section_frames: Option<bool>,
 }
 
 impl DisplayState {
-    /// The three baseline toggles, with nothing of `hefty-scene-view` or
-    /// `hefty-clay-view`.
+    /// The three baseline toggles, with nothing of `hefty-scene-view`,
+    /// `hefty-clay-view` or `hefty-scene-toggles`.
     pub fn toggles(grid: bool, axes: bool, guides: bool) -> DisplayState {
         DisplayState {
             grid,
@@ -77,19 +85,24 @@ impl DisplayState {
             render_mode: None,
             tangent_edges: None,
             clay: None,
+            ambient_occlusion: None,
+            part_axes: None,
+            section_frames: None,
         }
     }
 
     /// Whether the live display shows what this captured one restores: the
     /// toggles equal, and each optional part either not captured or equal.
     pub fn restored_by(&self, live: &DisplayState) -> bool {
+        let same = |own: Option<bool>, live: Option<bool>| own.is_none() || own == live;
         self.grid == live.grid
             && self.axes == live.axes
             && self.guides == live.guides
             && self.render_mode.is_none_or(|m| live.render_mode == Some(m))
-            && self
-                .tangent_edges
-                .is_none_or(|t| live.tangent_edges == Some(t))
+            && same(self.tangent_edges, live.tangent_edges)
+            && same(self.ambient_occlusion, live.ambient_occlusion)
+            && same(self.part_axes, live.part_axes)
+            && same(self.section_frames, live.section_frames)
             && (self.clay == live.clay || (self.clay.is_none() && self.render_mode.is_none()))
     }
 }

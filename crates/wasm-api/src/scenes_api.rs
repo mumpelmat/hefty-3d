@@ -245,11 +245,12 @@ pub(crate) fn camera_to_json(c: &CameraState) -> serde_json::Value {
     v
 }
 
-/// `{grid, axes, guides, render_mode?, tangent_edges?, clay?}` →
-/// [`DisplayState`]. `render_mode` and `tangent_edges` are
+/// `{grid, axes, guides, render_mode?, tangent_edges?, clay?,
+/// ambient_occlusion?, part_axes?, section_frames?}` → [`DisplayState`]. `render_mode` and `tangent_edges` are
 /// `hefty-scene-view`'s; absent, the Scene does not capture them. `clay`
 /// (`"all"` or `"opaque_only"`, `hefty-clay-view`'s) is there while the
-/// clay view is on.
+/// clay view is on. The last three are `hefty-scene-toggles`', booleans the
+/// Scene does not capture when absent.
 pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
     let v: serde_json::Value = serde_json::from_str(json)
         .map_err(|e| ApiError(format!("BadDisplay: malformed display json: {e}")))?;
@@ -268,14 +269,10 @@ pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
             ));
         }
     };
-    let tangent_edges = match &v["tangent_edges"] {
-        serde_json::Value::Null => None,
-        serde_json::Value::Bool(b) => Some(*b),
-        _ => {
-            return Err(ApiError(
-                "BadDisplay: tangent_edges must be a boolean".to_string(),
-            ));
-        }
+    let optional = |k: &str| match &v[k] {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::Bool(b) => Ok(Some(*b)),
+        _ => Err(ApiError(format!("BadDisplay: {k} must be a boolean"))),
     };
     let clay =
         match &v["clay"] {
@@ -289,8 +286,11 @@ pub(crate) fn display_from_json(json: &str) -> Result<DisplayState, ApiError> {
         axes: flag("axes")?,
         guides: flag("guides")?,
         render_mode,
-        tangent_edges,
+        tangent_edges: optional("tangent_edges")?,
         clay,
+        ambient_occlusion: optional("ambient_occlusion")?,
+        part_axes: optional("part_axes")?,
+        section_frames: optional("section_frames")?,
     })
 }
 
@@ -299,8 +299,15 @@ pub(crate) fn display_to_json(d: &DisplayState) -> serde_json::Value {
     if let Some(m) = d.render_mode {
         v["render_mode"] = serde_json::Value::from(m.token());
     }
-    if let Some(t) = d.tangent_edges {
-        v["tangent_edges"] = serde_json::Value::from(t);
+    for (key, on) in [
+        ("tangent_edges", d.tangent_edges),
+        ("ambient_occlusion", d.ambient_occlusion),
+        ("part_axes", d.part_axes),
+        ("section_frames", d.section_frames),
+    ] {
+        if let Some(on) = on {
+            v[key] = serde_json::Value::from(on);
+        }
     }
     if let Some(c) = d.clay {
         v["clay"] = serde_json::Value::from(c.token());
