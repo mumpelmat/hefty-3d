@@ -139,7 +139,8 @@ below.
   circle; now the engine's curve units, keyed by geometry in
   `unit_key.rs`) list once in the outliner ("Circle",
   "Arc"), a double-click on any run (or the ground's triple-click)
-  selects the whole curve, and Delete merges every run's faces in one
+  selects the whole curve (the double-click with the lines that end on
+  it), and Delete merges every run's faces in one
   undo entry (a draft delete of the curve's edge keys) — a circle drawn across a
   rectangle deletes back to the rectangle, and a delete that leaves two
   shapes touching at a point leaves them as two holes sharing it. Clicking one line
@@ -541,7 +542,7 @@ below.
   dictionary alone (`faces_camera`), since SketchUp would swing it about. Dimensions anchored on such a component, and the
   headless API's pictures, use the saved pose.
 - Start figure (Hefty): a new model holds a figure for scale, picked under
-  Settings ▸ Editing ▸ New models start with (`app/src/start/startFigure.ts`;
+  Settings ▸ View ▸ Start ▸ New models start with (`app/src/start/startFigure.ts`;
   woman by default, cardboard figure, or nothing). The files in
   `app/src/start/figures/` are built by the kernel example `start_figure`.
   `App.tsx`'s `isUntouched` counts such a model as untouched until its
@@ -664,7 +665,7 @@ below.
   instance's pose, always the innermost frame, with every other placement
   of the definition staying visible and showing the edit live through its
   own pose (the live-sibling rule, ARCHITECTURE.md 2.11). Frames nest
-  per container level and close LIFO (Escape, or one Select click outside per level),
+  per container level and close LIFO (Escape with nothing selected, or one Select click outside per level),
   folding edits and mid-session creations back into the container; both
   entry paths — viewport drill-down and Outliner double-click — produce
   the same breadcrumb, with every level on it marked as editing. A
@@ -1024,7 +1025,9 @@ below.
   through a named point off it starts the shape at that point's height
   (later clicks are the "projected" ones). The up arrow forces the ground
 - From Point reference lines on the drawing plane
-  (`app/src/tools/referenceLines.ts`, shared by the five draw tools): a
+  (`app/src/tools/referenceLines.ts`, shared by the five draw tools, and
+  by Move and Edit Vertex while they drag a drawing's corner, where the
+  other corners of its plane, up to 64, lend the lines): a
   reference point offers two lines through its foot on the plane, along
   the two directions a Rectangle's sides take there, and the crossing of
   two such lines snaps. Reference points are the gesture's own points,
@@ -1277,6 +1280,24 @@ below.
   path as a non-selectable crumb. The Select tool's inference tip names
   the hovered thing and its parent after a 400 ms dwell, and Object Info
   shows the same containment line under Type (docs/design/selection-path.md)
+- What a click takes, and what is selected (Hefty): with Select, and in
+  every tool that clicks on a thing, the chip at the pointer names what the
+  click takes (face, line, corner, object, group, component) instead of the
+  snap, from the click's own resolution (`Tool.hoverTarget`,
+  `viewport/hoverWord.ts`). Selected objects, components, drawn shapes and
+  sketches show a light tint on their faces beside their edges
+  (`viewport/SelectionFillLayer.ts`; display only, dropped above
+  `FACE_CUE_MAX_VERTICES`). Escape does one thing per press: it ends the
+  gesture, then clears the selection, then ends isolation, then closes one
+  level. A double-click on a drawn line adds the lines that meet its ends
+  (`touchingEdgeRefs`)
+- Edges and faces of an open solid as a selection (Hefty;
+  `viewport/solidParts.ts`): inside an object opened for editing a click
+  selects its edge or face, a double-click adds the edges at both ends of
+  the edge or around the face. They are `SelItem`s, never node refs, so no
+  command takes them for an object; a change or undo that removes one drops
+  it from the selection. Delete is greyed for them with the reason in the
+  status bar (ledger row `solid_part_delete`)
 - Tags for organizing and toggling visibility of groups of objects,
   deletable without touching the geometry that carries them; clicking a
   tag selects everything it carries, and a tag is renamed in place
@@ -2099,7 +2120,12 @@ below.
   as the gesture advances
 - A welcome screen on bare launches: the version, recent files, the
   Library's models, and a getting-started link, with a persisted "show on
-  startup" toggle
+  startup" toggle, also under Settings ▸ View ▸ Start and synced across
+  windows (`settings/welcomeScreen.ts`). File ▸ New with Welcome Screen
+  (`new-welcome`, the palette) shows it whatever the toggle says, in an
+  untouched window or in a new one (`new_window` with `welcome`): New turns
+  into it while Option (macOS, an alternate `NSMenuItem` that follows New's
+  key, `mark_new_alternate` in main.rs) or Ctrl (the HTML menu bar) is held
 - Sample models for the test suite (`app/e2e/fixtures/samples/`), generated through the kernel's own API: a wall
   clock (a true-curve oak rim, twelve brass hour markers as component
   instances, grouped hands, a translucent glass cover on a tag) and a
@@ -2230,7 +2256,11 @@ below.
   `nothing_to_revert` without a file or at the saved mark (a headless revert
   judges by the history's saved mark, the live app by its dirty flag); the
   desktop router hands it to the window, which reverts without asking
-- A View pane in Settings (between Units and Theme) holds four per-person
+- The View pane in Settings (after Units) has its topics as vertical tabs
+  (`settings/SettingsTopics.tsx`; the last one is remembered for the
+  session): Appearance (the theme), Start (welcome screen, figure for new
+  models), Camera, Mouse pointer, Icons, Reflections. The Windows page shows
+  the same pane. Camera and Mouse pointer hold four per-person
   preferences that persist in `localStorage`, sync across windows, and
   default to prior behavior: zoom wheel speed (five stops, Slow to Fast),
   smooth camera moves (off applies every camera change at once, including

@@ -30,13 +30,28 @@ Precision applies to every length Hew shows, including the measurement box, the 
 
 ## View
 
-The View pane is about how the viewport feels. Except for the colored icons, everything in it starts out the way Hew has always behaved, so nothing changes until you pick.
+The View pane is about how Hew looks and how the viewport feels. Its topics are listed on the left, and the settings of the one you pick show beside them.
+
+**Appearance.** **Auto** follows your operating system's light/dark appearance, live. Pick **Light** or **Dark** to override.
+
+**Start**
+
+- **Show the welcome screen on startup** is the same switch as on the welcome screen itself. With it off you still get there from the File menu: hold `Option` (Mac) or `Ctrl` (Windows, Linux) and **New** becomes **New with Welcome Screen**.
+- **New models start with** picks the figure that stands beside the origin in a new model: **Woman** (the default), **Cardboard figure**, or **Nothing** for an empty one ([Learn the elements of the Hew UI](/learn/getting-started/#2-learn-the-elements-of-the-hew-ui)). It counts from the next new model on.
+
+**Camera**
 
 - **Zoom wheel speed** is a five-stop slider from Slow to Fast. It scales how far one turn of the mouse wheel moves the camera; the middle stop is the usual speed.
 - **Smooth camera moves** is on by default. Views, scenes, and other camera moves glide into place, and orbiting coasts to a stop after you let go. Turn it off and the camera jumps straight to where it is going and stops the moment you release. It wins over **View ▸ Scenes ▸ Scene Transitions**: with smooth moves off, scenes always snap.
-- **At the cursor** has two switches. **Show tool hints** controls the small labels that follow the pointer, like Endpoint or On Edge. **Show tool pointer** controls the cursor that is shaped like your current tool; turn it off and you get the plain arrow. The hint line in the status bar stays either way.
+
+**Mouse pointer**
+
+- **Show tool hints** controls the small labels that follow the pointer, like Line or Endpoint. **Show tool pointer** controls the cursor that is shaped like your current tool; turn it off and you get the plain arrow. The hint line in the status bar stays either way.
 - **Measurements box** puts the box that shows the number you are typing in the **Top right** (the default) or **Bottom right** of the viewport. The fly speed readout moves with it.
-- **Icons** sets how the tool rail and the display bar draw their icons: **Colored** (the default) or **One color**, and **Normal** or **Large**. In the compact tool rail, large icons stand in two columns.
+
+**Icons** sets how the tool rail and the display bar draw their icons: **Colored** (the default) or **One color**, and **Normal** or **Large**. In the compact tool rail, large icons stand in two columns.
+
+**Reflections** decides how much of your computer reflections may take ([Viewing your model](/learn/viewing/)).
 
 ## Editing
 
@@ -45,12 +60,6 @@ The View pane is about how the viewport feels. Except for the colored icons, eve
 **Tell me when a change reaches linked copies** is on by default. When a rename or a paint lands on every copy, or a shape edit changes a copy of a different size, Hew says so and offers a button that takes it back ([Linked copies](/learn/groups-and-components/#linked-copies)). Each of the three messages shows three times and then stays quiet. Turn the switch off to stop them now. Turn it back on and the count starts over. This choice is also yours alone and isn't saved in the file.
 
 **Draw directly on closed solids** is off by default. A shape drawn on a solid that isn't open stays a drawing of its own, and you open the solid with a double-click to draw on its faces ([Drawing on a face](/learn/drawing/#drawing-on-a-face)). Turn it on and a shape joins the face under it at once, as in earlier versions. This choice is yours alone too.
-
-**New models start with** picks the figure that stands beside the origin in a new model: **Woman** (the default), **Cardboard figure**, or **Nothing** for an empty one ([Learn the elements of the Hew UI](/learn/getting-started/#2-learn-the-elements-of-the-hew-ui)). It counts from the next new model on.
-
-## Theme
-
-**Auto** follows your operating system's light/dark appearance, live. Pick **Light** or **Dark** to override.
 
 ## Advanced: your own server
 

@@ -56,6 +56,8 @@ As you draw, Hew's inference engine constantly looks for meaningful relationship
 | On Axis | The axis color (X red, Y green, Z blue) |
 | Ground | Gray |
 
+Where a click takes something instead of placing a point, the label names that thing: Face, Line, Corner, Object, Group, or Component.
+
 Center, Quadrant, and Tangent come from the circle or arc you actually drew — the exact geometry, not the faceted outline — and an arc offers them only over the range it covers. Tangent appears while a line is in progress: once you place the first point, the rim point where your line would brush the circle lights up.
 
 Point snaps are deliberately "magnetic": the cursor acquires a snap within a small radius and holds it a little longer than that, so precise clicks feel steady rather than jittery.

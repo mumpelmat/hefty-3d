@@ -83,7 +83,7 @@ These keys change what the *current tool operation* does. Each is covered in mor
 
 | Key | Effect |
 |---|---|
-| `Esc` | Cancel / step back the current gesture; or exit one editing-context level |
+| `Esc` | One thing per press: cancel / step back the current gesture; else clear the selection; else exit one editing-context level |
 | `Enter` | Commit the typed value |
 | Type a number/length | Exact value for the current gesture (no input box needed) — also works right after a commit, redoing what you just made at the new value (every draw tool and Push/Pull, Offset, Move, Rotate, Scale). Once another change to the model ends that, a typed number shows in red and `Enter` does nothing (see [Typing exact values](/learn/drawing/#typing-exact-values)) |
 | `Shift` | Lock to the dominant axis (Line mid-chain, Move, Tape Measure) · pin the drawing plane under the cursor before the first click (Line, Rectangle, Circle, Polygon, Arc; `Shift` again or `Esc` releases) · lock the axis/plane (Rotate, Protractor, Slice) · pan while orbiting (Orbit tool; can be pressed or released mid-drag, switching orbit and pan back and forth) |
@@ -97,6 +97,7 @@ These keys change what the *current tool operation* does. Each is covered in mor
 | `Shift`-click | Toggle each clicked object in the selection (Select tool); same for a Shift-drag marquee |
 | `⌘`/`Option`-click (Mac) · `Ctrl`/`Alt`-click (Windows, Linux) | Add to the selection, never removing (Select tool); same for a marquee drag. On a Mac, `Ctrl`-click is a right-click, so use `⌘` or `Option` there |
 | `Shift` + `⌘`/`Option`-click (Mac) · `Shift` + `Ctrl`/`Alt`-click (Windows, Linux) | Subtract from the selection, never adding (Select tool); same for a marquee drag |
+| Double-click a line | Select it with the lines that meet its ends (Select tool) |
 | Triple-click | Select a line's whole connected shape (Select tool) |
 | `⌘`/`Ctrl`-click | Paint one solid of a group, or all of an open solid instead of one face (Paint tool) |
 | Double-click | Enter a group/component/object's editing context; end a Line chain |

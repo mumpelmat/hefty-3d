@@ -22,7 +22,7 @@ Click **Start modeling** to head into the blank document.
 
 ![The welcome screen on a fresh launch: the version under the logo, the Open cards, and the Units dropdown set to Centimeters](/docs/welcome-screen.webp)
 
-(Did you turn the welcome screen off earlier? The same choice lives in [Settings](/learn/settings/).)
+(Did you turn the welcome screen off earlier? Open the File menu, hold `Option` on a Mac or `Ctrl` on Windows and Linux, and choose **New with Welcome Screen**. The same units live in [Settings](/learn/settings/).)
 
 ## 2. Learn the elements of the Hew UI
 

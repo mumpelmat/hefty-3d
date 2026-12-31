@@ -109,7 +109,7 @@ None of this does anything under Parallel Projection — a parallel view has no 
 - Shop Mode and the Library's View in 3D follow the same setting. A model embedded in a web page with `<hew-viewer>` has no switch: it reflects wherever the visitor's browser draws with the graphics card. A print in the As shown style shows reflections at the light theme's brightness, whichever theme is on; Line art has none. Library thumbnails and the images `hew.view.snapshot` and `hew-cli` make have none.
 - The **Outliner** and **Tags** panels have per-object and per-tag visibility toggles ([Organizing your model](/learn/organizing/)).
 - **Scenes** save a whole view — camera, hidden objects and tags, section cut, and these toggles — and bring it back in one click ([Scenes](/learn/scenes/)).
-- When you double-click into a group, component, or object to edit it, the rest of the scene dims so your editing context is unmistakable. Press `Esc` to step back out one level.
+- When you double-click into a group, component, or object to edit it, the rest of the scene dims so your editing context is unmistakable. Press `Esc` to step back out one level; if something is selected, the first press clears the selection.
 - **View ▸ Isolate While Editing** hides the rest instead of dimming it. While something is open, only its own parts are drawn, picked, and snapped to, and stepping out brings everything back. Parts you hid yourself stay hidden, and loose lines stay visible but dimmed. **Isolate** in the dock at the bottom does the same while something is open. The setting stays on until you turn it off there, in the menu, or with **Show everything**.
 
 

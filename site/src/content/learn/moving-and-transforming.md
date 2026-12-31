@@ -16,11 +16,13 @@ All three transform tools show the result live, with a readout. What you move is
 
 A quick refresher:
 
-- **Click** an object, sketch, guide, dimension, or text to select it, replacing whatever was selected before. Clicking empty space clears the selection.
+- **Click** an object, sketch, guide, dimension, or text to select it, replacing whatever was selected before. Clicking empty space clears the selection, and so does `Esc`. Selected things show in the selection color, edges and faces. Before you click, the label at the pointer names what the click takes: **Face**, **Line**, **Corner**, **Object**, **Group**, or **Component**.
+- **Double-click** a line to select it with the lines that meet its two ends.
 - **Triple-click** a line, or a drawn arc or circle, to select its whole connected shape instead of just the one line or curve run under the cursor. This works on the ground and on a solid's face alike.
 - **Drag an object** to move it (see above). `Esc` mid-drag cancels the move and puts everything back.
 - **Drag from empty space** to rubber-band a selection, SketchUp-style: dragging left→right draws a solid blue rectangle tagged Window and selects what falls **entirely inside** it, plus anything it covers at least 80% of on screen and touches; dragging right→left draws a dashed green rectangle tagged Crossing and selects everything the rectangle **touches**. Guides, dimensions, and text on screen are taken by the same rules: a guide point by its point, a dimension by its dimension line, a text by its leader. A guide line that runs on without end never fits inside a window, so only a crossing takes it.
-- **Double-click** a group, component, or object to enter its editing context (the rest of the scene dims); press `Esc` to step back out.
+- **Double-click** a group, component, or object to enter its editing context (the rest of the scene dims), one level each time. `Esc` clears what is selected inside first, then steps back out.
+- **Inside an open object**, click one of its edges or faces to select it. A double-click adds the edges at both ends of an edge, or the edges around a face.
 
 ### Selecting more than one thing
 

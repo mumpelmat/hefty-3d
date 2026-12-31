@@ -16,6 +16,25 @@ files altogether says so under **Changed**.
 
 ## [Unreleased]
 
+## [1.7.3] (2026-12-31) - The "First Click" Release
+
+### Added in Hefty
+
+- The label at the pointer says what a click takes: **Face**, **Line**, **Corner**, **Object**, **Group**, or **Component**. It does so with Select and in every tool that clicks on something, such as Move, Push/Pull, Paint, and the Eraser. While you draw, measure, or drag it names the snap, as before.
+- What you select is easier to see: faces get a light tint in the selection color, not only the edges. Something locked is tinted red.
+- `Esc` clears the selection, inside a group and outside. Each press does one thing: it ends what you are doing, then clears the selection, then steps out one level.
+- A double-click on a drawn line selects it together with the lines that touch its ends. A triple-click still takes the whole connected shape.
+- You can select the edges and faces of a solid you opened with a double-click. A double-click adds the edges at both ends of an edge, or those around a face. They can't be deleted, since the solid would no longer be closed; **Delete** is grayed out and the status bar says why.
+- When you drag a corner with Move or Edit Vertex, it lines up with the other corners on its plane, with a dashed line as in the drawing tools. Edit Vertex also reaches points on other planes now.
+- **File ▸ New with Welcome Screen** brings the welcome screen back when it is turned off on startup. Hold `Option` on a Mac, or `Ctrl` on Windows and Linux, while the File menu is open, and **New** turns into it. The command search has it too.
+- **Settings ▸ View ▸ Start** has a switch for showing the welcome screen on startup.
+
+### Changed in Hefty
+
+- **Settings ▸ View** lists its topics on the left and shows the settings of the chosen one beside them. The **Theme** tab is gone: light and dark are under **Appearance** there. **New models start with** moved there from **Editing**.
+- With something selected inside an open group, component, or object, the first `Esc` clears the selection and the next one steps out.
+- A double-click on a circle or arc that other lines cut into pieces selects the whole curve, as before, and now also the lines that end on it.
+
 ## [1.7.2] (2026-12-30) - The "Daylight" Release
 
 ### Added in Hefty
