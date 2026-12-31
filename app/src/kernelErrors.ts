@@ -203,6 +203,10 @@ const DESCRIPTIONS: Record<string, MessageDescriptor> = {
   // end-on lock's blocked state, never toasted.
   LockEndOn:
     msg`The pointer can’t set a length along this lock from here. Type one, point at something to match it, or use Orbit to change the view.`,
+  // App-minted (viewport/solidParts.ts): the reason Delete is greyed while
+  // only edges or faces of the open solid are selected, never toasted.
+  SolidPartDelete:
+    msg`Edges and faces of a solid can't be deleted: that would leave it open. Use Move to reshape it.`,
   SketchGestureNotOpen: msg`The drawing tools got out of step. Press Escape and try again.`,
   DegenerateGuide: msg`The guide needs a definite direction. Drag a little further before dropping it.`,
   DuplicateTag: msg`A tag with that name already exists. Choose a different name.`,

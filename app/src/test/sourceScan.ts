@@ -212,6 +212,9 @@ export const APP_ERROR_CODES = [
   'RegionNotPushable',
   'RegionSliver',
   'RetypeEnded',
+  // Why Delete is greyed over edges and faces of the open solid
+  // (viewport/solidParts.ts).
+  'SolidPartDelete',
   'TypedValueUnused',
   'TypedZeroDistance',
   'UnsupportedFileType',

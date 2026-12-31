@@ -120,6 +120,7 @@ export interface HarnessDeps {
   getSelectedAnnotations?: () => bigint[]
   /** The selected section planes, in pick order. */
   getSelectedSections?: () => bigint[]
+  getSelectedParts?: () => { kind: string; object: bigint; id: bigint }[]
   /** Replace the selection with these object handles. */
   setSelectedObjects: (ids: bigint[]) => void
   /** Replace the selection with arbitrary entries (nodes, guides, annotations). */
@@ -345,6 +346,8 @@ export interface HewTestHarness {
   getSelectedAnnotations(): string[]
   /** Every selected section plane id as a decimal string, in pick order. */
   getSelectedSections(): string[]
+  /** Selected edges and faces of the open solid, in pick order. */
+  getSelectedParts(): { kind: string; object: string; id: string }[]
   /** The document's section planes, as the kernel lists them. */
   getSectionPlanes(): { id: number; name: string; origin: Vec3; normal: Vec3; active: boolean }[]
   /** Add a section plane through the kernel (one undo step); returns its id. */
@@ -2087,6 +2090,8 @@ export function installTestHarness(deps: HarnessDeps): () => void {
     getSelectedGuides: () => (deps.getSelectedGuides?.() ?? []).map(String),
     getSelectedAnnotations: () => (deps.getSelectedAnnotations?.() ?? []).map(String),
     getSelectedSections: () => (deps.getSelectedSections?.() ?? []).map(String),
+    getSelectedParts: () =>
+      (deps.getSelectedParts?.() ?? []).map((p) => ({ kind: p.kind, object: String(p.object), id: String(p.id) })),
     getSectionPlanes: () => {
       const scene = deps.getScene()
       return scene === null ? [] : readSectionPlanes(scene)

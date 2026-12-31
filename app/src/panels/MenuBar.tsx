@@ -322,6 +322,8 @@ export interface MenuBarProps {
     hasStructuralSelection?: boolean
     /** Paste/Paste In Place (Lane D): this window's clipboard has content. */
     clipboardHasContent?: boolean
+    /** Something that can be deleted is selected. */
+    canDelete?: boolean
   }
   /** Zoom the camera to fit all scene geometry (View → Zoom Extents). */
   onZoomExtents?: () => void
@@ -1510,6 +1512,7 @@ export function MenuBar({
             <MenuItem
               label={t`Delete`} command="edit-delete"
               shortcut={sc('edit-delete')}
+              disabled={editGates?.canDelete === false}
               onClick={withClose(() => onDelete?.())}
             />
             <MenuItem

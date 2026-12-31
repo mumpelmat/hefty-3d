@@ -46,11 +46,16 @@ export function highlightSetsFor(nodes: readonly NodeRef[], deps: HighlightDeps)
     for (const o of leaves.objectIds) objects.push(o)
     for (const i of leaves.instanceIds) instances.push(i)
   }
-  const draftSegments = new Float32Array(drafts.reduce((n, a) => n + a.length, 0))
+  return { objects, instances, sketches, draftSegments: joinSegments(drafts) }
+}
+
+/** Several flat segment lists as one. */
+export function joinSegments(lists: readonly Float32Array[]): Float32Array {
+  const out = new Float32Array(lists.reduce((n, a) => n + a.length, 0))
   let at = 0
-  for (const a of drafts) {
-    draftSegments.set(a, at)
+  for (const a of lists) {
+    out.set(a, at)
     at += a.length
   }
-  return { objects, instances, sketches, draftSegments }
+  return out
 }

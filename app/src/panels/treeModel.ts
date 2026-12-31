@@ -55,6 +55,18 @@ export interface SectionRef {
 }
 
 /**
+ * A selected edge or face of the solid that is open for editing
+ * (`viewport/solidParts.ts`). Not a node, so no command that moves, copies,
+ * groups or deletes nodes ever reads one as the solid itself.
+ */
+export interface SolidPartRef {
+  kind: 'solid-edge' | 'solid-face'
+  object: bigint
+  /** The kernel's edge or face handle. */
+  id: bigint
+}
+
+/**
  * One entry of the app's selection. The selection is a single ordered list
  * in pick order (index 0 is the primary) that mixes nodes, guides and
  * annotations in any count; the per-kind views (`selectionNodes`,
@@ -62,16 +74,22 @@ export interface SectionRef {
  * held beside it, so "click a guide, then Shift-click a box" keeps the guide
  * as the primary.
  */
-export type SelItem = NodeRef | GuideRef | AnnotationRef | SectionRef
+export type SelItem = NodeRef | GuideRef | AnnotationRef | SectionRef | SolidPartRef
+
+/** Whether a selection entry is an edge or face of the open solid. */
+export function isSolidPart(s: SelItem): s is SolidPartRef {
+  return s.kind === 'solid-edge' || s.kind === 'solid-face'
+}
 
 /** Whether a selection entry is a document node (not a guide, an
- *  annotation or a section plane). */
+ *  annotation, a section plane or a part of a solid). */
 export function isNodeItem(s: SelItem): s is NodeRef {
-  return s.kind !== 'guide' && s.kind !== 'annotation' && s.kind !== 'section'
+  return s.kind !== 'guide' && s.kind !== 'annotation' && s.kind !== 'section' && !isSolidPart(s)
 }
 
 /** Stable string key for a selection entry; a node's is its `nodeKey`. */
 export function selKey(s: SelItem): string {
+  if (isSolidPart(s)) return `${s.kind}:${s.object}:${s.id}`
   return isNodeItem(s) ? nodeKey(s) : `${s.kind}:${s.id}`
 }
 
@@ -93,6 +111,20 @@ export function selectionAnnotations(sel: readonly SelItem[]): bigint[] {
 /** The selection's section planes, in pick order. */
 export function selectionSections(sel: readonly SelItem[]): bigint[] {
   return sel.flatMap((s) => (s.kind === 'section' ? [s.id] : []))
+}
+
+/** The selection's edges and faces of the open solid, in pick order. */
+export function selectionSolidParts(sel: readonly SelItem[]): SolidPartRef[] {
+  return sel.filter(isSolidPart)
+}
+
+/** `sel` without the solids `items` are parts of: a solid and its own edges
+ *  and faces are never selected together (opening a solid leaves it
+ *  selected, and the first click inside it is about the part). */
+export function withoutOwners(sel: SelItem[], items: readonly SelItem[]): SelItem[] {
+  const owners = new Set(items.filter(isSolidPart).map((p) => p.object))
+  if (owners.size === 0) return sel
+  return sel.filter((s) => s.kind !== 'object' || !owners.has(s.id))
 }
 
 /**
@@ -884,6 +916,9 @@ export interface SelectionLivenessView {
   plane_units_json?(ctx: string): string
   pick_plane_unit?(ctx: string, ray: Float64Array, tolerance: number): string
   history_generation?(): bigint
+  /** 255 for a stale edge. */
+  edge_smoothness?(object: bigint, edge: bigint): number
+  face_mesh_range?(object: bigint, face: bigint): ArrayLike<number> | undefined
 }
 
 /** The ids of the document's section planes; none when the listing is
@@ -945,6 +980,10 @@ export function pruneDeadSelection<T extends SelItem>(
         return (annotations ??= new Set(Array.from(scene.shown_annotation_ids?.() ?? []))).has(n.id)
       case 'section':
         return (sections ??= sectionPlaneIds(scene)).has(n.id)
+      case 'solid-edge':
+        return (scene.edge_smoothness?.(n.object, n.id) ?? 255) !== 255
+      case 'solid-face':
+        return scene.face_mesh_range?.(n.object, n.id) !== undefined
       case 'object':
         return (objects ??= new Set([...Array.from(scene.object_ids()), ...scopedObjects])).has(n.id)
       case 'group':

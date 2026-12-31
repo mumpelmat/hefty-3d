@@ -52,7 +52,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useBusyReason } from './busyReason'
 import { isDocumentHeld, pulseBusy } from '../api/busyState'
 import type { Scene as WasmScene } from '../wasm/loader'
-import { entityLabel, resolveLabel, sharedLinkedLabel, linkedSetKind, makeLabelFor, nodeKindToNumber, nodeKey, nodeRefFromJs, buildTreeIndexMap, isDraftKind, type NodeRef } from './treeModel'
+import { entityLabel, resolveLabel, sharedLinkedLabel, linkedSetKind, makeLabelFor, nodeKindToNumber, nodeKey, nodeRefFromJs, buildTreeIndexMap, isDraftKind, type NodeRef, type SolidPartRef } from './treeModel'
 import { pathAbove } from './selectionPath'
 import {
   runsOfCurve,
@@ -109,6 +109,7 @@ import { topLevelCopies } from '../linkedCopies'
 const MIN_CIRCLE_SEGMENTS = MIN_SEGMENTS_PER_TURN
 /** The default for an id-list prop left unset: one shared empty list. */
 const NO_IDS: readonly bigint[] = []
+const NO_PARTS: readonly SolidPartRef[] = []
 
 interface Props {
   scene: WasmScene
@@ -180,6 +181,8 @@ interface Props {
    * and whether it cuts; alongside anything else it is counted.
    */
   selectedSections?: readonly bigint[]
+  /** Selected edges and faces of the open solid: counted, nothing more. */
+  selectedParts?: readonly SolidPartRef[]
   /** Rename a section plane (Object Info's Name field). */
   onSectionRename?: (id: number, name: string) => void
   /** Turn a section plane's cut on or off (Object Info's Active box). */
@@ -298,7 +301,7 @@ const INPUT_STYLE: React.CSSProperties = {
   outline: 'none',
 }
 
-export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onGeometryChanged, onTagsChanged, onSelectMany, onSelectTag, onSelectMaterial, onToast, onShowHealth, selectedAnnotations = NO_IDS, selectedGuides = NO_IDS, selectedSections = NO_IDS, onSectionRename, onSectionActive, sessionStack, sessionMembers = null, onLockChanged }: Props) {
+export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onGeometryChanged, onTagsChanged, onSelectMany, onSelectTag, onSelectMaterial, onToast, onShowHealth, selectedAnnotations = NO_IDS, selectedGuides = NO_IDS, selectedSections = NO_IDS, selectedParts = NO_PARTS, onSectionRename, onSectionActive, sessionStack, sessionMembers = null, onLockChanged }: Props) {
   const { t } = useLingui()
   const busyReason = useBusyReason()
   const busy = busyReason !== undefined
@@ -308,7 +311,7 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
   // Guides and annotations held beside the nodes. Any of them makes a
   // selection of more than one entry the multi view, counted per kind, whose
   // sections act on the nodes only.
-  const others = selectedGuides.length + selectedAnnotations.length + selectedSections.length
+  const others = selectedGuides.length + selectedAnnotations.length + selectedSections.length + selectedParts.length
   const selectedAnnotation = selectedIds.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 1 ? selectedAnnotations[0] : null
   const selectedGuide = selectedIds.length === 0 && selectedAnnotations.length === 0 && selectedGuides.length === 1 ? selectedGuides[0] : null
   const countLine = useMemo(
@@ -317,8 +320,9 @@ export function ObjectInfoPanel({ scene, docRev, selectedIds, onNameChanged, onG
       ...selectedGuides.map((id) => ({ kind: 'guide' as const, id })),
       ...selectedAnnotations.map((id) => ({ kind: 'annotation' as const, id })),
       ...selectedSections.map((id) => ({ kind: 'section' as const, id })),
+      ...selectedParts,
     ])),
-    [others, selectedIds, selectedGuides, selectedAnnotations, selectedSections],
+    [others, selectedIds, selectedGuides, selectedAnnotations, selectedSections, selectedParts],
   )
   // --------------------------------------------------------------------------
   // Derive the node info from the scene whenever docRev or selectedIds changes.

@@ -11,7 +11,7 @@
  * drafting selection reads as empty on the bus.
  */
 
-import { isDraftKind, isNodeItem, type NodeRef, type SelItem } from '../panels/treeModel'
+import { isDraftKind, isNodeItem, isSolidPart, type NodeRef, type SelItem } from '../panels/treeModel'
 import type { IsolationTarget } from '../viewport/isolation'
 
 /** The selection mirror: the app's one ordered selection, in pick order
@@ -24,6 +24,8 @@ export function uiSelectionJson(selection: readonly SelItem[]): string {
     if (isNodeItem(s) && isDraftKind(s.kind)) continue
     // The Hew API names no section planes yet (section-planes.md, phase 4).
     if (s.kind === 'section') continue
+    // Nor an edge or face of a solid as something selected.
+    if (isSolidPart(s)) continue
     entries.push({ kind: s.kind, id: s.id.toString() })
   }
   return JSON.stringify(entries)

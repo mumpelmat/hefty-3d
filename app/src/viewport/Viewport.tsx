@@ -59,6 +59,7 @@ import { FaceCueLayer, type FaceCueShown, type FaceCueSource } from './FaceCueLa
 import { mapThroughPose } from './faceCueGeometry'
 import { hoverWordOf } from './hoverWord'
 import { HoverWordPacer } from './hoverWordPacer'
+import { solidEdgePart, solidFacePart, solidPartGeometry, touchingSolidParts } from './solidParts'
 import { SelectionFillLayer, type SelectionFillSource } from './SelectionFillLayer'
 import { draftFillTriangles } from './draftFill'
 import { pipArrowKey, type DrawPlaneState, type PlanePip } from '../tools/drawPlane'
@@ -182,7 +183,7 @@ import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, gestureCanUse, parallelSn
 import { toolHasArmedGesture } from '../tools/types'
 import { facePlaneBasis, isUnevenPose, rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
 import { readAnnotation, commitAnnotationText, initialEditorText, type AnnotationSnapshot } from './annotationEdit'
-import { collectLeafIds, isDraftKind, isNodeItem, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
+import { collectLeafIds, isDraftKind, isNodeItem, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode, type SolidPartRef } from '../panels/treeModel'
 import { selectModeFor, isModifiedSelectPress } from './selectModifiers'
 import { keyForLockedGesture } from './shiftEntryKey'
 import { deleteStepLabel } from './deleteLabel'
@@ -211,7 +212,7 @@ import {
 import { CleanModifierTap } from './cleanModifierTap'
 import { escapeClearsSelection } from './escapeSelection'
 import { MultiClickTracker } from './multiClick'
-import { highlightSetsFor, type HighlightDeps } from './highlightSets'
+import { highlightSetsFor, joinSegments, type HighlightDeps } from './highlightSets'
 import { instanceSketchUnderRay, resolveSelectableRef, selectionScopeActive, type InstanceSketchPick, type ResolveDeps, type SelectScene } from '../tools/snapSelection'
 import { SMOOTH_BOOLEAN_NOTE, operandsHaveSmooth } from '../panels/smoothActions'
 import {
@@ -571,6 +572,8 @@ interface Props {
   onSelectSection?: (id: bigint | null, mode?: SelectMode) => void
   /** The selected section planes, drawn in the selection color. */
   selectedSections?: readonly bigint[]
+  /** Selected edges and faces of the solid open for editing. */
+  selectedParts?: readonly SolidPartRef[]
   /**
    * Requests the parent open the in-viewport text editor (`AnnotationEditor`,
    * the `InferenceTooltip` DOM-positioning pattern): a double-click on an
@@ -758,6 +761,7 @@ let unevenSessionExplained = false
 /** The default for an id-list prop left unset: one shared empty list, so
  *  the effects that read it do not run again on every render. */
 const NO_IDS: readonly bigint[] = []
+const NO_PARTS: readonly SolidPartRef[] = []
 
 /** The camera tweens' ease: cubic in-out. */
 function easeCameraTween(t: number): number {
@@ -2713,6 +2717,7 @@ export default function Viewport({
   selectedAnnotations = NO_IDS,
   onSelectSection,
   selectedSections = NO_IDS,
+  selectedParts = NO_PARTS,
   onOpenAnnotationEditor,
   onCloseAnnotationEditor,
   onEnterContext,
@@ -2776,6 +2781,9 @@ export default function Viewport({
   onSelectSectionRef.current = onSelectSection
   const selectedSectionsRef = useRef(selectedSections)
   selectedSectionsRef.current = selectedSections
+  const selectedPartsRef = useRef(selectedParts)
+  selectedPartsRef.current = selectedParts
+  const drawSelectionOverlaysRef = useRef<() => void>(() => { /* set below */ })
   const onOpenAnnotationEditorRef = useRef(onOpenAnnotationEditor)
   onOpenAnnotationEditorRef.current = onOpenAnnotationEditor
   const onCloseAnnotationEditorRef = useRef(onCloseAnnotationEditor)
@@ -3715,6 +3723,17 @@ export default function Viewport({
       let ref = resolveSelectableRef(snap, ray, selectionDeps())
       const widen = selectIslandOnPick
       selectIslandOnPick = false
+      if (ref === null) {
+        // Nothing selectable, but maybe the solid that is open: its edge or
+        // face. The third click of a run keeps what the second one took.
+        const hit = openSolidHit(snap, ray)
+        const part = hit === null ? null : solidPartOf(hit)
+        if (part !== null) {
+          if (!widen) onSelectManyRef.current?.([part], mode)
+          scheduleRender()
+          return
+        }
+      }
       if (widen && ref !== null && isDraftRef(ref) && (ref.kind === 'draft-edge' || ref.kind === 'draft-curve')) {
         // A line or curve widens to the whole connected shape it belongs to
         // (triple-click: "select all connected"). A stale ref simply keeps
@@ -4550,6 +4569,35 @@ export default function Viewport({
       return ref === null ? null : { item: ref, snap }
     }
 
+    /** The edge or face of the solid open for editing that a Select click
+     *  resolved to `snap` lands on; null off it. At a corner the click takes
+     *  the edge nearest the pointer. */
+    function openSolidHit(snap: Snap | null, ray: Ray): { kind: SolidPartRef['kind']; object: bigint; element: bigint } | null {
+      const ctx = activeContextRef.current
+      const open = ctx.length > 0 ? ctx[ctx.length - 1] : undefined
+      if (open?.kind !== 'object' || readOnlyRef.current) return null
+      if (snap !== null && snap.object === open.id && snap.instance === undefined && snap.elementKind !== 'face') {
+        if (snapOnSharpEdge(snap)) return { kind: 'solid-edge', object: open.id, element: snap.element! }
+        const near = sharpEdgeNear(ray, snap) ?? (snap.elementKind === 'edge' ? null : pointNearSharpEdge(snap, ray))
+        if (near !== null) return { kind: 'solid-edge', object: open.id, element: near }
+      }
+      const pick = wasmScene.pick_face(...ray.origin, ...ray.direction)
+      if (pick === undefined) return null
+      try {
+        if (pick.object() !== open.id || pick.instance() !== undefined) return null
+        return { kind: 'solid-face', object: open.id, element: pick.face() }
+      } finally {
+        pick.free()
+      }
+    }
+
+    /** The selection entry for `hit`. */
+    function solidPartOf(hit: { kind: SolidPartRef['kind']; object: bigint; element: bigint }): SolidPartRef | null {
+      return hit.kind === 'solid-edge'
+        ? solidEdgePart(wasmScene, hit.object, hit.element)
+        : solidFacePart(wasmScene, hit.object, hit.element, selectedPartsRef.current)
+    }
+
     /** `selectClickItem`, always picked afresh. */
     function selectClickItemNow(ndcX: number, ndcY: number, ray: Ray, withEdge: boolean): { item: SelItem; viaEdge: boolean } | null {
       // Each pick is a question of its own, with no hysteresis: a point held
@@ -4577,7 +4625,12 @@ export default function Viewport({
         const at = ray ?? heldPointerRay()
         const ndc = lastPointerNdcRef.current
         if (at === undefined || ndc === null) return undefined
-        return hoverWordPacer.ask(() => word(selectItemAtSnap(ndc.ndcX, ndc.ndcY, at, () => snap)?.item ?? null))
+        return hoverWordPacer.ask(() => {
+          const item = selectItemAtSnap(ndc.ndcX, ndc.ndcY, at, () => snap)?.item ?? null
+          if (item !== null) return word(item)
+          const part = openSolidHit(snap, at)
+          return part === null ? null : part.kind === 'solid-edge' ? 'line' : 'face'
+        })
       }
       const own = tool.hoverTarget?.()
       if (own === 'pick') {
@@ -4606,16 +4659,16 @@ export default function Viewport({
      */
     function onSolidEdge(snap: Snap | null, ray: Ray): boolean {
       if (snapOnSharpEdge(snap)) return true
-      if (sharpEdgeNear(ray, snap)) return true
+      if (sharpEdgeNear(ray, snap) !== null) return true
       if (snap === null || snap.object === undefined) return false
-      return snap.elementKind !== 'edge' && pointNearSharpEdge(snap, ray)
+      return snap.elementKind !== 'edge' && pointNearSharpEdge(snap, ray) !== null
     }
 
-    /** Whether a ray aimed at point `snap`, from `ray`'s origin, finds a
-     *  sharp edge (`sharpEdgeNear`). A point on the solid's outline is
+    /** The sharp edge a ray aimed at point `snap`, from `ray`'s origin,
+     *  finds (`sharpEdgeNear`), or null. A point on the solid's outline is
      *  grazed by a ray aimed right at it, so the ray is also aimed a couple
      *  of pixels to each side. */
-    function pointNearSharpEdge(snap: Snap, ray: Ray): boolean {
+    function pointNearSharpEdge(snap: Snap, ray: Ray): bigint | null {
       const point = new THREE.Vector3(snap.x, snap.y, snap.z)
       const nudge = POINT_AIM_NUDGE_PX * rig.worldPerPixel(camera.position.distanceTo(point), el.clientHeight)
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(nudge)
@@ -4626,20 +4679,21 @@ export default function Viewport({
         const d = point.clone().addScaledVector(off, sign).sub(origin)
         const len = d.length()
         if (len === 0) continue
-        if (sharpEdgeNear({ origin: ray.origin, direction: [d.x / len, d.y / len, d.z / len] }, snap)) return true
+        const edge = sharpEdgeNear({ origin: ray.origin, direction: [d.x / len, d.y / len, d.z / len] }, snap)
+        if (edge !== null) return edge
       }
-      return false
+      return null
     }
 
-    /** Whether the face `ray` meets first has a sharp edge within the snap
-     *  radius of the hit, on the Object (and instance) `snap` names when it
+    /** The sharp edge of the face `ray` meets first within the snap radius
+     *  of the hit, or null: on the Object (and instance) `snap` names when it
      *  names one (`pick_solid_edge`, the Fillet's edge pick). */
-    function sharpEdgeNear(ray: Ray, snap: Snap | null): boolean {
+    function sharpEdgeNear(ray: Ray, snap: Snap | null): bigint | null {
       try {
         const [ox, oy, oz] = ray.origin
         const [dx, dy, dz] = ray.direction
         const fp = wasmScene.pick_face(ox, oy, oz, dx, dy, dz)
-        if (fp === undefined) return false
+        if (fp === undefined) return null
         let depth: number
         try {
           depth = fp.depth()
@@ -4650,16 +4704,16 @@ export default function Viewport({
         const hit = new THREE.Vector3(ox + (dx / dl) * depth, oy + (dy / dl) * depth, oz + (dz / dl) * depth)
         const aperture = SNAP_RADIUS_PX * rig.worldPerPixel(camera.position.distanceTo(hit), el.clientHeight)
         const ep = wasmScene.pick_solid_edge(ox, oy, oz, dx, dy, dz, aperture)
-        if (ep === undefined) return false
+        if (ep === undefined) return null
         try {
-          if (ep.smooth()) return false
-          if (snap === null || snap.object === undefined) return true
-          return ep.object() === snap.object && ep.instance() === snap.instance
+          if (ep.smooth()) return null
+          if (snap === null || snap.object === undefined) return ep.edge()
+          return ep.object() === snap.object && ep.instance() === snap.instance ? ep.edge() : null
         } finally {
           ep.free()
         }
       } catch {
-        return false
+        return null
       }
     }
 
@@ -6273,6 +6327,8 @@ export default function Viewport({
       // are never re-anchored).
       sceneRenderer.refreshAnnotations()
       rebuildPartAxes()
+      // An edge or face that is still selected may have moved.
+      if (selectedPartsRef.current.length > 0) drawSelectionOverlaysRef.current()
       // While an explode session is open, every commit can grow the
       // session's scope (drawing a new solid mid-session folds in at close,
       // so it is session geometry from birth) — re-derive the pick-scope
@@ -13133,6 +13189,15 @@ export default function Viewport({
           scheduleRender()
           return
         }
+        // On the open solid itself: its edge with the edges at both ends, or
+        // its face with the edges around it.
+        const hit = picked === null ? openSolidHit(excludeAxisSnapForSelect(rawSnap), ray) : null
+        const part = hit === null ? null : solidPartOf(hit)
+        if (part !== null) {
+          onSelectManyRef.current?.([part, ...touchingSolidParts(wasmScene, part)], 'replace')
+          scheduleRender()
+          return
+        }
       }
 
       // Let the active tool consume the double-click first (e.g. LineTool
@@ -13498,7 +13563,7 @@ export default function Viewport({
         escapeClearsSelection(
           {
             nodes: selectedIdsRef.current,
-            others: selectedGuidesRef.current.length + selectedAnnotationsRef.current.length + selectedSectionsRef.current.length,
+            others: selectedGuidesRef.current.length + selectedAnnotationsRef.current.length + selectedSectionsRef.current.length + selectedPartsRef.current.length,
           },
           activeContextRef.current,
         )
@@ -15013,23 +15078,28 @@ export default function Viewport({
       activeInstance === null ? [] : sets.objects,
     )
     sceneRendererRef.current?.setSelectedSketches(sets.sketches)
-    sceneRendererRef.current?.setSelectedDraft(sets.draftSegments)
     // Opening an object leaves it selected. Tinting it there would hide what
     // is selected inside it, so its edges alone say it is open.
     const scene = wasmSceneRef.current
     const open = activeContext[activeContext.length - 1]
     const filled = open === undefined ? selectedIds : selectedIds.filter((n) => !nodeEq(n, open))
     const fillSets = filled === selectedIds ? sets : highlightSetsFor(filled, highlightDeps(scene))
-    selectionFillRef.current?.set({
-      objects: activeInstance === null ? fillSets.objects : [],
-      instances: fillSets.instances,
-      members: activeInstance === null ? null : { instance: activeInstance, ids: fillSets.objects },
-      triangles: [
-        ...filled.flatMap((n) => draftFillTriangles(scene, n)),
-        ...fillSets.sketches.flatMap((sketch) => [...scene.sketch_regions(sketch)].flatMap((region) =>
-          sceneRendererRef.current?.regionTrianglePositions(sketch, region, activeInstance) ?? [])),
-      ],
-    })
+    drawSelectionOverlaysRef.current = () => {
+      const parts = solidPartGeometry(scene, selectedPartsRef.current)
+      sceneRendererRef.current?.setSelectedDraft(joinSegments([sets.draftSegments, ...parts.segments]))
+      selectionFillRef.current?.set({
+        objects: activeInstance === null ? fillSets.objects : [],
+        instances: fillSets.instances,
+        members: activeInstance === null ? null : { instance: activeInstance, ids: fillSets.objects },
+        triangles: [
+          ...filled.flatMap((n) => draftFillTriangles(scene, n)),
+          ...fillSets.sketches.flatMap((sketch) => [...scene.sketch_regions(sketch)].flatMap((region) =>
+            sceneRendererRef.current?.regionTrianglePositions(sketch, region, activeInstance) ?? [])),
+          ...parts.triangles,
+        ],
+      })
+    }
+    drawSelectionOverlaysRef.current()
     sceneRendererRef.current?.setSelectedSketchInstance(
       activeInstance,
     )
@@ -15040,6 +15110,11 @@ export default function Viewport({
     scheduleRenderRef.current()
   }, [selectedIds, activeContext])
 
+  // The selected edges and faces of the open solid, beside the nodes above.
+  useEffect(() => {
+    drawSelectionOverlaysRef.current()
+    scheduleRenderRef.current()
+  }, [selectedParts])
 
   // Reflect the guide target into the active tool (Move's guide target,
   // like Tool.setSelection).

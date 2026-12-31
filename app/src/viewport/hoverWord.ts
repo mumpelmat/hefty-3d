@@ -17,9 +17,11 @@ export function hoverWordOf(scene: HoverWordScene, item: SelItem): HoverWord {
   switch (item.kind) {
     case 'draft-edge':
     case 'draft-curve':
+    case 'solid-edge': return 'line'
     // A click on a fill takes the drawn shape it fills.
     case 'draft-region':
     case 'draft-island':
+    case 'solid-face': return 'face'
     case 'sketch': return 'sketch'
     case 'group': return 'group'
     case 'object': return 'object'

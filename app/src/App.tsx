@@ -92,11 +92,12 @@ import { EMPTY_SUMMARY, objectHealthStates, readHealthSummary, summarize, type H
 import { UnsavedChangesDialog, type UnsavedChangesDecision } from './panels/UnsavedChangesDialog'
 import { parseHistoryEntries } from './panels/changesModel'
 import { ToolRail } from './panels/ToolRail'
+import { solidPartDeleteReason } from './viewport/solidParts'
 import { TrayHideRow, TrayShowTab } from './panels/TrayToggle'
 import { ContextualDock } from './panels/ContextualDock'
 import { QuickTips } from './panels/QuickTips'
 import { DisplayBar } from './panels/DisplayBar'
-import { nextSelection, mergeSelection, withNodes, isNodeItem, type SelItem, type SelectMode, canBoolean as canBooleanHelper, canBooleanInComponent, canMakeComponent, canPlaceInstance, canExplodeInstance, canMakeUnique, canGroup as canGroupHelper, canUngroup as canUngroupHelper, nodeEq, nodeKey, nodeKindToNumber, nodeRefFromJs, resolveLabel, entityLabel, buildTreeIndexMap, linkedSetKind, pruneDeadSelection, structuralSelection, isSketchScopedKind, makeLabelFor, placementLabel, stripTagSuffix, type NodeRef } from './panels/treeModel'
+import { nextSelection, mergeSelection, withNodes, withoutOwners, isNodeItem, type SelItem, type SolidPartRef, type SelectMode, canBoolean as canBooleanHelper, canBooleanInComponent, canMakeComponent, canPlaceInstance, canExplodeInstance, canMakeUnique, canGroup as canGroupHelper, canUngroup as canUngroupHelper, nodeEq, nodeKey, nodeKindToNumber, nodeRefFromJs, resolveLabel, entityLabel, buildTreeIndexMap, linkedSetKind, pruneDeadSelection, structuralSelection, isSketchScopedKind, makeLabelFor, placementLabel, stripTagSuffix, type NodeRef } from './panels/treeModel'
 import { SelectionPathStrip } from './panels/SelectionPathStrip'
 import { buildSelectionPath, frameClickAction, hoverLine, type HitLeaf } from './panels/selectionPath'
 import { tagPathKey } from './panels/tagModel'
@@ -1002,6 +1003,8 @@ export default function App() {
     annotations: selectedAnnotations,
     /** Selected section planes, in pick order (section-planes.md). */
     sections: selectedSections,
+    /** Selected edges and faces of the open solid, in pick order. */
+    parts: selectedParts,
   } = useSelectionViews(selection)
   // Stable ref to the Scene for undo/redo button state queries
   const sceneRef = useRef<Scene | null>(null)
@@ -1020,6 +1023,11 @@ export default function App() {
   selectedAnnotationsLive.current = selectedAnnotations
   const selectedSectionsLive = useRef<bigint[]>([])
   selectedSectionsLive.current = selectedSections
+  const selectedPartsLive = useRef<SolidPartRef[]>([])
+  selectedPartsLive.current = selectedParts
+  // An edge or face of a solid cannot be deleted (it would leave the solid
+  // open), so Delete is off while nothing else is selected.
+  const canDelete = selection.length > selectedParts.length
   /** Session-only hidden node set (keyed by nodeKey). Cleared on load/new. */
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(new Set())
   /** Whether Paste/Paste In Place have something to work with — gates the
@@ -2304,7 +2312,7 @@ export default function App() {
    * tool's modifier matrix (`selectModeFor`): replace / toggle / add /
    * subtract — see `mergeSelection`. */
   const handleSelectMany = useCallback((items: SelItem[], mode: SelectMode) => {
-    setSelection((cur) => mergeSelection(cur, items, mode))
+    setSelection((cur) => mergeSelection(withoutOwners(cur, items), items, mode))
   }, [])
 
   /** The Outliner's row click: its modifier reading is a list's (Shift or
@@ -3362,6 +3370,7 @@ export default function App() {
       getSelectedGuides: () => selectedGuidesLive.current,
       getSelectedAnnotations: () => selectedAnnotationsLive.current,
       getSelectedSections: () => selectedSectionsLive.current,
+      getSelectedParts: () => selectedPartsLive.current,
       setSelectedObjects: (ids) =>
         setSelection(ids.map((id) => ({ kind: 'object' as const, id }))),
       setSelection: (items) => setSelection(items),
@@ -8835,7 +8844,7 @@ export default function App() {
   }
 
   const deleteSelection = () => {
-    if (pulseIfHeld() || selection.length === 0) return
+    if (pulseIfHeld() || !canDelete) return
     // Locked items are left behind: the delete runs on the rest (OW-1).
     // Guides and annotations carry no lock and always go; a lone one is
     // named by its kind in the Undo step (`runDelete`).
@@ -8845,8 +8854,9 @@ export default function App() {
       : (leaveBehind(scene, selectedIds, handleToast, { descendants: true, deleting: true }) ?? [])
     if (go.length === 0 && selectedGuides.length === 0 && selectedAnnotations.length === 0 && selectedSections.length === 0) return
     viewportApi.current?.runDelete(go, selectedGuides, selectedAnnotations, { sections: selectedSections })
-    // A node the delete failed on stays selected.
-    setSelection(selectedIds.filter((n) => !go.some((c) => nodeEq(c, n)) || isStillLive(n)))
+    // A node the delete failed on stays selected, and so do parts of the
+    // open solid, which a Delete leaves alone.
+    setSelection([...selectedIds.filter((n) => !go.some((c) => nodeEq(c, n)) || isStillLive(n)), ...selectedParts])
     setDocRev((r) => r + 1)
   }
 
@@ -10369,7 +10379,7 @@ export default function App() {
       checked[`object-smooth-${level === 0 ? 'off' : level}`] = menuGates?.smoothLevel === level
     }
     const enabled: Record<string, boolean> = {
-      'edit-delete': selection.length > 0,
+      'edit-delete': canDelete,
       'edit-group': menuGates?.canGroup ?? false,
       'edit-ungroup': menuGates?.canUngroup ?? false,
       'edit-make-component': (menuGates?.canMakeComponent ?? false) || (menuGates?.canPromote ?? false),
@@ -11767,6 +11777,7 @@ export default function App() {
         onDelete={deleteSelection}
         onEditAction={(id) => menuActionRef.current(id)}
         editGates={{
+          canDelete,
           canGroup: canGroupNow,
           canUngroup: canUngroupNow,
           canMakeComponent: canMakeComp,
@@ -11975,6 +11986,7 @@ export default function App() {
             onSelectAnnotation={handleSelectAnnotation}
             selectedAnnotations={selectedAnnotations}
             onSelectSection={handleSelectSection}
+            selectedParts={selectedParts}
             selectedSections={selectedSections}
             onOpenAnnotationEditor={handleOpenAnnotationEditor}
             onCloseAnnotationEditor={handleCloseAnnotationEditor}
@@ -12242,7 +12254,7 @@ export default function App() {
           <div style={{ display: 'contents' }} onPointerOver={() => setInferenceInfo(null)}>
             <ContextualDock
               selectedIds={selectedIds}
-              others={selectedGuides.length + selectedAnnotations.length + selectedSections.length}
+              others={selectedGuides.length + selectedAnnotations.length + selectedSections.length + selectedParts.length}
               hidden={cameraDragging}
               activeToolId={toolActionId(activeTool)}
               hoveringSketchRegion={hoveringSketchRegion}
@@ -12509,6 +12521,7 @@ export default function App() {
               selectedAnnotations={selectedAnnotations}
               selectedGuides={selectedGuides}
               selectedSections={selectedSections}
+              selectedParts={selectedParts}
               onSectionRename={handleSectionRename}
               onSectionActive={handleSectionActive}
               // Segments rebuilds a circle's chords, so it needs the repaint
@@ -12714,6 +12727,13 @@ export default function App() {
                 <span style={{ color: 'var(--text-faint)', flex: '1 1 0', minWidth: '12em', maxWidth: 'max-content', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{toolStageHint}</span>
               </>
             )}
+          </>
+        ) : selectedParts.length > 0 && !canDelete && activeTool === 'Select' ? (
+          /* Delete is greyed for an edge or face of a solid: say why before
+             anyone presses the key. */
+          <>
+            <span style={{ color: 'var(--text-section)' }} aria-hidden="true">·</span>
+            <span style={{ color: 'var(--text-faint)' }} data-testid="solid-part-hint">{solidPartDeleteReason()}</span>
           </>
         ) : (toolStageHint ?? toolHint(toolName)) !== '' && (
           /* Stage-aware guidance from the active tool when it provides one
@@ -13324,7 +13344,7 @@ export default function App() {
         extraEntries={paletteExtraEntries}
         extraGroupTitle={pluginView?.words.paletteGroup}
         gates={{
-          selection: selection.length > 0,
+          selection: canDelete,
           canGroup: menuGates?.canGroup ?? false,
           canUngroup: menuGates?.canUngroup ?? false,
           canMakeComponent: (menuGates?.canMakeComponent ?? false) || (menuGates?.canPromote ?? false),

@@ -122,6 +122,18 @@ describe('MenuBar', () => {
     expect(onNew).toHaveBeenCalledOnce()
   })
 
+  it('greys Delete while nothing that can be deleted is selected', () => {
+    const onDelete = vi.fn()
+    const gates = { canGroup: false, canUngroup: false, canMakeComponent: false, canPlaceCopy: false, canExplode: false, canMakeUnique: false, canBoolean: false }
+    const { rerender } = render(<MenuBar {...defaultProps} onDelete={onDelete} editGates={{ ...gates, canDelete: false }} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }))
+    fireEvent.mouseDown(screen.getByText('Delete'))
+    expect(onDelete).not.toHaveBeenCalled()
+    rerender(<MenuBar {...defaultProps} onDelete={onDelete} editGates={{ ...gates, canDelete: true }} />)
+    fireEvent.mouseDown(screen.getByText('Delete'))
+    expect(onDelete).toHaveBeenCalledOnce()
+  })
+
   it('calls onSave when File > Save is mousedown-clicked', () => {
     const onSave = vi.fn()
     render(<MenuBar {...defaultProps} onSave={onSave} />)
