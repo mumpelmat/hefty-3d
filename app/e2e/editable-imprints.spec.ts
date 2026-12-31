@@ -150,7 +150,11 @@ test('Move slides a selected imprint across its face and keeps the selection; sl
   // A drop past the east edge no longer refuses: the shape is kept and
   // splits at the edge — the part over the face stays an imprint, the
   // overhang is free drawing — and it is still ONE selected shape.
+  // Escape lets go of the selection, so the shape is picked again.
   await page.keyboard.press('Escape')
+  expect(await selection(page)).toEqual([])
+  await page.keyboard.press('Space')
+  await click(page, [1.25, 0.5, 0.5])
   await page.keyboard.press('m')
   await click(page, [1.25, 0.5, 0.5])
   await click(page, [1.9, 0.5, 0.5])

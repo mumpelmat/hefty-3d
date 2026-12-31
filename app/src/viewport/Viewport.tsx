@@ -205,6 +205,7 @@ import {
   type ZoomWindowDragState,
 } from './zoomWindowDrag'
 import { CleanModifierTap } from './cleanModifierTap'
+import { escapeClearsSelection } from './escapeSelection'
 import { MultiClickTracker } from './multiClick'
 import { highlightSetsFor, type HighlightDeps } from './highlightSets'
 import { instanceSketchUnderRay, resolveSelectableRef, selectionScopeActive, type InstanceSketchPick, type ResolveDeps, type SelectScene } from '../tools/snapSelection'
@@ -13393,6 +13394,24 @@ export default function Viewport({
         textTool.onKey(ev)
         updatePointerCues(textTool)
         scheduleRender()
+        return
+      }
+
+      // Esc clears the selection, whichever tool is active: the layer between
+      // the gesture above and the isolation or open context below, one layer
+      // per press (escapeSelection.ts). An armed tool gets the key first.
+      if (
+        ev.key === 'Escape' && !toolHasArmedGesture(toolController.activeTool) &&
+        !keyboardBelongsToFieldOrDialog(ev.target) &&
+        escapeClearsSelection(
+          {
+            nodes: selectedIdsRef.current,
+            others: selectedGuidesRef.current.length + selectedAnnotationsRef.current.length + selectedSectionsRef.current.length,
+          },
+          activeContextRef.current,
+        )
+      ) {
+        onSelectManyRef.current?.([], 'replace')
         return
       }
 

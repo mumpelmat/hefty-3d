@@ -106,6 +106,8 @@ test.describe('lock', () => {
     await page.keyboard.press('Escape')
 
     // Delete (Edit menu): refused with the toast, the box is still there.
+    // Escape cleared the selection, so the box is selected again first.
+    await select(page, [id])
     await chooseMenu(page, /^edit$/i, 'Delete')
     await expect(toastLine(page, LOCKED_LINE)).toBeVisible()
     expect(await page.evaluate(() => window.__hew_test!.getObjectCount())).toBe(1)

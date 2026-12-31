@@ -346,11 +346,14 @@ test('Cut, enter a group, Paste In Place inside the session: the part folds in a
   const hashAfterPaste = await page.evaluate(() => window.__hew_test!.getModelStateHash())
   expect(hashAfterPaste).not.toBe(hashAfterOpen)
 
-  // ---- 4. Exit the edit (Escape) — every node surfaced since the session
+  // ---- 4. Exit the edit (Escape, after one that clears the pasted part's
+  // selection) — every node surfaced since the session
   // opened folds into the group at close (`exit_group_session` /
   // `nodes_surfaced_since`), so the pasted part becomes a member, at its
   // original (pasted) position — folding is pure tree bookkeeping, no
   // geometry change.
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => window.__hew_test!.getSelection().length === 0)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)
   const membersAfter = await page.evaluate((g) => window.__hew_test!.getGroupMembers(g), group)

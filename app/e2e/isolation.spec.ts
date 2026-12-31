@@ -164,8 +164,12 @@ test('a Model Health row isolates its object; the rest is not drawn or pickable 
   await clickWorld(page, aTop)
   expect(await selection(page)).toEqual([`object:${a}`])
 
-  // Escape ends it too, and the Outliner's hidden state was never touched.
+  // Escape ends it too, once the row's selection is cleared by the press
+  // before, and the Outliner's hidden state was never touched.
   await row.click({ position: { x: 6, y: 6 } }) // the selected row grows action buttons
+  await expect(bar(page)).toContainText('Showing 1 object')
+  await page.keyboard.press('Escape')
+  expect(await selection(page)).toEqual([])
   await expect(bar(page)).toContainText('Showing 1 object')
   await page.keyboard.press('Escape')
   await expect(bar(page)).toHaveCount(0)
