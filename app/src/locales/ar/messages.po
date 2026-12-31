@@ -758,6 +758,14 @@ msgstr "{n, plural, zero {# بايت} one {# بايت} two {بايتان} few {#
 msgid "{n, plural, one {# captured object no longer exists.} other {# captured objects no longer exist.}}"
 msgstr "{n, plural, zero {لا توجد كائنات محفوظة مفقودة.} one {لم يعد # كائن محفوظ موجودا.} two {لم يعد كائنان محفوظان موجودين.} few {لم تعد # كائنات محفوظة موجودة.} many {لم يعد # كائنًا محفوظًا موجودًا.} other {لم يعد # كائن محفوظ موجودًا.}}"
 
+#: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# edge} other {# edges}}"
+msgstr "{n, plural, zero {# حواف} one {# حافة} two {حافتان} few {# حواف} many {# حافة} other {# حافة}}"
+
+#: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# face} other {# faces}}"
+msgstr "{n, plural, zero {# أوجه} one {# وجه} two {وجهان} few {# أوجه} many {# وجهًا} other {# وجه}}"
+
 #: src/health/healthCopy.ts
 msgid "{n, plural, one {# gap will stay open.} other {# gaps will stay open.}}"
 msgstr "{n, plural, zero {لن تبقى أي فجوة مفتوحة.} one {ستبقى # فجوة مفتوحة.} two {ستبقى فجوتان مفتوحتان.} few {ستبقى # فجوات مفتوحة.} many {ستبقى # فجوةً مفتوحة.} other {ستبقى # فجوة مفتوحة.}}"
@@ -1715,8 +1723,7 @@ msgstr "يحجّم مقبض الوجه محورًا واحدًا: اكتب قي�
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "سيتداخل وجه هنا مع جزء آخر من هذا الكائن. أغلق كل فتحات الكائن معا، أو ارسم الأوجه عبر هذه الفتحة يدويا."
 
-#: src/settings/EditingPane.tsx
-#: src/settings/FluentSettingsPage.tsx
+#: src/settings/ViewPane.tsx
 msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
 msgstr ""
 
@@ -2259,6 +2266,12 @@ msgstr "تعليق"
 msgid "Annotation"
 msgstr "تعليق"
 
+#. What a click takes: a text or a dimension
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Annotation"
+msgstr "تعليق"
+
 #: src/busyCard.ts
 msgid "Another change is still running. Press Enter or click again when it finishes."
 msgstr "لا يزال تغيير آخر قيد التنفيذ. اضغط Enter أو انقر مرة أخرى عندما ينتهي."
@@ -2308,16 +2321,15 @@ msgid "API connection: {connection}"
 msgstr "اتصال API: {connection}"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "App theme"
-msgstr "مظهر التطبيق"
+#~ msgid "App theme"
+#~ msgstr "مظهر التطبيق"
 
 #: src/panels/ReportBugDialog.tsx
 msgid "App version and system"
 msgstr "إصدار التطبيق والنظام"
 
 #: src/panels/PrintDialog.tsx
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Appearance"
 msgstr "المظهر"
 
@@ -2470,11 +2482,11 @@ msgid "Author"
 msgstr "المؤلف"
 
 #: src/panels/PrintDialog.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Auto"
 msgstr "تلقائي"
 
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "يتبع «تلقائي» إعداد المظهر الفاتح/الداكن في نظام التشغيل."
 
@@ -4008,6 +4020,12 @@ msgstr "مكوّن"
 msgid "Component"
 msgstr "مكوّن"
 
+#. What a click takes: a whole component
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Component"
+msgstr "مكوّن"
+
 #. Default label for an unnamed component whose position is unknown
 #. Name shown for a component with no name
 #: src/health/healthReport.ts
@@ -4216,6 +4234,12 @@ msgstr "نسخ الكائنات والمجموعات والمكوّنات الم
 #: src/palette/registry.ts
 msgid "Copy the selection to the clipboard, then delete it."
 msgstr "نسخ التحديد إلى الحافظة ثم حذفه."
+
+#. What a click takes: a corner point where lines or edges meet
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Corner"
+msgstr "زاوية"
 
 #: src/library/starterMaterials.ts
 msgid "Corrugated sheet"
@@ -4610,8 +4634,7 @@ msgstr "القطع بمجسّم مصمت واحد في كل مرة"
 msgid "Cutlist"
 msgstr "قائمة القطع"
 
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Dark"
 msgstr "داكن"
@@ -5468,6 +5491,10 @@ msgstr "شكل الحافة"
 msgid "Edges along an axis take its color"
 msgstr ""
 
+#: src/kernelErrors.ts
+msgid "Edges and faces of a solid can't be deleted: that would leave it open. Use Move to reshape it."
+msgstr "لا يمكن حذف حواف المجسّم وأوجهه، لأن ذلك يتركه مفتوحًا. استخدم «تحريك» لتغيير شكله."
+
 #: src/tools/EraserTool.ts
 #~ msgid "Edges of a solid can't be erased."
 #~ msgstr "لا يمكن مسح حواف المجسّم المصمت."
@@ -5848,6 +5875,12 @@ msgstr ""
 msgid "Fabric"
 msgstr ""
 
+#. What a click takes: one face of a solid or a drawing
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Face"
+msgstr "وجه"
+
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
 msgstr ""
@@ -5958,6 +5991,12 @@ msgstr "ملء الصفحة بالنموذج"
 
 #: src/i18n/nativeMenu.ts
 #: src/tools/toolRegistry.ts
+msgid "Fillet"
+msgstr "تقويس"
+
+#. What a click takes: a rounded or chamfered edge (a noun, not the command)
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Fillet"
 msgstr "تقويس"
 
@@ -6674,6 +6713,12 @@ msgstr ""
 msgid "Group"
 msgstr "تجميع"
 
+#. What a click takes: a whole group (a noun, not the command)
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Group"
+msgstr "مجموعة"
+
 #. Object Info type label for a selected group; the plain "Group" is the command
 #: src/panels/ObjectInfoPanel.tsx
 msgctxt "kind of thing"
@@ -6721,6 +6766,12 @@ msgstr "دليل"
 #: src/i18n/historyLabels.ts
 #: src/panels/ObjectInfoPanel.tsx
 #: src/tools/TapeMeasureTool.ts
+msgid "Guide"
+msgstr "خط إرشادي"
+
+#. What a click takes: a construction guide
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Guide"
 msgstr "خط إرشادي"
 
@@ -7525,8 +7576,12 @@ msgid "High"
 msgstr ""
 
 #: src/settings/ViewPane.tsx
-msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
-msgstr "التلميحات هي التسميات الصغيرة التي تتبع المؤشر، مثل نقطة النهاية أو على الحافة. مؤشر الأداة هو المؤشر الذي يشبه أداتك الحالية؛ عند إيقافه تحصل على السهم العادي."
+#~ msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
+#~ msgstr "التلميحات هي التسميات الصغيرة التي تتبع المؤشر، مثل نقطة النهاية أو على الحافة. مؤشر الأداة هو المؤشر الذي يشبه أداتك الحالية؛ عند إيقافه تحصل على السهم العادي."
+
+#: src/settings/ViewPane.tsx
+msgid "Hints are the small labels that follow the pointer, like Line or Endpoint. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
+msgstr "التلميحات هي التسميات الصغيرة التي تتبع المؤشر، مثل خط أو نقطة النهاية. مؤشر الأداة هو المؤشر الذي يشبه أداتك الحالية؛ عند إيقافه تحصل على السهم العادي."
 
 #: src/palette/registry.ts
 msgid "history"
@@ -8591,8 +8646,7 @@ msgstr "الترخيص: {license}"
 msgid "Licensed under the GNU AGPL-3.0-only with the Hew Plugin API Exception. Hefty is not the official Hew and is not endorsed by the Hew project."
 msgstr ""
 
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Light"
 msgstr "فاتح"
@@ -8608,6 +8662,12 @@ msgstr ""
 #: src/panels/ShadowsPanel.tsx
 msgid "Light in shadow"
 msgstr ""
+
+#. What a click takes: a drawn line or an edge
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Line"
+msgstr "خط"
 
 #: src/tools/planeUnits.ts
 msgctxt "drawn shape"
@@ -9452,6 +9512,10 @@ msgstr "مساحة أكبر"
 msgid "Moss"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Mouse pointer"
+msgstr "مؤشر الفأرة"
+
 #: src/palette/registry.ts
 msgid "mouselook"
 msgstr "نظر بالفأرة"
@@ -9757,8 +9821,7 @@ msgstr "كلمة مفتاحية جديدة"
 msgid "New material"
 msgstr ""
 
-#: src/settings/EditingPane.tsx
-#: src/settings/FluentSettingsPage.tsx
+#: src/settings/ViewPane.tsx
 msgid "New models start with"
 msgstr ""
 
@@ -9777,6 +9840,12 @@ msgstr ""
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "New tag for all selected"
 #~ msgstr "وسم جديد لكل المحدد"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/MenuBar.tsx
+msgid "New with Welcome Screen"
+msgstr "جديد مع شاشة الترحيب"
 
 #: src/library/sourceModel.ts
 #: src/panels/SourceMark.tsx
@@ -10366,6 +10435,12 @@ msgstr ""
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
+msgid "Object"
+msgstr "كائن"
+
+#. What a click takes: a whole solid
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Object"
 msgstr "كائن"
 
@@ -12028,6 +12103,10 @@ msgstr "إعادة تعيين"
 msgid "Recent"
 msgstr "الأخيرة"
 
+#: src/palette/registry.ts
+msgid "recent files"
+msgstr "الملفات الأخيرة"
+
 #: src/shop/RecentsSheet.tsx
 msgid "Recent models"
 msgstr "النماذج الأخيرة"
@@ -13384,6 +13463,12 @@ msgstr "مستوى المقطع"
 msgid "Section Plane"
 msgstr "مستوى المقطع"
 
+#. What a click takes: a section plane
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Section Plane"
+msgstr "مستوى المقطع"
+
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "لا توجد قيمة تُكتب لأداة «مستوى المقطع» الآن."
@@ -13987,6 +14072,10 @@ msgstr ""
 msgid "Show the version, the project Hefty is based on and where its source is."
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgid "Show the welcome screen on startup"
+msgstr "إظهار شاشة الترحيب عند بدء التشغيل"
+
 #: src/panels/StylesPanel.tsx
 msgid "Show the whole picture"
 msgstr ""
@@ -14050,6 +14139,12 @@ msgid "Size along the world axes"
 msgstr "الحجم على امتداد محاور العالم"
 
 #: src/panels/ObjectInfoPanel.tsx
+msgid "Sketch"
+msgstr "رسم تخطيطي"
+
+#. What a click takes: a whole sketch
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Sketch"
 msgstr "رسم تخطيطي"
 
@@ -14471,6 +14566,15 @@ msgstr ""
 msgid "Standing seam, zinc"
 msgstr ""
 
+#: src/settings/ViewPane.tsx
+msgctxt "settings topic"
+msgid "Start"
+msgstr "البدء"
+
+#: src/palette/registry.ts
+msgid "Start a new document with the welcome screen: recent files, the Library's models and the units."
+msgstr "ابدأ مستندًا جديدًا مع شاشة الترحيب: الملفات الأخيرة ونماذج المكتبة والوحدات."
+
 #: src/palette/registry.ts
 msgid "Start a new, blank document."
 msgstr "بدء مستند جديد فارغ."
@@ -14482,6 +14586,10 @@ msgstr ""
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "بدء النمذجة"
+
+#: src/palette/registry.ts
+msgid "start screen"
+msgstr "شاشة البدء"
 
 #: src/plugins/paneData.ts
 msgid "Starting"
@@ -15959,7 +16067,6 @@ msgstr "الجدران التي سينشئها هذا التعديل تصطدم 
 msgid "The whole address:"
 msgstr "العنوان الكامل:"
 
-#: src/settings/SettingsWindow.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Theme"
 msgstr "المظهر"
@@ -16921,6 +17028,10 @@ msgstr "لوضع نسختك في المكتبة، حدد القطعة واختر
 msgid "to scale"
 msgstr "بمقياس رسم"
 
+#: src/settings/ViewPane.tsx
+msgid "To see it at any time, hold {key} in the File menu: New becomes New with Welcome Screen."
+msgstr "لعرضها في أي وقت، اضغط مطوّلًا على {key} في قائمة «ملف»: يتحوّل «جديد» إلى «جديد مع شاشة الترحيب»."
+
 #: src/palette/registry.ts
 msgid "Toggle Ambient Occlusion"
 msgstr ""
@@ -17836,8 +17947,8 @@ msgid "Use recommended choices"
 msgstr "استخدام الخيارات الموصى بها"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Use system setting"
-msgstr "استخدام إعداد النظام"
+#~ msgid "Use system setting"
+#~ msgstr "استخدام إعداد النظام"
 
 #: src/panels/ClaudeDesktopSection.tsx
 msgid "Use your Claude subscription"
@@ -17907,6 +18018,7 @@ msgstr "المرجع الرأسي"
 #: src/plugins/ListedView.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
+#: src/settings/ViewPane.tsx
 msgid "View"
 msgstr "عرض"
 
@@ -18055,6 +18167,14 @@ msgstr ""
 #: src/library/starterMaterials.ts
 msgid "Weathering steel"
 msgstr ""
+
+#: src/palette/registry.ts
+msgid "welcome"
+msgstr "ترحيب"
+
+#: src/settings/ViewPane.tsx
+msgid "Welcome screen"
+msgstr "شاشة الترحيب"
 
 #: src/panels/WelcomeScreen.tsx
 msgid "Welcome to Hefty"

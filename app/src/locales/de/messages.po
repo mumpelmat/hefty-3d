@@ -764,6 +764,14 @@ msgstr "{n, plural, one {# Byte} other {# Bytes}}"
 msgid "{n, plural, one {# captured object no longer exists.} other {# captured objects no longer exist.}}"
 msgstr "{n, plural, one {# erfasstes Objekt existiert nicht mehr.} other {# erfasste Objekte existieren nicht mehr.}}"
 
+#: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# edge} other {# edges}}"
+msgstr "{n, plural, one {# Kante} other {# Kanten}}"
+
+#: src/panels/selectionCounts.ts
+msgid "{n, plural, one {# face} other {# faces}}"
+msgstr "{n, plural, one {# Fläche} other {# Flächen}}"
+
 #: src/health/healthCopy.ts
 msgid "{n, plural, one {# gap will stay open.} other {# gaps will stay open.}}"
 msgstr "{n, plural, one {# Lücke bleibt offen.} other {# Lücken bleiben offen.}}"
@@ -1721,8 +1729,7 @@ msgstr "Ein Flächengriff skaliert eine Achse: Geben Sie einen Wert ohne Komma e
 msgid "A face here would overlap another part of this object. Close all of the object's openings together, or draw faces across this one by hand."
 msgstr "Eine Fläche hier würde einen anderen Teil dieses Objekts überlappen. Schließen Sie alle Öffnungen des Objekts gemeinsam, oder zeichnen Sie Flächen über diese hier von Hand."
 
-#: src/settings/EditingPane.tsx
-#: src/settings/FluentSettingsPage.tsx
+#: src/settings/ViewPane.tsx
 msgid "A figure beside the origin shows how large things are. It is an ordinary component you can move or delete."
 msgstr "Eine Figur neben dem Ursprung zeigt, wie groß alles ist. Sie ist eine normale Komponente, die Sie verschieben oder löschen können."
 
@@ -2261,6 +2268,12 @@ msgstr "Beschriftung"
 msgid "Annotation"
 msgstr "Beschriftung"
 
+#. What a click takes: a text or a dimension
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Annotation"
+msgstr "Beschriftung"
+
 #: src/busyCard.ts
 msgid "Another change is still running. Press Enter or click again when it finishes."
 msgstr "Eine andere Änderung läuft noch. Drücken Sie Enter oder klicken Sie erneut, wenn sie fertig ist."
@@ -2310,16 +2323,15 @@ msgid "API connection: {connection}"
 msgstr "API-Verbindung: {connection}"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "App theme"
-msgstr "App-Design"
+#~ msgid "App theme"
+#~ msgstr "App-Design"
 
 #: src/panels/ReportBugDialog.tsx
 msgid "App version and system"
 msgstr "App-Version und System"
 
 #: src/panels/PrintDialog.tsx
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Appearance"
 msgstr "Darstellung"
 
@@ -2472,11 +2484,11 @@ msgid "Author"
 msgstr "Autor"
 
 #: src/panels/PrintDialog.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Auto"
 msgstr "Automatisch"
 
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 msgid "Auto follows your OS's light/dark appearance setting."
 msgstr "Automatisch folgt der Hell/Dunkel-Einstellung Ihres Betriebssystems."
 
@@ -4002,6 +4014,12 @@ msgstr "Komponente"
 msgid "Component"
 msgstr "Komponente"
 
+#. What a click takes: a whole component
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Component"
+msgstr "Komponente"
+
 #. Default label for an unnamed component whose position is unknown
 #. Name shown for a component with no name
 #: src/health/healthReport.ts
@@ -4211,6 +4229,12 @@ msgstr "Die Auswahl in die Zwischenablage kopieren und dann löschen."
 #: src/App.tsx
 #~ msgid "Copy: {label}"
 #~ msgstr "Kopie: {label}"
+
+#. What a click takes: a corner point where lines or edges meet
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Corner"
+msgstr "Eckpunkt"
 
 #: src/library/starterMaterials.ts
 msgid "Corrugated sheet"
@@ -4601,8 +4625,7 @@ msgstr "Mit jeweils einem Volumenkörper schneiden"
 msgid "Cutlist"
 msgstr "Zuschnittliste"
 
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Dark"
 msgstr "Dunkel"
@@ -5455,6 +5478,10 @@ msgstr "Kantenform"
 msgid "Edges along an axis take its color"
 msgstr "Kanten entlang einer Achse nehmen deren Farbe an"
 
+#: src/kernelErrors.ts
+msgid "Edges and faces of a solid can't be deleted: that would leave it open. Use Move to reshape it."
+msgstr "Kanten und Flächen eines Körpers lassen sich nicht löschen, sonst wäre er offen. Mit „Verschieben“ ändern Sie seine Form."
+
 #: src/tools/EraserTool.ts
 #~ msgid "Edges of a solid can't be erased."
 #~ msgstr "Kanten eines Volumenkörpers können nicht gelöscht werden."
@@ -5835,6 +5862,12 @@ msgstr "Pipette"
 msgid "Fabric"
 msgstr "Stoff und Leder"
 
+#. What a click takes: one face of a solid or a drawing
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Face"
+msgstr "Fläche"
+
 #: src/panels/StylesPanel.tsx
 msgid "Faces"
 msgstr "Flächen"
@@ -5947,6 +5980,12 @@ msgstr "Die Seite mit dem Modell füllen"
 #: src/tools/toolRegistry.ts
 msgid "Fillet"
 msgstr "Abrunden"
+
+#. What a click takes: a rounded or chamfered edge (a noun, not the command)
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Fillet"
+msgstr "Abrundung"
 
 #: src/tools/fillet/context.ts
 msgid "Fillet already finished. Click to start again."
@@ -6661,6 +6700,12 @@ msgstr "Bodenraster"
 msgid "Group"
 msgstr "Gruppieren"
 
+#. What a click takes: a whole group (a noun, not the command)
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Group"
+msgstr "Gruppe"
+
 #. Object Info type label for a selected group; the plain "Group" is the command
 #: src/panels/ObjectInfoPanel.tsx
 msgctxt "kind of thing"
@@ -6708,6 +6753,12 @@ msgstr "Hilfslinie"
 #: src/i18n/historyLabels.ts
 #: src/panels/ObjectInfoPanel.tsx
 #: src/tools/TapeMeasureTool.ts
+msgid "Guide"
+msgstr "Hilfslinie"
+
+#. What a click takes: a construction guide
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Guide"
 msgstr "Hilfslinie"
 
@@ -7516,8 +7567,12 @@ msgid "High"
 msgstr "Hoch"
 
 #: src/settings/ViewPane.tsx
-msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
-msgstr "Hinweise sind die kleinen Beschriftungen, die dem Zeiger folgen, wie Endpunkt oder Auf Kante. Der Werkzeugzeiger ist der Cursor in der Form Ihres aktuellen Werkzeugs; ausgeschaltet erhalten Sie den einfachen Pfeil."
+#~ msgid "Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
+#~ msgstr "Hinweise sind die kleinen Beschriftungen, die dem Zeiger folgen, wie Endpunkt oder Auf Kante. Der Werkzeugzeiger ist der Cursor in der Form Ihres aktuellen Werkzeugs; ausgeschaltet erhalten Sie den einfachen Pfeil."
+
+#: src/settings/ViewPane.tsx
+msgid "Hints are the small labels that follow the pointer, like Line or Endpoint. The tool pointer is the cursor shaped like your current tool; off, you get the plain arrow."
+msgstr "Hinweise sind die kleinen Beschriftungen, die dem Zeiger folgen, wie Linie oder Endpunkt. Der Werkzeugzeiger ist der Cursor in der Form Ihres aktuellen Werkzeugs; ausgeschaltet sehen Sie den normalen Pfeil."
 
 #: src/palette/registry.ts
 msgid "history"
@@ -8578,8 +8633,7 @@ msgstr "Lizenz: {license}"
 msgid "Licensed under the GNU AGPL-3.0-only with the Hew Plugin API Exception. Hefty is not the official Hew and is not endorsed by the Hew project."
 msgstr "Lizenziert unter der GNU AGPL-3.0-only mit der Hew Plugin API Exception. Hefty ist nicht das offizielle Hew und wird vom Hew-Projekt nicht unterstützt."
 
-#: src/settings/FluentSettingsPage.tsx
-#: src/settings/ThemePane.tsx
+#: src/settings/ViewPane.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Light"
 msgstr "Hell"
@@ -8595,6 +8649,12 @@ msgstr "Hellgrau"
 #: src/panels/ShadowsPanel.tsx
 msgid "Light in shadow"
 msgstr "Licht im Schatten"
+
+#. What a click takes: a drawn line or an edge
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Line"
+msgstr "Linie"
 
 #: src/tools/planeUnits.ts
 msgctxt "drawn shape"
@@ -9440,6 +9500,10 @@ msgstr "mehr Platz"
 msgid "Moss"
 msgstr "Moos"
 
+#: src/settings/ViewPane.tsx
+msgid "Mouse pointer"
+msgstr "Mauszeiger"
+
 #: src/palette/registry.ts
 msgid "mouselook"
 msgstr "Mausblick"
@@ -9746,8 +9810,7 @@ msgstr "Neues Stichwort"
 msgid "New material"
 msgstr "Neues Material"
 
-#: src/settings/EditingPane.tsx
-#: src/settings/FluentSettingsPage.tsx
+#: src/settings/ViewPane.tsx
 msgid "New models start with"
 msgstr "Neue Modelle beginnen mit"
 
@@ -9766,6 +9829,12 @@ msgstr "Neuer Stil"
 #: src/panels/ObjectInfoPanel.tsx
 #~ msgid "New tag for all selected"
 #~ msgstr "Neuer Tag für alle ausgewählten"
+
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/MenuBar.tsx
+msgid "New with Welcome Screen"
+msgstr "Neu mit Startbildschirm"
 
 #: src/library/sourceModel.ts
 #: src/panels/SourceMark.tsx
@@ -10351,6 +10420,12 @@ msgstr "Eiche"
 #: src/i18n/nativeMenu.ts
 #: src/panels/MenuBar.tsx
 #: src/panels/ObjectInfoPanel.tsx
+msgid "Object"
+msgstr "Objekt"
+
+#. What a click takes: a whole solid
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Object"
 msgstr "Objekt"
 
@@ -11997,6 +12072,10 @@ msgstr "Neu zuweisen"
 msgid "Recent"
 msgstr "Zuletzt geöffnet"
 
+#: src/palette/registry.ts
+msgid "recent files"
+msgstr "zuletzt geöffnete Dateien"
+
 #: src/shop/RecentsSheet.tsx
 msgid "Recent models"
 msgstr "Zuletzt geöffnete Modelle"
@@ -13349,6 +13428,12 @@ msgstr "Schnittebene"
 msgid "Section Plane"
 msgstr "Schnittebene"
 
+#. What a click takes: a section plane
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
+msgid "Section Plane"
+msgstr "Schnittebene"
+
 #: src/viewport/typedValueUnused.ts
 msgid "Section Plane has no value to type right now."
 msgstr "Bei Schnittebene lässt sich gerade kein Wert eingeben."
@@ -13956,6 +14041,10 @@ msgstr "Tags anzeigen"
 msgid "Show the version, the project Hefty is based on and where its source is."
 msgstr "Zeigt die Version, das Projekt, auf dem Hefty basiert, und wo der Quellcode liegt."
 
+#: src/settings/ViewPane.tsx
+msgid "Show the welcome screen on startup"
+msgstr "Startbildschirm beim Start anzeigen"
+
 #: src/panels/StylesPanel.tsx
 msgid "Show the whole picture"
 msgstr "Ganzes Bild zeigen"
@@ -14019,6 +14108,12 @@ msgid "Size along the world axes"
 msgstr "Größe entlang der Weltachsen"
 
 #: src/panels/ObjectInfoPanel.tsx
+msgid "Sketch"
+msgstr "Skizze"
+
+#. What a click takes: a whole sketch
+#: src/viewport/InferenceTooltip.tsx
+msgctxt "cursor chip"
 msgid "Sketch"
 msgstr "Skizze"
 
@@ -14427,6 +14522,15 @@ msgstr "Stehfalz, Kupfer"
 msgid "Standing seam, zinc"
 msgstr "Stehfalz, Zink"
 
+#: src/settings/ViewPane.tsx
+msgctxt "settings topic"
+msgid "Start"
+msgstr "Start"
+
+#: src/palette/registry.ts
+msgid "Start a new document with the welcome screen: recent files, the Library's models and the units."
+msgstr "Ein neues Dokument mit dem Startbildschirm beginnen: zuletzt geöffnete Dateien, Modelle aus der Bibliothek und die Einheiten."
+
 #: src/palette/registry.ts
 msgid "Start a new, blank document."
 msgstr "Ein neues, leeres Dokument beginnen."
@@ -14438,6 +14542,10 @@ msgstr "Neu beginnen"
 #: src/panels/WelcomeScreen.tsx
 msgid "Start modeling"
 msgstr "Mit dem Modellieren beginnen"
+
+#: src/palette/registry.ts
+msgid "start screen"
+msgstr "Startbildschirm"
 
 #: src/plugins/paneData.ts
 msgid "Starting"
@@ -15915,7 +16023,6 @@ msgstr "Die dadurch entstehenden Wände würden in andere Geometrie des Objekts 
 msgid "The whole address:"
 msgstr "Die vollständige Adresse:"
 
-#: src/settings/SettingsWindow.tsx
 #: src/shop/SettingsMenu.tsx
 msgid "Theme"
 msgstr "Design"
@@ -16866,6 +16973,10 @@ msgstr "Um Ihre Version in die Bibliothek zu legen, wählen Sie das Teil aus und
 msgid "to scale"
 msgstr "maßstäblich"
 
+#: src/settings/ViewPane.tsx
+msgid "To see it at any time, hold {key} in the File menu: New becomes New with Welcome Screen."
+msgstr "Sie erreichen ihn jederzeit: Halten Sie im Menü „Datei“ {key} gedrückt, dann wird aus „Neu“ „Neu mit Startbildschirm“."
+
 #: src/palette/registry.ts
 msgid "Toggle Ambient Occlusion"
 msgstr "Umgebungsverdeckung ein/aus"
@@ -17773,8 +17884,8 @@ msgid "Use recommended choices"
 msgstr "Empfohlene Auswahl verwenden"
 
 #: src/settings/FluentSettingsPage.tsx
-msgid "Use system setting"
-msgstr "Systemeinstellung verwenden"
+#~ msgid "Use system setting"
+#~ msgstr "Systemeinstellung verwenden"
 
 #: src/panels/ClaudeDesktopSection.tsx
 msgid "Use your Claude subscription"
@@ -17844,6 +17955,7 @@ msgstr "Höhenbezug"
 #: src/plugins/ListedView.tsx
 #: src/settings/FluentSettingsPage.tsx
 #: src/settings/SettingsWindow.tsx
+#: src/settings/ViewPane.tsx
 msgid "View"
 msgstr "Ansicht"
 
@@ -17992,6 +18104,14 @@ msgstr "Schalung verwittert"
 #: src/library/starterMaterials.ts
 msgid "Weathering steel"
 msgstr "Cortenstahl"
+
+#: src/palette/registry.ts
+msgid "welcome"
+msgstr "Willkommen"
+
+#: src/settings/ViewPane.tsx
+msgid "Welcome screen"
+msgstr "Startbildschirm"
 
 #: src/panels/WelcomeScreen.tsx
 msgid "Welcome to Hefty"
