@@ -13,6 +13,7 @@ import { TOOLS } from '../tools/toolRegistry'
 import { requiresPreview } from '../test/requiresPreview'
 import { toolAllowed } from '../preview'
 import { actionOffered } from '../curveActions'
+import { COPY_MODIFIER_KEY } from '../platform'
 
 const defaultProps: MenuBarProps = {
   name: 'Untitled',
@@ -120,6 +121,51 @@ describe('MenuBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /file/i }))
     fireEvent.mouseDown(screen.getByText('New'))
     expect(onNew).toHaveBeenCalledOnce()
+  })
+
+  describe('New with Welcome Screen', () => {
+    const open = () => {
+      const onNew = vi.fn()
+      const onNewWithWelcome = vi.fn()
+      render(<MenuBar {...defaultProps} onNew={onNew} onNewWithWelcome={onNewWithWelcome} />)
+      fireEvent.click(screen.getByRole('button', { name: /file/i }))
+      return { onNew, onNewWithWelcome }
+    }
+    const key = COPY_MODIFIER_KEY
+    const mods = key === 'Alt' ? { altKey: true } : { ctrlKey: true }
+
+    it('takes the place of New while the key is held, and the key alone leaves the menu open', () => {
+      const { onNew, onNewWithWelcome } = open()
+      fireEvent.keyDown(document.body, { key, ...mods })
+      expect(screen.queryByText('New')).not.toBeInTheDocument()
+      expect(screen.getByText('New with Welcome Screen')).toBeInTheDocument()
+      fireEvent.keyUp(document.body, { key })
+      expect(screen.queryByText('New with Welcome Screen')).not.toBeInTheDocument()
+      expect(screen.getByText('New')).toBeInTheDocument()
+
+      fireEvent.keyDown(document.body, { key, ...mods })
+      fireEvent.mouseDown(screen.getByText('New with Welcome Screen'), mods)
+      expect(onNewWithWelcome).toHaveBeenCalledOnce()
+      expect(onNew).not.toHaveBeenCalled()
+      expect(screen.queryByText('Open…')).not.toBeInTheDocument()
+    })
+
+    it('shows for a key that was down before the menu opened, once the pointer moves', () => {
+      open()
+      fireEvent.mouseMove(document.body, mods)
+      expect(screen.getByText('New with Welcome Screen')).toBeInTheDocument()
+      fireEvent.blur(window)
+      expect(screen.getByText('New')).toBeInTheDocument()
+    })
+
+    it('runs with Enter while the key is held, and only then', () => {
+      const { onNew, onNewWithWelcome } = open()
+      fireEvent.keyDown(document.body, { key: 'Enter' })
+      expect(onNewWithWelcome).not.toHaveBeenCalled()
+      fireEvent.keyDown(document.body, { key: 'Enter', ...mods })
+      expect(onNewWithWelcome).toHaveBeenCalledOnce()
+      expect(onNew).not.toHaveBeenCalled()
+    })
   })
 
   it('greys Delete while nothing that can be deleted is selected', () => {

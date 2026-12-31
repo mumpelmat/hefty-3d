@@ -1187,6 +1187,7 @@ fn create_window(app: &AppHandle, front: bool) -> Result<String, Refused> {
         Some(&anchor),
         None,
         front,
+        false,
     ))
     .map_err(|e| {
         Refused::new(

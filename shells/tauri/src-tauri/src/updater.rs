@@ -1210,7 +1210,7 @@ async fn restart_failed(
     };
     // Opened while the pass still holds the app alive.
     if open_documents(app).is_empty() {
-        let _ = crate::create_document_window(app, None, None, true).await;
+        let _ = crate::create_document_window(app, None, None, true, false).await;
     }
     let _ = show_window(app, false).await;
     app.state::<RestartPass>().end();

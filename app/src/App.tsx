@@ -190,7 +190,7 @@ import { newerBarFor, newerWarningText, readNewerData, type Leftover, type Newer
 import { BusyOverlay, ImportingOverlay, type OpenProgress, ensureSpinnerKeyframes } from './panels/ImportingOverlay'
 import { RecoveryDialog } from './panels/RecoveryDialog'
 import { WelcomeScreen } from './panels/WelcomeScreen'
-import { getShowWelcome, setShowWelcome } from './settings/welcomeScreen'
+import { getShowWelcome, setShowWelcome, subscribe as subscribeShowWelcome } from './settings/welcomeScreen'
 import { formatLength, getLengthUnit, setLengthUnit, homeFramingScale, subscribe as subscribeLengthUnit, type LengthFormat } from './settings/units'
 import { StlExportDialog } from './panels/StlExportDialog'
 import { ImportSizeDialog } from './panels/ImportSizeDialog'
@@ -1457,7 +1457,7 @@ export default function App() {
   welcomeOpenRef.current = welcomeOpen
   /** Mirror of the persisted "show welcome on startup" flag, so the
    *  dialog's checkbox re-renders on toggle. */
-  const [showWelcomeSetting, setShowWelcomeSetting] = useState(getShowWelcome)
+  const showWelcomeSetting = useViewSetting(getShowWelcome, subscribeShowWelcome)
   // The welcome screen's unit dropdown mirrors the units singleton; kept in
   // React state so the select re-renders, and re-synced from external
   // changes (the Settings surface) while the screen is up.
@@ -4751,6 +4751,32 @@ export default function App() {
       if (discardsUnsaved) void clearRecoverySnapshot()
     }
   }, [confirmDiscard, applyLoadedBytes, clearRecoverySnapshot, pulseIfHeld])
+
+  // File ▸ New with Welcome Screen: the same New, met by the welcome screen,
+  // whether or not it shows on startup. An untouched window shows it where it
+  // is; otherwise a new window does (this one, in the web build).
+  const newWithWelcome = useCallback(async () => {
+    if (pulseIfHeld()) return
+    const scene = sceneRef.current
+    if (scene === null) return
+    if (isUntouched(scene)) {
+      setWelcomeOpen(true)
+      return
+    }
+    if (isTauri) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core')
+        await invoke('new_window', { welcome: true })
+        return
+      } catch {
+        // fall through to the in-window reset below
+      }
+    }
+    const generation = documentGenerationRef.current
+    await newDocument()
+    // Unchanged: the discard question was answered with Cancel.
+    if (documentGenerationRef.current !== generation) setWelcomeOpen(true)
+  }, [newDocument, pulseIfHeld])
 
   // Show the import-size modal and resolve with the chosen scale (meters per
   // unit for an STL, a factor for a file that has a size of its own), or null if the user cancels (Escape / backdrop click / Cancel button).
@@ -8609,6 +8635,7 @@ export default function App() {
   // These refs always track the latest callbacks so Tauri event handlers
   // (registered once) don't capture stale closures.
   const newDocumentRef = useRef(newDocument)
+  const newWithWelcomeRef = useRef(newWithWelcome)
   const openDocumentRef = useRef(openDocument)
   const importDocumentRef = useRef(importDocument)
   const importImageRef = useRef(importImage)
@@ -8625,6 +8652,7 @@ export default function App() {
   const openDroppedPathRef = useRef<(path: string) => Promise<void>>(async () => {})
   const openSettingsRef = useRef(openSettings)
   useEffect(() => { newDocumentRef.current = newDocument }, [newDocument])
+  useEffect(() => { newWithWelcomeRef.current = newWithWelcome }, [newWithWelcome])
   useEffect(() => { openDocumentRef.current = openDocument }, [openDocument])
   useEffect(() => { importDocumentRef.current = importDocument }, [importDocument])
   useEffect(() => { importImageRef.current = importImage }, [importImage])
@@ -9326,6 +9354,7 @@ export default function App() {
     }
     switch (payload) {
       case 'new':      newDocumentRef.current(); break
+      case 'new-welcome': void newWithWelcomeRef.current(); break
       case 'open':     openDocumentRef.current(); break
       case 'import':   importDocumentRef.current(); break
       case 'import-image': void importImageRef.current(); break
@@ -10062,7 +10091,15 @@ export default function App() {
             return
           }
           const { getCurrentWindow } = await import('@tauri-apps/api/window')
-          if (getCurrentWindow().label !== 'main') return
+          if (getCurrentWindow().label !== 'main') {
+            // Opened by New with Welcome Screen (the shell puts it in the
+            // address); a reload is then an ordinary blank window.
+            if (new URLSearchParams(location.search).has('welcome')) {
+              history.replaceState(null, '', location.pathname)
+              setWelcomeOpen(true)
+            }
+            return
+          }
         } catch {
           /* not fatal — fall through to the recovery check */
         }
@@ -11625,6 +11662,7 @@ export default function App() {
         nativeMenuBar={isTauri && isMac}
         hideTitle={isTauri && (isLinux || isWindows)}
         onNew={newDocument}
+        onNewWithWelcome={() => void newWithWelcome()}
         onOpen={openDocument}
         onSave={saveDocument}
         onSaveAs={saveAsDocument}
@@ -13312,10 +13350,7 @@ export default function App() {
             openWebRecent(entry)
           }}
           showOnStartup={showWelcomeSetting}
-          onShowOnStartupChange={(show) => {
-            setShowWelcome(show)
-            setShowWelcomeSetting(show)
-          }}
+          onShowOnStartupChange={setShowWelcome}
           unit={welcomeUnit}
           onUnitChange={(format) => {
             // Persists + broadcasts; the subscribe effect above updates

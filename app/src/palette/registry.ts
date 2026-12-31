@@ -227,6 +227,7 @@ function actionEntries(): PaletteEntry[] {
   return [
     ...curveActionPaletteEntries(),
     { id: 'new', label: t`New`, description: t`Start a new, blank document.`, group: 'Actions' },
+    { id: 'new-welcome', label: t`New with Welcome Screen`, description: t`Start a new document with the welcome screen: recent files, the Library's models and the units.`, group: 'Actions', synonyms: [t`start screen`, t`welcome`, t`recent files`] },
     { id: 'open', label: t`Open…`, description: t`Open a .hew file from disk.`, group: 'Actions' },
     { id: 'import', label: t`Import…`, description: t`Add a Hefty, SketchUp, COLLADA, glTF, or STL model to this one.`, group: 'Actions', gate: 'canImport' },
     { id: 'import-image', label: t`Import Image…`, description: t`Place a PNG or JPEG picture on a face or the ground.`, group: 'Actions', gate: 'canImport', synonyms: [t`picture`, t`photo`, t`image`, t`reference`, t`place image`, t`png`, t`jpeg`, t`jpg`] },

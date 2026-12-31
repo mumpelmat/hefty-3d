@@ -73,7 +73,7 @@ export const ALL_NATIVE_COMMANDS: readonly string[] = [
   'edit-invert-selection', 'edit-make-component', 'edit-make-unique',
   'edit-paste', 'edit-paste-in-place', 'edit-place-copy', 'edit-select-all',
   'edit-select-none', 'edit-subtract', 'edit-ungroup', 'edit-union', 'export',
-  'import', 'import-image', 'make-solid', 'model-health', 'new', 'open',
+  'import', 'import-image', 'make-solid', 'model-health', 'new', 'new-welcome', 'open',
   'open-about', 'open-guide', 'open-on-phone', 'open-palette', 'open-plugins', 'open-settings', 'print',
   'purge-unused', 'redo', 'report-bug', 'reset-axes', 'revert-to-saved',
   'save', 'save-as', 'save-to-library', 'save-to-library-doc', 'scenes-add',

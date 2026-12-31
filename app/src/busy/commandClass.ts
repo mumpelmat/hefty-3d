@@ -21,6 +21,7 @@ export type BusyClass = 'live' | 'blocked'
 const CLASSES: Readonly<Record<string, BusyClass>> = {
   // ---- File ----
   'new': 'blocked',
+  'new-welcome': 'blocked',
   'open': 'blocked',
   'revert-to-saved': 'blocked',
   'close': 'blocked',

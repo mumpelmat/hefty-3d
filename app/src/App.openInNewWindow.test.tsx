@@ -275,6 +275,7 @@ const askMock = vi.fn(async () => true)
 vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: askMock }))
 
 import App from './App'
+import { COPY_MODIFIER_KEY } from './platform'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -303,6 +304,40 @@ const triggerOpen = () => {
   fireEvent.click(screen.getByRole('button', { name: /^file$/i }))
   fireEvent.mouseDown(menubar().getByText('Open…'))
 }
+
+describe('App — File ▸ New with Welcome Screen (Tauri)', () => {
+  const triggerNewWithWelcome = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^file$/i }))
+    fireEvent.keyDown(document.body, { key: COPY_MODIFIER_KEY, ctrlKey: true, altKey: true })
+    fireEvent.mouseDown(menubar().getByText('New with Welcome Screen'))
+    fireEvent.keyUp(document.body, { key: COPY_MODIFIER_KEY })
+  }
+
+  it('shows the welcome screen in an untouched window, also when it is off on startup', async () => {
+    await renderAndLoad()
+    expect(screen.queryByText('Start modeling')).not.toBeInTheDocument()
+    triggerNewWithWelcome()
+    expect(await screen.findByText('Start modeling')).toBeInTheDocument()
+    expect(invokeMock).not.toHaveBeenCalledWith('new_window', expect.anything())
+  })
+
+  it('asks the shell for a new window with it when this one holds a document', async () => {
+    await renderAndLoad()
+    openAnyMock.mockResolvedValueOnce({
+      kind: 'hew',
+      name: 'my-house.hew',
+      bytes: new Uint8Array([7, 7, 7]),
+      handle: '/tmp/my-house.hew',
+    })
+    triggerOpen()
+    expect(await screen.findByText('my-house.hew')).toBeInTheDocument()
+    await act(async () => {})
+    triggerNewWithWelcome()
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('new_window', { welcome: true }))
+    expect(screen.queryByText('Start modeling')).not.toBeInTheDocument()
+    expect(screen.getByText('my-house.hew')).toBeInTheDocument()
+  })
+})
 
 describe('App — File ▸ Open onto a non-pristine window (Tauri)', () => {
   it('opens a picked .hew file into a NEW window, leaving the current (non-pristine) window untouched', async () => {

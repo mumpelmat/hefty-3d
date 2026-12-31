@@ -11,6 +11,7 @@
 export const NATIVE_MENU_COMMANDS: Readonly<Record<string, string>> = {
   'app-settings': 'open-settings',
   'file-new': 'new',
+  'file-new-welcome': 'new-welcome',
   'file-open': 'open',
   'file-import': 'import',
   'file-import-image': 'import-image',

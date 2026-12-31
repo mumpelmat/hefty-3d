@@ -60,6 +60,7 @@ export const NATIVE_MENU_LABELS: Record<string, MessageDescriptor> = {
 
   // File
   'file-new': msg`New`,
+  'file-new-welcome': msg`New with Welcome Screen`,
   'file-open': msg`Open…`,
   'recent-clear': msg`Clear Recent`,
   'file-import': msg`Import…`,

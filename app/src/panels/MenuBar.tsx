@@ -37,6 +37,7 @@ import { HeftyMark } from '../brand/HeftyMark'
 import type { StandardView } from '../viewport/Viewport'
 import { MENU } from '../health/healthCopy'
 import { isComposingKey } from '../input/keyboard'
+import { COPY_MODIFIER_KEY } from '../platform'
 import { appVersionString, isBetaBuild } from '../buildInfo'
 import type { ExtraMenuNode } from './extraItems'
 
@@ -56,6 +57,9 @@ export interface MenuBarProps {
   /** Hide the centered document title (a custom TitleBar above shows it). */
   hideTitle?: boolean
   onNew: () => void
+  /** File ▸ New with Welcome Screen: what New becomes while Option (macOS) or
+   *  Ctrl is held. Omitted: New stays New. */
+  onNewWithWelcome?: () => void
   onOpen: () => void
   onSave: () => void
   onSaveAs: () => void
@@ -1034,12 +1038,57 @@ function CheckMenuItem({ label, shortcut, checked, disabled = false, preview = f
   )
 }
 
+/**
+ * File ▸ New. While Option (macOS) or Ctrl (elsewhere) is held it reads New
+ * with Welcome Screen, and a click or Enter then runs that; the macOS menu
+ * bar does the same with an alternate item (`main.rs`).
+ */
+function NewMenuItem({ shortcut, onNew, onNewWithWelcome }: {
+  shortcut?: string
+  onNew: () => void
+  onNewWithWelcome?: () => void
+}) {
+  const { t } = useLingui()
+  const [held, setHeld] = useState(false)
+  const blocked = useRowBlock('new-welcome') !== undefined
+  const runRef = useRef<(() => void) | undefined>(undefined)
+  runRef.current = blocked ? undefined : onNewWithWelcome
+  useEffect(() => {
+    const isHeld = (e: KeyboardEvent | MouseEvent) => e.getModifierState(COPY_MODIFIER_KEY)
+    const track = (e: KeyboardEvent | MouseEvent) => setHeld(isHeld(e))
+    const release = () => setHeld(false)
+    const onKeyDown = (e: KeyboardEvent) => {
+      track(e)
+      if (e.key !== 'Enter' || !isHeld(e) || runRef.current === undefined) return
+      e.preventDefault()
+      e.stopPropagation()
+      runRef.current()
+    }
+    // The pointer's events carry the key too: it may have gone down before
+    // the menu opened.
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('keyup', track, true)
+    window.addEventListener('mousemove', track, true)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('keyup', track, true)
+      window.removeEventListener('mousemove', track, true)
+      window.removeEventListener('blur', release)
+    }
+  }, [])
+  return held && onNewWithWelcome !== undefined
+    ? <MenuItem label={t`New with Welcome Screen`} command="new-welcome" onClick={onNewWithWelcome} />
+    : <MenuItem label={t`New`} command="new" shortcut={shortcut} onClick={onNew} />
+}
+
 export function MenuBar({
   name,
   saveState,
   nativeMenuBar = false,
   hideTitle = false,
   onNew,
+  onNewWithWelcome,
   onOpen,
   onSave,
   onSaveAs,
@@ -1358,7 +1407,11 @@ export function MenuBar({
         <MenuTrigger id="file" label={t`File`} openMenu={openMenu} onToggle={toggle} onActivate={activate} />
         {openMenu === 'file' && (
           <DropdownPanel>
-            <MenuItem label={t`New`} command="new" shortcut={sc('new')} onClick={withClose(onNew)} />
+            <NewMenuItem
+              shortcut={sc('new')}
+              onNew={withClose(onNew)}
+              onNewWithWelcome={onNewWithWelcome === undefined ? undefined : withClose(onNewWithWelcome)}
+            />
             <MenuItem label={t`Open…`} command="open" shortcut={sc('open')} onClick={withClose(onOpen)} />
             {recentFiles !== undefined && (
               <SubMenu label={t`Open Recent`}>

@@ -1354,6 +1354,7 @@ async fn create_document_window(
     window: Option<&tauri::WebviewWindow>,
     recover_slot: Option<String>,
     focus: bool,
+    welcome: bool,
 ) -> Result<String, String> {
     if recover_slot
         .as_deref()
@@ -1374,8 +1375,14 @@ async fn create_document_window(
     }
     // Standard macOS document-window cascade offset.
     const CASCADE: f64 = 28.0;
+    // The page reads `welcome` at mount and shows the welcome screen.
+    let page = if welcome {
+        "index.html?welcome"
+    } else {
+        "index.html"
+    };
     let builder =
-        tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("index.html".into()))
+        tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App(page.into()))
             .title("Hefty")
             .focused(focus);
     let builder = match window {
@@ -1407,14 +1414,23 @@ async fn create_document_window(
 
 /// Open a new document window cascaded from the calling window — File → New
 /// when the current model isn't blank, and startup crash recovery when more
-/// than one snapshot exists. See [`create_document_window`].
+/// than one snapshot exists. With `welcome` it opens on the welcome screen
+/// (File → New with Welcome Screen). See [`create_document_window`].
 #[tauri::command]
 async fn new_window(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     recover_slot: Option<String>,
+    welcome: Option<bool>,
 ) -> Result<(), String> {
-    create_document_window(&app, Some(&window), recover_slot, true).await?;
+    create_document_window(
+        &app,
+        Some(&window),
+        recover_slot,
+        true,
+        welcome.unwrap_or(false),
+    )
+    .await?;
     Ok(())
 }
 
@@ -1454,7 +1470,7 @@ async fn open_path_in_new_window(
             return focus_window_by_label(&app, &label);
         }
     }
-    let label = create_document_window(&app, Some(window), None, true).await?;
+    let label = create_document_window(&app, Some(window), None, true, false).await?;
     // Propagate a lock failure (matches the sibling recover_slot insert in
     // create_document_window) rather than swallowing it: on a poisoned
     // mutex, silently returning Ok would leave the freshly opened window
@@ -1607,6 +1623,7 @@ fn menu_action_for(id: &str) -> Option<&'static str> {
     Some(match id {
         "app-settings" => "open-settings",
         "file-new" => "new",
+        "file-new-welcome" => "new-welcome",
         "file-open" => "open",
         "file-import" => "import",
         "file-import-image" => "import-image",
@@ -1791,6 +1808,7 @@ fn set_menu_accelerators(
             if let Some(main_menu) = objc2_app_kit::NSApplication::sharedApplication(mtm).mainMenu()
             {
                 clear_native_accelerators(&items, &main_menu, &accelerators);
+                mark_new_alternate(&items, &main_menu);
             }
         }
     }
@@ -1840,6 +1858,75 @@ fn clear_native_accelerators(
             ns_item.setKeyEquivalentModifierMask(NSEventModifierFlags::empty());
         }
     }
+}
+
+/// Makes New with Welcome Screen the alternate of New: AppKit shows it in
+/// New's place while Option is held. An alternate has to carry New's own key
+/// with other modifiers, so its key is taken from New's here, each time the
+/// keymap has been applied. `ns_menu` mirrors `items` index for index.
+#[cfg(target_os = "macos")]
+fn mark_new_alternate(items: &[MenuItemKind<tauri::Wry>], ns_menu: &objc2_app_kit::NSMenu) {
+    use objc2_app_kit::NSEventModifierFlags as Mask;
+    for (index, item) in items.iter().enumerate() {
+        let MenuItemKind::Submenu(sub) = item else {
+            continue;
+        };
+        let (Some(ns_item), Ok(children)) = (ns_menu.itemAtIndex(index as isize), sub.items())
+        else {
+            continue;
+        };
+        let Some(position) = children
+            .iter()
+            .position(|child| child.id().as_ref() == "file-new-welcome")
+        else {
+            continue;
+        };
+        let Some(ns_sub) = ns_item.submenu() else {
+            return;
+        };
+        let (Some(new), Some(alternate)) = (
+            ns_sub.itemAtIndex(position as isize - 1),
+            ns_sub.itemAtIndex(position as isize),
+        ) else {
+            return;
+        };
+        let key = new.keyEquivalent();
+        let base = new.keyEquivalentModifierMask();
+        // Cleared first, so its own key does not count as taken.
+        alternate.setKeyEquivalent(objc2_foundation::ns_string!(""));
+        // Option, unless the keymap gave that chord to another item.
+        let mask = [
+            base | Mask::Option,
+            base | Mask::Option | Mask::Shift,
+            base | Mask::Option | Mask::Control,
+        ]
+        .into_iter()
+        .find(|mask| !native_key_taken(ns_menu, &key.to_string(), *mask))
+        .unwrap_or(base | Mask::Option);
+        alternate.setKeyEquivalent(&key);
+        alternate.setKeyEquivalentModifierMask(mask);
+        alternate.setAlternate(true);
+        return;
+    }
+}
+
+/// Whether an item anywhere in `menu` answers to `key` with `mask`.
+#[cfg(target_os = "macos")]
+fn native_key_taken(
+    menu: &objc2_app_kit::NSMenu,
+    key: &str,
+    mask: objc2_app_kit::NSEventModifierFlags,
+) -> bool {
+    !key.is_empty()
+        && (0..menu.numberOfItems()).any(|index| {
+            menu.itemAtIndex(index).is_some_and(|item| {
+                (item.keyEquivalent().to_string() == key
+                    && item.keyEquivalentModifierMask() == mask)
+                    || item
+                        .submenu()
+                        .is_some_and(|sub| native_key_taken(&sub, key, mask))
+            })
+        })
 }
 
 fn apply_menu_accelerators(
@@ -4700,6 +4787,15 @@ fn main() {
                 Some("CmdOrCtrl+N"),
                 Some("CmdOrCtrl+N"),
             )?;
+            // New's alternate on macOS (`mark_new_alternate`), right after it.
+            let file_new_welcome = gated_item(
+                handle,
+                &mut gated,
+                "file-new-welcome",
+                lbl!("file-new-welcome"),
+                Some("CmdOrCtrl+Alt+N"),
+                None,
+            )?;
             let file_open = gated_item(
                 handle,
                 &mut gated,
@@ -4839,6 +4935,7 @@ fn main() {
             // as the platform guidelines put it.
             let file_menu = SubmenuBuilder::with_id(handle, "submenu:file", lbl!("submenu:file"))
                 .item(&file_new)
+                .item(&file_new_welcome)
                 .item(&file_open)
                 .item(&open_recent_submenu)
                 .separator()
@@ -6931,6 +7028,7 @@ fn main() {
                         // Window management and new-window creation behave
                         // sensibly from anywhere.
                         "file-new"
+                        | "file-new-welcome"
                         | "file-open"
                         | "app-settings"
                         | "win-library"
