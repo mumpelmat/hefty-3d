@@ -57,6 +57,8 @@ import { DragLook } from './dragLook'
 import { DrawPlaneCueLayer, planeCueFor, type PlaneCueSpec } from './DrawPlaneCueLayer'
 import { FaceCueLayer, type FaceCueShown, type FaceCueSource } from './FaceCueLayer'
 import { mapThroughPose } from './faceCueGeometry'
+import { SelectionFillLayer, type SelectionFillSource } from './SelectionFillLayer'
+import { draftFillTriangles } from './draftFill'
 import { pipArrowKey, type DrawPlaneState, type PlanePip } from '../tools/drawPlane'
 import { isFovEntryKey, refusalFor } from '../tools/typedEntry'
 import { carriedGuides, soleGuideTarget } from '../tools/guideTarget'
@@ -64,7 +66,7 @@ import type { SectionHooks } from '../tools/sectionCarry'
 import { viewTurnEye, viewTurnRotation } from './viewTurn'
 import { PLANE_PIPS, cursorPlaneOf, pipClickAction, pipEnabledFor, pipWillReleaseFor, type PipContext } from './drawPlanePips'
 import { SnapService, SNAP_RADIUS_PX } from './snapService'
-import { SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
+import { EDGE_COLOR_SELECTED, SceneRenderer, type AnnotationDrawing, type RefreshTouched, type RenderMode } from './SceneRenderer'
 import { AmbientOcclusion } from './ambientOcclusion'
 import { SunShadows } from './sunShadows'
 import type { SunLight } from '../shadows/shadowSettings'
@@ -2939,6 +2941,7 @@ export default function Viewport({
   // (Blocker 3, the sketch-planes design §6 bullet 1).
   const drawPlaneCueLayerRef = useRef<DrawPlaneCueLayer | null>(null)
   const faceCueLayerRef = useRef<FaceCueLayer | null>(null)
+  const selectionFillRef = useRef<SelectionFillLayer | null>(null)
   // The held-pointer replay after a mutation (`queueMutationReplay`, filled in
   // the setup effect). The activeContext effect calls it so a parked pointer's
   // face cue follows an editing-context change without a mouse move.
@@ -3393,6 +3396,17 @@ export default function Viewport({
     const faceCueLayer = new FaceCueLayer()
     threeScene.add(faceCueLayer.group)
     faceCueLayerRef.current = faceCueLayer
+    // The light tint over the faces of what is selected.
+    const selectionFill = new SelectionFillLayer()
+    threeScene.add(selectionFill.group)
+    selectionFillRef.current = selectionFill
+    const selectionFillSource: SelectionFillSource = {
+      objectFaces: (id) => sceneRenderer.shownObjectFaces(id),
+      placementFaces: (id, member) => sceneRenderer.shownInstanceFaces(id, member),
+      clipPlanes: () => sceneRenderer.clipPlanes(),
+      color: (kind, id) => sceneRenderer.selectedColor(kind, id),
+      plainColor: EDGE_COLOR_SELECTED,
+    }
     const outlineThroughPose = (loop: ArrayLike<number>, instance: bigint | null, member: bigint | null = null): Float32Array | null => {
       if (instance === null) return new Float32Array(loop)
       // A leaf member is drawn at its placement's pose (outer instance pose
@@ -8033,7 +8047,7 @@ export default function Viewport({
           reflections,
           sunShadows,
           gridAxes: [infiniteGrid.mesh, originAxes],
-          hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
+          hideAlways: [partAxesRoot, cueLayer.group, drawPlaneCueLayer.group, faceCueLayer.group, selectionFill.group, previewGroup, siblingPreviewGroup, sceneRenderer.sectionGroup],
           aimFacing: (cam) => {
             facingHeld = cam !== null
             facingKey = ''
@@ -8201,16 +8215,19 @@ export default function Viewport({
       siblingPreview.sync()
       // The transform tools' hover highlight is pre-click feedback, not the
       // model: a Scene thumbnail or an API capture leaves it out.
-      // The face cue (OW-14) is the same kind of feedback.
+      // The face cue (OW-14) and the selection tint are the same kind of
+      // feedback.
       const hoverWasVisible = sceneRenderer.hoverGroup.visible
       const faceCueWasVisible = faceCueLayer.group.visible
       sceneRenderer.hoverGroup.visible = false
       faceCueLayer.group.visible = false
+      selectionFill.group.visible = false
       try {
         drawScene(rig.effectiveDistance(controls.getDistance()))
       } finally {
         sceneRenderer.hoverGroup.visible = hoverWasVisible
         faceCueLayer.group.visible = faceCueWasVisible
+        selectionFill.group.visible = true
       }
       const gl = renderer.getContext()
       const width = gl.drawingBufferWidth
@@ -11903,6 +11920,7 @@ export default function Viewport({
         siblingPreview.sync()
         const statsActive = isRenderStatsActive()
         const renderStart = statsActive ? performance.now() : 0
+        selectionFill.sync(selectionFillSource)
         drawScene(effDist)
         if (statsActive) {
           recordRender(renderer.info, performance.now() - renderStart)
@@ -14745,6 +14763,9 @@ export default function Viewport({
       sceneRendererRef.current = null
       drawPlaneCueLayerRef.current = null
       faceCueLayerRef.current = null
+      selectionFill.dispose()
+      threeScene.remove(selectionFill.group)
+      selectionFillRef.current = null
       updateFaceCueRef.current = null
       queueMutationReplayRef.current = null
       if (customPipExpiryTimer !== null) clearTimeout(customPipExpiryTimer)
@@ -14925,6 +14946,22 @@ export default function Viewport({
     )
     sceneRendererRef.current?.setSelectedSketches(sets.sketches)
     sceneRendererRef.current?.setSelectedDraft(sets.draftSegments)
+    // Opening an object leaves it selected. Tinting it there would hide what
+    // is selected inside it, so its edges alone say it is open.
+    const scene = wasmSceneRef.current
+    const open = activeContext[activeContext.length - 1]
+    const filled = open === undefined ? selectedIds : selectedIds.filter((n) => !nodeEq(n, open))
+    const fillSets = filled === selectedIds ? sets : highlightSetsFor(filled, highlightDeps(scene))
+    selectionFillRef.current?.set({
+      objects: activeInstance === null ? fillSets.objects : [],
+      instances: fillSets.instances,
+      members: activeInstance === null ? null : { instance: activeInstance, ids: fillSets.objects },
+      triangles: [
+        ...filled.flatMap((n) => draftFillTriangles(scene, n)),
+        ...fillSets.sketches.flatMap((sketch) => [...scene.sketch_regions(sketch)].flatMap((region) =>
+          sceneRendererRef.current?.regionTrianglePositions(sketch, region, activeInstance) ?? [])),
+      ],
+    })
     sceneRendererRef.current?.setSelectedSketchInstance(
       activeInstance,
     )

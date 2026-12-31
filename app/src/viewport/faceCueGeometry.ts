@@ -101,6 +101,54 @@ export function triangulatePlanarLoop(boundary: ArrayLike<number>): number[] | n
   return positions.length === 0 ? null : positions
 }
 
+/**
+ * Triangulate the planar polygon `outer` with `holes` cut out into flat
+ * triangle positions at the polygon's own 3D vertices: `triangulatePlanarLoop`
+ * for rings given as points, with holes. `null` for a degenerate polygon.
+ */
+export function triangulatePlanarRegion(
+  outer: readonly (readonly [number, number, number])[],
+  holes: readonly (readonly (readonly [number, number, number])[])[],
+): number[] | null {
+  const n = outer.length
+  if (n < 3) return null
+  const verts3 = outer.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
+  const normal = new THREE.Vector3()
+  for (let i = 0; i < n; i++) {
+    const cur = verts3[i]
+    const nxt = verts3[(i + 1) % n]
+    normal.x += (cur.y - nxt.y) * (cur.z + nxt.z)
+    normal.y += (cur.z - nxt.z) * (cur.x + nxt.x)
+    normal.z += (cur.x - nxt.x) * (cur.y + nxt.y)
+  }
+  if (normal.lengthSq() < 1e-12) return null
+  normal.normalize()
+  const u = new THREE.Vector3()
+  if (Math.abs(normal.z) < 0.9) u.set(0, 0, 1).cross(normal).normalize()
+  else u.set(1, 0, 0).cross(normal).normalize()
+  const v = new THREE.Vector3().crossVectors(normal, u).normalize()
+  const to2 = (p: THREE.Vector3) => new THREE.Vector2(p.dot(u), p.dot(v))
+  const pts2 = verts3.map(to2)
+  const holes3 = holes.filter((h) => h.length >= 3).map((h) => h.map((p) => new THREE.Vector3(p[0], p[1], p[2])))
+  const holes2 = holes3.map((h) => h.map(to2))
+  let tris: number[][]
+  try {
+    tris = THREE.ShapeUtils.triangulateShape(pts2, holes2)
+  } catch {
+    return null
+  }
+  const all3 = verts3.concat(...holes3)
+  const positions: number[] = []
+  for (const tri of tris) {
+    for (const idx of tri) {
+      const p = all3[idx]
+      if (p === undefined) return null
+      positions.push(p.x, p.y, p.z)
+    }
+  }
+  return positions.length === 0 ? null : positions
+}
+
 /** Closed-loop segment pairs through flat `x,y,z` `loop` (the outline's
  *  `LineSegments2` input). */
 export function loopSegments(loop: ArrayLike<number>): Float32Array {

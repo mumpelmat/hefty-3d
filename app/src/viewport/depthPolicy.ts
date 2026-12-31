@@ -235,6 +235,9 @@ export const DEPTH_BIAS = {
    * a copy lying on the face, wound the other way, drawn in front of the
    * face's own back side, which an open shell shows. */
   BACK_PAINT: 1,
+  /** The selection tint — a second, translucent copy of a face: in front of
+   * the face it lies on, behind the edges and lines drawn over it. */
+  SELECTION_FILL: 1,
   /** Face fills — behind their own edge overlay (the shipped shimmer fix)
    * and behind the origin axes. */
   FACE: 2,

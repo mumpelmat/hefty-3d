@@ -44,7 +44,7 @@ import {
 } from '../tools/planeUnitsCore'
 import { readPreviewTint } from '../tools/previewTint'
 import { DEPTH_BIAS } from './depthPolicy'
-import { mapThroughPose, trianglesInVertexRange, triangulatePlanarLoop } from './faceCueGeometry'
+import { mapThroughPose, trianglesInVertexRange, triangulatePlanarLoop, triangulatePlanarRegion } from './faceCueGeometry'
 import { drawKindFor, type DrawKind } from './drawKind'
 import type { HealthOverlay } from '../health/healthReport'
 import type { IsolationFade } from './isolation'
@@ -1001,7 +1001,7 @@ export class SceneRenderer implements ReflectedScene {
     this.frozenResolver = fn
   }
   /** The selected-edge color of one node: the locked red, or the usual orange. */
-  private _selectedColor(kind: 'object' | 'instance', id: bigint): number {
+  selectedColor(kind: 'object' | 'instance', id: bigint): number {
     if (this.frozenResolver !== null && this.frozenResolver(kind, id)) {
       return readPreviewTint('--selection-locked', EDGE_COLOR_SELECTED_LOCKED)
     }
@@ -3157,46 +3157,10 @@ export class SceneRenderer implements ReflectedScene {
   }
 
   /** A translucent sketch-region fill over the planar polygon `outer` with
-   *  `holes` cut out — `_buildRegionFillMesh`'s triangulation (Newell
-   *  normal, project, ear-clip) lifted out so imprints share it. */
+   *  `holes` cut out (`triangulatePlanarRegion`). */
   private _buildPlanarFillMesh(outer: readonly V3[], holes: readonly V3[][], kind: DrawKind): THREE.Mesh | null {
-    const n = outer.length
-    if (n < 3) return null
-    const verts3 = outer.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
-    const normal = new THREE.Vector3()
-    for (let i = 0; i < n; i++) {
-      const cur = verts3[i]
-      const nxt = verts3[(i + 1) % n]
-      normal.x += (cur.y - nxt.y) * (cur.z + nxt.z)
-      normal.y += (cur.z - nxt.z) * (cur.x + nxt.x)
-      normal.z += (cur.x - nxt.x) * (cur.y + nxt.y)
-    }
-    if (normal.lengthSq() < 1e-12) return null
-    normal.normalize()
-    const u = new THREE.Vector3()
-    if (Math.abs(normal.z) < 0.9) u.set(0, 0, 1).cross(normal).normalize()
-    else u.set(1, 0, 0).cross(normal).normalize()
-    const v = new THREE.Vector3().crossVectors(normal, u).normalize()
-    const to2 = (p: THREE.Vector3) => new THREE.Vector2(p.dot(u), p.dot(v))
-    const pts2 = verts3.map(to2)
-    const holes3 = holes.filter((h) => h.length >= 3).map((h) => h.map((p) => new THREE.Vector3(p[0], p[1], p[2])))
-    const holes2 = holes3.map((h) => h.map(to2))
-    let tris: number[][]
-    try {
-      tris = THREE.ShapeUtils.triangulateShape(pts2, holes2)
-    } catch {
-      return null
-    }
-    const all3 = verts3.concat(...holes3)
-    const positions: number[] = []
-    for (const tri of tris) {
-      for (const idx of tri) {
-        const p = all3[idx]
-        if (p === undefined) return null
-        positions.push(p.x, p.y, p.z)
-      }
-    }
-    if (positions.length === 0) return null
+    const positions = triangulatePlanarRegion(outer, holes)
+    if (positions === null) return null
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3))
     const mat = new THREE.MeshBasicMaterial({
@@ -7166,7 +7130,7 @@ export class SceneRenderer implements ReflectedScene {
 
     // Face fill is owned by material color — only edge color changes for selection.
     this.worldBatches.touch(objectId)
-    const edgeColor = selected ? this._selectedColor('object', objectId) : this._edgeColor()
+    const edgeColor = selected ? this.selectedColor('object', objectId) : this._edgeColor()
     const edgeMat = g.edgesLines.material as THREE.LineBasicMaterial
     edgeMat.color.setHex(edgeColor)
     if (g.tangentLines !== null) (g.tangentLines.material as THREE.LineBasicMaterial).color.setHex(edgeColor)
@@ -7178,7 +7142,7 @@ export class SceneRenderer implements ReflectedScene {
     // Face fill is owned by material color — only edge color changes for
     // selection (and for the Paint tool's hovered placement).
     const edgeColor = selected
-      ? this._selectedColor('instance', instanceId)
+      ? this.selectedColor('instance', instanceId)
       : instanceId === this.hoveredInstance
         ? EDGE_COLOR_HOVER
         : this._edgeColor()
@@ -7199,7 +7163,7 @@ export class SceneRenderer implements ReflectedScene {
     const wholeInstanceSelected = this.selectedInstanceIds.includes(instanceId)
     // A whole selected placement of a locked shape draws red; members being
     // edited are never frozen, so they keep the usual selection color.
-    const wholeColor = wholeInstanceSelected ? this._selectedColor('instance', instanceId) : EDGE_COLOR_SELECTED
+    const wholeColor = wholeInstanceSelected ? this.selectedColor('instance', instanceId) : EDGE_COLOR_SELECTED
     for (let i = 0; i < g.edgesLines.length; i++) {
       const highlighted = wholeInstanceSelected || selected.has(g.memberIds[i])
       const color = wholeInstanceSelected ? wholeColor : EDGE_COLOR_SELECTED
@@ -7289,6 +7253,28 @@ export class SceneRenderer implements ReflectedScene {
       })
     }
     return parts
+  }
+
+  /** The face mesh of a world object as drawn right now, for the selection
+   *  tint; null while it is hidden, not rendered, or being moved (its ghost
+   *  is what the eye is to follow then). */
+  shownObjectFaces(objectId: bigint): THREE.Mesh | null {
+    const g = this.objectGroups.get(objectId)
+    return g === undefined || !g.group.visible || this.lifted?.objects.has(objectId) === true ? null : g.facesMesh
+  }
+
+  /** `instanceFaceParts` of a placement for the selection tint; null while
+   *  it is hidden or being moved. */
+  shownInstanceFaces(instanceId: bigint, onlyMember?: bigint): ReturnType<SceneRenderer['instanceFaceParts']> {
+    if (this.hiddenInstanceIds.has(instanceId)) return null
+    const moving = this.lifted?.instances.get(instanceId)
+    if (moving === null || (onlyMember !== undefined && moving?.has(onlyMember) === true)) return null
+    return this.instanceFaceParts(instanceId, onlyMember)
+  }
+
+  /** The section cuts in force, for an overlay drawn over the solids. */
+  clipPlanes(): THREE.Plane[] {
+    return this._allClipPlanes()
   }
 
   /** The rendered group for one object id — map-backed, unlike a name walk
