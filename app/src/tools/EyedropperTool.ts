@@ -9,13 +9,14 @@
  */
 import { t } from '@lingui/core/macro'
 import type { Scene as WasmScene } from '../wasm/loader'
-import type { Snap, Tool } from './types'
+import type { HoverWord, Snap, Tool } from './types'
 import type { Ray } from '../viewport/math'
 import { MATERIAL_SENTINEL, inheritedMaterialAt } from './PaintTool'
 
 export class EyedropperTool implements Tool {
   readonly name = 'Eyedropper'
   private hovered: string | null = null
+  private overFace = false
 
   constructor(
     private readonly wasmScene: WasmScene,
@@ -30,12 +31,18 @@ export class EyedropperTool implements Tool {
     return this.hovered
   }
 
+  hoverTarget(): HoverWord | null {
+    return this.overFace ? 'face' : null
+  }
+
   onPointerLeave(): void {
     this.hovered = null
+    this.overFace = false
   }
 
   onPointerMove(_snap: Snap | null, ray: Ray): void {
     const id = this.materialAt(ray)
+    this.overFace = id !== null
     if (id === null) this.hovered = null
     else if (id === MATERIAL_SENTINEL) this.hovered = t`No material`
     else {
@@ -54,6 +61,7 @@ export class EyedropperTool implements Tool {
 
   cancel(): void {
     this.hovered = null
+    this.overFace = false
   }
 
   /** The material shown where the ray lands; null when it hits no face. */

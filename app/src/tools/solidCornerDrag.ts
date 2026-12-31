@@ -16,7 +16,7 @@
  */
 
 import * as THREE from 'three'
-import type { Snap } from './types'
+import type { HoverWord, Snap } from './types'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { parseKernelErrorCode } from '../kernelErrors'
 import { buildMeshPreview } from './meshPreview'
@@ -42,6 +42,11 @@ export type SolidMoveScene = Pick<
   WasmScene,
   'is_solid_corner' | 'edge_endpoints' | 'move_solid_vertices_preview' | 'move_solid_vertices'
 > & Partial<Pick<WasmScene, 'solid_face_corners'>>
+
+/** What the cursor chip calls a part `grabSolid` picks up. */
+export function solidGrabWord(kind: SolidGrab['kind']): HoverWord {
+  return kind === 'edge' ? 'line' : kind
+}
 
 /**
  * The solid corner, edge or face a click with `snap` takes, or null. A

@@ -57,6 +57,8 @@ import { DragLook } from './dragLook'
 import { DrawPlaneCueLayer, planeCueFor, type PlaneCueSpec } from './DrawPlaneCueLayer'
 import { FaceCueLayer, type FaceCueShown, type FaceCueSource } from './FaceCueLayer'
 import { mapThroughPose } from './faceCueGeometry'
+import { hoverWordOf } from './hoverWord'
+import { HoverWordPacer } from './hoverWordPacer'
 import { SelectionFillLayer, type SelectionFillSource } from './SelectionFillLayer'
 import { draftFillTriangles } from './draftFill'
 import { pipArrowKey, type DrawPlaneState, type PlanePip } from '../tools/drawPlane'
@@ -175,12 +177,12 @@ import { shouldSkipToolSwitch } from './toolSwitchGuard'
 import type { ClayView } from './clayView'
 import { effectiveHidden, isPickHidden, isolationBaseline, resolveIsolation, sameTargets, sameView, type IsolationBaseline, type IsolationOptions, type IsolationScene, type IsolationTarget, type IsolationView } from './isolation'
 import { worldBoundsForSelection } from '../panels/objectBounds'
-import type { Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
+import type { HoverWord, Snap, SnapConstraint, StrokeSample, StrokeSolid, Tool, EditContext, OnMeasurement } from '../tools/types'
 import { REFERENCE_EDGE_SNAP_PX, ReferenceEdgeTracker, gestureCanUse, parallelSnap, type ReferenceEdge } from '../tools/referenceEdge'
 import { toolHasArmedGesture } from '../tools/types'
 import { facePlaneBasis, isUnevenPose, rayPlaneIntersect, subV3, addV3, perpComponentV3, type V3 } from './geoHelpers'
 import { readAnnotation, commitAnnotationText, initialEditorText, type AnnotationSnapshot } from './annotationEdit'
-import { collectLeafIds, isDraftKind, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
+import { collectLeafIds, isDraftKind, isNodeItem, nodeEq, nodeKey, nodeRefFromJs, placementLabel, resolveLabel, selKey, structuralSelection, treeIndexOf, type NodeRef, type SelItem, type SelectMode } from '../panels/treeModel'
 import { selectModeFor, isModifiedSelectPress } from './selectModifiers'
 import { keyForLockedGesture } from './shiftEntryKey'
 import { deleteStepLabel } from './deleteLabel'
@@ -394,8 +396,12 @@ export interface InferenceInfo {
    *  what is hovered (`Tool.hoverHint`) — Push/Pull over a component face
    *  outside its edit session. Shown as the chip's own line. */
   hint?: string
-  /** The chip holds only `hint`: no snap is under the cursor, so no snap
-   *  kind is named. */
+  /** What a click right now takes (`Tool.hoverTarget`), named in place of
+   *  the snap: null when the click takes nothing, absent when the click
+   *  places a point, where the snap is what counts. */
+  target?: HoverWord | null
+  /** The chip holds only `target` and `hint`: no snap is under the cursor,
+   *  so no snap kind is named. */
   bare?: boolean
   /** A draw tool's drawing plane (`Tool.drawPlaneState`, view-die design
    *  §4): the snap dot's ring and the chip's plane word. Absent for a tool
@@ -4528,26 +4534,58 @@ export default function Viewport({
     /** Two NDC this close are the same pixel, measured two ways. */
     const SAME_NDC = 1e-6
 
-    /** `selectClickItem`, always picked afresh. */
-    function selectClickItemNow(ndcX: number, ndcY: number, ray: Ray, withEdge: boolean): { item: SelItem; viaEdge: boolean } | null {
+    /** What a Select click there takes once it resolved to `snap`, in the
+     *  order of `selectClickItem`. */
+    function selectItemAtSnap(ndcX: number, ndcY: number, ray: Ray, snapAt: () => Snap | null): { item: SelItem; snap: Snap | null } | null {
       if (!readOnlyRef.current) {
         const annotation = pickAnnotation(ndcX, ndcY)
-        if (annotation !== null) return { item: { kind: 'annotation', id: annotation }, viaEdge: false }
+        if (annotation !== null) return { item: { kind: 'annotation', id: annotation }, snap: null }
       }
+      const snap = snapAt()
+      const guide = selectClickGuide(ndcX, ndcY, ray, snap)
+      if (guide !== null) return { item: { kind: 'guide', id: guide }, snap }
+      const section = pickSectionPlane(ray, snap)
+      if (section !== null) return { item: { kind: 'section', id: section }, snap }
+      const ref = resolveSelectableRef(snap, ray, selectionDeps())
+      return ref === null ? null : { item: ref, snap }
+    }
+
+    /** `selectClickItem`, always picked afresh. */
+    function selectClickItemNow(ndcX: number, ndcY: number, ray: Ray, withEdge: boolean): { item: SelItem; viaEdge: boolean } | null {
       // Each pick is a question of its own, with no hysteresis: a point held
       // by an earlier query (the last stroke sample, or the per-move snap)
       // must not answer for a pixel up to the release radius away from it.
       // The Eraser shows no inference, so the hold costs it nothing.
-      snapService.clearHold()
-      const snap = selectClickSnap(ray)
-      const guide = selectClickGuide(ndcX, ndcY, ray, snap)
-      if (guide !== null) return { item: { kind: 'guide', id: guide }, viaEdge: false }
-      const section = pickSectionPlane(ray, snap)
-      if (section !== null) return { item: { kind: 'section', id: section }, viaEdge: false }
-      const ref = resolveSelectableRef(snap, ray, selectionDeps())
-      if (ref === null) return null
-      const solid = ref.kind === 'object' || ref.kind === 'group' || ref.kind === 'instance'
-      return { item: ref, viaEdge: withEdge && solid && onSolidEdge(snap, ray) }
+      const hit = selectItemAtSnap(ndcX, ndcY, ray, () => {
+        snapService.clearHold()
+        return selectClickSnap(ray)
+      })
+      if (hit === null) return null
+      const { item, snap } = hit
+      const solid = item.kind === 'object' || item.kind === 'group' || item.kind === 'instance'
+      return { item, viaEdge: withEdge && solid && onSolidEdge(snap, ray) }
+    }
+
+    /** The chip's word for what a click with `tool` takes right now: null for
+     *  nothing, undefined while the click places a point or a gesture runs,
+     *  where the snap's own name counts. `snap` is the one the move resolved,
+     *  with the same query and hold a Select click resolves. */
+    function hoverWordFor(tool: Tool, snap: Snap | null, ray: Ray | undefined): HoverWord | null | undefined {
+      if (toolHasArmedGesture(tool) || cameraModeRef.current || dragMove !== null || marqueeDrag !== null || deferredTapDrag !== null) return undefined
+      const word = (item: SelItem | null): HoverWord | null => (item === null ? null : hoverWordOf(wasmScene, item))
+      if (toolController.activeToolName === 'Select') {
+        const at = ray ?? heldPointerRay()
+        const ndc = lastPointerNdcRef.current
+        if (at === undefined || ndc === null) return undefined
+        return hoverWordPacer.ask(() => word(selectItemAtSnap(ndc.ndcX, ndc.ndcY, at, () => snap)?.item ?? null))
+      }
+      const own = tool.hoverTarget?.()
+      if (own === 'pick') {
+        const at = ray ?? heldPointerRay()
+        return at === undefined ? undefined : word(pickTransformableUnderCursor(at))
+      }
+      if (own !== undefined) return own === null || typeof own === 'string' ? own : word(own)
+      return (tool.clickAcquire?.() ?? null) === null ? undefined : word(acquireHoverItem)
     }
 
     /** How far beside a point snap `onSolidEdge` also aims, in CSS pixels. */
@@ -4985,6 +5023,8 @@ export default function Viewport({
     /** The "Locked" line for the node a click would pick up (Move, Rotate,
      *  Scale), shown beside the cursor like a tool's own `hoverHint` (OW-1). */
     let acquireHoverLock: string | null = null
+    /** What the click would take (`ClickAcquire`), for the chip's word. */
+    let acquireHoverItem: SelItem | null = null
 
     /**
      * Highlight what a click would pick up right now (types.ts
@@ -5005,6 +5045,7 @@ export default function Viewport({
       let guide: bigint | null = null
       let annotation: bigint | null = null
       let node: NodeRef | null = null
+      let section: SelItem | null = null
       // The held-pointer ray is built only once nothing rules the pick out:
       // it asks the document what is under the pointer (`elementFromPoint`),
       // which forces a style and layout pass, and a camera gesture reaches
@@ -5020,7 +5061,8 @@ export default function Viewport({
             if (hit !== null) {
               if (hit.item.kind === 'annotation') annotation = hit.item.id
               else if (hit.item.kind === 'guide') guide = hit.item.id
-              else if (hit.item.kind !== 'section') node = hit.item
+              else if (isNodeItem(hit.item)) node = hit.item
+              else section = hit.item
             }
           } else {
             if (spec.guides) guide = pickGuideTarget(at)
@@ -5036,6 +5078,9 @@ export default function Viewport({
       acquireHoverLock = node !== null && !(copying && copyAllowed(wasmScene, node))
         ? (lockHintFor(wasmScene, node)?.message ?? null)
         : null
+      acquireHoverItem = annotation !== null
+        ? { kind: 'annotation', id: annotation }
+        : guide !== null ? { kind: 'guide', id: guide } : node ?? section
       const activeInstance = activeInstanceOf(activeContextRef.current)
       const key = annotation !== null
         ? `annotation:${annotation}`
@@ -5099,6 +5144,7 @@ export default function Viewport({
     /** Drop the hover highlight — a camera gesture or a held button owns the
      * pointer, so no click is about to land. */
     function clearAcquireHover(): void {
+      acquireHoverItem = null
       if (acquireHoverKey === null) return
       acquireHoverKey = null
       sceneRenderer.setHoverHighlight(null)
@@ -9770,6 +9816,13 @@ export default function Viewport({
         })
         scheduleRender()
       },
+      pointed(object, instance) {
+        const nodes = paintNodesFor(object, instance)
+        if (nodes === null || nodes.length === 1) return nodes?.[0] ?? null
+        // On a selection: the one of its things under the pointer.
+        const ctx = activeContextRef.current
+        return resolvePickToSelectable(wasmScene, object, ctx, instance, sessionScopeFor(ctx))
+      },
       facesOpen() {
         const ctx = activeContextRef.current
         return ctx.length > 0 ? ctx[ctx.length - 1].kind !== 'group' : openOnlySolid() !== null
@@ -12141,7 +12194,14 @@ export default function Viewport({
     /** The snap the chip was last published for: a key that changes a tool's
      *  own chip words (`Tool.hoverHint`) republishes at it. */
     let lastPublishedSnap: Snap | null = null
+    /** Paces the Select chip's word: in a large model it waits for a rest. */
+    const hoverWordPacer = new HoverWordPacer(() => {
+      if (!pointerInsideCanvas || tipHiddenForButton || toolController.activeToolName !== 'Select') return
+      const ray = heldPointerRay()
+      if (ray !== undefined) publishSnapCues(lastPublishedSnap, toolController.activeTool, 0, ray)
+    })
     function hideTipForButton(): void {
+      hoverWordPacer.cancel()
       if (tipHiddenForButton) return
       tipHiddenForButton = true
       onInferenceChangeRef.current?.(null)
@@ -12443,6 +12503,7 @@ export default function Viewport({
     function publishSnapCues(snap: Snap | null, activeTool: Tool, buttons = 0, ray?: Ray): void {
       lastPublishedSnap = snap
       tipHiddenForButton = false
+      hoverWordPacer.cancel()
       onStatusChangeRef.current?.(toolController.activeToolName, snap !== null ? snap.kind : null)
 
       // Inference tooltip chip + snap dot (Refinement B) —
@@ -12478,11 +12539,13 @@ export default function Viewport({
       // fill does not, so the guide keeps the tip.
       const guideSnap = snap?.kind === 'on-guide'
       const placed = placedRaw !== null && guideSnap && placedRaw.via !== 'edge' ? null : placedRaw
+      const target = buttons !== 0 ? undefined : hoverWordFor(activeTool, snap, ray)
       if (snap === null && placed === null) {
-        // A tool's own words beside the cursor (what a preview removes or
-        // converts) show where no snap is: the chip is then only the words.
+        // What the click takes, and a tool's own words beside the cursor (what
+        // a preview removes or converts), show where no snap is: the chip is
+        // then only the words.
         const bareHint = activeTool.hoverHint?.() ?? null
-        if (bareHint === null) {
+        if (bareHint === null && (target ?? null) === null) {
           onInferenceChangeRef.current?.(null)
         } else {
           const box = renderer.domElement.getBoundingClientRect()
@@ -12490,7 +12553,8 @@ export default function Viewport({
             kind: 'on-face',
             screenX: lastPointerClient.x - box.left,
             screenY: lastPointerClient.y - box.top,
-            hint: bareHint,
+            ...(bareHint === null ? {} : { hint: bareHint }),
+            ...(target === undefined ? {} : { target }),
             bare: true,
           })
         }
@@ -12507,6 +12571,7 @@ export default function Viewport({
           direction: snapShown ? snap!.direction : undefined,
           frame: getDrawingAxes(wasmScene),
           projected: activeTool.snapProjected?.() ?? false,
+          ...(target === undefined ? {} : { target }),
           // A draw tool's drawing plane (view-die design §4): the ring
           // around the dot and the plane word on the chip.
           ...((): { plane?: InferencePlane } => {
@@ -12665,6 +12730,7 @@ export default function Viewport({
     }
 
     function onPointerDown(ev: PointerEvent): void {
+      hoverWordPacer.cancel()
       recordPointerInput('pointerdown', ev)
       // Seed the mid-drag switch origin at the press too (a Shift pressed
       // before the first move must re-seed at the press point, not at
@@ -13984,6 +14050,7 @@ export default function Viewport({
       reportToolHint()
       updatePointerCues(leftTool)
       scheduleRender()
+      hoverWordPacer.cancel()
       onInferenceChangeRef.current?.(null)
       refreshAcquireHover()
     }
@@ -14649,6 +14716,7 @@ export default function Viewport({
       // both so no post-unmount frame or callback fires into a torn-down
       // tree (docs/design/scenes.md §5).
       cancelCameraTween()
+      hoverWordPacer.cancel()
       if (cameraMovingTimer !== null) clearTimeout(cameraMovingTimer)
       if (cameraSettledTimer !== null) {
         clearTimeout(cameraSettledTimer)
@@ -14971,6 +15039,7 @@ export default function Viewport({
     refreshAcquireHoverRef.current?.()
     scheduleRenderRef.current()
   }, [selectedIds, activeContext])
+
 
   // Reflect the guide target into the active tool (Move's guide target,
   // like Tool.setSelection).

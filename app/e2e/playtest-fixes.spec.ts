@@ -174,7 +174,8 @@ test('drawn 10 cm circle: Center cue on hover, Line click lands exactly at the a
   }
 
   // Move in close (a 10 cm circle is tiny from the default pose) and hover
-  // the center with the Move tool: the Center cue chip must appear.
+  // the center with the Line tool: the Center cue chip must appear. (An idle
+  // Move names the shape its click takes instead.)
   const close: CameraParams = {
     position: { x: center[0] + 1.1, y: center[1] + 0.85, z: 1.0 },
     target: { x: center[0], y: center[1], z: 0 },
@@ -184,7 +185,7 @@ test('drawn 10 cm circle: Center cue on hover, Line click lands exactly at the a
     far: 1000,
   }
   const cctx = await pinCamera(page, close)
-  await page.keyboard.press('m')
+  await page.keyboard.press('l')
   const cpx = px(cctx, center[0], center[1], 0)
   await hoverUntilCue(page, cpx, 'Center')
 
@@ -511,7 +512,7 @@ test('Move+Alt copies a drawn circle UP the Z axis: a second sketch on the lifte
     far: 1000,
   }
   const cctx = await pinCamera(page, close)
-  await page.keyboard.press('m')
+  await page.keyboard.press('l')
   const cpx = px(cctx, cCenter[0], cCenter[1], cCenter[2])
   await hoverUntilCue(page, cpx, 'Center')
 })

@@ -42,7 +42,7 @@
  */
 
 import * as THREE from 'three'
-import type { ClickAcquire, Tool, Snap, StrokeSample, StrokeSolid, EditContext } from './types'
+import type { ClickAcquire, HoverWord, Tool, Snap, StrokeSample, StrokeSolid, EditContext } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { isNodeItem, selKey, type NodeRef, type SelItem } from '../panels/treeModel'
@@ -235,6 +235,14 @@ export class EraserTool implements Tool {
     if (!this.erasing) return null
     // A click takes whatever a Select click takes, so all of it lights up.
     return { guides: false, nodes: false, select: true }
+  }
+
+  /** While creasing, the edge or drawn line under the cursor. An erase is
+   *  named by `clickAcquire`. */
+  hoverTarget(): HoverWord | NodeRef | null | undefined {
+    if (this.pressed || this.erasing) return undefined
+    if (this.target === null) return null
+    return this.target.kind === 'drawn' ? this.target.ref : 'line'
   }
 
   // ----------------------------------------------------------------- status

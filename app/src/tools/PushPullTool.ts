@@ -14,7 +14,7 @@
 
 import { t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { Tool, Snap, EditContext, SnapConstraint, HoverFace, OnMeasurement, BlockedEntry } from './types'
+import type { Tool, Snap, EditContext, SnapConstraint, HoverFace, HoverWord, OnMeasurement, BlockedEntry } from './types'
 import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -1008,6 +1008,12 @@ export class PushPullTool implements Tool {
         ? PREVIEW_EXTRUDE_NEW_TOKEN
         : PREVIEW_PUSHPULL_TOKEN,
     }
+  }
+
+  /** A face, also one the click refuses: the hint under the word says why. */
+  hoverTarget(): HoverWord | null | undefined {
+    if (this.stage.kind !== 'idle') return undefined
+    return this._hoverTarget === null ? null : 'face'
   }
 
   /**

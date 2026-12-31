@@ -47,6 +47,23 @@ describe('InferenceTooltip', () => {
     expect(hint).toHaveTextContent('double-click it to edit the component')
   })
 
+  it('names what the click takes instead of the snap, without the snap\'s own words', () => {
+    render(<InferenceTooltip info={{ kind: 'endpoint', screenX: 10, screenY: 20, direction: [1, 0, 0], projected: true, target: 'line' }} />)
+    expect(screen.getByTestId('inference-tip')).toHaveTextContent(/^Line$/)
+  })
+
+  it('shows nothing where a click takes nothing, but keeps the reason', () => {
+    const { container, rerender } = render(<InferenceTooltip info={{ kind: 'ground', screenX: 10, screenY: 20, target: null }} />)
+    expect(container.firstChild).toBeNull()
+    rerender(<InferenceTooltip info={{ kind: 'ground', screenX: 10, screenY: 20, target: null, hint: 'Locked' }} />)
+    expect(screen.getByTestId('inference-tip')).toHaveTextContent(/^Locked$/)
+  })
+
+  it('names what the click takes where there is no snap', () => {
+    render(<InferenceTooltip info={{ kind: 'on-face', screenX: 10, screenY: 20, bare: true, target: 'object' }} />)
+    expect(screen.getByTestId('inference-tip')).toHaveTextContent(/^Object$/)
+  })
+
   it('draws no hint line when the tool has nothing to explain', () => {
     render(<InferenceTooltip info={{ kind: 'on-face', screenX: 10, screenY: 20 }} />)
     expect(screen.queryByTestId('inference-tip-hint')).toBeNull()

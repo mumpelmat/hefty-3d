@@ -36,7 +36,7 @@
 
 import { t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { Tool, Snap, EditContext } from './types'
+import type { HoverWord, Tool, Snap, EditContext } from './types'
 import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -465,6 +465,14 @@ export class FlipTool implements Tool {
     if (plane === undefined) return false
     if (plane.kind === 'axis') return true
     return this.lastSnap?.elementKind !== 'face'
+  }
+
+  /** With nothing selected, what the click selects; then the face it
+   *  mirrors across. A gizmo square speaks for itself. */
+  hoverTarget(): HoverWord | 'pick' | null | undefined {
+    if (this.selection.length === 0) return 'pick'
+    if (this.hover === null) return undefined
+    return this.hover.plane.kind === 'axis' ? null : 'face'
   }
 
   onPointerMove(snap: Snap | null, ray: Ray): void {

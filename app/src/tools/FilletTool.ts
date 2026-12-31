@@ -27,7 +27,7 @@
 
 import * as THREE from 'three'
 import type { Scene as WasmScene } from '../wasm/loader'
-import type { Tool, Snap, EditContext } from './types'
+import type { HoverWord, Tool, Snap, EditContext } from './types'
 import { editContextEq } from './types'
 import { sameRay, type Ray } from '../viewport/math'
 import { typedReadout } from '../settings/units'
@@ -92,6 +92,18 @@ export class FilletTool implements Tool {
     c.edit = new EditStageOps(c)
     c.dispatchPointerDown = (snap, ray) => this.onPointerDown(snap, ray)
     setFilletThreeWayCorners(0)
+  }
+
+  hoverTarget(): HoverWord | null | undefined {
+    if (this.c.stage.kind !== 'idle') return undefined
+    switch (this.c.hoverIsStale() ? 'none' : this.c.hover.kind) {
+      case 'none': return null
+      case 'face': return 'face'
+      case 'corner': return 'corner'
+      case 'blend': return 'fillet'
+      // The last two are refused, which the status line explains.
+      case 'edge': case 'seam': case 'smooth': return 'line'
+    }
   }
 
   /** Cursor-side words for what the preview now up removes or converts

@@ -31,7 +31,7 @@
 
 import { t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { Tool, Snap, EditContext, OnMeasurement, BlockedEntry } from './types'
+import type { HoverWord, Tool, Snap, EditContext, OnMeasurement, BlockedEntry } from './types'
 import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -167,6 +167,27 @@ export class OffsetTool implements Tool {
     return this.stage.kind === 'idle' ? this._hoverRefusal : null
   }
 
+  /** The ray of the last idle hover. */
+  private _hoverRay: Ray | null = null
+
+  /** The face or closed profile `_pickTarget` would start on, also a face it
+   *  refuses: the hint under the word says why. */
+  hoverTarget(): HoverWord | null | undefined {
+    if (this.stage.kind !== 'idle') return undefined
+    const ray = this._hoverRay
+    if (ray === null) return null
+    const pick = this.wasmScene.pick_face(
+      ray.origin[0], ray.origin[1], ray.origin[2],
+      ray.direction[0], ray.direction[1], ray.direction[2],
+    )
+    if (pick !== undefined) {
+      pick.free()
+      return 'face'
+    }
+    if (this._activeContext !== null) return null
+    return pickDrawnRegion(this.wasmScene, ray, this._activeInstance) !== null || this._pickRegionViaEdge(ray) !== null ? 'face' : null
+  }
+
   /** The blocked reason while the red ghost is on screen, else null. Set by
    *  `_drawPreview`, cleared with the preview. */
   private _redReason: string | null = null
@@ -174,6 +195,7 @@ export class OffsetTool implements Tool {
   /** The pointer left the canvas: nothing is hovered (Tool.onPointerLeave). */
   onPointerLeave(): void {
     this._hoverRefusal = null
+    this._hoverRay = null
   }
 
   /** Why a component member's face refuses Offset — the click's toast and
@@ -480,6 +502,7 @@ export class OffsetTool implements Tool {
   onPointerMove(snap: Snap | null, ray: Ray): void {
     this.lastSnap = snap
     if (this.stage.kind !== 'dragging') {
+      this._hoverRay = ray
       this._updateHoverRefusal(ray)
       return
     }

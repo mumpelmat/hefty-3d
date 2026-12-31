@@ -16,7 +16,7 @@ import {
  * the camera, and read back the selection.
  *
  * FIX A — a drawn sketch region is a hoverable face. Hovering the fill of the
- *   standing rectangle resolves an "On Face" inference cue (the region snaps
+ *   standing rectangle resolves a "Face" cue on the chip (the region snaps
  *   like a solid's face and occludes what's behind it), instead of the ray
  *   passing through to the ground/box beneath.
  * FIX B — an interior click on a closed region selects the whole island, not
@@ -105,12 +105,12 @@ const RECT_CAMERA_NEAR: CameraParams = {
   far: 100,
 }
 
-test('FIX A: hovering the standing rectangle fill resolves an On Face cue (not a pass-through)', async ({
+test('FIX A: hovering the standing rectangle fill names a face (not a pass-through)', async ({
   page,
 }) => {
   const ctx = await setup(page, RECT_CAMERA_NEAR)
   // No OBJECT face lies under this ray (the box is not behind the fill here),
-  // so any On Face cue can ONLY come from the sketch region itself — ruling
+  // so a face on the chip can ONLY come from the sketch region itself — ruling
   // out a solid face behind it. The ray is straight down -Y through the fill.
   const objHit = await page.evaluate(
     () => window.__hew_test!.pickFace([0.11, 0.4, 0.015], [0, -1, 0]),
@@ -121,9 +121,9 @@ test('FIX A: hovering the standing rectangle fill resolves an On Face cue (not a
   const p = px(ctx, RECT_CENTER.x, RECT_CENTER.y, RECT_CENTER.z)
   await page.mouse.move(p.x, p.y)
   await page.mouse.move(p.x + 1, p.y) // a second move so the app re-resolves
-  // The cursor-anchored chip reads "On Face" — the region registered a face
-  // the cursor snapped to, rather than the ray passing through it.
-  await expect(page.getByText('On Face', { exact: true })).toBeVisible()
+  // The cursor-anchored chip reads "Face", what a click there takes — the
+  // region registered a face, rather than the ray passing through it.
+  await expect(page.getByText('Face', { exact: true })).toBeVisible()
 })
 
 test('FIX B: clicking the standing rectangle fill selects the whole island, not an edge', async ({

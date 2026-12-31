@@ -16,6 +16,7 @@ import lockSvg from '@material-symbols/svg-400/outlined/lock.svg?raw'
 import { inferenceAxisName, inferenceCssColor, planePipCssColor } from './inferenceColor'
 import type { InferenceInfo } from './Viewport'
 import { InlineIcon } from '../panels/InlineIcon'
+import type { HoverWord } from '../tools/types'
 import { getShowToolHints, subscribeShowToolHints } from '../settings/view'
 import { useViewSetting } from '../settings/useViewSetting'
 
@@ -60,6 +61,22 @@ export function inferenceKindLabel(kind: string): string {
   return label === undefined ? kind : i18n._(label)
 }
 
+/** What a click right now takes (`InferenceInfo.target`). It replaces the
+ *  snap's name: at a corner Select takes the line, whatever the snap says. */
+const TARGET_LABEL: Record<HoverWord, MessageDescriptor> = {
+  face: msg({ context: 'cursor chip', comment: 'What a click takes: one face of a solid or a drawing', message: 'Face' }),
+  line: msg({ context: 'cursor chip', comment: 'What a click takes: a drawn line or an edge', message: 'Line' }),
+  corner: msg({ context: 'cursor chip', comment: 'What a click takes: a corner point where lines or edges meet', message: 'Corner' }),
+  object: msg({ context: 'cursor chip', comment: 'What a click takes: a whole solid', message: 'Object' }),
+  group: msg({ context: 'cursor chip', comment: 'What a click takes: a whole group (a noun, not the command)', message: 'Group' }),
+  component: msg({ context: 'cursor chip', comment: 'What a click takes: a whole component', message: 'Component' }),
+  sketch: msg({ context: 'cursor chip', comment: 'What a click takes: a whole sketch', message: 'Sketch' }),
+  guide: msg({ context: 'cursor chip', comment: 'What a click takes: a construction guide', message: 'Guide' }),
+  annotation: msg({ context: 'cursor chip', comment: 'What a click takes: a text or a dimension', message: 'Annotation' }),
+  section: msg({ context: 'cursor chip', comment: 'What a click takes: a section plane', message: 'Section Plane' }),
+  fillet: msg({ context: 'cursor chip', comment: 'What a click takes: a rounded or chamfered edge (a noun, not the command)', message: 'Fillet' }),
+}
+
 /** The drawing plane's word on the chip (view-die design §4), appended
  *  after the snap's own text: the plane's axis color, or "face plane" for a
  *  custom plane. */
@@ -99,10 +116,16 @@ export function InferenceTooltip({ info, detail = null }: { info: InferenceInfo 
 
   if (info === null || !showHints) return null
 
-  const label = inferenceKindLabel(info.kind)
+  // A click that takes something is named by what it takes, and one that
+  // takes nothing names nothing. The snap's words are for placing a point.
+  const label = info.target === undefined
+    ? (info.bare === true ? null : inferenceKindLabel(info.kind))
+    : info.target === null ? null : i18n._(TARGET_LABEL[info.target])
+  const snapWords = info.target === undefined
   const axisName = inferenceAxisName(info)
   const chipColor = inferenceCssColor(info)
   const showDetail = detail !== null && subject !== null && settled === subject
+  if (label === null && !showDetail && info.hint === undefined) return null
 
   return (
     <div
@@ -127,7 +150,7 @@ export function InferenceTooltip({ info, detail = null }: { info: InferenceInfo 
         zIndex: 20,
       }}
     >
-      {info.bare !== true && (
+      {label !== null && (
       <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
         <span>{label}</span>
         {/* The point named above is a REFERENCE the gesture takes its x/y from,
@@ -135,15 +158,15 @@ export function InferenceTooltip({ info, detail = null }: { info: InferenceInfo 
             it is drawn on, so a snap sitting above that plane has its height
             dropped. Saying so is the difference between an alignment aid and a
             chip claiming a snap the commit did not honour. */}
-        {info.projected === true && (
+        {snapWords && info.projected === true && (
           <span style={{ color: 'var(--text-secondary)' }}>{t({ comment: 'Snap tooltip suffix: the snap point sits above the drawing plane, so its height is dropped', message: 'projected' })}</span>
         )}
-        {axisName !== null && info.kind !== 'on-axis' && (
+        {snapWords && axisName !== null && info.kind !== 'on-axis' && (
           <span style={{ color: `var(--axis-${axisName})` }}>{t({ comment: 'Snap tooltip; the placeholder is the axis letter x, y, or z', message: `on ${axisName} axis` })}</span>
         )}
         {/* The drawing plane, tinted, with a padlock when a lock or a Shift
             pin holds it (view-die design §4). */}
-        {info.plane !== undefined && (
+        {snapWords && info.plane !== undefined && (
           <span
             data-testid="inference-tip-plane"
             style={{ color: planePipCssColor(info.plane.pip), display: 'inline-flex', alignItems: 'center', gap: '3px' }}

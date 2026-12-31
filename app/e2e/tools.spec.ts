@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { inferenceChip } from './helpers/inferenceChip'
 
 /**
  *  — pixel-free behavior spec per modeling tool.
@@ -473,26 +474,18 @@ test('Push/Pull: hovering 3px from a box corner shows the on-face cue, and a dra
 
   // Wiggle onto the point (defeats event coalescing on a fresh position,
   // same as the playtest-fixes.spec.ts `hoverUntilCue` pattern) and poll
-  // until the chip settles. `facesOnly` (snapService.ts) replaces a
-  // non-on-face kernel winner with the constraintPlane RAY FALLBACK, kind
-  // 'plane' — so this close to a corner, where the kernel's own winning
-  // candidate before filtering is the corner's Endpoint (never a separate,
-  // lower-ranked on-face entry the same query could fall back to), the
-  // chip reads "On Plane", not "On Face". Either is the fix working; only
-  // "Endpoint" would mean it isn't.
+  // until the chip settles. It names what the click takes: with `facesOnly`
+  // (snapService.ts) the face, never the corner this close to it.
   await expect
     .poll(
       async () => {
         await page.mouse.move(hoverPt.x + 1, hoverPt.y)
         await page.mouse.move(hoverPt.x, hoverPt.y)
-        const onFace = await page.getByText('On Face', { exact: true }).count()
-        const onPlane = await page.getByText('On Plane', { exact: true }).count()
-        return onFace + onPlane
+        return inferenceChip(page)
       },
       { timeout: 5000 },
     )
-    .toBeGreaterThan(0)
-  expect(await page.getByText('Endpoint', { exact: true }).count()).toBe(0)
+    .toBe('Face')
 
   const before = await page.evaluate(() => {
     const h = window.__hew_test!

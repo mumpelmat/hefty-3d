@@ -47,7 +47,7 @@
  */
 
 import { t } from '@lingui/core/macro'
-import type { Tool, Snap } from './types'
+import type { HoverWord, Tool, Snap } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
 import { parseKernelErrorCode, kernelErrorMessage } from '../kernelErrors'
@@ -118,6 +118,9 @@ export interface PaintTarget {
   plan(object: bigint, instance: bigint | undefined): PaintFillPlan | null
   /** Asked at each hover: outline what `plan` fills. Null outlines nothing. */
   hover(pick: { object: bigint; instance: bigint | undefined } | null): void
+  /** What `plan` answers for, as the thing under the pointer: null when the
+   *  click goes to the pick's own face or placement. */
+  pointed?(object: bigint, instance: bigint | undefined): NodeRef | null
   /** Whether a solid is open, whose faces take paint one by one. */
   facesOpen(): boolean
 }
@@ -317,6 +320,17 @@ export class PaintTool implements Tool {
   /** The ray of the last hover, to look again after an undo or redo. */
   private _hoverRay: Ray | null = null
 
+  /** The instance the hovered face was seen through. */
+  private _hoveredThrough: bigint | undefined = undefined
+
+  hoverTarget(): HoverWord | NodeRef | null {
+    if (this.hoveredObject === null) return null
+    if (this.eyedropper) return 'face'
+    const node = this.target?.pointed?.(this.hoveredObject, this._hoveredThrough) ?? null
+    if (node !== null) return node
+    return this.hoveredInstance === null ? 'face' : { kind: 'instance', id: this.hoveredInstance }
+  }
+
   hoverHint(): string | null {
     return this.eyedropper ? null : (this._hoverLock?.message ?? null)
   }
@@ -341,6 +355,7 @@ export class PaintTool implements Tool {
       try {
         this.hoveredObject = pick.object()
         this.hoveredFace = pick.face()
+        this._hoveredThrough = pick.instance()
         this._hoverLock = lockHintForPick(this.wasmScene, this.hoveredObject, pick.instance())
         this._setHoveredInstance(this._paintableInstance(pick) ?? null)
         // Sampling reads one face, so nothing is about to be filled.

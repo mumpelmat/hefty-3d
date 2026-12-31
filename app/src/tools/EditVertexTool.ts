@@ -45,7 +45,7 @@
 
 import { t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { Tool, Snap, EditContext, OnMeasurement, SnapConstraint } from './types'
+import type { HoverWord, Tool, Snap, EditContext, OnMeasurement, SnapConstraint } from './types'
 import { editContextEq } from './types'
 import type { Ray } from '../viewport/math'
 import type { Scene as WasmScene } from '../wasm/loader'
@@ -56,6 +56,7 @@ import {
   commitSolidMove,
   grabSolid,
   previewSolidMove,
+  solidGrabWord,
   tintBlocked,
   type SolidGrab,
 } from './solidCornerDrag'
@@ -115,6 +116,8 @@ export class EditVertexTool implements Tool {
   /** The ray of the last idle hover and the lock hint of the point under it. */
   private _hoverRay: Ray | null = null
   private _hoverLock: LockHint | null = null
+  /** A drawing's point is under the cursor. */
+  private _hoverPoint = false
   private _editContext: EditContext = { kind: 'top' }
   private preview: THREE.Group
   private wasmScene: WasmScene
@@ -192,9 +195,16 @@ export class EditVertexTool implements Tool {
     return this.stage.kind === 'idle' ? (this._hoverLock?.message ?? null) : null
   }
 
+  hoverTarget(): HoverWord | null | undefined {
+    if (this.stage.kind !== 'idle') return undefined
+    if (this._hoverPoint || this.hoverSolid === 'corner') return 'corner'
+    return this.hoverSolid === null ? null : solidGrabWord(this.hoverSolid)
+  }
+
   onPointerLeave(): void {
     this._hoverRay = null
     this._hoverLock = null
+    this._hoverPoint = false
     this.hoverSolid = null
   }
 
@@ -206,6 +216,7 @@ export class EditVertexTool implements Tool {
   private _hover(ray: Ray): void {
     this._hoverRay = ray
     const hit = pickDrawingVertex(this.wasmScene, ray, this._editContext)
+    this._hoverPoint = hit !== null
     this._hoverLock = hit === null ? null : vertexLock(this.wasmScene, hit)
   }
 

@@ -211,6 +211,20 @@ export interface ClickAcquire {
   select?: boolean
 }
 
+/** What the cursor chip calls the thing a click takes (`Tool.hoverTarget`). */
+export type HoverWord =
+  | 'face'
+  | 'line'
+  | 'corner'
+  | 'object'
+  | 'group'
+  | 'component'
+  | 'sketch'
+  | 'guide'
+  | 'annotation'
+  | 'section'
+  | 'fillet'
+
 /** The solid an Eraser stroke sample's ray meets first: `key` names the
  *  Object and the instance it is seen through, `depth` is along the ray,
  *  and `item` is what a Select click there takes (null outside the editing
@@ -392,6 +406,17 @@ export interface Tool {
    * why), or a gesture in progress.
    */
   hoverFace?(): HoverFace | null
+
+  /**
+   * (optional) What a click right now would take, for the word on the cursor
+   * chip: the word itself, the node that gets named, `'pick'` for the node a
+   * click with nothing selected picks up (`setSelectionAcquirer`), or null
+   * when the click takes nothing. `undefined` (or an absent method) leaves
+   * the chip to `clickAcquire`, and without that to the snap: a gesture, or
+   * a click that places a point. Answered by the resolver the click itself
+   * runs, so the word and the click never differ.
+   */
+  hoverTarget?(): HoverWord | NodeRef | 'pick' | null | undefined
 
   /**
    * (optional) The camera moved (a wheel zoom, a Scene tween, Fly) while the

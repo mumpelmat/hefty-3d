@@ -90,7 +90,7 @@
 import { formatNumber } from '../i18n/format'
 import { plural, t } from '@lingui/core/macro'
 import * as THREE from 'three'
-import type { ClickAcquire, Tool, Snap, EditContext, SnapConstraint, OnMeasurement } from './types'
+import type { ClickAcquire, HoverWord, Tool, Snap, EditContext, SnapConstraint, OnMeasurement } from './types'
 import { editContextEq } from './types'
 import { allFree, isDraftRef, planeOfCtx } from './planeUnits'
 import { worldFacePlane } from './faceDraw'
@@ -156,6 +156,7 @@ import {
   commitSolidMove,
   grabSolid,
   previewSolidMove,
+  solidGrabWord,
   tintBlocked,
   type SolidGrab,
 } from './solidCornerDrag'
@@ -270,6 +271,13 @@ export class MoveTool implements Tool {
     const guides = this.guides.canAcquire
     const nodes = this.guides.selected === null && this.acquireSelection !== null
     return guides || nodes ? { guides, nodes } : null
+  }
+
+  /** The point, or the part of the open solid, the click picks up. */
+  hoverTarget(): HoverWord | undefined {
+    if (this.stage.kind !== 'idle') return undefined
+    if (this.hoverVertex) return 'corner'
+    return this.hoverSolid === null ? undefined : solidGrabWord(this.hoverSolid.kind)
   }
 
   /** Why the click would do nothing: an end-on lock, or a drawing on a face

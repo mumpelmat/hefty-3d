@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { inferenceChip } from './helpers/inferenceChip'
 import {
   buildViewProjection,
   worldToPagePixel,
@@ -678,7 +679,7 @@ test('component-edit parity: definition-sketch inference feeds selection, Rotate
   await page.keyboard.press('Space')
   const center = px(ctx, 3.5, 0.5, 0)
   await page.mouse.move(center.x, center.y)
-  await expect(page.getByText(/On Face|Endpoint|Midpoint|On Edge/)).toBeVisible()
+  await expect.poll(() => inferenceChip(page)).toBe('Face')
   await clickWorld(page, ctx, 3.5, 0.5, 0)
   await expect.poll(async () => page.evaluate(
     () => window.__hew_test!.getSelection().map((n) => n.kind),
