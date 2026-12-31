@@ -64,6 +64,7 @@ import { displayedLength, isFreePick } from './displayedValue'
 import {
   VERTEX_EPSILON,
   buildVertexGhost,
+  commitCornerMove,
   commitVertexMove,
   disposeVertexGhost,
   grabVertex,
@@ -72,6 +73,7 @@ import {
   vertexLock,
   type VertexGrab,
 } from './vertexDrag'
+import { VertexAlign } from './vertexAlign'
 import type { LockHint } from '../lock/lockModel'
 
 export type OnVertexMoveCommit = () => void
@@ -125,6 +127,30 @@ export class EditVertexTool implements Tool {
   private ghost: THREE.Object3D | null = null
   private blockedRay: THREE.LineSegments | null = null
 
+  /** Lines the dragged point up with the other corners on its plane. */
+  private readonly align = new VertexAlign()
+  /** The snap the cue draws when alignment decided the point, else null
+   *  (`Viewport.toolSnapForCues`). */
+  lastSnap: Snap | null = null
+
+  /** Live pixel-scale feed (`Tool.updateDiskScale`). */
+  updateDiskScale(camera: THREE.Camera, worldPerPixel: (dist: number) => number): void {
+    this.align.updateScale(camera, worldPerPixel)
+  }
+
+  /** Points rested on while another tool was active are forgotten. */
+  activate(): void {
+    this.align.forget()
+  }
+
+  /** A free drawing's point moves as Move's does (`commitCornerMove`): it may
+   *  leave its plane to join a point snapped on another one, and a drag onto
+   *  its neighbor welds the two. Drawing on a solid stays on its face, and a
+   *  point inside a placed component on its plane. */
+  private _movesFreely(grab: VertexGrab): boolean {
+    return grab.free && grab.incident.length > 0 && this._editContext.kind !== 'instance'
+  }
+
   constructor(
     wasmScene: WasmScene,
     previewGroup: THREE.Group,
@@ -145,7 +171,8 @@ export class EditVertexTool implements Tool {
    *  own sketch plane — otherwise a rotated sketch's vertex would resolve to
    *  ground and the kernel would refuse the drag as off-plane
    *  (PointOffPlane; see Viewport's `'snapConstraint' in activeTool` duck
-   *  type, the OffsetTool/LineTool precedent). Idle has no plane to offer. */
+   *  type, the OffsetTool/LineTool precedent). A free drawing's point also
+   *  reaches a point snapped off its plane. Idle has no plane to offer. */
   snapConstraint(): SnapConstraint | null {
     if (this.stage.kind === 'solid') {
       // A solid's corner moves freely in 3D: infer from where it started,
@@ -155,7 +182,9 @@ export class EditVertexTool implements Tool {
       return c
     }
     if (this.stage.kind !== 'base') return null
-    return { constraintPlane: this.stage.plane }
+    const c: SnapConstraint = { constraintPlane: this.stage.plane }
+    if (this._movesFreely(this.stage)) c.offPlanePoints = true
+    return c
   }
 
   /** A locked point cannot be picked up; the line beside the cursor says so. */
@@ -181,6 +210,8 @@ export class EditVertexTool implements Tool {
   }
 
   onPointerMove(snap: Snap | null, ray: Ray): void {
+    this.lastSnap = null
+    this.align.observe(snap)
     if (this.stage.kind === 'idle') {
       this._hover(ray)
       this.hoverSolid = grabSolid(this.wasmScene, snap)?.kind ?? null
@@ -193,9 +224,17 @@ export class EditVertexTool implements Tool {
       this._reportMeasurement(this.stage.grab.base, cursor)
       return
     }
-    const cursor: [number, number, number] = [snap.x, snap.y, snap.z]
+    const at = this._aligned(snap)
+    const cursor: [number, number, number] = [at.x, at.y, at.z]
     this._updateGhost(cursor)
     this._reportMeasurement(this.stage.base, cursor)
+  }
+
+  /** `snap`, or the point lined up with another corner that replaces it. */
+  private _aligned(snap: Snap): Snap {
+    const out = this.align.resolve(this.wasmScene, snap, null) ?? snap
+    this.lastSnap = out === snap ? null : out
+    return out
   }
 
   onPointerDown(snap: Snap | null, ray: Ray): void {
@@ -210,6 +249,7 @@ export class EditVertexTool implements Tool {
         const grab = grabVertex(this.wasmScene, hit)
         if (grab === null) return
         this.stage = { kind: 'base', ...grab }
+        this.align.begin(this.wasmScene, grab)
         this._updateGhost(grab.base)
         return
       }
@@ -230,6 +270,7 @@ export class EditVertexTool implements Tool {
 
     if (this.stage.kind === 'base') {
       if (snap === null) return
+      snap = this._aligned(snap)
       let dest: [number, number, number] = [snap.x, snap.y, snap.z]
       const grab = this.stage
       const { base } = grab
@@ -253,7 +294,8 @@ export class EditVertexTool implements Tool {
       }
 
       try {
-        commitVertexMove(this.wasmScene, grab, dest)
+        if (this._movesFreely(grab)) commitCornerMove(this.wasmScene, grab, dest)
+        else commitVertexMove(this.wasmScene, grab, dest)
       } catch (err) {
         // The kernel refused the move (DegenerateSegment, or a solid's own
         // edge — DraftBoundaryEdgeTouched at draft end) and the draft was
@@ -273,6 +315,7 @@ export class EditVertexTool implements Tool {
 
   onKey(ev: KeyboardEvent): void {
     if (ev.key === 'Escape') {
+      if (this.stage.kind === 'idle') this.align.forget()
       this.cancel()
       return
     }
@@ -318,6 +361,8 @@ export class EditVertexTool implements Tool {
 
   private _resetToIdle(): void {
     this.stage = { kind: 'idle' }
+    this.align.end()
+    this.lastSnap = null
     this.lockAxis = null
     this._clearGhost()
     this.onMeasurementCb('')

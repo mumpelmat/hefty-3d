@@ -150,6 +150,7 @@ import {
   grabDrawingVertex,
   type VertexGrab,
 } from './vertexDrag'
+import { VertexAlign } from './vertexAlign'
 import {
   blockedLine,
   commitSolidMove,
@@ -531,6 +532,25 @@ export class MoveTool implements Tool {
   private hoverVertex = false
   /** The incident-edge ghost of a point being dragged. */
   private vertexGhost: THREE.LineSegments | null = null
+  /** Lines a dragged point up with the other corners on its plane. */
+  private readonly align = new VertexAlign()
+  /** The snap the cue draws when alignment decided a dragged point, else null
+   *  (`Viewport.toolSnapForCues`). */
+  lastSnap: Snap | null = null
+
+  /** Points rested on while another tool was active are forgotten. */
+  activate(): void {
+    this.align.forget()
+  }
+
+  /** `snap`, or for a dragged drawing point the one lined up with another
+   *  corner that replaces it. */
+  private _aligned(snap: Snap): Snap {
+    if (this.stage.kind !== 'base' || this.stage.vertex === null) return snap
+    const out = this.align.resolve(this.wasmScene, snap, this._lockDir()) ?? snap
+    this.lastSnap = out === snap ? null : out
+    return out
+  }
   /** The corner, edge or face of the object open for editing that a click
    *  would pick up. */
   private hoverSolid: SolidGrab | null = null
@@ -1075,12 +1095,15 @@ export class MoveTool implements Tool {
   // ── Tool interface ──────────────────────────────────────────────────────────
 
   onPointerMove(snap: Snap | null, ray: Ray): void {
+    this.lastSnap = null
+    this.align.observe(snap)
     if (this.stage.kind === 'idle') {
       this.hoverVertex = this._vertexUnder(snap, ray) !== null
       this.hoverSolid = this.hoverVertex ? null : this._solidUnder(snap)
       return
     }
     if (snap === null) return
+    snap = this._aligned(snap)
     const { base, previewMesh, vertex, solid, stretch } = this.stage
     this.shownDir = offAxis(shownDirection(snap, base, [snap.x, snap.y, snap.z]), getDrawingAxes(this.wasmScene))
     if (this.endOn.judge(this._lockDir() !== null, snap, base, ray)) this.endOn.show(this.preview, base)
@@ -1142,6 +1165,7 @@ export class MoveTool implements Tool {
         this.arrayHot = null
         this.arrayTyped = ''
         this.stage = { kind: 'base', nodes: [], guide: null, guides: [], sections: [], base: grab.base, previewMesh: null, dest: [...grab.base], vertex: grab, solid: null, drawn: [], stretch: null }
+        this.align.begin(this.wasmScene, grab)
         this._setLink(grab.base, grab.base)
         this._showVertexGhost(grab, grab.base)
         this._updateGuideLine()
@@ -1216,6 +1240,7 @@ export class MoveTool implements Tool {
       this._setLink(base, base)
       this._updateGuideLine()
     } else if (this.stage.kind === 'base') {
+      snap = this._aligned(snap)
       const { nodes, guide, guides, sections, base } = this.stage
       // An end-on lock with nothing hovered: blocked before the click, so
       // the click does nothing and the gesture stays open for a typed
@@ -1275,6 +1300,7 @@ export class MoveTool implements Tool {
   onKey(ev: KeyboardEvent): void {
     if (ev.key === 'Escape') {
       this.refusedClick = false
+      if (this.stage.kind === 'idle') this.align.forget()
       this.cancel()
       return
     }
@@ -1579,6 +1605,8 @@ export class MoveTool implements Tool {
     this.heldReason = null
     this.heldCue.hide(this.preview)
     this.stage = { kind: 'idle' }
+    this.align.end()
+    this.lastSnap = null
     this.lockAxis = null
     this.shiftAxisLock = false
     this.refLockDir = null
@@ -2282,6 +2310,7 @@ export class MoveTool implements Tool {
   /** Keep the dashed line's dash a constant on-screen size — the render
    * loop's per-frame screen-constant hook (Tool.updateDiskScale). */
   updateDiskScale(camera: THREE.Camera, worldPerPixel: (dist: number) => number): void {
+    this.align.updateScale(camera, worldPerPixel)
     this.link?.fitDash(camera, worldPerPixel)
     this.endOn.updateScale(camera, worldPerPixel)
     this.heldCue.updateScale(camera, worldPerPixel)

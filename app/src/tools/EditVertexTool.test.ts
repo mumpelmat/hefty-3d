@@ -39,13 +39,14 @@ const ctxOfSketchPlane = (sp: number[]) => ctxOfPlane([sp[0], sp[1], sp[2]], [sp
 const CTX_FACE = ctxOfPlane([0, 0, 1], [0, 0, 1]) as string
 
 /** One unit of 2-point edges from a flat `sketch_lines` buffer. */
-function unitOfLines(lines: Float64Array): MockUnit {
+function unitOfLines(lines: Float64Array, store?: MockUnit['edges'][number]['store']): MockUnit {
   const edges = []
   for (let i = 0; i + 5 < lines.length; i += 6) {
     edges.push({
       key: 21 + i / 6,
       a: [lines[i], lines[i + 1], lines[i + 2]] as [number, number, number],
       b: [lines[i + 3], lines[i + 4], lines[i + 5]] as [number, number, number],
+      ...(store !== undefined ? { store } : {}),
     })
   }
   return { key: 1, edges }
@@ -82,6 +83,10 @@ function makeWasmScene(opts: {
     face_plane: vi.fn(() => new Float64Array([0, 0, 1, 0, 0, 1])),
     face_normal: vi.fn(() => new Float64Array([0, 0, 1])),
     sketch_plane: vi.fn(() => (sketchPlane !== undefined ? new Float64Array(sketchPlane) : undefined)),
+    annotation_ids: vi.fn(() => new BigUint64Array()),
+    history_bracket_open: vi.fn(),
+    history_bracket_commit: vi.fn(),
+    history_bracket_abort: vi.fn(),
     ...planeUnitsMock(listings),
     ...dm.members,
   } as unknown as WasmScene & { draftLog: DraftLog }
@@ -161,7 +166,7 @@ describe('EditVertexTool — snapConstraint', () => {
 })
 
 describe('EditVertexTool — drag on a rotated sketch', () => {
-  it('an on-plane destination commits draft_move_vertex through the rotated plane', () => {
+  it('an on-plane destination commits through the rotated plane', () => {
     // A vertical sketch (normal +X) — the vertex and its destination both
     // lie at x = 0, so a naive ground ([0,0,1]) constraint would have
     // refused nothing here (z is free either way); the meaningful check is
@@ -178,17 +183,18 @@ describe('EditVertexTool — drag on a rotated sketch', () => {
     tool.onPointerDown(makeSnap({ x: 0, y: 1, z: 1 }), RAY) // grab
     expect(tool.snapConstraint()).toEqual({
       constraintPlane: { point: [0, 0, 0], normal: [1, 0, 0] },
+      offPlanePoints: true, // a free drawing's point may join one off its plane
     })
     tool.onPointerDown(makeSnap({ x: 0, y: 1.5, z: 1.5, kind: 'endpoint' }), RAY) // place (hard pick: exact point), on-plane (x=0)
 
-    expect(scene.draft_move_vertex).toHaveBeenCalledWith(expect.anything(), 0, 1, 1, 0, 1.5, 1.5)
+    expect(scene.draftLog.moves).toEqual([[[0, 1, 1], [0, 1.5, 1.5]]])
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onToast).not.toHaveBeenCalled()
   })
 })
 
 describe('EditVertexTool — commit', () => {
-  it('the second click commits ONE draft_move_vertex on the plane context at the snapped destination', () => {
+  it('the second click commits ONE point move on the plane context at the snapped destination', () => {
     const lines = new Float64Array([1, 1, 0, 0, 1, 0])
     const scene = makeWasmScene({ pick: makePick(7n, 9n, [1, 1, 0]), lines })
     const { tool, onCommit, onToast } = makeTool(scene)
@@ -196,7 +202,7 @@ describe('EditVertexTool — commit', () => {
     tool.onPointerDown(makeSnap({ x: 1, y: 1, z: 0 }), RAY) // grab
     tool.onPointerDown(makeSnap({ x: 1.4, y: 0.8, z: 0, kind: 'endpoint' }), RAY) // place (hard pick: exact point)
 
-    expect(scene.draft_move_vertex).toHaveBeenCalledWith(expect.anything(), 1, 1, 0, 1.4, 0.8, 0)
+    expect(scene.draftLog.moves).toEqual([[[1, 1, 0], [1.4, 0.8, 0]]])
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onToast).not.toHaveBeenCalled()
   })
@@ -300,7 +306,7 @@ describe('EditVertexTool — drawing on a solid\'s face', () => {
   // A rectangle drawn on the box top (z = 1), (0.5,0.5)-(1.5,1.5).
   const rect: [number, number, number][] = [[0.5, 0.5, 1], [1.5, 0.5, 1], [1.5, 1.5, 1], [0.5, 1.5, 1]]
   const faceLines = new Float64Array(rect.flatMap((a, i) => [...a, ...rect[(i + 1) % 4]]))
-  const listings = { [CTX_FACE]: { units: [unitOfLines(faceLines)] } }
+  const listings = { [CTX_FACE]: { units: [unitOfLines(faceLines, { kind: 'topology', object: 3 })] } }
   const down = (x: number, y: number): Ray => ({ origin: [x, y, 6], direction: [0, 0, -1] })
 
   it('picks a face drawing\'s vertex and moves it with one draft on the face context', () => {
