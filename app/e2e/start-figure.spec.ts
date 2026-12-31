@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-/** A new model starts with a figure for scale (Settings ▸ Editing), and still
+/** A new model starts with a figure for scale (Settings ▸ View ▸ Start), and still
  *  counts as untouched until something in it changes. */
 
 async function start(page: Page, figure: string): Promise<void> {

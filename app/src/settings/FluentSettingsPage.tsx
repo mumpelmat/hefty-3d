@@ -14,7 +14,7 @@
  *
  * All colors come from theme tokens (app/src/theme/tokens.css) so light and
  * dark themes both render correctly. Bound to the same settings singletons
- * as the macOS panes (units.ts / theme.ts / debugMode.ts, and the
+ * as the macOS panes (units.ts / debugMode.ts, and the
  * Rust-held server setting via serverForm.ts) — changes apply instantly and
  * sync across windows; no OK/Cancel.
  */
@@ -37,12 +37,6 @@ import {
   type LengthFormat,
   type LengthSystem,
 } from './units'
-import {
-  getThemeSetting,
-  setThemeSetting,
-  subscribe as subscribeTheme,
-  type ThemeSetting,
-} from './theme'
 import { getDebugMode, setDebugMode, subscribe as subscribeDebug } from './debugMode'
 import { msg, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
@@ -65,7 +59,6 @@ import { useAutoUpdateSetting } from './autoUpdate'
 import { CLOUD_ORIGIN } from './server'
 import { isComposingKey } from '../input/keyboard'
 import { ControlsPane } from './ControlsPane'
-import { StartFigureSelect } from '../start/StartFigureSelect'
 import { getCopiesLinked, getDrawOnClosedSolids, setCopiesLinked, setDrawOnClosedSolids, subscribeCopiesLinked, subscribeDrawOnClosedSolids } from './editing'
 import { getLinkedCopyNotices, setLinkedCopyNoticesOn, subscribeLinkedCopyNotices } from './linkedCopyNotices'
 import { useViewSetting } from './useViewSetting'
@@ -309,13 +302,6 @@ const SYSTEM_OPTIONS: { value: LengthSystem; label: MessageDescriptor }[] = [
   { value: 'imperial', label: msg`Imperial` },
 ]
 
-// Windows 11 phrasing: apps offer "Use system setting" rather than "Auto".
-const THEME_OPTIONS: { value: ThemeSetting; label: MessageDescriptor }[] = [
-  { value: 'light', label: msg`Light` },
-  { value: 'dark', label: msg`Dark` },
-  { value: 'auto', label: msg`Use system setting` },
-]
-
 /** The automatic-updates switch — the Windows mirror of the row in
  *  AdvancedPane.tsx; absent where the shell says it cannot work. */
 function UpdatesSection() {
@@ -469,7 +455,6 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
   usePluginsSwitch() // redraws when the switch changes: the Plugins section
   const pageRef = useRef<HTMLDivElement>(null)
   const [format, setFormat] = useState<LengthFormat>(() => getLengthUnit())
-  const [theme, setTheme] = useState<ThemeSetting>(() => getThemeSetting())
   const [debug, setDebug] = useState<boolean>(() => getDebugMode())
   const checkLibraryUpdates = useCheckLibraryUpdates()
   const checkSources = useCheckSources()
@@ -484,7 +469,6 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
   const [libraryPath, setLibraryPath] = useState<string | null>(null)
 
   useEffect(() => subscribeUnits(setFormat), [])
-  useEffect(() => subscribeTheme(setTheme), [])
   useEffect(() => subscribeDebug(setDebug), [])
   useEffect(() => subscribeLanguage(setLanguage), [])
 
@@ -642,30 +626,6 @@ export function FluentSettingsPage({ onBack, onManagePlugins }: {
             description={t`Off, a shape drawn on a closed solid stays a drawing of its own. Open the solid with a double-click to draw on its faces.`}
           >
             <ToggleSwitch checked={drawOnClosed} onChange={setDrawOnClosedSolids} ariaLabel={t`Draw directly on closed solids`} />
-          </SettingsCard>
-
-          <SettingsCard
-            title={t`New models start with`}
-            description={t`A figure beside the origin shows how large things are. It is an ordinary component you can move or delete.`}
-            htmlFor="fluent-start-figure"
-          >
-            <StartFigureSelect id="fluent-start-figure" style={selectStyle} optionStyle={optionStyle} />
-          </SettingsCard>
-
-          <div style={sectionHeaderStyle}>{t`Appearance`}</div>
-          <SettingsCard title={t`App theme`} htmlFor="fluent-theme">
-            <select
-              id="fluent-theme"
-              value={theme}
-              onChange={(e) => setThemeSetting(e.target.value as ThemeSetting)}
-              style={selectStyle}
-            >
-              {THEME_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} style={optionStyle}>
-                  {i18n._(opt.label)}
-                </option>
-              ))}
-            </select>
           </SettingsCard>
 
           <div style={sectionHeaderStyle}>{t`Language`}</div>

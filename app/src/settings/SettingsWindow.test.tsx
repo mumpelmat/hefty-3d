@@ -1,7 +1,7 @@
 /**
  *  — component tests for SettingsWindow, UnitsPane, and DebugPane.
  *
- * SettingsWindow: macOS-style toolbar tab strip (Units / Theme / Debug tabs
+ * SettingsWindow: macOS-style toolbar tab strip (Units / View / Debug tabs
  *   with aria-selected) switching the pane rendered in the tabpanel below.
  * UnitsPane: system selector changes format options; selecting a format updates
  *   the singleton (which persists to localStorage via in-memory Storage polyfill).
@@ -35,7 +35,7 @@ describe('SettingsWindow', () => {
     const tabs = screen.getAllByRole('tab')
     // The Preview tab exists in a preview build only (unit tests run as one).
     expect(tabs.map((t) => t.textContent)).toEqual([
-      'Units', 'View', 'Controls', 'Editing', 'Theme', 'Language', 'Folders', 'Advanced', 'Debug',
+      'Units', 'View', 'Controls', 'Editing', 'Language', 'Folders', 'Advanced', 'Debug',
       ...(previewBuild ? ['Preview'] : []),
     ])
   })
@@ -77,12 +77,11 @@ describe('SettingsWindow', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
-  it('switches to the Theme pane when the Theme tab is clicked', () => {
+  it('has the theme under View, where the Theme tab went', () => {
     render(<SettingsWindow />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Theme' }))
-    expect(screen.getByRole('tab', { name: 'Theme' })).toHaveAttribute('aria-selected', 'true')
-    // Theme pane content: the Appearance selector.
-    expect(screen.getByLabelText('Appearance')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'View' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }))
+    expect(screen.getByRole('combobox', { name: 'Appearance' })).toBeInTheDocument()
   })
 
   it('switches to the Folders pane when the Folders tab is clicked', () => {

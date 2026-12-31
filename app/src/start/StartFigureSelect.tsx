@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro'
 import { useViewSetting } from '../settings/useViewSetting'
 import { getStartFigure, setStartFigure, subscribeStartFigure, type StartFigure } from './startFigure'
 
-/** Settings ▸ Editing ▸ New models start with, for both settings layouts. */
+/** Settings ▸ View ▸ Start ▸ New models start with. */
 export function StartFigureSelect({ id, style, optionStyle }: { id: string; style?: CSSProperties; optionStyle?: CSSProperties }) {
   const figure = useViewSetting(getStartFigure, subscribeStartFigure)
   return (

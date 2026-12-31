@@ -1,12 +1,14 @@
 /**
  * ViewPane — the "View" settings pane.
  *
- * How the viewport feels: zoom wheel speed, smooth camera moves, what shows
- * at the cursor, and where the Measurements box sits. Each control is bound
- * to a singleton in settings/view.ts; every default is today's behavior.
+ * How the app looks and how the viewport feels, by topic: light or dark, what
+ * a launch and a new model start with, the camera, what shows at the pointer,
+ * the icons, and reflections. Each control is bound to a settings singleton,
+ * most of them in settings/view.ts.
  *
- * Laid out on the shared macOS-HIG form grid (SettingsForm.tsx). Changes
- * apply instantly — no OK/Cancel.
+ * Laid out in two columns (SettingsTopics.tsx), each topic on the shared
+ * macOS-HIG form grid (SettingsForm.tsx). Changes apply instantly — no
+ * OK/Cancel. The Windows page shows this same pane.
  */
 
 import type { CSSProperties } from 'react'
@@ -54,6 +56,11 @@ import {
 import { formatLength } from './units'
 import type { ReflectionQuality } from '../viewport/sceneReflections'
 import { useViewSetting } from './useViewSetting'
+import { isMac } from '../platform'
+import { getThemeSetting, setThemeSetting, subscribe as subscribeTheme, type ThemeSetting } from './theme'
+import { getShowWelcome, setShowWelcome, subscribe as subscribeShowWelcome } from './welcomeScreen'
+import { StartFigureSelect } from '../start/StartFigureSelect'
+import { SettingsTopics } from './SettingsTopics'
 import { SettingsForm, SettingsRow, SettingsSeparator, SettingsNote, settingsOptionStyle, settingsSelectStyle } from './SettingsForm'
 
 // Checkboxes and radios carry their own inline <label> (macOS puts the text
@@ -232,16 +239,68 @@ const POSITION_OPTIONS: { value: MeasurementsPosition; label: MessageDescriptor 
   { value: 'bottom-right', label: msg`Bottom right` },
 ]
 
-export function ViewPane() {
+const THEME_OPTIONS: { value: ThemeSetting; label: MessageDescriptor }[] = [
+  { value: 'auto', label: msg`Auto` },
+  { value: 'light', label: msg`Light` },
+  { value: 'dark', label: msg`Dark` },
+]
+
+/** Settings ▸ View ▸ Appearance: light, dark, or as the OS has it
+ *  (`theme/applyTheme.ts` puts it on the document). */
+function AppearanceRows() {
+  const { t, i18n } = useLingui()
+  const theme = useViewSetting(getThemeSetting, subscribeTheme)
+  return (
+    <>
+      <SettingsRow label={t`Appearance`} htmlFor="settings-theme-appearance">
+        <select
+          id="settings-theme-appearance"
+          value={theme}
+          onChange={(e) => setThemeSetting(e.target.value as ThemeSetting)}
+          style={settingsSelectStyle}
+        >
+          {THEME_OPTIONS.map((opt) => <option key={opt.value} value={opt.value} style={settingsOptionStyle}>{i18n._(opt.label)}</option>)}
+        </select>
+      </SettingsRow>
+      <SettingsNote><Trans>Auto follows your OS's light/dark appearance setting.</Trans></SettingsNote>
+    </>
+  )
+}
+
+/** Settings ▸ View ▸ Start: the welcome screen, and the figure in a new model. */
+function StartRows() {
+  const { t } = useLingui()
+  const welcome = useViewSetting(getShowWelcome, subscribeShowWelcome)
+  // oxlint-disable-next-line lingui/no-unlocalized-strings -- keyboard key cap names
+  const key = isMac ? '⌥' : 'Ctrl'
+  return (
+    <>
+      <SettingsRow label={t`Welcome screen`} alignTop>
+        <label style={choiceLabelStyle}>
+          <input type="checkbox" checked={welcome} onChange={(e) => setShowWelcome(e.target.checked)} />
+          <span><Trans>Show the welcome screen on startup</Trans></span>
+        </label>
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>To see it at any time, hold {key} in the File menu: New becomes New with Welcome Screen.</Trans>
+      </SettingsNote>
+      <SettingsRow label={t`New models start with`} htmlFor="start-figure">
+        <StartFigureSelect id="start-figure" style={settingsSelectStyle} optionStyle={settingsOptionStyle} />
+      </SettingsRow>
+      <SettingsNote>
+        <Trans>A figure beside the origin shows how large things are. It is an ordinary component you can move or delete.</Trans>
+      </SettingsNote>
+    </>
+  )
+}
+
+/** Settings ▸ View ▸ Camera: how the wheel and camera moves feel. */
+function CameraRows() {
   const { t, i18n } = useLingui()
   const stop = useViewSetting(getZoomWheelStop, subscribeZoomWheelStop)
   const smooth = useViewSetting(getSmoothCamera, subscribeSmoothCamera)
-  const hints = useViewSetting(getShowToolHints, subscribeShowToolHints)
-  const pointer = useViewSetting(getShowToolPointer, subscribeShowToolPointer)
-  const position = useViewSetting(getMeasurementsPosition, subscribeMeasurementsPosition)
-
   return (
-    <SettingsForm>
+    <>
       <SettingsRow label={t`Zoom wheel speed`} htmlFor="settings-view-zoom-speed" alignTop>
         <div style={{ width: '220px' }}>
           <input
@@ -275,9 +334,19 @@ export function ViewPane() {
           jumps straight there and stops the moment you let go.
         </Trans>
       </SettingsNote>
+    </>
+  )
+}
 
-      <SettingsSeparator />
-
+/** Settings ▸ View ▸ Mouse pointer: what shows at it, and where typed
+ *  numbers show. */
+function PointerRows() {
+  const { t, i18n } = useLingui()
+  const hints = useViewSetting(getShowToolHints, subscribeShowToolHints)
+  const pointer = useViewSetting(getShowToolPointer, subscribeShowToolPointer)
+  const position = useViewSetting(getMeasurementsPosition, subscribeMeasurementsPosition)
+  return (
+    <>
       <SettingsRow label={t`At the cursor`} alignTop>
         <div style={choiceColumnStyle}>
           <label style={choiceLabelStyle}>
@@ -292,7 +361,7 @@ export function ViewPane() {
       </SettingsRow>
       <SettingsNote>
         <Trans>
-          Hints are the small labels that follow the pointer, like Endpoint or On Edge. The tool pointer is the
+          Hints are the small labels that follow the pointer, like Line or Endpoint. The tool pointer is the
           cursor shaped like your current tool; off, you get the plain arrow.
         </Trans>
       </SettingsNote>
@@ -318,14 +387,24 @@ export function ViewPane() {
       <SettingsNote>
         <Trans>Where the box that shows the number you are typing sits. The fly speed readout moves with it.</Trans>
       </SettingsNote>
+    </>
+  )
+}
 
-      <SettingsSeparator />
-
-      <IconRows />
-
-      <SettingsSeparator />
-
-      <ReflectionRows />
-    </SettingsForm>
+export function ViewPane() {
+  const { t } = useLingui()
+  return (
+    <SettingsTopics
+      pane="view"
+      label={t`View`}
+      topics={[
+        { id: 'appearance', label: t`Appearance`, content: <SettingsForm><AppearanceRows /></SettingsForm> },
+        { id: 'start', label: t({ context: 'settings topic', message: 'Start' }), content: <SettingsForm><StartRows /></SettingsForm> },
+        { id: 'camera', label: t`Camera`, content: <SettingsForm><CameraRows /></SettingsForm> },
+        { id: 'pointer', label: t`Mouse pointer`, content: <SettingsForm><PointerRows /></SettingsForm> },
+        { id: 'icons', label: t`Icons`, content: <SettingsForm><IconRows /></SettingsForm> },
+        { id: 'reflections', label: t`Reflections`, content: <SettingsForm><ReflectionRows /></SettingsForm> },
+      ]}
+    />
   )
 }

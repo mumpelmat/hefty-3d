@@ -22,7 +22,6 @@ import { UnitsPane } from './UnitsPane'
 import { ViewPane } from './ViewPane'
 import { EditingPane } from './EditingPane'
 import { ControlsPane } from './ControlsPane'
-import { ThemePane } from './ThemePane'
 import { LanguagePane } from './LanguagePane'
 import { DebugPane } from './DebugPane'
 import { FoldersPane } from './FoldersPane'
@@ -39,7 +38,6 @@ type Category =
   | 'view'
   | 'controls'
   | 'editing'
-  | 'theme'
   | 'language'
   | 'folders'
   | 'advanced'
@@ -98,16 +96,6 @@ function EditingIcon() {
     <svg {...iconProps}>
       <rect x="3.5" y="3.5" width="12" height="12" rx="1.5" />
       <path d="M8.5 20.5h10a2 2 0 0 0 2-2v-10" />
-    </svg>
-  )
-}
-
-/** Half-filled circle (appearance) — Theme. */
-function ThemeIcon() {
-  return (
-    <svg {...iconProps}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" />
     </svg>
   )
 }
@@ -179,7 +167,6 @@ const TABS: { id: Category; label: MessageDescriptor | string; icon: ReactElemen
   { id: 'view', label: msg`View`, icon: <ViewIcon /> },
   { id: 'controls', label: msg`Controls`, icon: <ControlsIcon /> },
   { id: 'editing', label: msg`Editing`, icon: <EditingIcon /> },
-  { id: 'theme', label: msg`Theme`, icon: <ThemeIcon /> },
   { id: 'language', label: msg`Language`, icon: <LanguageIcon /> },
   { id: 'folders', label: msg`Folders`, icon: <FoldersIcon /> },
   // Shown only while the Plugins preview switch is on (filtered at render).
@@ -251,7 +238,7 @@ export function SettingsWindow({ onManagePlugins }: {
         aria-label={t`Settings`}
         style={{
           display: 'flex',
-          // `safe`: a strip wider than its window (the Preview tab makes ten)
+          // `safe`: a strip wider than its window (the Preview tab makes nine)
           // scrolls from the left instead of clipping both ends.
           justifyContent: 'safe center',
           overflowX: 'auto',
@@ -293,7 +280,6 @@ export function SettingsWindow({ onManagePlugins }: {
         {shown === 'view' && <ViewPane />}
         {shown === 'controls' && <ControlsPane />}
         {shown === 'editing' && <EditingPane />}
-        {shown === 'theme' && <ThemePane />}
         {shown === 'language' && <LanguagePane />}
         {shown === 'folders' && <FoldersPane />}
         {shown === 'advanced' && <AdvancedPane />}
