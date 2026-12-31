@@ -3,7 +3,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Hefty is an unofficial fork of Hew, version 1.7.2, maintained by Mattes
+> **Hefty is an unofficial fork of Hew, version 1.7.3, maintained by Mattes
 > Buskies / NoFog Studio
 > ([github.com/mumpelmat/hefty-3d](https://github.com/mumpelmat/hefty-3d)).**
 > Hew is created by Kurt Granroth and its contributors; the original project
@@ -177,7 +177,7 @@ holds the exhaustive references AI agents work from.
 ## Changes in this fork
 
 This fork branches from upstream Hew at commit `30bb5310`, after Hew 1.5.2.
-Version 1.7.2 of the fork carries the following changes, made by Mattes
+Version 1.7.3 of the fork carries the following changes, made by Mattes
 Buskies in December 2026. [CHANGELOG.md](CHANGELOG.md) lists them one by one,
 and the Git history after that commit records each.
 
@@ -197,6 +197,12 @@ and the Git history after that commit records each.
   Rotate or a drawing tool makes it the reference. The gesture then snaps
   parallel to it, and a drawing tool also square to it. In Move, Shift locks
   the direction. The reference goes away when the gesture ends.
+- The label at the pointer names what a click takes: face, line, corner,
+  object, group or component. Selected faces carry a light tint, and Escape
+  clears the selection before it steps out of a group.
+- A double-click on a line takes the lines at its ends along. Inside an open
+  solid its edges and faces can be selected.
+- A dragged corner lines up with the other corners on its plane.
 - A typed rectangle size reads as it is meant: `4.3 m × 5.3 m`.
 - Object > Reverse Faces turns an open object's surfaces over.
 - View > Isolate While Editing hides the other solids while a part is open
