@@ -633,6 +633,50 @@ export function widenCurveRef(scene: PlaneUnitsScene, ref: NodeRef): NodeRef {
   return runsOfCurve(pu, run.curveKey).length > 1 ? draftRef('draft-curve', ref.ctx, run.curveKey) : ref
 }
 
+/** Distance (meters) within which two lines share an end point. */
+const TOUCH_EPSILON = 1e-6
+
+/**
+ * The lines that meet `ref` at its ends (the double-click gesture), as the
+ * refs a click on each would select: a side of a circle, arc or polygon is its
+ * whole run. Free drawing is searched on every plane, so the edges of a
+ * wireframe corner are found whichever plane each was drawn on; drawing on a
+ * solid is searched on that solid's planes. Direct neighbors only, without
+ * `ref` itself. Empty for a stale ref or one that is not a line or a curve.
+ */
+export function touchingEdgeRefs(scene: OutlinerScene, ref: NodeRef): NodeRef[] {
+  if (!isDraftRef(ref) || (ref.kind !== 'draft-edge' && ref.kind !== 'draft-curve')) return []
+  const own = resolveDraft(scene, ref)
+  if (own === null) return []
+  const ends = own.edges.flatMap((e) => [e.a, e.b])
+  const ownKeys = new Set(own.edges.map((e) => e.key))
+  const ctxs = new Set<string>([ref.ctx])
+  if (allFree(scene, ref)) {
+    for (const u of outlinerDrawing(scene, []).free) if (isDraftRef(u.ref)) ctxs.add(u.ref.ctx)
+  } else if (planeOfCtx(ref.ctx)?.instance == null) {
+    for (const o of objectsOf(scene, ref)) for (const c of drawingCtxsOfObject(scene, o)) ctxs.add(c)
+  }
+  const seen = new Set<string>()
+  const out: NodeRef[] = []
+  for (const ctx of ctxs) {
+    const pu = readPlaneUnits(scene, ctx)
+    if (pu === null) continue
+    for (const { edge } of pu.edgeByKey.values()) {
+      if (ctx === ref.ctx && ownKeys.has(edge.key)) continue
+      if (!ends.some((p) => near(edge.a, p, TOUCH_EPSILON) || near(edge.b, p, TOUCH_EPSILON))) continue
+      const run = pu.runOfEdge.get(edge.key)
+      const hit = run !== undefined && run.edges.length > 1
+        ? draftRef('draft-curve', ctx, run.key)
+        : draftRef('draft-edge', ctx, edge.key)
+      const key = `${hit.kind}:${ctx}:${hit.key}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(hit)
+    }
+  }
+  return out
+}
+
 // ── Outliner placement ──────────────────────────────────────────────────────
 
 export interface OutlinerUnit {

@@ -211,6 +211,7 @@ import { highlightSetsFor, type HighlightDeps } from './highlightSets'
 import { instanceSketchUnderRay, resolveSelectableRef, selectionScopeActive, type InstanceSketchPick, type ResolveDeps, type SelectScene } from '../tools/snapSelection'
 import { SMOOTH_BOOLEAN_NOTE, operandsHaveSmooth } from '../panels/smoothActions'
 import {
+  allFree,
   draftRef,
   geometryOf,
   isDraftRef,
@@ -219,6 +220,7 @@ import {
   resolveDraft,
   keysToArray,
   ctxOfSketchUnits,
+  touchingEdgeRefs,
   widenCurveRef,
 } from '../tools/planeUnits'
 import { runDraft, setDraftSolidSelector } from '../tools/draftCommit'
@@ -13025,10 +13027,11 @@ export default function Viewport({
         }
       }
 
-      // A double-click on a piece of a drawn circle, arc, or polygon that other
-      // drawing cuts into several runs selects the whole curve (the run under
-      // the cursor is what the first click picked) instead of entering the
-      // object. Any other double-click keeps its meaning.
+      // A double-click on a drawn line selects it and the lines touching its
+      // ends; on a piece of a drawn circle, arc, or polygon that other drawing
+      // cuts into several runs, the whole curve (the run under the cursor is
+      // what the first click picked) with the lines touching it. The third
+      // click of the run takes the whole connected shape (`handleSelect`).
       if (toolController.activeToolName === 'Select' && !isModifiedSelectPress(ev)) {
         const { snap: rawSnap } = snapService.resolve(
           ray, el.clientHeight, apertureBasis(),
@@ -13036,8 +13039,13 @@ export default function Viewport({
         )
         const picked = resolveSelectableRef(excludeAxisSnapForSelect(rawSnap), ray, selectionDeps())
         const whole = picked !== null ? widenCurveRef(wasmScene, picked) : null
-        if (whole !== null && whole !== picked) {
-          onSelectRef.current?.(whole, 'replace')
+        // At the innermost level (free drawing, or what is open for editing)
+        // there is nothing left to open: the double-click takes the line and
+        // the lines that meet it at its ends. Drawing on a solid that is not
+        // open opens the solid below, one level per double-click.
+        const innermost = whole !== null && (activeContextRef.current.length > 0 || allFree(wasmScene, whole))
+        if (whole !== null && (whole !== picked || innermost) && (whole.kind === 'draft-edge' || whole.kind === 'draft-curve')) {
+          onSelectManyRef.current?.([whole, ...touchingEdgeRefs(wasmScene, whole)], 'replace')
           scheduleRender()
           return
         }

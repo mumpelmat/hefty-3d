@@ -286,7 +286,7 @@ test('A click on a drawn polygon selects it as one polygon, named Polygon, on bo
   expect(labels.top[0]).toMatch(/^Polygon/)
 })
 
-test('A double-click on a side of one triangle of a star selects that triangle only, on both surfaces', async ({ page }) => {
+test('A double-click on a side of one triangle of a star selects that triangle whole, with the lines touching it, on both surfaces', async ({ page }) => {
   const picked: Record<string, { kind: string; edges: number }[]> = {}
   await bothSurfaces(page, async (env) => {
     for (const [u, v] of [
@@ -319,9 +319,16 @@ test('A double-click on a side of one triangle of a star selects that triangle o
       })
     })
   })
-  // One triangle: three sides, each cut twice by the other triangle.
-  expect(picked.ground).toEqual([{ kind: 'draft-curve', edges: 9 }])
-  expect(picked.top).toEqual([{ kind: 'draft-curve', edges: 9 }])
+  // One triangle: three sides, each cut twice by the other triangle. With it,
+  // what ends at those cuts: the other triangle's three tips and the three
+  // pieces between them.
+  for (const surface of ['ground', 'top']) {
+    expect(picked[surface][0]).toEqual({ kind: 'draft-curve', edges: 9 })
+    expect(picked[surface].slice(1).map((n) => n.kind).sort()).toEqual([
+      ...Array(3).fill('draft-curve'),
+      ...Array(3).fill('draft-edge'),
+    ])
+  }
 })
 
 test('Arc', async ({ page }) => {

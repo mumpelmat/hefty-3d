@@ -117,7 +117,7 @@ async function drawRectangle(page: Page, object: string): Promise<void> {
   await expectPlainRectangle(page, object)
 }
 
-test('a circle cut apart by a rectangle selects whole on a double-click and deletes back to the rectangle', async ({
+test('a circle cut apart by a rectangle selects whole on a double-click, with the lines touching it, and deletes back to the rectangle', async ({
   page,
 }, testInfo) => {
   const object = await setup(page)
@@ -148,17 +148,23 @@ test('a circle cut apart by a rectangle selects whole on a double-click and dele
   expect(sel[0].kind).toBe('draft-curve')
   const runKey = sel[0].key
 
-  // A double-click there: the whole circle.
+  // A double-click there: the whole circle, and the three pieces of the
+  // rectangle that end on it.
   const p = await hover(page, rim)
   await page.mouse.dblclick(p.x, p.y)
   await page.waitForTimeout(300)
   sel = await selection(page)
-  expect(sel.length).toBe(1)
+  expect(sel.length).toBe(4)
   expect(sel[0].kind).toBe('draft-curve')
   expect(sel[0].key).not.toBe(runKey) // widened: the whole circle's curve key, not the run's
   await page.locator('canvas').first().screenshot({ path: testInfo.outputPath('2-whole-circle-selected.png') })
 
-  // Delete: the rectangle is back, one undo step.
+  // The circle alone, by its two runs. Delete: the rectangle is back, one undo step.
+  await click(page, rim)
+  await page.keyboard.down('Shift')
+  await click(page, [2 * X1 - RX, 0, ZM])
+  await page.keyboard.up('Shift')
+  expect((await selection(page)).length).toBe(2)
   await page.keyboard.press('Delete')
   await page.waitForTimeout(300)
   await expectPlainRectangle(page, object)
