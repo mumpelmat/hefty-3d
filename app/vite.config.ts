@@ -158,19 +158,26 @@ function stripPreviewRegistry(): Plugin {
         workbox: {
           // Precache the app shell (js, css, html), icons, and the Rust
           // kernel WASM.
-          // The optimized WASM kernel is about 16.1 MiB; the ceiling sits at
-          // 18 MiB so kernel growth fails the build here rather than silently
-          // dropping the WASM from the precache.
+          // The optimized production WASM kernel is about 17.6 MiB; its ceiling
+          // sits at 18 MiB so kernel growth fails the build here rather than
+          // silently dropping the WASM from the precache. A preview build
+          // carries the unfinished features too, about 0.4 MiB more, so its
+          // ceiling is 20 MiB. scripts/ci/jobs/wasm-release.sh holds the
+          // production kernel to the same 18 MiB.
           // The four Noto files Save PDF embeds (src/print/pdfFonts.ts) are
           // precached too, so the PDF fonts work offline; `NotoSans*` is the
           // Sans and Sans Arabic files and not the 3D Text fonts.
           globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico}', 'assets/NotoSans*.ttf', 'assets/*.hew'],
-          // Test lanes build against an unoptimized (--no-opt) kernel of ~18 MB
+          // Test lanes build against an unoptimized (--no-opt) kernel of ~37 MB
           // (the harness-enabled desktop build, VITE_HEW_TEST=1, or a lane that
           // sets HEW_UNOPTIMIZED_WASM=1) and are never shipped, so they get a
-          // larger ceiling; every shipped build keeps the 18 MiB guard.
+          // larger ceiling; every production build keeps the 18 MiB guard.
           maximumFileSizeToCacheInBytes:
-            (process.env.VITE_HEW_TEST === '1' || process.env.HEW_UNOPTIMIZED_WASM === '1' ? 64 : 18) * 1024 * 1024,
+            (process.env.VITE_HEW_TEST === '1' || process.env.HEW_UNOPTIMIZED_WASM === '1'
+              ? 64
+              : previewOn
+                ? 20
+                : 18) * 1024 * 1024,
           // The "Open on Phone" relay lives at <origin>/relay/ on the SAME
           // origin as this app (app/src/io/shareRelay.ts). Nothing there is
           // ever cacheable — a GET consumes the drop, a HEAD is a live poll —
