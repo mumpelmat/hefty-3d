@@ -1001,7 +1001,7 @@ export class SceneRenderer implements ReflectedScene {
     this.frozenResolver = fn
   }
   /** The selected-edge color of one node: the locked red, or the usual orange. */
-  selectedColor(kind: 'object' | 'instance', id: bigint): number {
+  private _selectedColor(kind: 'object' | 'instance', id: bigint): number {
     if (this.frozenResolver !== null && this.frozenResolver(kind, id)) {
       return readPreviewTint('--selection-locked', EDGE_COLOR_SELECTED_LOCKED)
     }
@@ -7130,7 +7130,7 @@ export class SceneRenderer implements ReflectedScene {
 
     // Face fill is owned by material color — only edge color changes for selection.
     this.worldBatches.touch(objectId)
-    const edgeColor = selected ? this.selectedColor('object', objectId) : this._edgeColor()
+    const edgeColor = selected ? this._selectedColor('object', objectId) : this._edgeColor()
     const edgeMat = g.edgesLines.material as THREE.LineBasicMaterial
     edgeMat.color.setHex(edgeColor)
     if (g.tangentLines !== null) (g.tangentLines.material as THREE.LineBasicMaterial).color.setHex(edgeColor)
@@ -7142,7 +7142,7 @@ export class SceneRenderer implements ReflectedScene {
     // Face fill is owned by material color — only edge color changes for
     // selection (and for the Paint tool's hovered placement).
     const edgeColor = selected
-      ? this.selectedColor('instance', instanceId)
+      ? this._selectedColor('instance', instanceId)
       : instanceId === this.hoveredInstance
         ? EDGE_COLOR_HOVER
         : this._edgeColor()
@@ -7163,7 +7163,7 @@ export class SceneRenderer implements ReflectedScene {
     const wholeInstanceSelected = this.selectedInstanceIds.includes(instanceId)
     // A whole selected placement of a locked shape draws red; members being
     // edited are never frozen, so they keep the usual selection color.
-    const wholeColor = wholeInstanceSelected ? this.selectedColor('instance', instanceId) : EDGE_COLOR_SELECTED
+    const wholeColor = wholeInstanceSelected ? this._selectedColor('instance', instanceId) : EDGE_COLOR_SELECTED
     for (let i = 0; i < g.edgesLines.length; i++) {
       const highlighted = wholeInstanceSelected || selected.has(g.memberIds[i])
       const color = wholeInstanceSelected ? wholeColor : EDGE_COLOR_SELECTED
@@ -7253,23 +7253,6 @@ export class SceneRenderer implements ReflectedScene {
       })
     }
     return parts
-  }
-
-  /** The face mesh of a world object as drawn right now, for the selection
-   *  tint; null while it is hidden, not rendered, or being moved (its ghost
-   *  is what the eye is to follow then). */
-  shownObjectFaces(objectId: bigint): THREE.Mesh | null {
-    const g = this.objectGroups.get(objectId)
-    return g === undefined || !g.group.visible || this.lifted?.objects.has(objectId) === true ? null : g.facesMesh
-  }
-
-  /** `instanceFaceParts` of a placement for the selection tint; null while
-   *  it is hidden or being moved. */
-  shownInstanceFaces(instanceId: bigint, onlyMember?: bigint): ReturnType<SceneRenderer['instanceFaceParts']> {
-    if (this.hiddenInstanceIds.has(instanceId)) return null
-    const moving = this.lifted?.instances.get(instanceId)
-    if (moving === null || (onlyMember !== undefined && moving?.has(onlyMember) === true)) return null
-    return this.instanceFaceParts(instanceId, onlyMember)
   }
 
   /** The section cuts in force, for an overlay drawn over the solids. */

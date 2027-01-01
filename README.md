@@ -198,7 +198,7 @@ and the Git history after that commit records each.
   parallel to it, and a drawing tool also square to it. In Move, Shift locks
   the direction. The reference goes away when the gesture ends.
 - The label at the pointer names what a click takes: face, line, corner,
-  object, group or component. Selected faces carry a light tint, and Escape
+  object, group or component. A selected face carries a light tint, and Escape
   clears the selection before it steps out of a group.
 - A double-click on a line takes the lines at its ends along. Inside an open
   solid its edges and faces can be selected.

@@ -21,7 +21,7 @@ files altogether says so under **Changed**.
 ### Added in Hefty
 
 - The label at the pointer says what a click takes: **Face**, **Line**, **Corner**, **Object**, **Group**, or **Component**. It does so with Select and in every tool that clicks on something, such as Move, Push/Pull, Paint, and the Eraser. While you draw, measure, or drag it names the snap, as before.
-- What you select is easier to see: faces get a light tint in the selection color, not only the edges. Something locked is tinted red.
+- A selected face is easier to see: it gets a light tint in the selection color, not only its edges. Objects, groups, and components show in their edges, as before.
 - `Esc` clears the selection, inside a group and outside. Each press does one thing: it ends what you are doing, then clears the selection, then steps out one level.
 - A double-click on a drawn line selects it together with the lines that touch its ends. A triple-click still takes the whole connected shape.
 - You can select the edges and faces of a solid you opened with a double-click. A double-click adds the edges at both ends of an edge, or those around a face. They can't be deleted, since the solid would no longer be closed; **Delete** is grayed out and the status bar says why.

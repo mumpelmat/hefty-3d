@@ -60,7 +60,7 @@ import { mapThroughPose } from './faceCueGeometry'
 import { hoverWordOf } from './hoverWord'
 import { HoverWordPacer } from './hoverWordPacer'
 import { solidEdgePart, solidFacePart, solidPartGeometry, touchingSolidParts } from './solidParts'
-import { SelectionFillLayer, type SelectionFillSource } from './SelectionFillLayer'
+import { SelectionFillLayer } from './SelectionFillLayer'
 import { draftFillTriangles } from './draftFill'
 import { pipArrowKey, type DrawPlaneState, type PlanePip } from '../tools/drawPlane'
 import { isFovEntryKey, refusalFor } from '../tools/typedEntry'
@@ -3410,17 +3410,10 @@ export default function Viewport({
     const faceCueLayer = new FaceCueLayer()
     threeScene.add(faceCueLayer.group)
     faceCueLayerRef.current = faceCueLayer
-    // The light tint over the faces of what is selected.
-    const selectionFill = new SelectionFillLayer()
+    // The light tint over a selected face.
+    const selectionFill = new SelectionFillLayer(EDGE_COLOR_SELECTED)
     threeScene.add(selectionFill.group)
     selectionFillRef.current = selectionFill
-    const selectionFillSource: SelectionFillSource = {
-      objectFaces: (id) => sceneRenderer.shownObjectFaces(id),
-      placementFaces: (id, member) => sceneRenderer.shownInstanceFaces(id, member),
-      clipPlanes: () => sceneRenderer.clipPlanes(),
-      color: (kind, id) => sceneRenderer.selectedColor(kind, id),
-      plainColor: EDGE_COLOR_SELECTED,
-    }
     const outlineThroughPose = (loop: ArrayLike<number>, instance: bigint | null, member: bigint | null = null): Float32Array | null => {
       if (instance === null) return new Float32Array(loop)
       // A leaf member is drawn at its placement's pose (outer instance pose
@@ -12029,7 +12022,7 @@ export default function Viewport({
         siblingPreview.sync()
         const statsActive = isRenderStatsActive()
         const renderStart = statsActive ? performance.now() : 0
-        selectionFill.sync(selectionFillSource)
+        selectionFill.sync(sceneRenderer.clipPlanes())
         drawScene(effDist)
         if (statsActive) {
           recordRender(renderer.info, performance.now() - renderStart)
@@ -15078,26 +15071,13 @@ export default function Viewport({
       activeInstance === null ? [] : sets.objects,
     )
     sceneRendererRef.current?.setSelectedSketches(sets.sketches)
-    // Opening an object leaves it selected. Tinting it there would hide what
-    // is selected inside it, so its edges alone say it is open.
     const scene = wasmSceneRef.current
-    const open = activeContext[activeContext.length - 1]
-    const filled = open === undefined ? selectedIds : selectedIds.filter((n) => !nodeEq(n, open))
-    const fillSets = filled === selectedIds ? sets : highlightSetsFor(filled, highlightDeps(scene))
     drawSelectionOverlaysRef.current = () => {
       const parts = solidPartGeometry(scene, selectedPartsRef.current)
       sceneRendererRef.current?.setSelectedDraft(joinSegments([sets.draftSegments, ...parts.segments]))
-      selectionFillRef.current?.set({
-        objects: activeInstance === null ? fillSets.objects : [],
-        instances: fillSets.instances,
-        members: activeInstance === null ? null : { instance: activeInstance, ids: fillSets.objects },
-        triangles: [
-          ...filled.flatMap((n) => draftFillTriangles(scene, n)),
-          ...fillSets.sketches.flatMap((sketch) => [...scene.sketch_regions(sketch)].flatMap((region) =>
-            sceneRendererRef.current?.regionTrianglePositions(sketch, region, activeInstance) ?? [])),
-          ...parts.triangles,
-        ],
-      })
+      // Only a face that is selected itself: a whole object, group, component
+      // or drawing shows in its edges.
+      selectionFillRef.current?.set([...selectedIds.flatMap((n) => draftFillTriangles(scene, n)), ...parts.triangles])
     }
     drawSelectionOverlaysRef.current()
     sceneRendererRef.current?.setSelectedSketchInstance(

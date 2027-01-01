@@ -1286,10 +1286,11 @@ below.
   every tool that clicks on a thing, the chip at the pointer names what the
   click takes (face, line, corner, object, group, component) instead of the
   snap, from the click's own resolution (`Tool.hoverTarget`,
-  `viewport/hoverWord.ts`). Selected objects, components, drawn shapes and
-  sketches show a light tint on their faces beside their edges
+  `viewport/hoverWord.ts`). A selected face, of a drawn shape or of an open
+  solid, shows a light tint beside its edges
   (`viewport/SelectionFillLayer.ts`; display only, dropped above
-  `FACE_CUE_MAX_VERTICES`). Escape does one thing per press: it ends the
+  `FACE_CUE_MAX_VERTICES`); whole objects, groups, components and drawings
+  show in their edges alone. Escape does one thing per press: it ends the
   gesture, then clears the selection, then ends isolation, then closes one
   level. A double-click on a drawn line adds the lines that meet its ends
   (`touchingEdgeRefs`)
