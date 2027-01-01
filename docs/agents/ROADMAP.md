@@ -963,7 +963,9 @@ below.
   through a gesture's anchor — crosses an edge, the crossing itself snaps
   (an intersection carrying the edge and the axis), so dragging along an
   axis reaches the far edge of a face instead of sliding past it on the
-  axis line. Where edges of two separate owners (Objects, component
+  axis line. Before a gesture starts there is no direction to follow, and
+  an axis ranks as one more line: the nearer of axis and edge wins, and an
+  edge lying along an axis is the one picked up. Where edges of two separate owners (Objects, component
   placements, sketches) truly cross in 3D, the crossing snaps too, as an
   intersection carrying both edges: separate Objects never merge, so
   nothing else puts a point there. Only the edges through the pick cone

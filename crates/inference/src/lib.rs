@@ -263,8 +263,11 @@ pub enum SnapKind {
     /// SketchUp's "the line turns green and locks softly onto the axis"
     /// feel. Beats plain [`SnapKind::OnEdge`]/[`SnapKind::OnFace`] (a
     /// directional cue the user is actively aiming for outranks merely
-    /// being somewhere on a face) — but loses to [`SnapKind::OnGuide`]
-    /// (finding D): an INFERRED direction must not beat a DELIBERATE one.
+    /// being somewhere on a face) while a gesture runs — but loses to
+    /// [`SnapKind::OnGuide`] (finding D): an INFERRED direction must not
+    /// beat a DELIBERATE one. A query with neither an anchor nor a lock has
+    /// no direction to follow: there an axis and an edge rank as peers, the
+    /// nearer one wins, and an edge lying along the axis wins outright.
     /// Still loses to every exact point kind above it, including
     /// [`SnapKind::Tangent`].
     OnAxis,
@@ -379,6 +382,8 @@ impl SnapKind {
     /// a single total order (the same kind of forced consequence that
     /// previously made `OnAxis` beat `OnGuide`, before this reorder). Both
     /// still lose to every exact point kind above them, including `Tangent`.
+    /// `resolve` moves `OnAxis` into the edge group for a query with neither
+    /// an anchor nor a lock (see [`SnapKind::OnAxis`]).
     pub const fn rank_group(self) -> u8 {
         match self {
             // The exact-named-point band.
@@ -4391,13 +4396,28 @@ impl InferenceScene {
         // nearer-depth neighbour a pixel further from the cursor — so the
         // band is divided back down to one pixel of the unscaled radius.
         let tie = aperture / widening * RANK_TIE_FRACTION;
+        // An axis outranks an edge as a direction to follow, which takes a
+        // point to follow it from. A query with neither anchor nor lock has
+        // none: it asks what is under the cursor, a tool about to pick
+        // something up or to start. There an axis is one more line: the
+        // nearer of axis and edge wins, and at equal distance the edge, which
+        // would otherwise be out of reach all along a drawing axis. A
+        // selection pick takes any edge over an axis, which is nothing to
+        // select.
+        let idle = query.anchor.is_none() && query.lock.is_none();
         let rank_key = |c: &Candidate| {
             let extended = u8::from(c.1 > aperture * weights.base_reach(c.0, widening));
+            let idle_axis = idle && c.0 == SnapKind::OnAxis;
+            let group = if idle_axis {
+                SnapKind::OnEdge.rank_group()
+            } else {
+                c.0.rank_group()
+            };
             (
                 extended,
-                c.0.rank_group(),
+                (group, idle_axis && weights.picking),
                 rank_distance_bucket(c.1 / weights.weight(c.0), tie),
-                c.0,
+                (idle_axis, c.0),
                 total_order(c.2),
             )
         };
@@ -10102,6 +10122,123 @@ mod tests {
             "position should be the cube vertex, got {:?}",
             snap.position
         );
+    }
+
+    /// A hover or pick with no anchor and no lock, aimed at `target` from
+    /// `eye`.
+    fn idle_query_at(eye: Point3, target: Point3, aperture: f64) -> SnapQuery {
+        SnapQuery {
+            weights: SnapWeights::default(),
+            ray: PickRay {
+                origin: eye,
+                direction: target - eye,
+            },
+            anchor: None,
+            lock: None,
+            aperture,
+            aperture_mode: ApertureMode::Cone,
+            constraint_plane: None,
+            soft_axis_aperture_scale: None,
+            off_plane_points: false,
+            see_through_points: false,
+        }
+    }
+
+    /// A solid's edge that lies along a drawing axis is what an idle query
+    /// gets, with the edge's provenance: the axis is the same line on
+    /// screen, and a tool that picks the edge up has nothing to take from
+    /// it. The cube's corner at the origin puts one edge on each axis.
+    #[test]
+    fn an_edge_along_a_drawing_axis_wins_an_idle_query() {
+        let scene = cube_scene();
+        let eye = Point3::new(-3.0, -2.0, 2.0);
+        for target in [
+            Point3::new(0.3, 0.0, 0.0),
+            Point3::new(0.0, 0.3, 0.0),
+            Point3::new(0.0, 0.0, 0.3),
+            Point3::new(0.0, 0.0, 0.8),
+        ] {
+            // Dead on the line, and a little beside it.
+            for aim in [target, target + Vec3::new(0.004, -0.004, 0.004)] {
+                let query = idle_query_at(eye, aim, 0.01);
+                let snap = scene.resolve(&query).expect("the edge is on this ray");
+                assert_eq!(snap.kind, SnapKind::OnEdge, "{target:?}: {snap:?}");
+                assert!(
+                    matches!(
+                        snap.source,
+                        Some(SnapSource {
+                            element: ElementRef::Edge(_),
+                            ..
+                        })
+                    ),
+                    "{target:?}: {snap:?}"
+                );
+                assert_eq!(scene.resolve(&query), scene.resolve_linear(&query));
+            }
+        }
+    }
+
+    /// The same for a drawn line lying on an axis.
+    #[test]
+    fn a_drawn_line_along_a_drawing_axis_wins_an_idle_query() {
+        let mut scene = InferenceScene::new();
+        let (sid, eid) = (SketchId::default(), SketchEdgeId::default());
+        scene.add_sketch(
+            sid,
+            &[(eid, Point3::new(1.0, 0.0, 0.0), Point3::new(3.0, 0.0, 0.0))],
+        );
+        let eye = Point3::new(1.0, -4.0, 3.0);
+        let on_line = idle_query_at(eye, Point3::new(1.5, 0.0, 0.0), 0.02);
+        let snap = scene.resolve(&on_line).expect("the line");
+        assert_eq!(snap.kind, SnapKind::OnEdge);
+        assert_eq!(snap.sketch_source, Some((sid, eid)));
+        // Past its end there is only the axis.
+        let past = idle_query_at(eye, Point3::new(3.5, 0.0, 0.0), 0.02);
+        assert_eq!(scene.resolve(&past).expect("axis").kind, SnapKind::OnAxis);
+    }
+
+    /// Of an axis and an edge a little apart, an idle query takes the
+    /// nearer one; a selection pick always takes the edge, since an axis is
+    /// nothing to select.
+    #[test]
+    fn an_idle_query_takes_the_nearer_of_axis_and_edge() {
+        let mut scene = InferenceScene::new();
+        let (sid, eid) = (SketchId::default(), SketchEdgeId::default());
+        scene.add_sketch(
+            sid,
+            &[(eid, Point3::new(1.0, 0.1, 0.0), Point3::new(5.0, 0.1, 0.0))],
+        );
+        let above =
+            |y: f64| idle_query_at(Point3::new(2.0, y, 5.0), Point3::new(2.0, y, 0.0), 0.03);
+        let near_axis = above(0.02);
+        let near_edge = above(0.08);
+        let kind = |q: &SnapQuery| scene.resolve(q).expect("a line").kind;
+        assert_eq!(kind(&near_axis), SnapKind::OnAxis);
+        assert_eq!(kind(&near_edge), SnapKind::OnEdge);
+        for q in [near_axis, near_edge] {
+            let pick = SnapQuery {
+                weights: q.weights.for_picking(),
+                ..q
+            };
+            assert_eq!(kind(&pick), SnapKind::OnEdge);
+        }
+    }
+
+    /// With an anchor the direction counts: drawing along an axis keeps
+    /// naming the axis, also where an edge runs along it.
+    #[test]
+    fn an_axis_still_beats_the_edge_along_it_while_a_gesture_runs() {
+        let scene = cube_scene();
+        let query = SnapQuery {
+            anchor: Some(Point3::ORIGIN),
+            ..idle_query_at(
+                Point3::new(-3.0, -2.0, 2.0),
+                Point3::new(0.0, 0.0, 0.3),
+                0.02,
+            )
+        };
+        let snap = scene.resolve(&query).expect("the axis");
+        assert_eq!(snap.kind, SnapKind::OnAxis, "{snap:?}");
     }
 
     // -----------------------------------------------------------------------

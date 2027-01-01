@@ -35,6 +35,10 @@ files altogether says so under **Changed**.
 - With something selected inside an open group, component, or object, the first `Esc` clears the selection and the next one steps out.
 - A double-click on a circle or arc that other lines cut into pieces selects the whole curve, as before, and now also the lines that end on it.
 
+### Fixed in Hefty
+
+- An edge or a drawn line that lies on one of the drawing axes can be picked up. The axis used to take the click, so Move, Edit Vertex, and the other tools that pick an edge could not reach it. Opening a solid puts the axes on one of its corners, so this kept three edges of most opened solids out of reach.
+
 ## [1.7.2] (2026-12-30) - The "Daylight" Release
 
 ### Added in Hefty
