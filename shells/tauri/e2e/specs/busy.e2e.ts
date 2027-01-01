@@ -50,10 +50,15 @@ async function ready(): Promise<void> {
 }
 
 /** The welcome screen is read once at startup and would sit over the
- *  viewport, so turn it off and reload before the first step. */
+ *  viewport, so turn it off and reload before the first step. The standard
+ *  library stays off too: it would fill the Library from the network while a
+ *  test reads it. */
 async function boot(): Promise<void> {
   await browser.setWindowSize(1280, 800)
-  await browser.execute(() => localStorage.setItem('hew.settings.showWelcome', 'false'))
+  await browser.execute(() => {
+    localStorage.setItem('hew.settings.showWelcome', 'false')
+    localStorage.setItem('hew.settings.standardLibrary', 'false')
+  })
   await browser.refresh()
   await ready()
 }
@@ -240,7 +245,8 @@ describe('Hew desktop: a plugin command holds the document', () => {
       await card.waitForExist({ timeout: 30_000, timeoutMsg: 'the Library shows no item' })
       await card.click()
       await card.moveTo()
-      const insert = await $('//button[normalize-space()="Insert"]')
+      // Every tile has an Insert of its own.
+      const insert = await card.$('.//button[normalize-space()="Insert"]')
       await insert.waitForExist({ timeout: 10_000 })
       await insert.moveTo()
       await browser.waitUntil(async () => !(await insert.isEnabled()), { timeout: 10_000, timeoutMsg: 'Insert stays enabled during the hold' })
