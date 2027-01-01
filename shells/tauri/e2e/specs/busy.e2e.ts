@@ -245,8 +245,10 @@ describe('Hew desktop: a plugin command holds the document', () => {
       await card.waitForExist({ timeout: 30_000, timeoutMsg: 'the Library shows no item' })
       await card.click()
       await card.moveTo()
-      // Every tile has an Insert of its own.
-      const insert = await card.$('.//button[normalize-space()="Insert"]')
+      // A model's tile says Open; its Insert is in the detail pane. The tiles
+      // of components have an Insert of their own. One lookup, since the click
+      // replaces the empty pane.
+      const insert = await $('//div[contains(@class, "hwlib__detail")]//button[normalize-space()="Insert"]')
       await insert.waitForExist({ timeout: 10_000 })
       await insert.moveTo()
       await browser.waitUntil(async () => !(await insert.isEnabled()), { timeout: 10_000, timeoutMsg: 'Insert stays enabled during the hold' })
